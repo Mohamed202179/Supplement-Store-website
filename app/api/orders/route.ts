@@ -1,0 +1,85 @@
+import { NextRequest, NextResponse } from "next/server";
+import { brand } from "@/lib/brand";
+
+// Places a storefront order through daily_dose.web_place_order.
+// The browser never sends prices: the function reads them from products, locks the rows,
+// checks stock and writes the POS sale. The client only sends product ids and quantities.
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+type Item = { product_id: string; qty: number };
+
+function fail(message: string, status = 400) {
+  return NextResponse.json({ ok: false, error: message }, { status });
+}
+
+export async function POST(req: NextRequest) {
+  if (!URL_ || !KEY) return fail("إعدادات المتجر غير مكتملة على السيرفر", 500);
+
+  let body: any;
+  try { body = await req.json(); } catch { return fail("طلب غير صالح"); }
+
+  const key = typeof body?.idempotency_key === "string" ? body.idempotency_key.trim() : "";
+  if (key.length < 8) return fail("مفتاح الطلب غير صحيح");
+
+  const rawItems: any[] = Array.isArray(body?.items) ? body.items : [];
+  const items: Item[] = rawItems
+    .map((i) => ({ product_id: String(i?.product_id ?? ""), qty: Number(i?.qty) }))
+    .filter((i) => /^[0-9a-f-]{36}$/i.test(i.product_id) && Number.isFinite(i.qty) && i.qty > 0 && i.qty <= 20);
+  if (items.length === 0) return fail("السلة فاضية");
+
+  const method = String(body?.payment_method ?? "");
+  if (!["instapay", "vodafone_cash", "cod"].includes(method)) return fail("اختار طريقة الدفع");
+
+  const customer = {
+    name: String(body?.customer?.name ?? "").slice(0, 120),
+    phone: String(body?.customer?.phone ?? "").slice(0, 20),
+    governorate: String(body?.customer?.governorate ?? "").slice(0, 60),
+    city: String(body?.customer?.city ?? "").slice(0, 60),
+    address: String(body?.customer?.address ?? "").slice(0, 400),
+    notes: String(body?.customer?.notes ?? "").slice(0, 400),
+  };
+
+  const payload = {
+    p_key: key,
+    p_customer: customer,
+    p_items: items,
+    p_payment_method: method,
+    p_payment_reference: typeof body?.payment_reference === "string" ? body.payment_reference.slice(0, 120) : null,
+  };
+
+  let res: Response;
+  try {
+    res = await fetch(`${URL_}/rest/v1/rpc/web_place_order`, {
+      method: "POST",
+      headers: {
+        apikey: KEY,
+        Authorization: `Bearer ${KEY}`,
+        "Content-Type": "application/json",
+        "Accept-Profile": brand.data.schema,
+        "Content-Profile": brand.data.schema,
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    });
+  } catch {
+    return fail("مش قادرين نوصل للسيرفر، جرّب تاني", 502);
+  }
+
+  const text = await res.text();
+  if (!res.ok) {
+    let message = "مش قادرين نسجّل الطلب، جرّب تاني";
+    try {
+      const j = JSON.parse(text);
+      if (typeof j?.message === "string" && j.message.trim()) message = j.message.trim();
+    } catch { /* keep default */ }
+    return fail(message, res.status === 400 || res.status === 409 ? 400 : 502);
+  }
+
+  let order: any;
+  try { order = JSON.parse(text); } catch { return fail("رد غير متوقع من السيرفر", 502); }
+  return NextResponse.json({ ok: true, order });
+}

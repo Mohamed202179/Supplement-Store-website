@@ -13,6 +13,8 @@ export interface StoreBrand {
   stores: { name: L10n; city: L10n; address: L10n; phone: string }[];
   data: { schema: string };
   payment: { methods: ("instapay" | "vodafone_cash" | "cod")[]; instapay: { handle: string }; vodafoneCash: { number: string }; note: L10n };
+  // Shipping rule shown at checkout. The server recomputes it from web_settings; these are the fallback.
+  commerce: { shippingFlat: number; freeFrom: number };
 }
 
 function resolve(): StoreBrand {
