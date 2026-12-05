@@ -1,0 +1,124 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, ShieldCheck, Truck, RotateCcw, MessageCircle } from "lucide-react";
+import ProductCard from "@/components/ProductCard";
+import HeroShowcase from "@/components/HeroShowcase";
+import Counter from "@/components/Counter";
+import { store } from "@/lib/data";
+import { brand } from "@/lib/brand";
+import { isLang, tr, goals as G } from "@/lib/i18n";
+import { t } from "@/lib/format";
+
+export default async function Home({ params }: { params: { lang: string } }) {
+  if (!isLang(params.lang)) notFound();
+  const lang = params.lang;
+  const [cats, best, fresh, all] = await Promise.all([
+    store.getCategories(),
+    store.listProducts({ sort: "best-selling" }),
+    store.listProducts({ sort: "created-descending" }),
+    store.listProducts({}),
+  ]);
+  const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
+  const brands = all.brands;
+  return (
+    <>
+      <section className="relative overflow-hidden bg-brand-darker text-white">
+        <div className="blob absolute -end-20 -top-20 h-96 w-96 rounded-full bg-brand-600/40 blur-3xl" />
+        <div className="blob blob-2 absolute -start-24 bottom-0 h-72 w-72 rounded-full bg-brand-accent/20 blur-3xl" />
+        <div className="container-x relative grid items-center gap-8 py-14 md:grid-cols-2 md:py-20">
+          <div className="hero-in">
+            <span className="inline-block rounded-full bg-brand-accent px-3 py-1 text-xs font-black text-black">{t(brand.name, lang)}</span>
+            <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">{t(brand.heroTitle, lang)}</h1>
+            <p className="mt-4 max-w-md text-white/75">{t(brand.heroText, lang)}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={`/${lang}/collections/all`} className="btn btn-accent">{tr("shop", lang)} <Arrow size={18} /></Link>
+              <Link href={`/${lang}/collections/protein`} className="btn border border-white/40 text-white hover:bg-white/10">{t(cats[0].name, lang)}</Link>
+            </div>
+          </div>
+          <HeroShowcase>
+            {[0, 2, 4].map((o) => (
+              <div key={o} className="grid grid-cols-2 gap-3">
+                {best.items.slice(o, o + 2).map((p, i) => (
+                  <Link key={p.id} href={`/${lang}/products/${p.slug}`} className={`group block overflow-hidden rounded-2xl bg-white text-neutral-900 shadow-xl ${i === 1 ? "mt-8 float-b" : "float-a"}`}>
+                    <div className="aspect-[4/5] bg-neutral-100"><ProductCardImage p={p} /></div>
+                    <p className="line-clamp-1 p-3 text-sm font-bold">{t(p.name, lang)}</p>
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </HeroShowcase>
+        </div>
+      </section>
+
+      <section className="border-b bg-neutral-50">
+        <div className="stagger container-x grid grid-cols-2 gap-4 py-5 md:grid-cols-4">
+          {[[ShieldCheck, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]].map(([I, k]) => {
+            const Icon = I as typeof ShieldCheck;
+            return <div key={k as string} className="group flex items-center gap-3 text-sm font-bold"><Icon className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />{tr(k as "trust1", lang)}</div>;
+          })}
+        </div>
+      </section>
+
+      <section className="container-x mt-12">
+        <h2 className="h-section rv mb-5">{tr("shopByCat", lang)}</h2>
+        <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {cats.map((c) => (
+            <Link key={c.id} href={`/${lang}/collections/${c.slug}`} className="lift group relative flex aspect-[4/3] items-end overflow-hidden rounded-xl p-4 text-white" style={{ background: `linear-gradient(135deg, ${c.tint}, #111)` }}>
+              <span className="absolute -bottom-8 -end-8 h-28 w-28 rounded-full bg-white/10 transition duration-500 group-hover:scale-[2]" />
+              <span className="relative text-lg font-black">{t(c.name, lang)}</span>
+              <Arrow className="absolute end-3 top-3 opacity-70 transition group-hover:translate-x-1" size={18} />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <Rail title={tr("bestSellers", lang)} href={`/${lang}/collections/all?sort=best-selling`} lang={lang} items={best.items.slice(0, 8)} />
+
+      <section className="container-x mt-14">
+        <h2 className="h-section rv mb-5">{tr("shopByGoal", lang)}</h2>
+        <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-5">
+          {Object.entries(G).map(([k, v]) => <Link key={k} href={`/${lang}/collections/all?goal=${k}`} className="lift rounded-xl border-2 border-neutral-200 p-5 text-center font-extrabold transition hover:border-brand-600 hover:bg-brand-50">{v[lang]}</Link>)}
+        </div>
+      </section>
+
+      <section className="mt-14 bg-brand-darker py-10 text-white">
+        <div>
+          <p className="rv mb-5 text-center text-sm font-bold text-white/60">{tr("brandL", lang)}</p>
+          <div className="marquee"><div className="marquee-track" style={{ animationDuration: "26s" }}>{[0, 1, 2, 3].map((k) => <div key={k} aria-hidden={k > 0} className="flex shrink-0 items-center gap-10 pe-10 text-2xl font-black text-white/80">{brands.map((b) => <Link key={b} href={`/${lang}/collections/all?brand=${encodeURIComponent(b)}`} className="whitespace-nowrap transition hover:text-brand-accent">{b}</Link>)}</div>)}</div></div>
+        </div>
+      </section>
+
+      <section className="container-x mt-14">
+        <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
+          {([[50000, 0, "+", lang === "ar" ? "عميل سعيد" : "Happy customers"], [200, 0, "+", lang === "ar" ? "منتج أصلي" : "Authentic products"], [4.8, 1, "", lang === "ar" ? "متوسط التقييم" : "Average rating"], [24, 0, lang === "ar" ? " ساعة" : "h", lang === "ar" ? "تجهيز الطلب" : "Order dispatch"]] as [number, number, string, string][]).map(([n, d, sfx, label]) => (
+            <div key={label} className="lift rounded-2xl bg-brand-darker p-5 text-center text-white">
+              <p className="text-3xl font-black text-brand-accent sm:text-4xl"><Counter to={n} decimals={d} suffix={sfx} lang={lang} /></p>
+              <p className="mt-1 text-sm font-semibold text-white/70">{label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <Rail title={tr("newArrivals", lang)} href={`/${lang}/collections/all?sort=created-descending`} lang={lang} items={fresh.items.slice(0, 4)} />
+
+      <section className="container-x mt-14">
+        <div className="rv grid items-center gap-6 rounded-2xl bg-brand-600 p-8 text-white md:grid-cols-[1fr_auto]">
+          <div><h2 className="text-2xl font-black">{lang === "ar" ? "مش عارف تبدأ منين؟" : "Not sure where to start?"}</h2><p className="mt-1 text-white/80">{lang === "ar" ? "كلمنا على واتساب ونرشحلك المنتج المناسب لهدفك." : "Message us on WhatsApp and we'll recommend what fits your goal."}</p></div>
+          <a href={`https://wa.me/${brand.whatsapp}`} className="btn btn-accent">WhatsApp</a>
+        </div>
+      </section>
+    </>
+  );
+}
+
+import ProductImage from "@/components/ProductImage";
+import type { Lang, Product } from "@/lib/types";
+function ProductCardImage({ p }: { p: Product }) { return <ProductImage p={p} className="h-full w-full" />; }
+function Rail({ title, href, lang, items }: { title: string; href: string; lang: Lang; items: Product[] }) {
+  return (
+    <section className="container-x mt-14">
+      <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link href={href} className="text-sm font-bold text-brand-600 underline">{tr("viewAll", lang)}</Link></div>
+      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">{items.map((p) => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
+    </section>
+  );
+}

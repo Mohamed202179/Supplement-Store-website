@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-white text-neutral-900 antialiased; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-bold transition active:scale-[.98]; }
+.btn-primary { @apply bg-brand-600 text-white hover:bg-brand-700; }
+.btn-accent { @apply bg-brand-accent text-black hover:brightness-95; }
+.btn-outline { @apply border border-neutral-300 bg-white text-neutral-900 hover:border-neutral-900; }
+.container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6; }
+.input { @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100; }
+/* keyboard focus + selection follow the brand palette */
+:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+::selection { background: var(--brand-accent); color: #090820; }
+.h-section { @apply text-2xl font-extrabold sm:text-3xl; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+@keyframes slidein { from { transform: translateX(var(--from, 100%)); } to { transform: none; } }
+.drawer { animation: slidein .25s ease-out; }
+
+/* ===== Motion layer. transform/opacity only, honors prefers-reduced-motion, RTL aware ===== */
+:root { --ease: cubic-bezier(.22,.8,.24,1); }
+html { scroll-behavior: smooth; }
+/* scroll reveal (uses the independent `translate` property so hover transforms still work) */
+html.js .rv:not(.in), html.js .stagger > *:not(.in) { opacity: 0; translate: 0 26px; }
+html.js .rv, html.js .stagger > * { transition: opacity .7s var(--ease), translate .7s var(--ease), transform .3s var(--ease), box-shadow .3s, border-color .3s; }
+html.js .rv.in, html.js .stagger > *.in { opacity: 1; translate: 0 0; }
+/* page transition */
+@keyframes pagein { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.page-in { animation: pagein .5s var(--ease) both; }
+/* hero text */
+@keyframes fadeup { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.hero-in > * { animation: fadeup .8s var(--ease) both; }
+.hero-in > *:nth-child(2) { animation-delay: .12s; } .hero-in > *:nth-child(3) { animation-delay: .24s; } .hero-in > *:nth-child(4) { animation-delay: .36s; }
+@keyframes floaty { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-12px) rotate(1.5deg); } }
+@keyframes blob { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-30px,24px) scale(1.15); } }
+.blob { animation: blob 9s ease-in-out infinite; }
+.blob-2 { animation-duration: 12s; animation-direction: reverse; }
+.float-a { animation: floaty 5s ease-in-out infinite; }
+.float-b { animation: floaty 6s ease-in-out -2s infinite; }
+/* hero slider */
+.hero-slide { grid-area: 1/1; opacity: 0; transform: translateX(var(--sx,40px)) scale(.97); transition: opacity .7s var(--ease), transform .7s var(--ease); pointer-events: none; }
+[dir=rtl] .hero-slide { --sx: -40px; }
+.hero-slide.on { opacity: 1; transform: none; pointer-events: auto; }
+.dot { height: 6px; width: 6px; border-radius: 9999px; background: rgba(255,255,255,.35); transition: width .35s var(--ease), background .35s; }
+.dot.on { width: 22px; background: var(--brand-accent); }
+/* marquee */
+@keyframes marq { to { transform: translateX(-50%); } }
+@keyframes marq-r { to { transform: translateX(50%); } }
+.marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee.plain { -webkit-mask-image: none; mask-image: none; }
+.marquee-track { display: flex; width: max-content; animation: marq 28s linear infinite; }
+[dir=rtl] .marquee-track { animation-name: marq-r; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+/* buttons */
+.btn { position: relative; overflow: hidden; transition: transform .2s var(--ease), background-color .2s, filter .2s, box-shadow .25s; -webkit-tap-highlight-color: transparent; }
+.btn:active { transform: scale(.96); }
+.btn-primary::after, .btn-accent::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%); transform: translateX(-130%); }
+@media (hover: hover) {
+  .btn-primary:hover::after, .btn-accent:hover::after { transform: translateX(130%); transition: transform .7s var(--ease); }
+  .btn:hover { box-shadow: 0 8px 20px -8px rgba(0,0,0,.35); }
+  .btn-accent:hover > svg { transform: translateX(4px); } [dir=rtl] .btn-accent:hover > svg { transform: translateX(-4px); }
+}
+.btn > svg { transition: transform .25s var(--ease); }
+/* drawers, overlays, popup */
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeout { to { opacity: 0; } }
+@keyframes slideout { to { transform: translateX(var(--from, 100%)); } }
+@keyframes popin { from { opacity: 0; transform: translateY(20px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes popout { to { opacity: 0; transform: translateY(12px) scale(.95); } }
+.drawer { animation: slidein .38s var(--ease) both; }
+.drawer-out { animation: slideout .28s ease-in both; }
+.fade-in { animation: fadein .3s ease both; } .fade-out { animation: fadeout .28s ease both; }
+.pop-in { animation: popin .45s var(--ease) both; } .pop-out { animation: popout .25s ease both; }
+@keyframes itemin { from { opacity: 0; transform: translateX(var(--ix,16px)); } to { opacity: 1; transform: none; } }
+[dir=rtl] .item-in { --ix: -16px; }
+.item-in { animation: itemin .5s var(--ease) both; }
+/* cart feedback */
+@keyframes badgepop { 0% { transform: scale(.4); } 55% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@keyframes bump { 0%,100% { transform: none; } 30% { transform: scale(1.25) rotate(-10deg); } 60% { transform: scale(.95) rotate(6deg); } }
+.badge-pop { animation: badgepop .5s var(--ease); }
+.cart-bump { display: inline-flex; animation: bump .6s var(--ease); }
+@keyframes checkpop { 0% { transform: scale(0) rotate(-45deg); } 70% { transform: scale(1.3); } 100% { transform: scale(1); } }
+.check-pop { animation: checkpop .45s var(--ease); }
+/* shipping bar */
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.ship-fill { position: relative; overflow: hidden; transition: width .9s var(--ease); }
+.ship-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shimmer 1.6s linear infinite; }
+/* images: skeleton + fade in */
+@keyframes skel { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes imgpop { from { opacity: 0; transform: scale(.88) translateY(10px); } to { opacity: 1; transform: none; } }
+.img-skel { position: absolute; inset: 0; overflow: hidden; background: #e5e5e5; animation: skel .5s ease .55s both; }
+.img-skel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: shimmer 1s linear infinite; }
+.img-pop { animation: imgpop .7s var(--ease); }
+/* whatsapp pulse */
+@keyframes ring { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(1.9); opacity: 0; } }
+.wa-pulse::before { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: #25D366; animation: ring 2.2s ease-out infinite; z-index: -1; }
+/* hover lifts */
+@media (hover: hover) { .lift:hover { transform: translateY(-4px); box-shadow: 0 14px 28px -14px rgba(0,0,0,.35); } }
+.lift:active { transform: scale(.98); }
+/* faq */
+details > summary { list-style: none; } details > summary::-webkit-details-marker { display: none; }
+details[open] > p { animation: fadeup .4s var(--ease); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  html.js .rv:not(.in), html.js .stagger > *:not(.in) { opacity: 1; translate: none; }
+  .marquee-track { animation: none !important; }
+}

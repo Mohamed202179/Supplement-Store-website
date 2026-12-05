@@ -1,0 +1,38 @@
+import type { Product } from "@/lib/types";
+import { categories } from "@/lib/data/mock";
+
+// Placeholder pack shot drawn in SVG, colored by category. Replace with real product images later.
+export default function ProductImage({ p, className = "" }: { p: Pick<Product, "categoryId" | "name" | "brand"> & { image?: string }; className?: string }) {
+  const tint = categories.find((c) => c.id === p.categoryId)?.tint ?? "#334155";
+  const real = p.image;
+  const acc = p.categoryId === "accessories";
+  return (
+    <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-neutral-100 to-neutral-200 ${className}`}>
+      <span className="img-skel" aria-hidden />
+      {real ? <img src={real} alt={p.name.ar} loading="lazy" className="img-pop h-full w-full object-contain" /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
+        {acc ? (
+          <>
+            <rect x="62" y="40" width="76" height="170" rx="14" fill={tint} />
+            <rect x="62" y="40" width="76" height="30" rx="10" fill="#111" />
+            <rect x="75" y="110" width="50" height="50" rx="8" fill="#fff" opacity=".9" />
+          </>
+        ) : (
+          <>
+            <rect x="45" y="22" width="110" height="26" rx="8" fill="#111" />
+            <rect x="38" y="44" width="124" height="176" rx="16" fill={tint} />
+            <rect x="38" y="44" width="124" height="176" rx="16" fill="url(#g)" />
+            <rect x="52" y="86" width="96" height="84" rx="8" fill="#fff" opacity=".95" />
+            <rect x="60" y="96" width="50" height="7" rx="3" fill="#111" />
+            <rect x="60" y="110" width="76" height="5" rx="2" fill="#999" />
+            <rect x="60" y="122" width="64" height="5" rx="2" fill="#bbb" />
+            <rect x="60" y="146" width="30" height="14" rx="3" fill={tint} />
+          </>
+        )}
+        <defs>
+          <linearGradient id="g" x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity=".25" /><stop offset=".35" stopColor="#fff" stopOpacity=".12" /><stop offset="1" stopColor="#000" stopOpacity=".3" /></linearGradient>
+        </defs>
+      </svg>}
+      <span className="absolute bottom-2 start-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{p.brand}</span>
+    </div>
+  );
+}

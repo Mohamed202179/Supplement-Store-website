@@ -1,0 +1,34 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { Suspense } from "react";
+import Listing from "@/components/Listing";
+import { store } from "@/lib/data";
+import { isLang, tr } from "@/lib/i18n";
+import { t } from "@/lib/format";
+
+export async function generateStaticParams() { const cats = await store.getCategories(); return ["ar", "en"].flatMap((lang) => ["all", ...cats.map((c) => c.slug)].map((slug) => ({ lang, slug }))); }
+export const dynamicParams = true;
+
+export default async function Collection({ params }: { params: { lang: string; slug: string } }) {
+  if (!isLang(params.lang)) notFound();
+  const lang = params.lang;
+  const cats = await store.getCategories();
+  const cat = cats.find((c) => c.slug === params.slug);
+  if (params.slug !== "all" && !cat) notFound();
+  const title = cat ? t(cat.name, lang) : tr("all", lang);
+  return (
+    <>
+      <section className="bg-brand-darker py-10 text-white">
+        <div className="container-x">
+          <p className="mb-2 text-xs text-white/60"><Link href={`/${lang}`}>{tr("home", lang)}</Link> / {title}</p>
+          <h1 className="text-3xl font-black sm:text-4xl">{title}</h1>
+          <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto">
+            <Link href={`/${lang}/collections/all`} className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-bold ${!cat ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{tr("all", lang)}</Link>
+            {cats.map((c) => <Link key={c.id} href={`/${lang}/collections/${c.slug}`} className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-bold ${cat?.id === c.id ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{t(c.name, lang)}</Link>)}
+          </div>
+        </div>
+      </section>
+      <div className="container-x py-8"><Suspense fallback={<div className="min-h-[50vh]" />}><Listing lang={lang} category={cat?.slug} /></Suspense></div>
+    </>
+  );
+}

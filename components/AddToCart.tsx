@@ -1,0 +1,78 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Minus, Plus, Check } from "lucide-react";
+import { useCart } from "./CartProvider";
+import { money, t } from "@/lib/format";
+import { tr } from "@/lib/i18n";
+import { flyToCart } from "@/lib/fly";
+import type { Lang, Product } from "@/lib/types";
+
+export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
+  const cart = useCart();
+  const flavors = Array.from(new Map(p.variants.filter((v) => v.flavor).map((v) => [v.flavor!.en, v.flavor!])).values());
+  const sizes = Array.from(new Set(p.variants.map((v) => v.size)));
+  const first = p.variants.find((v) => v.stock > 0) ?? p.variants[0];
+  const [flavor, setFlavor] = useState(first.flavor?.en ?? "");
+  const [size, setSize] = useState(first.size);
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+  const [stuck, setStuck] = useState(false);
+  const main = useRef<HTMLDivElement>(null);
+  const v = p.variants.find((x) => (x.flavor?.en ?? "") === flavor && x.size === size);
+  const out = !v || v.stock <= 0;
+
+  useEffect(() => {
+    const f = () => { const el = main.current; if (el) setStuck(el.getBoundingClientRect().bottom < 0); };
+    f(); window.addEventListener("scroll", f, { passive: true });
+    return () => window.removeEventListener("scroll", f);
+  }, []);
+
+  const add = (e?: React.MouseEvent<HTMLElement>) => {
+    if (!v || out) return;
+    const delay = flyToCart((e?.currentTarget as HTMLElement) ?? null);
+    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : "", v.size].filter(Boolean).join(" / "), price: v.price, categoryId: p.categoryId, brand: p.brand }, qty, delay ? delay - 150 : 0);
+    setAdded(true); setTimeout(() => setAdded(false), 1500);
+  };
+  const stockOf = (f: string, s: string) => (p.variants.find((x) => (x.flavor?.en ?? "") === f && x.size === s)?.stock ?? 0) > 0;
+
+  return (
+    <>
+      <div className="space-y-5">
+        <div className="flex items-baseline gap-3">
+          <span className="text-3xl font-black">{money(v?.price ?? p.price, lang)}</span>
+          {p.compareAt && <span className="text-lg text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
+        </div>
+        {flavors.length > 0 && (
+          <div>
+            <p className="mb-2 text-sm font-bold">{tr("flavor", lang)}: <span className="font-normal text-neutral-600">{flavors.find((f) => f.en === flavor) ? t(flavors.find((f) => f.en === flavor)!, lang) : ""}</span></p>
+            <div className="flex flex-wrap gap-2">
+              {flavors.map((f) => <button key={f.en} onClick={() => setFlavor(f.en)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavor === f.en ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${!stockOf(f.en, size) ? "text-neutral-400 line-through" : ""}`}>{t(f, lang)}</button>)}
+            </div>
+          </div>
+        )}
+        {sizes.length > 1 && (
+          <div>
+            <p className="mb-2 text-sm font-bold">{tr("size", lang)}</p>
+            <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s} onClick={() => setSize(s)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${size === s ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s}</button>)}</div>
+          </div>
+        )}
+        <p className={`text-sm font-bold ${out ? "text-red-600" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : tr("inStock", lang)}</p>
+        <div ref={main} className="flex gap-3">
+          <div className="flex items-center rounded-lg border">
+            <button className="p-3" aria-label="-" onClick={() => setQty(Math.max(1, qty - 1))}><Minus size={16} /></button>
+            <span key={qty} className="badge-pop w-8 text-center font-bold">{qty}</span>
+            <button className="p-3" aria-label="+" onClick={() => setQty(Math.min(20, qty + 1))}><Plus size={16} /></button>
+          </div>
+          <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓</> : out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
+        </div>
+      </div>
+      {/* Sticky buy bar on mobile, shown once the main buy box scrolls out of view */}
+      <div className={`fixed inset-x-0 bottom-0 z-30 border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "translate-y-full"}`}>
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}</p></div>
+          <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
+        </div>
+      </div>
+    </>
+  );
+}

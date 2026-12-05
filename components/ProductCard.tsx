@@ -1,0 +1,30 @@
+import Link from "next/link";
+import { Star } from "lucide-react";
+import ProductImage from "./ProductImage";
+import { money, t, num } from "@/lib/format";
+import { tr } from "@/lib/i18n";
+import type { Lang, Product } from "@/lib/types";
+
+export default function ProductCard({ p, lang }: { p: Product; lang: Lang }) {
+  const out = !p.variants.some((v) => v.stock > 0);
+  const multi = p.variants.length > 1;
+  const badge = out ? tr("outOfStock", lang) : p.badge === "sale" ? tr("sale", lang) : p.badge === "new" ? tr("newB", lang) : p.badge === "best" ? tr("best", lang) : null;
+  return (
+    <Link href={`/${lang}/products/${p.slug}`} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition lift hover:border-neutral-900">
+      <div className="relative">
+        <ProductImage p={p} className="aspect-square w-full transition group-hover:scale-[1.03]" />
+        {badge && <span className={`absolute top-2 start-2 rounded px-2 py-0.5 text-[11px] font-extrabold ${out ? "bg-neutral-800 text-white" : p.badge === "sale" ? "bg-red-600 text-white" : "bg-brand-accent text-black"}`}>{badge}</span>}
+      </div>
+      <div className="flex flex-1 flex-col gap-1 p-3">
+        <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug">{t(p.name, lang)}</h3>
+        <div className="flex items-center gap-1 text-xs text-neutral-500"><Star size={12} className="fill-amber-400 text-amber-400" />{num(p.rating, lang)} ({num(p.reviews, lang)})</div>
+        <div className="mt-auto flex items-baseline gap-2 pt-1">
+          {multi && <span className="text-xs text-neutral-500">{lang === "ar" ? "من" : "From"}</span>}
+          <span className="text-base font-extrabold">{money(p.price, lang)}</span>
+          {p.compareAt && <span className="text-xs text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
+        </div>
+        <span className={`btn mt-2 w-full py-2 text-xs ${out ? "bg-neutral-200 text-neutral-500" : "btn-primary"}`}>{out ? tr("outOfStock", lang) : multi ? tr("chooseOpts", lang) : tr("addToCart", lang)}</span>
+      </div>
+    </Link>
+  );
+}

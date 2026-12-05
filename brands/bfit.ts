@@ -1,0 +1,24 @@
+import type { StoreBrand } from "../lib/brand";
+
+export const bfit: StoreBrand = {
+    slug: "bfit",
+    name: { ar: "بي فيت", en: "B-fit" },
+    tagline: { ar: "ابنِ جسمك بمكملات موثوقة", en: "Build your body with trusted supplements" },
+    heroTitle: { ar: "تمرّن أقوى. تعافَ أسرع.", en: "Train harder. Recover faster." },
+    heroText: { ar: "أفضل ماركات المكملات العالمية في مكان واحد، شحن سريع وضمان الأصالة.", en: "Top global supplement brands in one place. Fast shipping and authenticity guaranteed." },
+    palette: { 50: "#f6fee8", 100: "#e6fbc4", 500: "#5b9e12", 600: "#437a0a", 700: "#335f08", dark: "#0b0f06", darker: "#0b0f06", accent: "#b6f23a" },
+    logoLetter: "B",
+    whatsapp: "201000000000", email: "hello@bfit.example", phone: "+20 100 000 0000", instagram: "bfit.eg",
+    address: { ar: "الإسكندرية، مصر", en: "Alexandria, Egypt" }, hours: { ar: "يوميًا من 11 ص إلى 12 ص", en: "Daily 11 AM to 12 AM" },
+    stores: [
+      { name: { ar: "بي فيت - سموحة", en: "B-fit - Smouha" }, city: { ar: "الإسكندرية", en: "Alexandria" }, address: { ar: "شارع فوزي معاذ، سموحة", en: "Fawzy Moaz St, Smouha" }, phone: "+20 100 000 0003" },
+    ],
+  data: { schema: "bfit" },
+  // Shown to the buyer at checkout. PLACEHOLDERS: real values must come from the owner.
+  payment: {
+    methods: ["instapay", "vodafone_cash", "cod"],
+    instapay: { handle: "TODO-instapay-handle" },
+    vodafoneCash: { number: "TODO-vodafone-cash-number" },
+    note: { ar: "حوّل المبلغ وابعت صورة التحويل على واتساب لتأكيد الطلب.", en: "Transfer the amount and send the receipt on WhatsApp to confirm." },
+  },
+};

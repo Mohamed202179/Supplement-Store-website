@@ -1,0 +1,33 @@
+"use client";
+import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+
+export interface CartLine { variantId: string; slug: string; name: string; variant: string; price: number; qty: number; categoryId: string; brand: string }
+interface Ctx {
+  lines: CartLine[]; count: number; subtotal: number; open: boolean; setOpen: (v: boolean) => void;
+  add: (l: Omit<CartLine, "qty">, qty?: number, openDelay?: number) => void; setQty: (id: string, q: number) => void; remove: (id: string) => void; clear: () => void;
+}
+const C = createContext<Ctx | null>(null);
+const KEY = "store_cart_v1";
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { try { setLines(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch {} setReady(true); }, []);
+  useEffect(() => { if (ready) localStorage.setItem(KEY, JSON.stringify(lines)); }, [lines, ready]);
+  const v = useMemo<Ctx>(() => ({
+    lines, open, setOpen,
+    count: lines.reduce((s, l) => s + l.qty, 0),
+    subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
+    add: (l, qty = 1, openDelay = 0) => { setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => x.variantId === l.variantId ? { ...x, qty: x.qty + qty } : x) : [...p, { ...l, qty }]); if (openDelay > 0) setTimeout(() => setOpen(true), openDelay); else setOpen(true); },
+    setQty: (id, q) => setLines((p) => q <= 0 ? p.filter((x) => x.variantId !== id) : p.map((x) => x.variantId === id ? { ...x, qty: Math.min(q, 20) } : x)),
+    remove: (id) => setLines((p) => p.filter((x) => x.variantId !== id)),
+    clear: () => setLines([]),
+  }), [lines, open]);
+  return <C.Provider value={v}>{children}</C.Provider>;
+}
+export const useCart = () => { const c = useContext(C); if (!c) throw new Error("CartProvider missing"); return c; };
+
+export const FREE_SHIPPING_FROM = 1500;
+export const SHIPPING_FLAT = 60;
+export const shippingFor = (subtotal: number) => (subtotal === 0 || subtotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FLAT);

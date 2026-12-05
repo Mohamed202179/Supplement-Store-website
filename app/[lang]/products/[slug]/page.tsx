@@ -1,0 +1,61 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { Star, Truck, ShieldCheck, RotateCcw } from "lucide-react";
+import AddToCart from "@/components/AddToCart";
+import ProductImage from "@/components/ProductImage";
+import ProductCard from "@/components/ProductCard";
+import { store } from "@/lib/data";
+import { isLang, tr, goals as G } from "@/lib/i18n";
+import { t, num } from "@/lib/format";
+
+export async function generateStaticParams() { const { items } = await store.listProducts({}); return ["ar", "en"].flatMap((lang) => items.map((p) => ({ lang, slug: p.slug }))); }
+export const dynamicParams = true;
+
+export default async function ProductPage({ params }: { params: { lang: string; slug: string } }) {
+  if (!isLang(params.lang)) notFound();
+  const lang = params.lang;
+  const p = await store.getProduct(params.slug);
+  if (!p) notFound();
+  const [cats, rel] = await Promise.all([store.getCategories(), store.getRelated(p, 4)]);
+  const cat = cats.find((c) => c.id === p.categoryId)!;
+  return (
+    <div className="container-x py-6">
+      <p className="mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link> / {t(p.name, lang)}</p>
+      <div className="grid gap-8 md:grid-cols-2">
+        <div className="rv grid gap-3">
+          <ProductImage p={p} className="aspect-square w-full rounded-2xl" />
+          <div className="grid grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <ProductImage key={i} p={p} className={`aspect-square rounded-lg [&>span]:hidden ${i === 0 ? "ring-2 ring-brand-600" : "opacity-70"}`} />)}</div>
+        </div>
+        <div className="rv space-y-5">
+          <div>
+            <p className="text-sm font-bold text-brand-600">{p.brand}</p>
+            <h1 className="mt-1 text-3xl font-black">{t(p.name, lang)}</h1>
+            <div className="mt-2 flex items-center gap-2 text-sm text-neutral-600"><Star size={16} className="fill-amber-400 text-amber-400" /><b>{num(p.rating, lang)}</b> ({num(p.reviews, lang)} {tr("reviews", lang)})</div>
+          </div>
+          <p className="text-neutral-700">{t(p.description, lang)}</p>
+          <AddToCart p={p} lang={lang} />
+          <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
+            <div className="rounded-lg bg-neutral-50 p-3"><ShieldCheck className="mx-auto mb-1 text-brand-600" />{tr("trust1", lang)}</div>
+            <div className="rounded-lg bg-neutral-50 p-3"><Truck className="mx-auto mb-1 text-brand-600" />{tr("trust2", lang)}</div>
+            <div className="rounded-lg bg-neutral-50 p-3"><RotateCcw className="mx-auto mb-1 text-brand-600" />{tr("trust3", lang)}</div>
+          </div>
+          <div className="flex flex-wrap gap-2">{p.goals.map((g) => <span key={g} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{G[g]?.[lang]}</span>)}</div>
+        </div>
+      </div>
+      <div className="mt-10 grid gap-8 md:grid-cols-2">
+        <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("benefits", lang)}</h2>
+          <ul className="space-y-2">{p.benefits.map((b, i) => <li key={i} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-brand-600" />{t(b, lang)}</li>)}</ul></section>
+        <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("facts", lang)}</h2>
+          <dl className="divide-y rounded-xl border text-sm">
+            {[[lang === "ar" ? "عدد الجرعات" : "Servings", p.facts.servings], [lang === "ar" ? "حجم الجرعة" : "Serving size", p.facts.serving], ...(p.facts.protein ? [[lang === "ar" ? "بروتين / جرعة" : "Protein / serving", p.facts.protein]] : []), [lang === "ar" ? "الماركة" : "Brand", p.brand]].map(([k, v]) => (
+              <div key={k} className="flex justify-between px-4 py-3"><dt className="text-neutral-500">{k}</dt><dd className="font-bold" dir="ltr">{v}</dd></div>
+            ))}
+          </dl></section>
+      </div>
+      <section className="mt-12">
+        <h2 className="h-section mb-5">{tr("related", lang)}</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{rel.map((r) => <ProductCard key={r.id} p={r} lang={lang} />)}</div>
+      </section>
+    </div>
+  );
+}

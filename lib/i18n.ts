@@ -1,0 +1,44 @@
+import type { Lang } from "./types";
+const D = {
+  announce: { ar: "شحن مجاني للطلبات فوق 1500 ج.م • الدفع عند الاستلام قريبًا", en: "Free shipping over LE 1500 • Cash on delivery coming soon" },
+  home: { ar: "الرئيسية", en: "Home" }, shop: { ar: "تسوّق", en: "Shop" }, all: { ar: "كل المنتجات", en: "All products" },
+  about: { ar: "من نحن", en: "About us" }, contact: { ar: "تواصل معنا", en: "Contact" }, stores: { ar: "فروعنا", en: "Our stores" },
+  faq: { ar: "الأسئلة الشائعة", en: "FAQ" }, shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+  search: { ar: "ابحث عن منتج...", en: "Search products..." }, cart: { ar: "السلة", en: "Cart" },
+  addToCart: { ar: "أضف للسلة", en: "Add to cart" }, chooseOpts: { ar: "اختر النوع", en: "Choose options" },
+  outOfStock: { ar: "نفد المخزون", en: "Out of stock" }, inStock: { ar: "متوفر", en: "In stock" },
+  sale: { ar: "خصم", en: "Sale" }, newB: { ar: "جديد", en: "New" }, best: { ar: "الأكثر مبيعًا", en: "Best seller" },
+  sort: { ar: "ترتيب حسب", en: "Sort by" }, filter: { ar: "فلتر", en: "Filter" },
+  availability: { ar: "التوفر", en: "Availability" }, price: { ar: "السعر", en: "Price" }, brandL: { ar: "الماركة", en: "Brand" },
+  goal: { ar: "الهدف", en: "Goal" }, removeAll: { ar: "إزالة الكل", en: "Remove all" },
+  products: { ar: "منتج", en: "products" }, of: { ar: "من", en: "of" },
+  s_featured: { ar: "المميزة", en: "Featured" }, s_best: { ar: "الأكثر مبيعًا", en: "Best selling" },
+  s_pa: { ar: "السعر: من الأقل للأعلى", en: "Price, low to high" }, s_pd: { ar: "السعر: من الأعلى للأقل", en: "Price, high to low" },
+  s_az: { ar: "أبجديًا (أ - ي)", en: "Alphabetically, A-Z" }, s_new: { ar: "الأحدث", en: "Newest" },
+  results: { ar: "نتيجة بحث عن", en: "results found for" }, noResults: { ar: "مفيش نتائج مطابقة", en: "No matching products" },
+  suggestions: { ar: "اقتراحات", en: "Suggestions" }, collections: { ar: "الأقسام", en: "Collections" },
+  searchFor: { ar: "ابحث عن", en: "Search for" },
+  shopByCat: { ar: "تسوّق حسب القسم", en: "Shop by category" }, shopByGoal: { ar: "تسوّق حسب الهدف", en: "Shop by goal" },
+  bestSellers: { ar: "الأكثر مبيعًا", en: "Best sellers" }, newArrivals: { ar: "وصل حديثًا", en: "New arrivals" },
+  viewAll: { ar: "عرض الكل", en: "View all" }, related: { ar: "منتجات مشابهة", en: "You may also like" },
+  qty: { ar: "الكمية", en: "Quantity" }, flavor: { ar: "النكهة", en: "Flavor" }, size: { ar: "الحجم", en: "Size" },
+  description: { ar: "الوصف", en: "Description" }, benefits: { ar: "الفوائد", en: "Benefits" }, facts: { ar: "معلومات المنتج", en: "Product facts" },
+  reviews: { ar: "تقييم", en: "reviews" },
+  subtotal: { ar: "المجموع الفرعي", en: "Subtotal" }, shippingL: { ar: "الشحن", en: "Shipping" }, total: { ar: "الإجمالي", en: "Total" },
+  free: { ar: "مجاني", en: "Free" }, checkout: { ar: "إتمام الطلب", en: "Checkout" }, continue: { ar: "كمّل التسوق", en: "Continue shopping" },
+  emptyCart: { ar: "السلة فاضية", en: "Your cart is empty" }, remove: { ar: "حذف", en: "Remove" },
+  freeShipLeft: { ar: "فاضل", en: "Add" }, freeShipTail: { ar: "ويبقى الشحن مجاني", en: "more for free shipping" },
+  popupTitle: { ar: "خصم 10% على أول طلب", en: "10% off your first order" }, popupText: { ar: "اشترك واحصل على كود الخصم (تجريبي).", en: "Subscribe to get your code (demo)." },
+  rights: { ar: "جميع الحقوق محفوظة", en: "All rights reserved" }, language: { ar: "اللغة", en: "Language" }, region: { ar: "اختر المنطقة", en: "Choose your region" },
+  trust1: { ar: "منتجات أصلية 100%", en: "100% authentic" }, trust2: { ar: "توصيل لكل المحافظات", en: "Nationwide delivery" },
+  trust3: { ar: "استرجاع خلال 14 يوم", en: "14-day returns" }, trust4: { ar: "دعم واتساب", en: "WhatsApp support" },
+  payPending: { ar: "طرق الدفع", en: "Payment methods" },
+};
+export type Key = keyof typeof D;
+export const tr = (k: Key, lang: Lang) => D[k][lang];
+export const goals: Record<string, { ar: string; en: string }> = {
+  muscle: { ar: "بناء العضلات", en: "Build muscle" }, fat: { ar: "حرق الدهون", en: "Fat loss" },
+  energy: { ar: "الطاقة والأداء", en: "Energy & performance" }, health: { ar: "الصحة العامة", en: "General health" },
+  recovery: { ar: "التعافي", en: "Recovery" },
+};
+export const isLang = (v: string): v is Lang => v === "ar" || v === "en";

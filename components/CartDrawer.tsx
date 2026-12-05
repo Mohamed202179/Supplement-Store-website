@@ -1,0 +1,71 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useExit } from "./useExit";
+import { X, Minus, Plus, ShoppingBag } from "lucide-react";
+import { useCart, FREE_SHIPPING_FROM, shippingFor } from "./CartProvider";
+import ProductImage from "./ProductImage";
+import { money } from "@/lib/format";
+import { tr } from "@/lib/i18n";
+import type { Lang } from "@/lib/types";
+
+export default function CartDrawer({ lang }: { lang: Lang }) {
+  const c = useCart();
+  const m = useExit(c.open, 300);
+  const [pct, setPct] = useState(0);
+  const target = Math.min(100, (c.subtotal / FREE_SHIPPING_FROM) * 100);
+  useEffect(() => { if (!c.open) { setPct(0); return; } const id = setTimeout(() => setPct(target), 250); return () => clearTimeout(id); }, [c.open, target]);
+  if (!m.mounted) return null;
+  const left = FREE_SHIPPING_FROM - c.subtotal;
+  const rtl = lang === "ar";
+  return (
+    <div className="fixed inset-0 z-[70]">
+      <div className={`absolute inset-0 bg-black/50 ${m.closing ? "fade-out" : "fade-in"}`} onClick={() => c.setOpen(false)} />
+      <aside className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
+        <div className="flex items-center justify-between border-b px-4 py-3">
+          <h2 className="text-lg font-extrabold">{tr("cart", lang)} ({c.count})</h2>
+          <button aria-label="close" onClick={() => c.setOpen(false)}><X /></button>
+        </div>
+        {c.lines.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-neutral-500">
+            <span className="float-a"><ShoppingBag size={48} /></span><p>{tr("emptyCart", lang)}</p>
+            <button className="btn btn-primary" onClick={() => c.setOpen(false)}>{tr("continue", lang)}</button>
+          </div>
+        ) : (
+          <>
+            <div className="border-b bg-brand-50 px-4 py-3 text-sm">
+              <p className="font-semibold">{left > 0 ? `${tr("freeShipLeft", lang)} ${money(left, lang)} ${tr("freeShipTail", lang)}` : "🎉 " + tr("free", lang) + " " + tr("shippingL", lang)}</p>
+              <div className="mt-2 h-1.5 overflow-hidden rounded bg-white"><div className="ship-fill h-full rounded bg-brand-600" style={{ width: `${pct}%` }} /></div>
+            </div>
+            <ul className="flex-1 divide-y overflow-y-auto px-4">
+              {c.lines.map((l) => (
+                <li key={l.variantId} className="item-in flex gap-3 py-4">
+                  <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand }} className="h-20 w-20 shrink-0 rounded-lg [&>span]:hidden" />
+                  <div className="flex-1 text-sm">
+                    <Link href={`/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{l.name}</Link>
+                    <p className="text-neutral-500">{l.variant}</p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <div className="flex items-center rounded-lg border">
+                        <button className="p-2" aria-label="-" onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
+                        <span key={l.qty} className="badge-pop w-6 text-center font-bold">{l.qty}</span>
+                        <button className="p-2" aria-label="+" onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
+                      </div>
+                      <span key={l.price * l.qty} className="badge-pop font-extrabold">{money(l.price * l.qty, lang)}</span>
+                    </div>
+                    <button className="mt-1 text-xs text-neutral-500 underline" onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="space-y-3 border-t p-4">
+              <div className="flex justify-between text-sm"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
+              <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{shippingFor(c.subtotal) === 0 ? tr("free", lang) : money(shippingFor(c.subtotal), lang)}</span></div>
+              <Link href={`/${lang}/checkout`} onClick={() => c.setOpen(false)} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
+              <Link href={`/${lang}/cart`} onClick={() => c.setOpen(false)} className="btn btn-outline w-full">{tr("cart", lang)}</Link>
+            </div>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
