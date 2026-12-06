@@ -4,15 +4,16 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
-import { adminRpc, type AdminSession } from "@/lib/admin";
+import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { DEFAULTS } from "@/lib/i18n";
 import { TEXT_GROUPS } from "@/lib/textRegistry";
-import { Card, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
+import { Banner, Card, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
 
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [values, setValues] = useState<Record<string, string> | null>(null);
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -21,7 +22,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     let live = true;
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setValues(v || {}); })
-      .catch((e: any) => { if (live) setError(e?.message || "error"); });
+      .catch((e: any) => {
+        if (!live) return;
+        // مفيش جدول إعدادات في قاعدة البيانات: بنعرض النصوص الحالية بدل شاشة فاضية.
+        setMissing(isMissingFn(e));
+        if (isMissingFn(e)) setValues({});
+        else setError(e?.message || "error");
+      });
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -55,6 +62,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   return (
     <div className="max-w-4xl space-y-4">
+      {missing && <Banner>{dbNotReadyMessage(ar)}</Banner>}
       <p className="text-sm text-neutral-600">
         {ar
           ? "دي كل الجمل الثابتة في الموقع. الخانة الفاضية بترجع للنص اللي في الكود، ومكتوب جنبها النص الحالي."

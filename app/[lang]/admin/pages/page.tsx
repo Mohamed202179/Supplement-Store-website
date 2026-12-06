@@ -7,7 +7,7 @@ import { AlertCircle, Check, Loader2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { Banner } from "@/components/AdminUI";
 import { PAGE_DEFAULTS } from "@/lib/pageDefaults";
-import { adminRpc, type AdminSession } from "@/lib/admin";
+import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
 import type { Lang } from "@/lib/types";
 
 type PageRow = { slug: "about" | "returns" | "terms" | "shipping" | "faq" | "contact"; title_ar: string; title_en: string; body_ar: string; body_en: string };
@@ -32,12 +32,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     let live = true;
     adminRpc<PageRow[]>("web_admin_pages", {}, session.token, ar)
       .then((v) => { if (live) setRows(Array.isArray(v) ? v : []); })
-      .catch(() => {
+      .catch((e) => {
         if (!live) return;
         // مفيش بيانات من السيرفر: بنعرض النصوص الافتراضية عشان الشاشة تفضل شغالة.
         setRows(SLUGS.map((s) => ({
@@ -48,6 +49,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           body_en: PAGE_DEFAULTS[s]?.body.en ?? "",
         })));
         setOffline(true);
+        setMissing(isMissingFn(e));
       });
     return () => { live = false; };
   }, [session.token, ar]);
@@ -79,9 +81,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     <div className="max-w-3xl space-y-4">
       {offline && (
         <Banner>
-          {ar
-            ? "الصفحات مش محمّلة من قاعدة البيانات دلوقتي، ودي النصوص الافتراضية. الحفظ محتاج تسجيل دخول المالك وملف sql/13_web_site_editable.sql."
-            : "Pages are not loaded from the database right now; these are the built-in texts. Saving needs the owner sign-in and sql/13_web_site_editable.sql."}
+          {missing
+            ? dbNotReadyMessage(ar)
+            : (ar
+              ? "الصفحات مش محمّلة من قاعدة البيانات دلوقتي، ودي النصوص الافتراضية."
+              : "Pages are not loaded from the database right now; these are the built-in texts.")}
         </Banner>
       )}
       <div className="flex flex-wrap gap-2">

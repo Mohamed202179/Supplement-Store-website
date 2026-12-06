@@ -4,9 +4,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
-import { adminRpc, type AdminSession } from "@/lib/admin";
+import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { isSiteFont, SITE_FONTS, type SiteFont } from "@/lib/fonts";
-import { ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
+import { Banner, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
 
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
@@ -14,13 +14,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [font, setFont] = useState<SiteFont | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     let live = true;
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setFont(isSiteFont((v?.font_family ?? "").trim()) ? ((v.font_family).trim() as SiteFont) : "cairo"); })
-      .catch(() => { if (live) setFont("cairo"); });
+      .catch((e) => {
+        if (!live) return;
+        setMissing(isMissingFn(e));
+        setFont("cairo");
+      });
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -39,6 +44,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   return (
     <div className="max-w-2xl space-y-4">
+      {missing && <Banner>{dbNotReadyMessage(ar)}</Banner>}
       <p className="text-sm text-neutral-600">
         {ar
           ? "الخط بيطبّق على الموقع كله. الأربعة بيقروا عربي وإنجليزي كويس، والخطوط نفسها محمّلة مع الموقع مش من جوجل."

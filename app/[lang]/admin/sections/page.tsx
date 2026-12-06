@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Eye, EyeOff } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
-import { adminRpc, type AdminSession } from "@/lib/admin";
+import { Banner } from "@/components/AdminUI";
+import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { HOME_SECTIONS, parseHomeSections, type HomeSectionState } from "@/lib/homeSections";
 import { ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
@@ -21,6 +22,7 @@ function move<T>(list: T[], from: number, to: number): T[] {
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [rows, setRows] = useState<HomeSectionState[] | null>(null);
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -29,7 +31,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     let live = true;
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setRows(parseHomeSections(v?.home_sections)); })
-      .catch((e) => { if (live) setRows(parseHomeSections(undefined)); });
+      .catch((e) => {
+        if (!live) return;
+        // مفيش دالة/جدول في قاعدة البيانات: بنعرض الترتيب الحالي بدل شاشة فاضية.
+        setMissing(isMissingFn(e));
+        setRows(parseHomeSections(undefined));
+      });
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -48,6 +55,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   return (
     <div className="max-w-2xl space-y-4">
+      {missing && <Banner>{dbNotReadyMessage(ar)}</Banner>}
       <p className="text-sm text-neutral-600">
         {ar
           ? "دي أقسام الصفحة الرئيسية بترتيبها الحالي. طلّع ونزّل بالسهمين، واقفل العين عشان تخفي قسم. أي قسم مخفي مش بيتشال من البيانات، بترجّعه في أي وقت."
