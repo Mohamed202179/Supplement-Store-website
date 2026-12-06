@@ -9,6 +9,8 @@ import { brand, brandCssVars, type StoreBrand } from "@/lib/brand";
 import { getSiteContent } from "@/lib/site";
 import { store } from "@/lib/data";
 import { CatalogProvider } from "@/components/CatalogProvider";
+import { AdminModeProvider } from "@/components/AdminModeProvider";
+import AdminBar from "@/components/AdminBar";
 import { isLang } from "@/lib/i18n";
 import { t } from "@/lib/format";
 
@@ -55,7 +57,10 @@ export default async function RootLayout({ children, params }: { children: React
       <head><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
       <body className="font-sans">
         <CatalogProvider products={items} categories={cats}>
+        <AdminModeProvider>
         <Shell lang={lang} brand={brandView} cats={cats} footer={<Footer lang={lang} brand={brandView} cats={cats} />}>{children}</Shell>
+        <AdminBar />
+        </AdminModeProvider>
         </CatalogProvider>
         <WhatsAppButton number={brandView.whatsapp} />
       </body>

@@ -3,7 +3,7 @@
 // variants (flavour/size), each with a price and an active switch.
 // Cost, barcode and stock are never loaded here - the RPC does not return them.
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { AlertCircle, Check, ChevronLeft, Loader2, Search } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { adminRpc, type AdminSession } from "@/lib/admin";
@@ -15,6 +15,8 @@ type Cat = { id: string; name: string };
 
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
+  // بييجي من زرار "تعديل المنتج" في صفحة المنتج على الموقع: variant=<id>.
+  const wantVariant = useSearchParams()?.get("variant") || "";
   const [items, setItems] = useState<Product[] | null>(null);
   const [cats, setCats] = useState<Cat[]>([]);
   const [q, setQ] = useState("");
@@ -34,7 +36,15 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     setItems(null);
     const t = setTimeout(() => {
       adminRpc<Product[]>("web_admin_products", { p_search: q.trim() || null, p_limit: 300 }, session.token, ar)
-        .then((v) => { if (live) setItems(Array.isArray(v) ? v : []); })
+        .then((v) => {
+          if (!live) return;
+          const list = Array.isArray(v) ? v : [];
+          setItems(list);
+          if (wantVariant) {
+            const hit = list.find((x) => x.variants.some((y) => y.id === wantVariant));
+            if (hit) setOpen(hit);
+          }
+        })
         .catch((e: any) => { if (live) { setError(e?.message || "error"); setItems([]); } });
     }, 250);
     return () => { live = false; clearTimeout(t); };

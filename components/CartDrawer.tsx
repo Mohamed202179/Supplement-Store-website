@@ -5,6 +5,7 @@ import { useExit } from "./useExit";
 import { X, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart, FREE_SHIPPING_FROM, shippingFor } from "./CartProvider";
 import { useCatalog } from "./CatalogProvider";
+import { useAdminMode } from "./AdminModeProvider";
 import ProductImage from "./ProductImage";
 import { money } from "@/lib/format";
 import { tr } from "@/lib/i18n";
@@ -13,6 +14,7 @@ import type { Lang } from "@/lib/types";
 export default function CartDrawer({ lang }: { lang: Lang }) {
   const c = useCart();
   const { products } = useCatalog();
+  const { editMode } = useAdminMode();
   // السلة القديمة اتخزنت من غير صورة، فبندور على المنتج بالـ slug.
   const imageOf = (slug: string, image?: string) => image || products.find((p) => p.slug === slug)?.image;
   const m = useExit(c.open, 300);
@@ -64,7 +66,13 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             <div className="space-y-3 border-t p-4">
               <div className="flex justify-between text-sm"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
               <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{shippingFor(c.subtotal) === 0 ? tr("free", lang) : money(shippingFor(c.subtotal), lang)}</span></div>
-              <Link href={`/${lang}/checkout`} onClick={() => c.setOpen(false)} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
+              {editMode ? (
+                <p className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                  {rtl ? "أنت في وضع التعديل، الشراء مقفول. من الشريط اللي تحت اضغط عرض كالعميل لو عايز تجرب الشراء." : "You are in edit mode, buying is off. Use Preview as customer in the bar below to try a purchase."}
+                </p>
+              ) : (
+                <Link href={`/${lang}/checkout`} onClick={() => c.setOpen(false)} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
+              )}
               <Link href={`/${lang}/cart`} onClick={() => c.setOpen(false)} className="btn btn-outline w-full">{tr("cart", lang)}</Link>
             </div>
           </>

@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Minus, Plus, Check } from "lucide-react";
+import Link from "next/link";
+import { Minus, Plus, Check, Pencil } from "lucide-react";
 import { useCart } from "./CartProvider";
+import { useAdminMode } from "./AdminModeProvider";
 import { money, t } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import { flyToCart } from "@/lib/fly";
@@ -9,6 +11,8 @@ import type { Lang, Product } from "@/lib/types";
 
 export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const cart = useCart();
+  const { editMode } = useAdminMode();
+  const ar = lang === "ar";
   const flavors = Array.from(new Map(p.variants.filter((v) => v.flavor).map((v) => [v.flavor!.en, v.flavor!])).values());
   const sizes = Array.from(new Set(p.variants.map((v) => v.size)));
   const first = p.variants.find((v) => v.stock > 0) ?? p.variants[0];
@@ -58,21 +62,30 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         )}
         <p className={`text-sm font-bold ${out ? "text-red-600" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : tr("inStock", lang)}</p>
         <div ref={main} className="flex gap-3">
-          <div className="flex items-center rounded-lg border">
-            <button className="p-3" aria-label="-" onClick={() => setQty(Math.max(1, qty - 1))}><Minus size={16} /></button>
-            <span key={qty} className="badge-pop w-8 text-center font-bold">{qty}</span>
-            <button className="p-3" aria-label="+" onClick={() => setQty(Math.min(20, qty + 1))}><Plus size={16} /></button>
-          </div>
-          <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓</> : out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
+          {editMode ? (
+            <Link href={`/${lang}/admin/products?variant=${v?.id ?? ""}`} className="btn btn-primary flex-1">
+              <Pencil size={16} className="inline align-[-3px]" /> {ar ? "تعديل المنتج" : "Edit this product"}
+            </Link>
+          ) : (
+            <>
+              <div className="flex items-center rounded-lg border">
+                <button className="p-3" aria-label="-" onClick={() => setQty(Math.max(1, qty - 1))}><Minus size={16} /></button>
+                <span key={qty} className="badge-pop w-8 text-center font-bold">{qty}</span>
+                <button className="p-3" aria-label="+" onClick={() => setQty(Math.min(20, qty + 1))}><Plus size={16} /></button>
+              </div>
+              <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓</> : out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
+            </>
+          )}
         </div>
+        {editMode && <p className="text-xs text-amber-800">{ar ? "أنت في وضع التعديل، الشراء مقفول. من الشريط اللي تحت تقدر تعاين الموقع كعميل." : "You are in edit mode, buying is off. Use the bar below to preview as a customer."}</p>}
       </div>
       {/* Sticky buy bar on mobile, shown once the main buy box scrolls out of view */}
-      <div className={`fixed inset-x-0 bottom-0 z-30 border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "translate-y-full"}`}>
+      {!editMode && <div className={`fixed inset-x-0 bottom-0 z-30 border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "translate-y-full"}`}>
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}</p></div>
           <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
         </div>
-      </div>
+      </div>}
     </>
   );
 }

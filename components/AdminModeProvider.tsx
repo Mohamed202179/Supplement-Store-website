@@ -1,0 +1,51 @@
+"use client";
+// وضع التعديل على الموقع: لو المالك داخل بحساب الـ POS في نفس التاب، الموقع
+// بيفتح للتعديل مش للشراء. توكن الأدمن بيتخزن في sessionStorage بمفتاح لوحده
+// (dd_admin_token) وجلسة العميل في localStorage بمفتاح تاني (dd_customer_session)،
+// فمفيش خلط بينهم. الملكية بتتأكد من السيرفر بدالة محمية، مش من الإيميل.
+import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { adminRpc, loadSession, type AdminSession } from "@/lib/admin";
+
+const PREVIEW_KEY = "dd_admin_preview";
+
+type Ctx = {
+  admin: boolean;        // الحساب اتأكد إنه مالك من السيرفر
+  preview: boolean;      // بيعاين الموقع زي العميل
+  editMode: boolean;     // مالك و مش في وضع المعاينة
+  session: AdminSession | null;
+  setPreview: (v: boolean) => void;
+};
+
+const C = createContext<Ctx>({ admin: false, preview: false, editMode: false, session: null, setPreview: () => {} });
+
+export function AdminModeProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<AdminSession | null>(null);
+  const [admin, setAdmin] = useState(false);
+  const [preview, setPreviewState] = useState(false);
+
+  useEffect(() => {
+    const s = loadSession();
+    setSession(s);
+    try { setPreviewState(localStorage.getItem(PREVIEW_KEY) === "1"); } catch { /* ignore */ }
+    if (!s) return;
+    let live = true;
+    // web_admin_categories محمية بـ platform.is_owner: نجاحها معناه إن الحساب مالك.
+    adminRpc("web_admin_categories", {}, s.token, true)
+      .then(() => { if (live) setAdmin(true); })
+      .catch(() => { if (live) setAdmin(false); });
+    return () => { live = false; };
+  }, []);
+
+  function setPreview(v: boolean) {
+    setPreviewState(v);
+    try { if (v) localStorage.setItem(PREVIEW_KEY, "1"); else localStorage.removeItem(PREVIEW_KEY); } catch { /* ignore */ }
+  }
+
+  const value = useMemo<Ctx>(
+    () => ({ admin, preview, editMode: admin && !preview, session, setPreview }),
+    [admin, preview, session],
+  );
+  return <C.Provider value={value}>{children}</C.Provider>;
+}
+
+export const useAdminMode = () => useContext(C);

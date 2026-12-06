@@ -11,11 +11,13 @@ import { brand } from "@/lib/brand";
 import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, loadSettings, newIdempotencyKey, type PaymentMethod, type PlacedOrder, type StoreSettings } from "@/lib/orders";
 import { checkCoupon } from "@/lib/pricing";
 import { validSession, loadProfile } from "@/lib/customer";
+import { useAdminMode } from "@/components/AdminModeProvider";
 
 export default function Checkout() {
   const lang = (useParams().lang as Lang) || "ar";
   const ar = lang === "ar";
   const c = useCart();
+  const { editMode, setPreview } = useAdminMode();
 
   const [step, setStep] = useState<1 | 2>(1);
   const [form, setForm] = useState({ name: "", phone: "", governorate: "", city: "", address: "", notes: "" });
@@ -87,6 +89,23 @@ export default function Checkout() {
       setCoupon(null);
       setCouponMsg(String(e?.message || (ar ? "الكوبون غير صحيح" : "Invalid coupon")));
     } finally { setChecking(false); }
+  }
+
+  if (editMode) {
+    return (
+      <div className="container-x py-16">
+        <div className="mx-auto max-w-md rounded-xl border-2 border-amber-400 bg-amber-50 p-6 text-center">
+          <h1 className="mb-2 text-2xl font-black">{ar ? "أنت في وضع التعديل" : "You are in edit mode"}</h1>
+          <p className="mb-4 text-sm text-neutral-700">
+            {ar ? "الشراء مقفول على حساب الأدمن. لو عايز تجرب الطلب زي العميل، حوّل للمعاينة." : "Buying is off for an admin session. Switch to preview to try an order as a customer."}
+          </p>
+          <div className="flex flex-col gap-2">
+            <button type="button" onClick={() => setPreview(true)} className="btn btn-primary">{ar ? "عرض كالعميل" : "Preview as customer"}</button>
+            <Link href={`/${lang}/admin`} className="btn btn-outline">{ar ? "لوحة التحكم" : "Dashboard"}</Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (placed) {
