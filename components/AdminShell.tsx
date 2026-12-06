@@ -1,10 +1,10 @@
 "use client";
 // Frame for every owner screen: sign in with the POS account, then the tabs.
-// The token lives in sessionStorage for the tab only, same as the orders screen.
+// The token lives in localStorage (lib/admin), so edit mode carries across tabs.
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertCircle, LogOut, Loader2 } from "lucide-react";
+import { AlertCircle, ExternalLink, LogOut, Loader2 } from "lucide-react";
 import { adminSignIn, clearSession, loadSession, type AdminSession } from "@/lib/admin";
 import type { Lang } from "@/lib/types";
 
@@ -69,8 +69,12 @@ export default function AdminShell({
     <div className="container-x py-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-black">{title}</h1>
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className="hidden text-neutral-500 sm:inline" dir="ltr">{session.email}</span>
+          {/* بيفتح الموقع في نفس التاب: الجلسة في localStorage، فالتعديل بيفضل شغال */}
+          <a href={`/${lang}`} className="btn btn-primary">
+            <ExternalLink size={14} />{ar ? "افتح الموقع في وضع التعديل" : "Open the site in edit mode"}
+          </a>
           <button className="btn border" onClick={() => { clearSession(); setSession(null); }}>
             <LogOut size={14} />{ar ? "خروج" : "Sign out"}
           </button>

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { LogOut, RefreshCw, Phone, MapPin, Package, AlertCircle } from "lucide-react";
+import { clearSession, loadSession, saveSession } from "@/lib/admin";
 import { money } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import { brand } from "@/lib/brand";
@@ -12,7 +13,6 @@ import { PAYMENT_LABEL, STATE_LABEL, type AdminOrder, type OrderState } from "@/
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SCHEMA = brand.data.schema;
-const TOKEN_KEY = "dd_admin_token";
 
 type Session = { token: string; email: string };
 
@@ -29,12 +29,7 @@ export default function AdminOrders() {
   const [filter, setFilter] = useState<OrderState | "">("");
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(TOKEN_KEY);
-      if (raw) setSession(JSON.parse(raw));
-    } catch { /* ignore */ }
-  }, []);
+  useEffect(() => { setSession(loadSession()); }, []);
 
   const rpc = useCallback(async (fn: string, body: unknown, token: string) => {
     const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
@@ -62,7 +57,7 @@ export default function AdminOrders() {
       setOrders(Array.isArray(data) ? data : []);
     } catch (e: any) {
       setError(e.message || "error");
-      if (String(e.message).includes("انتهت") || String(e.message).includes("expired")) { sessionStorage.removeItem(TOKEN_KEY); setSession(null); }
+      if (String(e.message).includes("انتهت") || String(e.message).includes("expired")) { clearSession(); setSession(null); }
     } finally { setLoading(false); }
   }, [rpc]);
 
@@ -80,7 +75,7 @@ export default function AdminOrders() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j?.access_token) { setError(j?.error_description || j?.msg || (ar ? "الإيميل أو الباسورد غلط" : "Wrong email or password")); return; }
       const s = { token: j.access_token as string, email: email.trim() };
-      sessionStorage.setItem(TOKEN_KEY, JSON.stringify(s));
+      saveSession(s);
       setSession(s); setPassword("");
     } catch { setError(ar ? "مش قادرين نسجل الدخول" : "Could not sign in"); }
     finally { setBusy(false); }
@@ -120,7 +115,7 @@ export default function AdminOrders() {
         <div className="flex items-center gap-2 text-sm">
           <span className="text-neutral-500">{session.email}</span>
           <button className="btn btn-outline" onClick={() => load(session, filter)} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : ""} /></button>
-          <button className="btn btn-outline" onClick={() => { sessionStorage.removeItem(TOKEN_KEY); setSession(null); }}><LogOut size={14} /></button>
+          <button className="btn btn-outline" onClick={() => { clearSession(); setSession(null); }}><LogOut size={14} /></button>
         </div>
       </div>
 

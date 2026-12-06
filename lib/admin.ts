@@ -1,5 +1,5 @@
 // Shared browser helpers for the owner screens: sign in with the POS account,
-// keep the token for the tab, and call the owner-gated RPCs.
+// keep the token in localStorage (shared by every tab), and call the owner-gated RPCs.
 // Nothing here writes to a table: every call goes through a function that checks
 // platform.is_owner('daily_dose') on the server.
 import { brand } from "./brand";
@@ -12,20 +12,38 @@ export const TOKEN_KEY = "dd_admin_token";
 
 export type AdminSession = { token: string; email: string };
 
+// The token lives in localStorage so it follows the owner across tabs: signing in
+// once at /ar/admin keeps edit mode on when the site opens in another tab or after
+// Telegram's in-app browser swaps pages. It used to live in sessionStorage, which is
+// per tab, so loadSession() still looks there once and moves an old session over.
 export function loadSession(): AdminSession | null {
+  if (typeof window === "undefined") return null;
   try {
-    const raw = sessionStorage.getItem(TOKEN_KEY);
-    return raw ? (JSON.parse(raw) as AdminSession) : null;
-  } catch {
-    return null;
-  }
+    const raw = localStorage.getItem(TOKEN_KEY);
+    if (raw) return JSON.parse(raw) as AdminSession;
+  } catch { /* fall through to the old per-tab copy */ }
+  try {
+    const old = sessionStorage.getItem(TOKEN_KEY);
+    if (old) {
+      const s = JSON.parse(old) as AdminSession;
+      saveSession(s);
+      sessionStorage.removeItem(TOKEN_KEY);
+      return s;
+    }
+  } catch { /* ignore */ }
+  return null;
 }
 
 export function saveSession(s: AdminSession) {
-  try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(s)); } catch { /* ignore */ }
+  if (typeof window === "undefined") return;
+  try { localStorage.setItem(TOKEN_KEY, JSON.stringify(s)); } catch { /* ignore */ }
+  // Never leave a copy in the old per-tab slot: it would come back stale.
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
 }
 
 export function clearSession() {
+  if (typeof window === "undefined") return;
+  try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
   try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
 }
 
