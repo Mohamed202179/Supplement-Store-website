@@ -5,7 +5,7 @@ import ProductCard from "@/components/ProductCard";
 import HeroShowcase from "@/components/HeroShowcase";
 import Counter from "@/components/Counter";
 import { store } from "@/lib/data";
-import { getSiteContent } from "@/lib/site";
+import { getSiteContent, getCategoryImages } from "@/lib/site";
 import { resolveHeroCta } from "@/lib/heroCta";
 import { loadBundles } from "@/lib/pricing";
 import BundleCard from "@/components/BundleCard";
@@ -20,12 +20,13 @@ export default async function Home({ params }: { params: { lang: string } }) {
   const lang = params.lang;
   const site = await getSiteContent();
   const tr = makeTr(site.texts);
-  const [cats, best, fresh, all, bundles] = await Promise.all([
+  const [cats, best, fresh, all, bundles, catImages] = await Promise.all([
     store.getCategories(),
     store.listProducts({ sort: "best-selling" }),
     store.listProducts({ sort: "created-descending" }),
     store.listProducts({}),
     loadBundles(),
+    getCategoryImages(),
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const heroCta = resolveHeroCta(site.heroCta, lang, cats, site.texts);
@@ -77,13 +78,25 @@ export default async function Home({ params }: { params: { lang: string } }) {
       <section key="categories" className="container-x mt-12">
         <h2 className="h-section rv mb-5">{tr("shopByCat", lang)}</h2>
         <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {cats.map((c) => (
-            <Link key={c.id} href={`/${lang}/collections/${c.slug}`} className="lift group relative flex aspect-[4/3] items-end overflow-hidden rounded-xl p-4 text-white" style={{ background: `linear-gradient(135deg, ${c.tint}, #111)` }}>
+          {cats.map((c) => {
+            // صورة القسم لو المالك حاططها، وتحتها تدرّج غامق عشان الاسم الأبيض يفضل مقروء.
+            // من غير صورة: نفس التدرّج اللوني بالظبط زي الأول.
+            const img = catImages[c.slug];
+            const bg = img
+              ? {
+                  backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.20) 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.80) 100%), url("${img}")`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                }
+              : { background: `linear-gradient(135deg, ${c.tint}, #111)` };
+            return (
+            <Link key={c.id} href={`/${lang}/collections/${c.slug}`} className="lift group relative flex aspect-[4/3] items-end overflow-hidden rounded-xl p-4 text-white" style={bg}>
               <span className="absolute -bottom-8 -end-8 h-28 w-28 rounded-full bg-white/10 transition duration-500 group-hover:scale-[2]" />
               <span className="relative text-lg font-black">{t(c.name, lang)}</span>
               <Arrow className="absolute end-3 top-3 opacity-70 transition group-hover:translate-x-1" size={18} />
             </Link>
-          ))}
+            );
+          })}
         </div>
       </section>
     ),
