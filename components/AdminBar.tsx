@@ -14,6 +14,7 @@ export default function AdminBar() {
   const path = usePathname() || "";
   if (!admin || path.includes("/admin")) return null;
   return (
+    <>
     <div className="fixed inset-x-0 bottom-0 z-[80] border-t-4 border-amber-400 bg-brand-darker text-white shadow-[0_-6px_24px_rgba(0,0,0,.25)]">
       <div className="container-x flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
         <span className="flex items-center gap-2 font-bold">
@@ -30,5 +31,8 @@ export default function AdminBar() {
         </div>
       </div>
     </div>
+    {/* مساحة تحت الشريط عشان آخر سطر في الفوتر ميتغطاش */}
+    <div aria-hidden className="h-14" />
+    </>
   );
 }
