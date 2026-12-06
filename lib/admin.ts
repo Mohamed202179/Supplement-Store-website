@@ -10,6 +10,9 @@ const SCHEMA = brand.data.schema;
 
 export const TOKEN_KEY = "dd_admin_token";
 
+// bucket صور الموقع (public read، والكتابة للمالك بس — sql/15_web_category_images.sql)
+export const STORAGE_BUCKET = "site-images";
+
 export type AdminSession = { token: string; email: string };
 
 // The token lives in localStorage so it follows the owner across tabs: signing in
@@ -96,4 +99,44 @@ export async function adminRpc<T>(fn: string, body: unknown, token: string, ar =
     throw new Error(msg);
   }
   return (text ? JSON.parse(text) : null) as T;
+}
+
+// بنصغّر الصورة في المتصفح قبل الرفع (أقصى عرض 900px وJPEG) عشان بلاطة القسم
+// ما تنزّلش صورة 4 ميجا، وبعد كده بنرفعها على Supabase Storage ونرجّع اللينك العام.
+export async function adminUploadImage(file: File, folder: string, token: string): Promise<string> {
+  const blob = await downscale(file, 900);
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const r = await fetch(`${URL_}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
+    method: "POST",
+    headers: {
+      apikey: KEY!, Authorization: `Bearer ${token}`,
+      "Content-Type": "image/jpeg", "cache-control": "31536000", "x-upsert": "true",
+    },
+    body: blob,
+  });
+  if (!r.ok) {
+    const body = await r.text();
+    throw new Error(/bucket|policy|row-level/i.test(body)
+      ? "تخزين الصور لسه محتاج ملف sql/15_web_category_images.sql يتشغّل مرة واحدة في Supabase"
+      : body.slice(0, 300));
+  }
+  return `${URL_}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
+}
+
+async function downscale(file: File, maxWidth: number): Promise<Blob> {
+  if (typeof document === "undefined") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxWidth / bitmap.width);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const out = await new Promise<Blob | null>((res) => canvas.toBlob((b) => res(b), "image/jpeg", 0.82));
+    return out ?? file;
+  } catch {
+    return file; // صيغة المتصفح ما يقدرش يقراها: بنرفع الأصل
+  }
 }

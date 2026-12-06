@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
-import { adminRpc, isMissingFn, type AdminSession } from "@/lib/admin";
+import { adminRpc, adminUploadImage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { Banner, Select } from "@/components/AdminUI";
 import { LINKABLE_PAGES } from "@/lib/links";
 import { ACCESSORIES_CATEGORY, DEFAULT_HERO_CTA } from "@/lib/heroCta";
@@ -52,6 +52,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [saved, setSaved] = useState(false);
   // أقسام المتجر الحقيقية عشان الزرار التاني يختار منها، مش لينك مكتوب بإيده.
   const [cats, setCats] = useState<{ slug: string; name: string }[]>([]);
+  // صور بلاطات «تسوّق حسب القسم»: القسم ← لينك الصورة.
+  const [imgs, setImgs] = useState<Record<string, string> | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [imgBusy, setImgBusy] = useState("");
+  const [imgError, setImgError] = useState("");
+  const [imgSaved, setImgSaved] = useState("");
   // لسه ملف الـ SQL الجديد ما اتشغّلش: الزرار بيتعرض صح لكن حفظه محتاج الملف.
   const [needsSql, setNeedsSql] = useState(false);
 
@@ -63,6 +69,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     adminRpc<{ categories?: { slug: string; name: string }[] }>("web_admin_links", {}, session.token, ar)
       .then((v) => { if (live) setCats(v?.categories ?? []); })
       .catch(() => { if (live) setCats([]); });
+    adminRpc<{ category_id: string; name: string; image_url: string }[]>("web_admin_category_images", {}, session.token, ar)
+      .then((v) => {
+        if (!live) return;
+        const list = Array.isArray(v) ? v : [];
+        setImgs(Object.fromEntries(list.map((i) => [i.category_id, i.image_url ?? ""])));
+      })
+      .catch(() => { if (live) setImgs({}); });
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -105,6 +118,32 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   if (!values) {
     return <div className="py-16 text-center text-neutral-400">{error ? <span className="text-red-700">{error}</span> : <Loader2 className="mx-auto animate-spin" />}</div>;
+  }
+
+  // صورة قسم واحدة: بنحفظ اللينك، ولينك فاضي بيرجّع البلاطة للتدرّج اللوني.
+  async function saveImage(categoryId: string, url: string) {
+    setImgBusy(categoryId); setImgError(""); setImgSaved("");
+    try {
+      const r = await adminRpc<{ image_url?: string }>("web_admin_category_image_save",
+        { p_category_id: categoryId, p_image_url: url }, session.token, ar);
+      setImgs((m) => ({ ...(m || {}), [categoryId]: r?.image_url ?? url }));
+      setDrafts((d) => ({ ...d, [categoryId]: "" }));
+      setImgSaved(categoryId);
+    } catch (e: any) {
+      setImgError(e?.message || "error");
+    } finally { setImgBusy(""); }
+  }
+
+  async function uploadImage(categoryId: string, file: File | undefined) {
+    if (!file) return;
+    setImgBusy(categoryId); setImgError(""); setImgSaved("");
+    try {
+      const url = await adminUploadImage(file, categoryId, session.token);
+      await saveImage(categoryId, url);
+    } catch (e: any) {
+      setImgError(e?.message || "error");
+      setImgBusy("");
+    }
   }
 
   const ctaType = (values.hero_cta2_target_type ?? "").trim() || DEFAULT_HERO_CTA.targetType;
@@ -153,6 +192,62 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               options={LINKABLE_PAGES.map((p) => ({ value: p.slug, label: ar ? p.ar : p.en }))} />
           )}
         </div>
+      </Card>
+
+      <Card title={ar ? "صور الأقسام (تسوّق حسب القسم)" : "Category tile images"}>
+        <p className="text-xs text-neutral-500">
+          {ar
+            ? "ارفع صورة من جهازك أو الصق لينك صورة. الصورة بتبقى خلفية البلاطة والاسم بيفضل فوقها، وبنخفّف الإضاءة تحت الاسم عشان يفضل مقروء. القسم اللي من غير صورة بيفضل بالتدرّج اللوني زي دلوقتي."
+            : "Upload a photo or paste an image URL. The photo becomes the tile background with the label on top, darkened under the label so it stays readable. A category without a photo keeps its current gradient."}
+        </p>
+        {imgs === null && <p className="text-xs text-neutral-400">…</p>}
+        {imgs !== null && cats.length === 0 && (
+          <p className="text-xs text-neutral-500">{ar ? "مش لاقي أقسام. جرّب تحديث الصفحة." : "No categories loaded. Try reloading."}</p>
+        )}
+        {(imgs !== null ? cats : []).map((c) => {
+          const img = imgs?.[c.slug] ?? "";
+          const busy = imgBusy === c.slug;
+          return (
+            <div key={c.slug} className="rounded-lg border p-3">
+              <div className="flex items-center gap-3">
+                <div
+                  className="h-16 w-24 shrink-0 overflow-hidden rounded"
+                  style={img
+                    ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.2), rgba(0,0,0,0.8)), url("${img}")`, backgroundSize: "cover", backgroundPosition: "center" }
+                    : { background: "linear-gradient(135deg, #e11d48, #111)" }}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-black">{c.name}</p>
+                  <p className="truncate text-[11px] text-neutral-500" dir="ltr">
+                    {img || (ar ? "من غير صورة — التدرّج الحالي" : "No photo — current gradient")}
+                  </p>
+                </div>
+                <label className={`btn btn-outline cursor-pointer py-1 text-xs ${busy ? "opacity-50" : ""}`}>
+                  {busy ? "…" : (ar ? "ارفع صورة" : "Upload")}
+                  <input type="file" accept="image/*" className="hidden" disabled={busy}
+                    onChange={(e) => uploadImage(c.slug, e.target.files?.[0])} />
+                </label>
+                {img && (
+                  <button type="button" className="text-xs text-red-700" disabled={busy}
+                    onClick={() => saveImage(c.slug, "")}>{ar ? "شيل" : "Remove"}</button>
+                )}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <input
+                  className="input flex-1 text-xs" dir="ltr" placeholder="https://…"
+                  value={drafts[c.slug] ?? ""}
+                  onChange={(e) => setDrafts((d) => ({ ...d, [c.slug]: e.target.value }))}
+                />
+                <button type="button" className="btn btn-outline py-1 text-xs" disabled={busy || !(drafts[c.slug] ?? "").trim()}
+                  onClick={() => saveImage(c.slug, (drafts[c.slug] ?? "").trim())}>
+                  {ar ? "حفظ اللينك" : "Save URL"}
+                </button>
+              </div>
+              {imgSaved === c.slug && <p className="mt-1 text-[11px] font-bold text-green-700">{ar ? "اتحفظت" : "Saved"}</p>}
+            </div>
+          );
+        })}
+        {imgError && <p className="text-xs text-red-700">{imgError}</p>}
       </Card>
 
       <Card title={ar ? "الشريط المتحرك فوق" : "Announcement bar"}>

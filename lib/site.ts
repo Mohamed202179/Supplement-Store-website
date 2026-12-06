@@ -177,6 +177,17 @@ export async function getSiteLinks(): Promise<{ header: SiteLink[]; footer: Site
   };
 }
 
+// صور بلاطات «تسوّق حسب القسم»: قسم من غير صورة بيرجع مش موجود في الماب،
+// والموقع بيرسم التدرّج اللوني بتاعه زي ما هو.
+export async function getCategoryImages(): Promise<Record<string, string>> {
+  const rows = await view<{ category_id: string; image_url: string }>(
+    "storefront_category_images?select=category_id,image_url",
+  );
+  const out: Record<string, string> = {};
+  for (const r of rows) if ((r.image_url ?? "").trim()) out[r.category_id] = r.image_url.trim();
+  return out;
+}
+
 export async function getSiteBranches(): Promise<SiteBranch[]> {
   const rows = await view<SiteBranch>(
     "storefront_branches?select=id,name_ar,name_en,city_ar,city_en,address_ar,address_en,phone,hours_ar,hours_en,map_url,sort,visible&visible=is.true&order=sort.asc",
