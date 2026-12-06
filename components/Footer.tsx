@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Instagram, MessageCircle, Mail, Phone } from "lucide-react";
 import { tr } from "@/lib/i18n";
 import { t } from "@/lib/format";
-import type { Category, Lang } from "@/lib/types";
+import type { Category, Lang, L10n } from "@/lib/types";
 import type { StoreBrand } from "@/lib/brand";
+import EditChip from "./EditChip";
 
-export default function Footer({ lang, brand, cats }: { lang: Lang; brand: StoreBrand; cats: Category[] }) {
+export default function Footer({ lang, brand, cats, note }: { lang: Lang; brand: StoreBrand; cats: Category[]; note?: L10n }) {
   const col = "space-y-2 text-sm text-white/70";
   return (
     <footer className="mt-20 bg-brand-darker text-white">
@@ -20,6 +21,7 @@ export default function Footer({ lang, brand, cats }: { lang: Lang; brand: Store
             ? <img src={brand.logo.lockup} alt={t(brand.name, lang)} width={91} height={80} className="mb-3 h-20 w-auto" />
             : <div className="mb-3 flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-accent font-black text-black">{brand.logoLetter}</span><b className="text-lg">{t(brand.name, lang)}</b></div>}
           <p className="text-sm text-white/70">{t(brand.tagline, lang)}</p>
+          <div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل بيانات المتجر" : "Edit store details"} /></div>
           <div className="mt-4 flex gap-3">
             <a aria-label="instagram" href={`https://instagram.com/${brand.instagram}`} className="rounded-full bg-white/10 p-2 hover:bg-white/20"><Instagram size={18} /></a>
             <a aria-label="whatsapp" href={`https://wa.me/${brand.whatsapp}`} className="rounded-full bg-white/10 p-2 hover:bg-white/20"><MessageCircle size={18} /></a>
@@ -49,7 +51,7 @@ export default function Footer({ lang, brand, cats }: { lang: Lang; brand: Store
           <Link href="/en" className={`rounded border px-3 py-1 ${lang === "en" ? "border-brand-accent text-brand-accent" : "border-white/30"}`}>English</Link>
         </div></div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 {t(brand.name, lang)}. {tr("rights", lang)}.</div>
+      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 {t(brand.name, lang)}. {t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.</div>
     </footer>
   );
 }

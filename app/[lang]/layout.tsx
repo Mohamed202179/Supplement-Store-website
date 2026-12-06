@@ -43,6 +43,13 @@ export default async function RootLayout({ children, params }: { children: React
   const brandView: StoreBrand = {
     ...brand,
     whatsapp: site.whatsapp,
+    name: site.storeName,
+    tagline: site.tagline,
+    phone: site.phone,
+    email: site.email,
+    instagram: site.instagram,
+    address: site.address,
+    hours: site.hours,
     announce: site.announce.ar || site.announce.en ? site.announce : undefined,
     heroTitle: site.heroTitle,
     heroText: site.heroText,
@@ -58,7 +65,7 @@ export default async function RootLayout({ children, params }: { children: React
       <body className="font-sans">
         <CatalogProvider products={items} categories={cats}>
         <AdminModeProvider>
-        <Shell lang={lang} brand={brandView} cats={cats} footer={<Footer lang={lang} brand={brandView} cats={cats} />}>{children}</Shell>
+        <Shell lang={lang} brand={brandView} cats={cats} footer={<Footer lang={lang} brand={brandView} cats={cats} note={site.footerNote} />}>{children}</Shell>
         <AdminBar />
         </AdminModeProvider>
         </CatalogProvider>

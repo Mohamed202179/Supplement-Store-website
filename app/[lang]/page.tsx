@@ -8,6 +8,7 @@ import { store } from "@/lib/data";
 import { getSiteContent } from "@/lib/site";
 import { loadBundles } from "@/lib/pricing";
 import BundleCard from "@/components/BundleCard";
+import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
 import { isLang, tr, goals as G } from "@/lib/i18n";
 import { t } from "@/lib/format";
@@ -32,7 +33,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
         <div className="blob blob-2 absolute -start-24 bottom-0 h-72 w-72 rounded-full bg-brand-accent/20 blur-3xl" />
         <div className="container-x relative grid items-center gap-8 py-14 md:grid-cols-2 md:py-20">
           <div className="hero-in">
-            <span className="inline-block rounded-full bg-brand-accent px-3 py-1 text-xs font-black text-black">{t(brand.name, lang)}</span>
+            <span className="inline-flex items-center gap-2"><span className="inline-block rounded-full bg-brand-accent px-3 py-1 text-xs font-black text-black">{t(brand.name, lang)}</span><EditChip to="template" label={lang === "ar" ? "اسم المتجر" : "Store name"} /></span>
             <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">{t(site.heroTitle, lang)}</h1>
             <p className="mt-4 max-w-md text-white/75">{t(site.heroText, lang)}</p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -57,10 +58,11 @@ export default async function Home({ params }: { params: { lang: string } }) {
 
       <section className="border-b bg-neutral-50">
         <div className="stagger container-x grid grid-cols-2 gap-4 py-5 md:grid-cols-4">
-          {[[ShieldCheck, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]].map(([I, k]) => {
+          {[[ShieldCheck, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]].map(([I, k], idx) => {
             const Icon = I as typeof ShieldCheck;
-            return <div key={k as string} className="group flex items-center gap-3 text-sm font-bold"><Icon className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />{tr(k as "trust1", lang)}</div>;
+            return <div key={k as string} className="group flex items-center gap-3 text-sm font-bold"><Icon className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />{t(site.trust[idx], lang) || tr(k as "trust1", lang)}</div>;
           })}
+          <div className="col-span-2 md:col-span-4"><EditChip to="template" label={lang === "ar" ? "تعديل الجمل دي" : "Edit these"} /></div>
         </div>
       </section>
 
@@ -115,7 +117,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
 
       <section className="container-x mt-14">
         <div className="rv grid items-center gap-6 rounded-2xl bg-brand-600 p-8 text-white md:grid-cols-[1fr_auto]">
-          <div><h2 className="text-2xl font-black">{lang === "ar" ? "مش عارف تبدأ منين؟" : "Not sure where to start?"}</h2><p className="mt-1 text-white/80">{lang === "ar" ? "كلمنا على واتساب ونرشحلك المنتج المناسب لهدفك." : "Message us on WhatsApp and we'll recommend what fits your goal."}</p></div>
+          <div><h2 className="text-2xl font-black">{t(site.ctaTitle, lang) || (lang === "ar" ? "مش عارف تبدأ منين؟" : "Not sure where to start?")}</h2><p className="mt-1 text-white/80">{t(site.ctaText, lang) || (lang === "ar" ? "كلمنا على واتساب ونرشحلك المنتج المناسب لهدفك." : "Message us on WhatsApp and we'll recommend what fits your goal.")}</p><div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل البلوك ده" : "Edit this block"} /></div></div>
           <a href={`https://wa.me/${brand.whatsapp}`} className="btn btn-accent">WhatsApp</a>
         </div>
       </section>

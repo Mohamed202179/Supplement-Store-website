@@ -2,7 +2,7 @@
 // Owner home: the way into every screen. Same sign-in as the orders screen.
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ShoppingBag, Settings, Home, FileText, Package, BadgePercent, Ticket, Boxes } from "lucide-react";
+import { ShoppingBag, Settings, Home, FileText, Package, BadgePercent, Ticket, Boxes, Palette } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import type { Lang } from "@/lib/types";
 
@@ -16,6 +16,7 @@ export default function Page() {
     { href: `/${lang}/admin/coupons`, icon: Ticket, ar: "الكوبونات", en: "Coupons", dAr: "أكواد خصم للعملاء.", dEn: "Discount codes for customers." },
     { href: `/${lang}/admin/bundles`, icon: Boxes, ar: "الباكدجات", en: "Bundles", dAr: "منتجات مع بعض بسعر واحد.", dEn: "Products together at one price." },
     { href: `/${lang}/admin/settings`, icon: Settings, ar: "إعدادات المتجر", en: "Store settings", dAr: "الشحن، إنستا باي، فودافون كاش، واتساب.", dEn: "Shipping, InstaPay, Vodafone Cash, WhatsApp." },
+    { href: `/${lang}/admin/template`, icon: Palette, ar: "نصوص القالب", en: "Template text", dAr: "اسم المتجر، التليفون، العنوان، جمل الهيرو والفوتر.", dEn: "Store name, phone, address, hero and footer lines." },
     { href: `/${lang}/admin/home`, icon: Home, ar: "الصفحة الرئيسية", en: "Home page", dAr: "العنوان، الشريط، الأرقام، اللوجو، الألوان.", dEn: "Headline, announcement, figures, logo, colours." },
     { href: `/${lang}/admin/pages`, icon: FileText, ar: "صفحات الموقع", en: "Site pages", dAr: "من نحن، الاسترجاع، الشروط.", dEn: "About, returns, terms." },
   ];

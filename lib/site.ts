@@ -38,6 +38,18 @@ export interface SiteContent {
   instapay: string;
   vodafoneCash: string;
   whatsapp: string;
+  // نصوص وبيانات القالب: فاضي = القيمة المدمجة في brands/.
+  storeName: L10n;
+  tagline: L10n;
+  phone: string;
+  email: string;
+  instagram: string;
+  address: L10n;
+  hours: L10n;
+  footerNote: L10n;
+  trust: L10n[];
+  ctaTitle: L10n;
+  ctaText: L10n;
 }
 
 const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
@@ -86,6 +98,17 @@ export async function getSiteContent(): Promise<SiteContent> {
     instapay: (m.instapay_handle ?? "").trim(),
     vodafoneCash: (m.vodafone_cash ?? "").trim(),
     whatsapp: (m.whatsapp ?? "").trim() || brand.whatsapp,
+    storeName: { ar: pick("store_name_ar", brand.name.ar), en: pick("store_name_en", brand.name.en) },
+    tagline: { ar: pick("tagline_ar", brand.tagline.ar), en: pick("tagline_en", brand.tagline.en) },
+    phone: (m.phone ?? "").trim() || brand.phone,
+    email: (m.email ?? "").trim() || brand.email,
+    instagram: (m.instagram ?? "").trim() || brand.instagram,
+    address: { ar: pick("address_ar", brand.address.ar), en: pick("address_en", brand.address.en) },
+    hours: { ar: pick("hours_ar", brand.hours.ar), en: pick("hours_en", brand.hours.en) },
+    footerNote: { ar: (m.footer_note_ar ?? "").trim(), en: (m.footer_note_en ?? "").trim() },
+    trust: [1, 2, 3, 4].map((i) => ({ ar: (m[`trust_${i}_ar`] ?? "").trim(), en: (m[`trust_${i}_en`] ?? "").trim() })),
+    ctaTitle: { ar: (m.cta_title_ar ?? "").trim(), en: (m.cta_title_en ?? "").trim() },
+    ctaText: { ar: (m.cta_text_ar ?? "").trim(), en: (m.cta_text_en ?? "").trim() },
   };
 }
 
