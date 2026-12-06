@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useExit } from "./useExit";
 import { X, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart, FREE_SHIPPING_FROM, shippingFor } from "./CartProvider";
+import { useCatalog } from "./CatalogProvider";
 import ProductImage from "./ProductImage";
 import { money } from "@/lib/format";
 import { tr } from "@/lib/i18n";
@@ -11,6 +12,9 @@ import type { Lang } from "@/lib/types";
 
 export default function CartDrawer({ lang }: { lang: Lang }) {
   const c = useCart();
+  const { products } = useCatalog();
+  // السلة القديمة اتخزنت من غير صورة، فبندور على المنتج بالـ slug.
+  const imageOf = (slug: string, image?: string) => image || products.find((p) => p.slug === slug)?.image;
   const m = useExit(c.open, 300);
   const [pct, setPct] = useState(0);
   const target = Math.min(100, (c.subtotal / FREE_SHIPPING_FROM) * 100);
@@ -40,7 +44,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             <ul className="flex-1 divide-y overflow-y-auto px-4">
               {c.lines.map((l) => (
                 <li key={l.variantId} className="item-in flex gap-3 py-4">
-                  <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand }} className="h-20 w-20 shrink-0 rounded-lg [&>span]:hidden" />
+                  <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: imageOf(l.slug, l.image) }} className="h-20 w-20 shrink-0 rounded-lg [&>span]:hidden" />
                   <div className="flex-1 text-sm">
                     <Link href={`/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{l.name}</Link>
                     <p className="text-neutral-500">{l.variant}</p>

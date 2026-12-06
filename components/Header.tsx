@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useExit } from "./useExit";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, ShoppingBag, X, Search } from "lucide-react";
+import { Menu, ShoppingBag, X, Search, User } from "lucide-react";
 import SearchBox from "./SearchBox";
 import ProgressBar from "./ProgressBar";
 import { useCart } from "./CartProvider";
@@ -54,6 +54,7 @@ export default function Header({ lang, brand, cats }: { lang: Lang; brand: Store
           <div className="ms-auto hidden max-w-sm flex-1 md:block"><SearchBox lang={lang} /></div>
           <button className="ms-auto md:hidden" aria-label="search" onClick={() => setS((v) => !v)}><Search size={22} /></button>
           <Link href={switchHref} className="rounded border border-white/30 px-2 py-1 text-xs font-bold hover:bg-white/10">{other === "en" ? "EN" : "عربي"}</Link>
+          <Link href={`/${lang}/account`} className="transition hover:text-brand-accent" aria-label={lang === "ar" ? "حسابي" : "My account"}><User size={22} /></Link>
           <button className="relative transition active:scale-90" aria-label="cart" data-cart-icon onClick={() => cart.setOpen(true)}>
             <span key={cart.count} className={cart.count > 0 ? "cart-bump" : "inline-flex"}><ShoppingBag size={24} /></span>
             {cart.count > 0 && <span key={cart.count} className="badge-pop absolute -end-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-accent px-1 text-[11px] font-black text-black">{cart.count}</span>}

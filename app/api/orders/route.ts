@@ -19,6 +19,10 @@ function fail(message: string, status = 400) {
 export async function POST(req: NextRequest) {
   if (!URL_ || !KEY) return fail("إعدادات المتجر غير مكتملة على السيرفر", 500);
 
+  // الشراء بحساب: لازم توكن عميل مسجّل. الطلب بيتسجل باسمه في نفس القاعدة.
+  const auth = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!auth || auth.split(".").length !== 3) return fail("لازم تسجل دخول الأول قبل الطلب", 401);
+
   let body: any;
   try { body = await req.json(); } catch { return fail("طلب غير صالح"); }
 
@@ -64,7 +68,7 @@ export async function POST(req: NextRequest) {
       method: "POST",
       headers: {
         apikey: KEY,
-        Authorization: `Bearer ${KEY}`,
+        Authorization: `Bearer ${auth}`,
         "Content-Type": "application/json",
         "Accept-Profile": brand.data.schema,
         "Content-Profile": brand.data.schema,
@@ -88,5 +92,21 @@ export async function POST(req: NextRequest) {
 
   let order: any;
   try { order = JSON.parse(text); } catch { return fail("رد غير متوقع من السيرفر", 502); }
+
+  // ربط الطلب بالعميل. لو الدالة لسه مش موجودة الطلب نفسه متم وبنسيبه من غير ربط.
+  if (order?.order_id) {
+    try {
+      await fetch(`${URL_}/rest/v1/rpc/web_customer_attach_order`, {
+        method: "POST",
+        headers: {
+          apikey: KEY, Authorization: `Bearer ${auth}`, "Content-Type": "application/json",
+          "Accept-Profile": brand.data.schema, "Content-Profile": brand.data.schema,
+        },
+        body: JSON.stringify({ p_order_id: order.order_id, p_key: key }),
+        cache: "no-store",
+      });
+    } catch { /* keep the order, just not linked */ }
+  }
+
   return NextResponse.json({ ok: true, order });
 }

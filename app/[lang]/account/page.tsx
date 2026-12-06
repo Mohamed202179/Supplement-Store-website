@@ -1,0 +1,306 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { LogOut, Package, User, AlertCircle, Check } from "lucide-react";
+import { money } from "@/lib/format";
+import { tr } from "@/lib/i18n";
+import type { Lang } from "@/lib/types";
+import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, type PaymentMethod } from "@/lib/orders";
+import {
+  signIn, signUp, signOut, sendReset, resendConfirmation, loadProfile, saveProfile, loadMyOrders,
+  validSession, setPassword as saveNewPassword, takeHashSession, loadAuthUser, type CustomerProfile, type CustomerOrder,
+} from "@/lib/customer";
+
+export default function AccountPage() {
+  const lang = (useParams().lang as Lang) || "ar";
+  const ar = lang === "ar";
+  const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [tab, setTab] = useState<"login" | "signup">("login");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+
+  const [form, setForm] = useState({ full_name: "", phone: "", governorate: "", city: "", address: "" });
+  const [emailShown, setEmailShown] = useState("");
+  const [profileReady, setProfileReady] = useState(true);
+  const [ordersUnavailable, setOrdersUnavailable] = useState(false);
+  const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState("");
+  const [recovery, setRecovery] = useState(false);
+  const [newPass, setNewPass] = useState("");
+  const [newPass2, setNewPass2] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      // رابط التأكيد أو إعادة التعيين بيرجّع التوكن في العنوان.
+      const h = takeHashSession();
+      if (h?.type === "recovery") {
+        setRecovery(true); setSignedIn(true); setReady(true);
+        return;
+      }
+      const q = new URLSearchParams(window.location.search);
+      const s = await validSession();
+      setSignedIn(Boolean(s));
+      setReady(true);
+      if (h) setNote(ar ? "تم تأكيد إيميلك، أهلاً بيك." : "Your email is confirmed, welcome.");
+      else if (q.get("confirmed")) setNote(ar ? "تم تأكيد إيميلك، سجّل دخول." : "Your email is confirmed, sign in.");
+      else if (q.get("reset")) setNote(ar ? "الرابط مش صالح، اطلب رابط جديد من نسيت الباسورد." : "That link is not valid, request a new one.");
+      if (s) void refresh();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function refresh() {
+    try {
+      // بيانات الحساب من Supabase Auth بتشتغل دايمًا، وجدول بيانات العملاء لو موجود بيغلبها.
+      const p = await loadProfile();
+      const u = await loadAuthUser();
+      setEmailShown(p?.email || u?.email || "");
+      setForm({
+        full_name: p?.full_name || u?.full_name || "",
+        phone: p?.phone || u?.phone || "",
+        governorate: p?.governorate || "",
+        city: p?.city || "",
+        address: p?.address || "",
+      });
+      setProfileReady(Boolean(p));
+      const r = await loadMyOrders();
+      setOrders(r.orders);
+      setOrdersUnavailable(r.unavailable);
+    } catch (e: any) {
+      setError(String(e?.message || ""));
+    }
+  }
+
+  async function doLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError(""); setNote(""); setBusy(true);
+    try {
+      await signIn(email, password, ar);
+      setSignedIn(true);
+      await refresh();
+    } catch (err: any) { setError(String(err?.message || (ar ? "حصلت مشكلة" : "Something went wrong"))); }
+    finally { setBusy(false); }
+  }
+
+  async function doSignup(e: React.FormEvent) {
+    e.preventDefault();
+    setError(""); setNote(""); setBusy(true);
+    try {
+      const r = await signUp(email, password, fullName, phone, ar, lang);
+      if (r.needsConfirm) {
+        setConfirmEmail(email.trim());
+        setTab("login");
+      } else {
+        setSignedIn(true);
+        await refresh();
+      }
+    } catch (err: any) { setError(String(err?.message || (ar ? "حصلت مشكلة" : "Something went wrong"))); }
+    finally { setBusy(false); }
+  }
+
+  async function doForgot() {
+    setError(""); setNote(""); setBusy(true);
+    try {
+      await sendReset(email, ar, lang);
+      setNote(ar ? "لو الإيميل ده متسجل، هيوصلك رابط لإعادة تعيين الباسورد." : "If that email is registered, a reset link is on its way.");
+    } catch (err: any) { setError(String(err?.message || "")); }
+    finally { setBusy(false); }
+  }
+
+  async function doSetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (newPass !== newPass2) { setError(ar ? "الباسوردين مش زي بعض" : "The passwords do not match"); return; }
+    setBusy(true);
+    try {
+      await saveNewPassword(newPass, ar);
+      setRecovery(false); setNewPass(""); setNewPass2("");
+      setNote(ar ? "تم تغيير الباسورد، أنت داخل دلوقتي." : "Password changed, you are signed in.");
+      await refresh();
+    } catch (err: any) { setError(String(err?.message || "")); }
+    finally { setBusy(false); }
+  }
+
+  async function doLogout() {
+    await signOut();
+    setSignedIn(false); setOrders(null); setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" }); setEmailShown("");
+  }
+
+  async function doSave(e: React.FormEvent) {
+    e.preventDefault();
+    setError(""); setSaved(false); setBusy(true);
+    try {
+      const r = await saveProfile(form);
+      if (r.unavailable) {
+        // الحفظ محتاج ملف 11، فبنقول للعميل بوضوح بدل ما نعمل ولا حاجة.
+        setProfileReady(false);
+        setNote(ar ? "الحفظ هيتفعّل بعد تحديث قاعدة البيانات. البيانات اللي كتبتها محفوظة على الجهاز لحد ساعتها." : "Saving turns on after the database update. What you typed stays on this device until then.");
+      } else {
+        setProfileReady(true);
+        setSaved(true);
+        setNote("");
+        if (r.profile) setForm({
+          full_name: r.profile.full_name || form.full_name,
+          phone: r.profile.phone || form.phone,
+          governorate: r.profile.governorate || form.governorate,
+          city: r.profile.city || form.city,
+          address: r.profile.address || form.address,
+        });
+      }
+    } catch (err: any) { setError(String(err?.message || "")); }
+    finally { setBusy(false); }
+  }
+
+  if (!ready) return <div className="container-x py-24 text-center text-neutral-500">…</div>;
+
+  if (recovery) {
+    return (
+      <div className="container-x py-10">
+        <div className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+          <h1 className="mb-2 text-2xl font-black">{ar ? "باسورد جديد" : "New password"}</h1>
+          <p className="mb-4 text-sm text-neutral-600">{ar ? "اكتب باسورد جديد لحسابك." : "Choose a new password for your account."}</p>
+          <form onSubmit={doSetPassword} className="space-y-3">
+            <input required minLength={6} className="input" type="password" dir="ltr" value={newPass} onChange={(e) => setNewPass(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} />
+            <input required minLength={6} className="input" type="password" dir="ltr" value={newPass2} onChange={(e) => setNewPass2(e.target.value)} placeholder={ar ? "اكتبه تاني" : "Repeat it"} />
+            {error && <p className="text-sm text-red-600">{error}</p>}
+            <button className="btn btn-primary w-full" disabled={busy}>{ar ? "احفظ الباسورد" : "Save password"}</button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  if (!signedIn) {
+    return (
+      <div className="container-x py-10">
+        <div className="mx-auto max-w-md">
+          <h1 className="mb-6 text-3xl font-black">{ar ? "حسابي" : "My account"}</h1>
+          <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-neutral-100 p-1 text-sm font-bold">
+            <button type="button" className={`rounded-lg py-2 ${tab === "login" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("login"); setError(""); }}>{ar ? "دخول" : "Sign in"}</button>
+            <button type="button" className={`rounded-lg py-2 ${tab === "signup" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("signup"); setError(""); }}>{ar ? "حساب جديد" : "Create account"}</button>
+          </div>
+
+          {confirmEmail ? (
+            <div className="mb-4 rounded-xl border-2 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+              <p className="mb-1 font-bold">{ar ? "فاضل خطوة: أكّد إيميلك" : "One step left: confirm your email"}</p>
+              <p className="mb-2">
+                {ar
+                  ? `بعتنالك رسالة على ${confirmEmail}. افتحها ودوس على رابط التأكيد، وبعدها سجّل دخول من هنا. لو مش لاقيها بص في الـ Spam أو الـ Promotions.`
+                  : `We sent a message to ${confirmEmail}. Open it and click the confirm link, then sign in here. Check spam or promotions if you cannot find it.`}
+              </p>
+              <button type="button" className="btn btn-outline !px-3 !py-1.5 text-xs" disabled={busy}
+                onClick={async () => { setBusy(true); try { await resendConfirmation(confirmEmail, ar, lang); setNote(ar ? "بعتناها تاني." : "Sent again."); } catch (err: any) { setError(String(err?.message || "")); } finally { setBusy(false); } }}>
+                {ar ? "ابعت الرسالة تاني" : "Resend the email"}
+              </button>
+              {note && <p className="mt-2 font-bold text-green-800">{note}</p>}
+              {error && <p className="mt-2 font-bold text-red-800">{error}</p>}
+            </div>
+          ) : null}
+
+          {tab === "login" ? (
+            <form className="space-y-3" onSubmit={doLogin}>
+              <input required className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} />
+              <input required className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "الباسورد" : "Password"} />
+              {error && <div className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
+              {note && <div className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
+              <button className="btn btn-primary w-full" disabled={busy}>{busy ? "…" : (ar ? "دخول" : "Sign in")}</button>
+              <button type="button" className="w-full text-sm text-brand-600 underline" onClick={doForgot}>{ar ? "نسيت الباسورد؟" : "Forgot password?"}</button>
+            </form>
+          ) : (
+            <form className="space-y-3" onSubmit={doSignup}>
+              <input required minLength={3} className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
+              <input required className="input" type="tel" dir="ltr" minLength={10} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
+              <input required className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} />
+              <input required minLength={6} className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} />
+              {error && <div className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
+              {note && <div className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
+              <button className="btn btn-primary w-full" disabled={busy}>{busy ? "…" : (ar ? "إنشاء الحساب" : "Create account")}</button>
+            </form>
+          )}
+          <p className="mt-6 text-center text-sm text-neutral-500">
+            <Link href={`/${lang}`} className="underline">{ar ? "رجوع للمتجر" : "Back to the store"}</Link>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container-x py-10">
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-black">{ar ? "حسابي" : "My account"}</h1>
+        <button className="btn btn-outline" onClick={doLogout}><LogOut size={16} /> {ar ? "خروج" : "Sign out"}</button>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+        <form className="space-y-3 rounded-xl border bg-white p-5" onSubmit={doSave}>
+          <p className="flex items-center gap-2 font-bold"><User size={16} />{ar ? "بياناتي" : "My details"}</p>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "الإيميل" : "Email"}</span>
+            <input className="input bg-neutral-100" type="email" dir="ltr" value={emailShown} readOnly />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "الاسم بالكامل" : "Full name"}</span>
+            <input required minLength={3} className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "رقم الموبايل" : "Mobile number"}</span>
+            <input required minLength={10} className="input" type="tel" dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "المحافظة" : "Governorate"}</span>
+            <select className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
+              <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
+              {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "المدينة / المنطقة" : "City / area"}</span>
+            <input className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "العنوان بالتفصيل" : "Street address"}</span>
+            <input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
+          </label>
+          {!profileReady && <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{ar ? "حفظ البيانات هيتفعّل بعد تحديث قاعدة البيانات. لحد ساعتها بياناتك بتفضل على الجهاز، وتقدر تطلب عادي." : "Saving turns on after the database update. Until then your details stay on this device, and you can still order."}</div>}
+          {note && <div className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
+          {error && <div className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
+          <div className="flex items-center gap-3">
+            <button className="btn btn-primary" disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+            {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
+          </div>
+        </form>
+
+        <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5 text-sm">
+          <p className="flex items-center gap-2 font-bold"><Package size={16} />{ar ? "طلباتي" : "My orders"}</p>
+          {orders === null ? <p className="text-neutral-500">…</p> : orders.length === 0 ? (
+            <p className="text-neutral-500">{ordersUnavailable ? (ar ? "طلباتك هتظهر هنا بعد تحديث قاعدة البيانات." : "Your orders appear here after the database update.") : (ar ? "لسه مفيش طلبات." : "No orders yet.")}</p>
+          ) : (
+            <ul className="divide-y">
+              {orders.map((o) => (
+                <li key={o.id} className="py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <b>#{o.invoice_number ?? "—"}</b>
+                    <b>{money(o.total, lang)}</b>
+                  </div>
+                  <p className="text-xs text-neutral-500">{new Date(o.created_at).toLocaleDateString(ar ? "ar-EG" : "en-GB")} · {STATE_LABEL[o.state as keyof typeof STATE_LABEL]?.[lang] ?? o.state}</p>
+                  <p className="text-xs text-neutral-500">{PAYMENT_LABEL[o.payment_method as PaymentMethod]?.[lang] ?? o.payment_method}</p>
+                  {o.items?.length ? <p className="mt-1 text-xs text-neutral-600">{o.items.map((i) => `${i.name} × ${i.qty}`).join(" · ")}</p> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

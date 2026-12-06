@@ -30,7 +30,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const add = (e?: React.MouseEvent<HTMLElement>) => {
     if (!v || out) return;
     const delay = flyToCart((e?.currentTarget as HTMLElement) ?? null);
-    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : "", v.size].filter(Boolean).join(" / "), price: v.price, categoryId: p.categoryId, brand: p.brand }, qty, delay ? delay - 150 : 0);
+    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : "", v.size].filter(Boolean).join(" / "), price: v.price, categoryId: p.categoryId, brand: p.brand, image: p.image }, qty, delay ? delay - 150 : 0);
     setAdded(true); setTimeout(() => setAdded(false), 1500);
   };
   const stockOf = (f: string, s: string) => (p.variants.find((x) => (x.flavor?.en ?? "") === f && x.size === s)?.stock ?? 0) > 0;

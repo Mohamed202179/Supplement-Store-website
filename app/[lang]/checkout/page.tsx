@@ -10,6 +10,7 @@ import type { Lang } from "@/lib/types";
 import { brand } from "@/lib/brand";
 import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, loadSettings, newIdempotencyKey, type PaymentMethod, type PlacedOrder, type StoreSettings } from "@/lib/orders";
 import { checkCoupon } from "@/lib/pricing";
+import { validSession, loadProfile } from "@/lib/customer";
 
 export default function Checkout() {
   const lang = (useParams().lang as Lang) || "ar";
@@ -24,6 +25,9 @@ export default function Checkout() {
   const [error, setError] = useState("");
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const [orderKey, setOrderKey] = useState("");
+  const [authChecked, setAuthChecked] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [customerEmail, setCustomerEmail] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
@@ -33,6 +37,29 @@ export default function Checkout() {
     instapay: brand.payment.instapay.handle, vodafoneCash: brand.payment.vodafoneCash.number, whatsapp: brand.whatsapp,
   });
 
+  // الشراء بحساب: من غير جلسة مفيش طلب. السلة محفوظة على الجهاز فمش بتضيع.
+  useEffect(() => {
+    (async () => {
+      const s = await validSession();
+      setSignedIn(Boolean(s));
+      setCustomerEmail(s?.email ?? "");
+      setAuthChecked(true);
+      if (!s) return;
+      try {
+        const p = await loadProfile();
+        if (p) setForm((f) => ({
+          name: f.name || p.full_name || "",
+          phone: f.phone || p.phone || "",
+          governorate: f.governorate || p.governorate || "",
+          city: f.city || p.city || "",
+          address: f.address || p.address || "",
+          notes: f.notes,
+        }));
+      } catch { /* profile optional */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     loadSettings({
       shippingFlat: brand.commerce.shippingFlat, freeFrom: brand.commerce.freeFrom,
@@ -41,6 +68,9 @@ export default function Checkout() {
   }, []);
 
   const discount = coupon?.discount ?? 0;
+  // لازم كل الـ hooks تتنفذ قبل أي return بدري، وإلا الصفحة بتقع (React #300).
+  useEffect(() => { setCoupon(null); setCouponMsg(""); }, [c.subtotal]);
+
   const shipping = useMemo(() => (c.subtotal === 0 || c.subtotal >= settings.freeFrom ? 0 : settings.shippingFlat), [c.subtotal, settings]);
   const total = Math.max(0, c.subtotal - discount) + shipping;
 
@@ -83,6 +113,20 @@ export default function Checkout() {
     );
   }
 
+  if (authChecked && !signedIn) {
+    return (
+      <div className="container-x py-16">
+        <div className="mx-auto max-w-md rounded-xl border-2 border-brand-600 bg-brand-50 p-6 text-center">
+          <h1 className="mb-2 text-2xl font-black">{ar ? "سجّل دخول الأول" : "Sign in first"}</h1>
+          <p className="mb-4 text-sm text-neutral-700">
+            {ar ? "الطلب من الموقع بقى بحساب. سجّل دخول أو اعمل حساب، وسلتك هتفضل زي ما هي." : "Orders now need an account. Sign in or create one, and your cart stays as it is."}
+          </p>
+          <Link href={`/${lang}/account`} className="btn btn-primary">{ar ? "دخول أو حساب جديد" : "Sign in or create account"}</Link>
+        </div>
+      </div>
+    );
+  }
+
   if (c.lines.length === 0) return <div className="container-x py-24 text-center"><p className="mb-4 font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>;
 
   const steps = [ar ? "بيانات التوصيل" : "Delivery details", ar ? "الدفع" : "Payment"];
@@ -93,10 +137,12 @@ export default function Checkout() {
     setSending(true);
     const key = orderKey || newIdempotencyKey();
     setOrderKey(key);
+    const session = await validSession();
+    if (!session) { setSending(false); setSignedIn(false); setError(ar ? "الجلسة انتهت، سجّل دخول تاني" : "Session expired, sign in again"); return; }
     try {
       const r = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({
           idempotency_key: key,
           customer: form,
@@ -115,8 +161,6 @@ export default function Checkout() {
       setError(ar ? "مش قادرين نوصل للسيرفر، جرّب تاني" : "Cannot reach the server, try again");
     } finally { setSending(false); }
   }
-
-  useEffect(() => { setCoupon(null); setCouponMsg(""); }, [c.subtotal]);
 
   const methods: PaymentMethod[] = brand.payment.methods;
 
@@ -188,6 +232,7 @@ export default function Checkout() {
                 <button className="btn btn-primary flex-1" onClick={submit} disabled={sending}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
               </div>
               <p className="flex items-center gap-2 text-xs text-neutral-500"><Lock size={12} />{ar ? "السعر والمخزون بيتأكدوا من قاعدة البيانات وقت الطلب." : "Price and stock are checked against the database when you order."}</p>
+          {customerEmail && <p className="text-xs text-neutral-500">{ar ? "الطلب هيتسجل على حساب" : "Ordering as"} <b dir="ltr">{customerEmail}</b></p>}
             </div>
           )}
         </div>

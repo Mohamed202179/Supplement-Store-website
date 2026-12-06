@@ -24,18 +24,32 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [mode, setMode] = useState<"guest" | "account" | null>(null);
+  const [modeBusy, setModeBusy] = useState(false);
 
   useEffect(() => {
     let live = true;
     adminRpc<Values>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setValues(v || {}); })
       .catch((e: any) => { if (live) setError(e?.message || "error"); });
+    // وضع الشراء: بحساب ولا للزوار. لو ملف 11 لسه ما اتشغّلش، السطر بيختفي.
+    adminRpc<string>("web_checkout_mode", {}, session.token, ar)
+      .then((m) => { if (live) setMode(m === "account" ? "account" : "guest"); })
+      .catch(() => { if (live) setMode(null); });
     return () => { live = false; };
   }, [session.token, ar]);
 
   function set(key: string, value: string) {
     setSaved(false);
     setValues((v) => ({ ...(v || {}), [key]: value }));
+  }
+
+  async function setModeTo(guest: boolean) {
+    setModeBusy(true); setError("");
+    try {
+      const m = await adminRpc<string>("web_admin_set_checkout_mode", { p_guest_allowed: guest }, session.token, ar);
+      setMode(m === "account" ? "account" : "guest");
+    } catch (e: any) { setError(e?.message || "error"); } finally { setModeBusy(false); }
   }
 
   async function save(e: React.FormEvent) {
@@ -73,6 +87,21 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           {f.hint && <span className="mt-1 block text-xs text-neutral-500">{ar ? f.hint.ar : f.hint.en}</span>}
         </label>
       ))}
+      {mode && (
+        <div className="rounded-xl border p-4">
+          <p className="text-sm font-bold">{ar ? "الشراء من الموقع" : "Buying on the site"}</p>
+          <p className="mt-1 text-xs text-neutral-500">
+            {ar ? "حساب إجباري: العميل لازم يعمل حساب ويسجل دخول قبل ما يطلب. زوار مسموح: أي حد يطلب من غير حساب."
+                : "Account required: a customer must register and sign in before ordering. Guests allowed: anyone can order without an account."}
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" disabled={modeBusy} onClick={() => setModeTo(false)}
+              className={`btn ${mode === "account" ? "btn-primary" : "btn-outline"}`}>{ar ? "حساب إجباري" : "Account required"}</button>
+            <button type="button" disabled={modeBusy} onClick={() => setModeTo(true)}
+              className={`btn ${mode === "guest" ? "btn-primary" : "btn-outline"}`}>{ar ? "زوار مسموح" : "Guests allowed"}</button>
+          </div>
+        </div>
+      )}
       {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
       <div className="flex items-center gap-3">
         <button className="btn btn-primary" disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>

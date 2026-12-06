@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart, shippingFor } from "@/components/CartProvider";
 import ProductImage from "@/components/ProductImage";
+import { useCatalog } from "@/components/CatalogProvider";
 import { money } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
@@ -11,6 +12,7 @@ import type { Lang } from "@/lib/types";
 export default function CartPage() {
   const lang = (useParams().lang as Lang) || "ar";
   const c = useCart();
+  const { products } = useCatalog();
   const ship = shippingFor(c.subtotal);
   if (c.lines.length === 0) return (
     <div className="container-x flex flex-col items-center gap-4 py-24 text-neutral-500"><ShoppingBag size={56} /><p className="text-lg font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>
@@ -22,7 +24,7 @@ export default function CartPage() {
         <ul className="divide-y rounded-xl border">
           {c.lines.map((l) => (
             <li key={l.variantId} className="flex gap-4 p-4">
-              <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand }} className="h-24 w-24 shrink-0 rounded-lg [&>span]:hidden" />
+              <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: l.image || products.find((p) => p.slug === l.slug)?.image }} className="h-24 w-24 shrink-0 rounded-lg [&>span]:hidden" />
               <div className="flex flex-1 flex-col justify-between">
                 <div><Link href={`/${lang}/products/${l.slug}`} className="font-bold hover:underline">{l.name}</Link><p className="text-sm text-neutral-500">{l.variant}</p></div>
                 <div className="flex items-center justify-between">

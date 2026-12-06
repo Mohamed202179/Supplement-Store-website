@@ -13,6 +13,7 @@ export function useCatalog() {
   const c = useContext(C);
   if (!c) throw new Error("CatalogProvider missing");
   return {
+    products: c.products,
     list: (q: ListQuery) => listFrom(c.products, c.categories, q),
     suggest: (q: string) => suggestFrom(c.products, c.categories, q),
   };
