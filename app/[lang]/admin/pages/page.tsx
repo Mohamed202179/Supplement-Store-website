@@ -27,7 +27,8 @@ const SLUGS: PageRow["slug"][] = ["about", "returns", "terms", "shipping", "faq"
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [rows, setRows] = useState<PageRow[] | null>(null);
-  const [slug, setSlug] = useState<PageRow["slug"]>("about");
+  // بنبدأ بصفحة ليها نص افتراضي، عشان الشاشة متفتحش على خانة فاضية قبل تشغيل الـ SQL.
+  const [slug, setSlug] = useState<PageRow["slug"]>("shipping");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -122,7 +123,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         </div>
       ) : (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-neutral-500">
-          {ar ? "الصفحة دي مش موجودة. شغّل ملف 05_web_admin.sql الأول." : "This page is missing. Run 05_web_admin.sql first."}
+          {ar ? "الصفحة دي لسه ملهاش نص محفوظ. أول ما تحفظها من هنا هتظهر." : "This page has no saved text yet. Save it here and it appears."}
         </p>
       )}
     </div>
