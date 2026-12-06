@@ -5,7 +5,10 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
-import { adminRpc, type AdminSession } from "@/lib/admin";
+import { adminRpc, isMissingFn, type AdminSession } from "@/lib/admin";
+import { Banner, Select } from "@/components/AdminUI";
+import { LINKABLE_PAGES } from "@/lib/links";
+import { ACCESSORIES_CATEGORY, DEFAULT_HERO_CTA } from "@/lib/heroCta";
 import type { Lang } from "@/lib/types";
 
 type Values = Record<string, string>;
@@ -47,12 +50,19 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  // أقسام المتجر الحقيقية عشان الزرار التاني يختار منها، مش لينك مكتوب بإيده.
+  const [cats, setCats] = useState<{ slug: string; name: string }[]>([]);
+  // لسه ملف الـ SQL الجديد ما اتشغّلش: الزرار بيتعرض صح لكن حفظه محتاج الملف.
+  const [needsSql, setNeedsSql] = useState(false);
 
   useEffect(() => {
     let live = true;
     adminRpc<Values>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setValues(v || {}); })
       .catch((e: any) => { if (live) setError(e?.message || "error"); });
+    adminRpc<{ categories?: { slug: string; name: string }[] }>("web_admin_links", {}, session.token, ar)
+      .then((v) => { if (live) setCats(v?.categories ?? []); })
+      .catch(() => { if (live) setCats([]); });
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -64,16 +74,31 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   async function save() {
     if (!values) return;
     setBusy(true); setError("");
+    const base: Values = {};
+    for (const k of [
+      "hero_title_ar", "hero_title_en", "hero_text_ar", "hero_text_en", "announce_ar", "announce_en",
+      "stat_1_value", "stat_1_suffix_ar", "stat_1_suffix_en", "stat_1_label_ar", "stat_1_label_en",
+      "stat_2_value", "stat_2_suffix_ar", "stat_2_suffix_en", "stat_2_label_ar", "stat_2_label_en",
+      "stat_3_value", "stat_3_suffix_ar", "stat_3_suffix_en", "stat_3_label_ar", "stat_3_label_en",
+      "logo_url", "color_50", "color_500", "color_600", "color_dark", "color_accent",
+    ]) base[k] = values[k] ?? "";
+    // الزرار التاني: بيتحفظ مع نفس الزرار، ولو قاعدة البيانات لسه محتاجة ملف sql/14
+    // بنحفظ باقي الإعدادات ونقوله يشغّل الملف بدل ما الحفظ كله يفشل.
+    const cta: Values = {
+      hero_cta2_label_ar: values.hero_cta2_label_ar ?? "",
+      hero_cta2_label_en: values.hero_cta2_label_en ?? "",
+      hero_cta2_target_type: ctaType,
+      hero_cta2_target: ctaType === "all" ? "" : ctaTarget,
+    };
     try {
-      const payload: Values = {};
-      for (const k of [
-        "hero_title_ar", "hero_title_en", "hero_text_ar", "hero_text_en", "announce_ar", "announce_en",
-        "stat_1_value", "stat_1_suffix_ar", "stat_1_suffix_en", "stat_1_label_ar", "stat_1_label_en",
-        "stat_2_value", "stat_2_suffix_ar", "stat_2_suffix_en", "stat_2_label_ar", "stat_2_label_en",
-        "stat_3_value", "stat_3_suffix_ar", "stat_3_suffix_en", "stat_3_label_ar", "stat_3_label_en",
-        "logo_url", "color_50", "color_500", "color_600", "color_dark", "color_accent",
-      ]) payload[k] = values[k] ?? "";
-      await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
+      try {
+        await adminRpc("web_admin_settings_save", { p_values: { ...base, ...cta } }, session.token, ar);
+        setNeedsSql(false);
+      } catch (e: any) {
+        if (!/مفتاح غير معروف/.test(String(e?.message ?? ""))) throw e;
+        await adminRpc("web_admin_settings_save", { p_values: base }, session.token, ar);
+        setNeedsSql(true);
+      }
       setSaved(true);
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
   }
@@ -82,6 +107,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     return <div className="py-16 text-center text-neutral-400">{error ? <span className="text-red-700">{error}</span> : <Loader2 className="mx-auto animate-spin" />}</div>;
   }
 
+  const ctaType = (values.hero_cta2_target_type ?? "").trim() || DEFAULT_HERO_CTA.targetType;
+  const ctaTarget = (values.hero_cta2_target ?? "").trim() || DEFAULT_HERO_CTA.target;
+  const catOptions = cats.length > 0
+    ? cats.map((c) => ({ value: c.slug, label: c.name }))
+    : [{ value: ACCESSORIES_CATEGORY, label: "Accessories" }];
+
   return (
     <div className="max-w-3xl space-y-4">
       <Card title={ar ? "أول حاجة بيشوفها العميل (الهيرو)" : "The hero"}>
@@ -89,6 +120,39 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <Field label={ar ? "العنوان — إنجليزي" : "Headline — English"} value={values.hero_title_en ?? ""} onChange={(v) => set("hero_title_en", v)} />
         <Field label={ar ? "النص — عربي" : "Subtext — Arabic"} area value={values.hero_text_ar ?? ""} onChange={(v) => set("hero_text_ar", v)} />
         <Field label={ar ? "النص — إنجليزي" : "Subtext — English"} area value={values.hero_text_en ?? ""} onChange={(v) => set("hero_text_en", v)} />
+      </Card>
+
+      <Card title={ar ? "الزرار التاني في الهيرو" : "The hero's second button"}>
+        <p className="text-xs text-neutral-500">
+          {ar
+            ? "الزرار اللي جنب «تسوّق». الاسم بيظهر زي ما تكتبه، ولو سيبته فاضي بياخد اسم القسم. الهدف بتختاره من أقسام المتجر أو صفحات الموقع اللي موجودة فعلًا."
+            : "The button next to Shop. The label shows as you type it, and an empty label uses the category name. The target comes from the real store categories and site pages."}
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Field label={ar ? "اسم الزرار — عربي" : "Button label — Arabic"} value={values.hero_cta2_label_ar ?? ""} onChange={(v) => set("hero_cta2_label_ar", v)} hint={ar ? "سيبه فاضي وبياخد اسم القسم." : "Leave empty to use the category name."} />
+          <Field label={ar ? "اسم الزرار — إنجليزي" : "Button label — English"} dir="ltr" value={values.hero_cta2_label_en ?? ""} onChange={(v) => set("hero_cta2_label_en", v)} />
+          <Select
+            label={ar ? "يودّي على" : "Goes to"}
+            value={ctaType}
+            onChange={(v) => {
+              set("hero_cta2_target_type", v);
+              if (v === "category" && !cats.some((c) => c.slug === ctaTarget)) set("hero_cta2_target", cats[0]?.slug ?? ACCESSORIES_CATEGORY);
+              if (v === "page" && !LINKABLE_PAGES.some((p) => p.slug === ctaTarget)) set("hero_cta2_target", "about");
+            }}
+            options={[
+              { value: "category", label: ar ? "قسم من المتجر" : "A store category" },
+              { value: "page", label: ar ? "صفحة من الموقع" : "A site page" },
+              { value: "all", label: ar ? "كل المنتجات" : "All products" },
+            ]}
+          />
+          {ctaType === "category" && (
+            <Select label={ar ? "القسم" : "Category"} value={ctaTarget} onChange={(v) => set("hero_cta2_target", v)} options={catOptions} />
+          )}
+          {ctaType === "page" && (
+            <Select label={ar ? "الصفحة" : "Page"} value={ctaTarget} onChange={(v) => set("hero_cta2_target", v)}
+              options={LINKABLE_PAGES.map((p) => ({ value: p.slug, label: ar ? p.ar : p.en }))} />
+          )}
+        </div>
       </Card>
 
       <Card title={ar ? "الشريط المتحرك فوق" : "Announcement bar"}>
@@ -140,6 +204,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         ))}
       </Card>
 
+      {needsSql && (
+        <Banner>
+          {ar
+            ? "باقي الإعدادات اتحفظت. عشان تحفظ الزرار التاني كمان، شغّل ملف sql/14_web_hero_button.sql مرة واحدة في Supabase."
+            : "The rest saved. To save the second button too, run sql/14_web_hero_button.sql once in Supabase."}
+        </Banner>
+      )}
       {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
       <div className="flex items-center gap-3">
         <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>

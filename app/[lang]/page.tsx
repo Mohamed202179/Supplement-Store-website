@@ -6,6 +6,7 @@ import HeroShowcase from "@/components/HeroShowcase";
 import Counter from "@/components/Counter";
 import { store } from "@/lib/data";
 import { getSiteContent } from "@/lib/site";
+import { resolveHeroCta } from "@/lib/heroCta";
 import { loadBundles } from "@/lib/pricing";
 import BundleCard from "@/components/BundleCard";
 import EditChip from "@/components/EditChip";
@@ -27,6 +28,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
     loadBundles(),
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
+  const heroCta = resolveHeroCta(site.heroCta, lang, cats, site.texts);
   const brands = all.brands;
 
   // كل قسم جاهز لوحده، والترتيب والظهور بيجوا من إعدادات المالك.
@@ -42,7 +44,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
             <p className="mt-4 max-w-md text-white/75">{t(site.heroText, lang)}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href={`/${lang}/collections/all`} className="btn btn-accent">{tr("shop", lang)} <Arrow size={18} /></Link>
-              <Link href={`/${lang}/collections/protein`} className="btn border border-white/40 text-white hover:bg-white/10">{cats[0] ? t(cats[0].name, lang) : tr("all", lang)}</Link>
+              <Link href={heroCta.href} className="btn border border-white/40 text-white hover:bg-white/10">{heroCta.label}</Link>
             </div>
           </div>
           <HeroShowcase>

@@ -6,6 +6,7 @@ import { DEFAULT_BRANCHES, type SiteBranch } from "./branches";
 import { defaultLinks, type SiteLink } from "./links";
 import { DEFAULT_HOME_SECTIONS, parseHomeSections, type HomeSectionState } from "./homeSections";
 import { PAGE_DEFAULTS, type EditablePageSlug } from "./pageDefaults";
+import { parseHeroCta, type HeroCta } from "./heroCta";
 import { isSiteFont, type SiteFont } from "./fonts";
 import type { TextOverrides } from "./i18n";
 import type { L10n } from "./types";
@@ -38,6 +39,8 @@ export { SITE_FONTS, type SiteFont } from "./fonts";
 export interface SiteContent {
   heroTitle: L10n;
   heroText: L10n;
+  // الزرار التاني في الهيرو: الاسم والهدف، بيتعدّلوا من شاشة الصفحة الرئيسية.
+  heroCta: HeroCta;
   announce: L10n;
   stats: SiteStat[];
   logoUrl: string;
@@ -115,6 +118,7 @@ export async function getSiteContent(): Promise<SiteContent> {
   return {
     heroTitle: { ar: pick("hero_title_ar", brand.heroTitle.ar), en: pick("hero_title_en", brand.heroTitle.en) },
     heroText: { ar: pick("hero_text_ar", brand.heroText.ar), en: pick("hero_text_en", brand.heroText.en) },
+    heroCta: parseHeroCta(m),
     announce: { ar: pick("announce_ar", ""), en: pick("announce_en", "") },
     stats,
     logoUrl: /^https?:\/\/\S+$/i.test(logoUrl) || logoUrl.startsWith("/") ? logoUrl : "",
