@@ -82,6 +82,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  // القاعدة لسه محتاجة sql/16: بنحفظ باقي البيانات ونقول له يشغّل الملف.
+  const [needsSql16, setNeedsSql16] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -102,7 +104,17 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     try {
       const payload: Values = {};
       for (const k of ALL_KEYS) payload[k] = values[k] ?? "";
-      await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
+      try {
+        await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
+        setNeedsSql16(false);
+      } catch (e: any) {
+        if (String(e?.message || "").indexOf("مفتاح غير معروف") < 0) throw e;
+        // مفاتيح «الجمل اللي فوق الفوتر» لسه مش مفعّلة: بنحفظ الباقي بدل ما الحفظ كله يفشل.
+        const rest: Values = {};
+        for (const k of ALL_KEYS) if (!k.startsWith("footer_trust_")) rest[k] = values[k] ?? "";
+        await adminRpc("web_admin_settings_save", { p_values: rest }, session.token, ar);
+        setNeedsSql16(true);
+      }
       setSaved(true);
     } catch (e: any) {
       const msg = String(e?.message || "error");
@@ -139,6 +151,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               </label>
             ))}
           </div>
+          {needsSql16 && g.titleAr.indexOf("فوق الفوتر") >= 0 && (
+            <p className="mt-2 text-[11px] font-bold text-amber-700">
+              {ar ? "الجمل دي لسه مش مفعّلة في قاعدة البيانات — باقي البيانات اتحفظت. شغّل ملف sql/16_web_footer_trust.sql مرة واحدة." : "These lines are not enabled in the database yet; the rest was saved. Run sql/16_web_footer_trust.sql once."}
+            </p>
+          )}
         </section>
       ))}
       {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}

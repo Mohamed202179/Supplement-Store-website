@@ -21,8 +21,6 @@ create or replace view daily_dose.storefront_settings as
      'shipping_flat', 'free_shipping_from', 'instapay_handle', 'vodafone_cash', 'whatsapp',
      'hero_title_ar', 'hero_title_en', 'hero_text_ar', 'hero_text_en',
      'hero_cta2_label_ar', 'hero_cta2_label_en', 'hero_cta2_target_type', 'hero_cta2_target',
-    'footer_trust_1_ar', 'footer_trust_1_en', 'footer_trust_2_ar', 'footer_trust_2_en',
-    'footer_trust_3_ar', 'footer_trust_3_en', 'footer_trust_4_ar', 'footer_trust_4_en',
      'footer_trust_1_ar', 'footer_trust_1_en', 'footer_trust_2_ar', 'footer_trust_2_en',
      'footer_trust_3_ar', 'footer_trust_3_en', 'footer_trust_4_ar', 'footer_trust_4_en',
      'announce_ar', 'announce_en',
