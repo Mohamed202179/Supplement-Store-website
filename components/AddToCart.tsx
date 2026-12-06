@@ -5,11 +5,12 @@ import { Minus, Plus, Check, Pencil } from "lucide-react";
 import { useCart } from "./CartProvider";
 import { useAdminMode } from "./AdminModeProvider";
 import { money, t } from "@/lib/format";
-import { tr } from "@/lib/i18n";
+import { useTr } from "./TextProvider";
 import { flyToCart } from "@/lib/fly";
 import type { Lang, Product } from "@/lib/types";
 
 export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
+  const tr = useTr();
   const cart = useCart();
   const { editMode } = useAdminMode();
   const ar = lang === "ar";

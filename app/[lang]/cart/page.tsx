@@ -6,10 +6,11 @@ import { useCart, shippingFor } from "@/components/CartProvider";
 import ProductImage from "@/components/ProductImage";
 import { useCatalog } from "@/components/CatalogProvider";
 import { money } from "@/lib/format";
-import { tr } from "@/lib/i18n";
+import { useTr } from "@/components/TextProvider";
 import type { Lang } from "@/lib/types";
 
 export default function CartPage() {
+  const tr = useTr();
   const lang = (useParams().lang as Lang) || "ar";
   const c = useCart();
   const { products } = useCatalog();

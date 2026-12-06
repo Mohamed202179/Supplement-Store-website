@@ -1,20 +1,28 @@
 import "../globals.css";
 import type { Metadata } from "next";
-import { Cairo } from "next/font/google";
+import { Cairo, Tajawal, Almarai, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import Shell from "@/components/Shell";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { brand, brandCssVars, type StoreBrand } from "@/lib/brand";
-import { getSiteContent } from "@/lib/site";
+import { getSiteContent, getSiteLinks, SITE_FONTS } from "@/lib/site";
+import { resolveLinks } from "@/lib/links";
 import { store } from "@/lib/data";
 import { CatalogProvider } from "@/components/CatalogProvider";
 import { AdminModeProvider } from "@/components/AdminModeProvider";
+import { TextProvider } from "@/components/TextProvider";
 import AdminBar from "@/components/AdminBar";
 import { isLang } from "@/lib/i18n";
 import { t } from "@/lib/format";
 
+// الخطوط كلها بتتحمّل مع البناء وبتتقدم من نفس الموقع: مفيش أي طلب لجوجل من متصفح الزائر.
+// المالك بيختار واحد منهم من شاشة «الخط»، والاختيار بيتحوّل لمتغير --font-app.
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap" });
+const tajawal = Tajawal({ subsets: ["arabic"], weight: ["400", "500", "700", "800"], variable: "--font-tajawal", display: "swap" });
+const almarai = Almarai({ subsets: ["arabic"], weight: ["400", "700", "800"], variable: "--font-almarai", display: "swap" });
+const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["400", "500", "700"], variable: "--font-plex-arabic", display: "swap" });
+const fontVars = `${cairo.variable} ${tajawal.variable} ${almarai.variable} ${plexArabic.variable}`;
 
 export function generateStaticParams() { return [{ lang: "ar" }, { lang: "en" }]; }
 // Brand artwork for the tab and the home screen. Brands without logo files keep the browser default.
@@ -30,15 +38,23 @@ const headExtras: Partial<Metadata> = brand.logo ? {
   },
   other: { "theme-color": brand.palette.darker },
 } : {};
-export function generateMetadata({ params }: { params: { lang: string } }): Metadata {
+// اسم المتجر والوصف في تاب المتصفح بيجوا من نفس الإعدادات اللي المالك بيعدّلها.
+export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
   const lang = isLang(params.lang) ? params.lang : "ar";
-  return { title: `${t(brand.name, lang)} | ${t(brand.tagline, lang)}`, description: t(brand.heroText, lang), ...headExtras };
+  const site = await getSiteContent();
+  return {
+    title: `${t(site.storeName, lang)} | ${t(site.tagline, lang)}`,
+    description: t(site.heroText, lang),
+    ...headExtras,
+  };
 }
 
 export default async function RootLayout({ children, params }: { children: React.ReactNode; params: { lang: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
-  const [cats, { items }, site] = await Promise.all([store.getCategories(), store.listProducts({}), getSiteContent()]);
+  const [cats, { items }, site, links] = await Promise.all([
+    store.getCategories(), store.listProducts({}), getSiteContent(), getSiteLinks(),
+  ]);
   // What the owner set in the admin overrides the build-time brand; anything he left empty keeps the default.
   const brandView: StoreBrand = {
     ...brand,
@@ -58,16 +74,27 @@ export default async function RootLayout({ children, params }: { children: React
       : brand.logo,
   };
   const colorVars = Object.entries(site.colors).map(([k, v]) => `--brand-${k}:${v};`).join("");
-  const cssVars = brandCssVars() + (colorVars ? `:root{${colorVars}}` : "");
+  const fontVar = SITE_FONTS.find((f) => f.id === site.fontFamily)?.cssVar ?? "--font-cairo";
+  const cssVars = brandCssVars() + (colorVars ? `:root{${colorVars}}` : "") + `:root{--font-app:var(${fontVar});}`;
+  const headerNav = resolveLinks(links.header, lang, cats, site.texts);
+  const footerShop = resolveLinks(links.footer.filter((l) => l.grp !== "pages"), lang, cats, site.texts);
+  const footerPages = resolveLinks(links.footer.filter((l) => l.grp === "pages"), lang, cats, site.texts);
   return (
-    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={cairo.variable}>
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={fontVars}>
       <head><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
       <body className="font-sans">
         <CatalogProvider products={items} categories={cats}>
+        <TextProvider texts={site.texts}>
         <AdminModeProvider>
-        <Shell lang={lang} brand={brandView} cats={cats} footer={<Footer lang={lang} brand={brandView} cats={cats} note={site.footerNote} />}>{children}</Shell>
+        <Shell
+          lang={lang}
+          brand={brandView}
+          nav={headerNav}
+          footer={<Footer lang={lang} brand={brandView} note={site.footerNote} texts={site.texts} shop={footerShop} pages={footerPages} />}
+        >{children}</Shell>
         <AdminBar />
         </AdminModeProvider>
+        </TextProvider>
         </CatalogProvider>
         <WhatsAppButton number={brandView.whatsapp} />
       </body>

@@ -8,10 +8,11 @@ import { useCatalog } from "./CatalogProvider";
 import { useAdminMode } from "./AdminModeProvider";
 import ProductImage from "./ProductImage";
 import { money } from "@/lib/format";
-import { tr } from "@/lib/i18n";
+import { useTr } from "./TextProvider";
 import type { Lang } from "@/lib/types";
 
 export default function CartDrawer({ lang }: { lang: Lang }) {
+  const tr = useTr();
   const c = useCart();
   const { products } = useCatalog();
   const { editMode } = useAdminMode();

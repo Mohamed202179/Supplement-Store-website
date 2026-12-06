@@ -3,11 +3,13 @@ import { useSearchParams } from "next/navigation";
 import Filters from "./Filters";
 import ProductCard from "./ProductCard";
 import { useCatalog } from "./CatalogProvider";
-import { tr } from "@/lib/i18n";
+import { useTr, useTexts } from "./TextProvider";
 import type { Lang } from "@/lib/types";
 
 // Static-export version: filters and sorting run in the browser from the URL query string.
 export default function Listing({ lang, category }: { lang: Lang; category?: string }) {
+  const tr = useTr();
+  const texts = useTexts();
   const { list } = useCatalog();
   const sp = useSearchParams();
   const stock = sp.get("stock");
@@ -16,7 +18,7 @@ export default function Listing({ lang, category }: { lang: Lang; category?: str
   return (
     <Filters lang={lang} brands={r.brands} maxPrice={r.maxPrice} total={r.total} all={r.all}>
       {r.items.length === 0 ? <p className="py-20 text-center text-neutral-500">{tr("noResults", lang)}</p> : (
-        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{r.items.map((p) => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
+        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{r.items.map((p) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} />)}</div>
       )}
     </Filters>
   );

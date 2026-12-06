@@ -62,6 +62,13 @@ export async function adminSignIn(email: string, password: string, ar: boolean):
   return s;
 }
 
+// الدالة لسه مش موجودة في قاعدة البيانات؟ (ملف الـ SQL ما اتشغّلش)
+// الشاشات بتستخدم ده عشان تعرض القيم الحالية بدل ما تقف على شاشة فاضية.
+export function isMissingFn(e: unknown): boolean {
+  const msg = String((e as { message?: string })?.message ?? "");
+  return /could not find the function|does not exist|schema cache/i.test(msg);
+}
+
 export async function adminRpc<T>(fn: string, body: unknown, token: string, ar = true): Promise<T> {
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
     method: "POST",

@@ -7,12 +7,14 @@ import { Menu, ShoppingBag, X, Search, User } from "lucide-react";
 import SearchBox from "./SearchBox";
 import ProgressBar from "./ProgressBar";
 import { useCart } from "./CartProvider";
-import { tr } from "@/lib/i18n";
+import { useTr } from "./TextProvider";
 import { t } from "@/lib/format";
-import type { Category, Lang } from "@/lib/types";
+import type { Lang } from "@/lib/types";
 import type { StoreBrand } from "@/lib/brand";
+import type { ResolvedLink } from "@/lib/links";
 
-export default function Header({ lang, brand, cats }: { lang: Lang; brand: StoreBrand; cats: Category[] }) {
+export default function Header({ lang, brand, nav }: { lang: Lang; brand: StoreBrand; nav: ResolvedLink[] }) {
+  const tr = useTr();
   const [menu, setMenu] = useState(false);
   const [s, setS] = useState(false);
   const cart = useCart();
@@ -28,12 +30,6 @@ export default function Header({ lang, brand, cats }: { lang: Lang; brand: Store
   const path = usePathname() || `/${lang}`;
   const other = lang === "ar" ? "en" : "ar";
   const switchHref = path.replace(/^\/(ar|en)/, `/${other}`);
-  const nav = [
-    { href: `/${lang}/collections/all`, label: tr("all", lang) },
-    ...cats.slice(0, 5).map((c) => ({ href: `/${lang}/collections/${c.slug}`, label: t(c.name, lang) })),
-    { href: `/${lang}/about`, label: tr("about", lang) },
-    { href: `/${lang}/stores`, label: tr("stores", lang) },
-  ];
   return (
     <>
       <div className="marquee plain bg-brand-accent py-1.5 text-xs font-bold text-black" aria-label={t(brand.announce ?? tr("announce", lang), lang)}>
@@ -49,7 +45,7 @@ export default function Header({ lang, brand, cats }: { lang: Lang; brand: Store
             <span className="text-lg font-black tracking-tight">{t(brand.name, lang)}</span>
           </Link>
           <nav className="mx-4 hidden items-center gap-5 text-sm font-semibold lg:flex">
-            {nav.slice(0, 7).map((n) => <Link key={n.href} href={n.href} className="relative whitespace-nowrap text-white/80 transition hover:text-white after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-center after:scale-x-0 after:bg-brand-accent after:transition-transform hover:after:scale-x-100">{n.label}</Link>)}
+            {nav.slice(0, 7).map((n) => <Link key={n.key} href={n.href} className="relative whitespace-nowrap text-white/80 transition hover:text-white after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-center after:scale-x-0 after:bg-brand-accent after:transition-transform hover:after:scale-x-100">{n.label}</Link>)}
           </nav>
           <div className="ms-auto hidden max-w-sm flex-1 md:block"><SearchBox lang={lang} /></div>
           <button className="ms-auto md:hidden" aria-label="search" onClick={() => setS((v) => !v)}><Search size={22} /></button>
@@ -69,9 +65,7 @@ export default function Header({ lang, brand, cats }: { lang: Lang; brand: Store
           <div className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 start-0 w-72 overflow-y-auto bg-white p-5`} style={{ ["--from" as string]: lang === "ar" ? "100%" : "-100%" }}>
             <button className="mb-4" aria-label="close" onClick={() => setMenu(false)}><X /></button>
             <ul className="space-y-1">
-              {nav.map((n, i) => <li key={n.href} className="item-in" style={{ animationDelay: `${120 + i * 45}ms` }}><Link onClick={() => setMenu(false)} href={n.href} className="block rounded-lg px-3 py-3 font-bold transition active:scale-95 active:bg-neutral-100 hover:bg-neutral-100">{n.label}</Link></li>)}
-              <li><Link onClick={() => setMenu(false)} href={`/${lang}/contact`} className="block rounded-lg px-3 py-3 font-bold hover:bg-neutral-100">{tr("contact", lang)}</Link></li>
-              <li><Link onClick={() => setMenu(false)} href={`/${lang}/faq`} className="block rounded-lg px-3 py-3 font-bold hover:bg-neutral-100">{tr("faq", lang)}</Link></li>
+              {nav.map((n, i) => <li key={n.key} className="item-in" style={{ animationDelay: `${120 + i * 45}ms` }}><Link onClick={() => setMenu(false)} href={n.href} className="block rounded-lg px-3 py-3 font-bold transition active:scale-95 active:bg-neutral-100 hover:bg-neutral-100">{n.label}</Link></li>)}
             </ul>
           </div>
         </div>

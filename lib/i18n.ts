@@ -1,4 +1,7 @@
 import type { Lang } from "./types";
+
+// كل نص ثابت في الواجهة بيبدأ من هنا، وأي مفتاح المالك يعدّله من شاشة «نصوص الموقع»
+// بيوصل من قاعدة البيانات ويغلب القيمة اللي هنا. فاضي = القيمة اللي تحت.
 const D = {
   announce: { ar: "شحن مجاني للطلبات فوق 1500 ج.م • الدفع عند الاستلام قريبًا", en: "Free shipping over LE 1500 • Cash on delivery coming soon" },
   home: { ar: "الرئيسية", en: "Home" }, shop: { ar: "تسوّق", en: "Shop" }, all: { ar: "كل المنتجات", en: "All products" },
@@ -33,9 +36,38 @@ const D = {
   trust1: { ar: "منتجات أصلية 100%", en: "100% authentic" }, trust2: { ar: "توصيل لكل المحافظات", en: "Nationwide delivery" },
   trust3: { ar: "استرجاع خلال 14 يوم", en: "14-day returns" }, trust4: { ar: "دعم واتساب", en: "WhatsApp support" },
   payPending: { ar: "طرق الدفع", en: "Payment methods" },
+  // نصوص كانت مكتوبة جوه الكومبوننتس، بقت مفاتيح من الشاشة.
+  returnsTitle: { ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
+  termsTitle: { ar: "الشروط والأحكام", en: "Terms & conditions" },
+  bundlesTitle: { ar: "باكدجات بسعر أقل", en: "Bundles for less" },
+  whatsappCta: { ar: "كلمنا واتساب", en: "WhatsApp us" },
+  mapOpen: { ar: "افتح الخريطة", en: "Open map" },
+  contactSub: { ar: "بنرد خلال ساعات العمل.", en: "We reply during opening hours." },
+  contactFormName: { ar: "الاسم", en: "Name" },
+  contactFormEmail: { ar: "الإيميل أو الموبايل", en: "Email / Phone" },
+  contactFormMessage: { ar: "رسالتك", en: "Your message" },
+  contactFormSend: { ar: "إرسال", en: "Send" },
+  contactFormThanks: { ar: "شكرًا! (نموذج تجريبي، الرسالة لم تُرسل)", en: "Thanks! (demo form, nothing was sent)" },
+  factServings: { ar: "عدد الجرعات", en: "Servings" },
+  factServing: { ar: "حجم الجرعة", en: "Serving size" },
+  factProtein: { ar: "بروتين / جرعة", en: "Protein / serving" },
+  factBrand: { ar: "الماركة", en: "Brand" },
+  fromPrice: { ar: "من", en: "From" },
+  freeShipNote: { ar: "ويبقى الشحن مجاني", en: "more for free shipping" },
 };
 export type Key = keyof typeof D;
-export const tr = (k: Key, lang: Lang) => D[k][lang];
+export const DEFAULTS = D as Record<Key, { ar: string; en: string }>;
+
+// القيم اللي المالك كتبها في شاشة النصوص: مفتاح القاموس ← النص العربي/الإنجليزي.
+export type TextOverrides = Record<string, { ar?: string; en?: string }>;
+
+export const tr = (k: Key, lang: Lang, texts?: TextOverrides) => {
+  const o = texts?.[k]?.[lang];
+  return (o && o.trim()) || D[k][lang];
+};
+// نسخة مربوطة بنصوص المتجر، عشان صفحات السيرفر تستخدمها من غير ما تلفّ النصوص في كل نداء.
+export const makeTr = (texts?: TextOverrides) => (k: Key, lang: Lang) => tr(k, lang, texts);
+
 export const goals: Record<string, { ar: string; en: string }> = {
   muscle: { ar: "بناء العضلات", en: "Build muscle" }, fat: { ar: "حرق الدهون", en: "Fat loss" },
   energy: { ar: "الطاقة والأداء", en: "Energy & performance" }, health: { ar: "الصحة العامة", en: "General health" },

@@ -2,13 +2,14 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import ProductImage from "./ProductImage";
 import { money, t, num } from "@/lib/format";
-import { tr } from "@/lib/i18n";
+import { tr, type TextOverrides } from "@/lib/i18n";
 import type { Lang, Product } from "@/lib/types";
 
-export default function ProductCard({ p, lang }: { p: Product; lang: Lang }) {
+// الكارت بيترسم من السيرفر ومن المتصفح، فبياخد نصوص المتجر كخاصية بدل ما يستخدم hook.
+export default function ProductCard({ p, lang, texts }: { p: Product; lang: Lang; texts?: TextOverrides }) {
   const out = !p.variants.some((v) => v.stock > 0);
   const multi = p.variants.length > 1;
-  const badge = out ? tr("outOfStock", lang) : p.badge === "sale" ? tr("sale", lang) : p.badge === "new" ? tr("newB", lang) : p.badge === "best" ? tr("best", lang) : null;
+  const badge = out ? tr("outOfStock", lang, texts) : p.badge === "sale" ? tr("sale", lang, texts) : p.badge === "new" ? tr("newB", lang, texts) : p.badge === "best" ? tr("best", lang, texts) : null;
   return (
     <Link href={`/${lang}/products/${p.slug}`} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition lift hover:border-neutral-900">
       <div className="relative">
@@ -19,11 +20,11 @@ export default function ProductCard({ p, lang }: { p: Product; lang: Lang }) {
         <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug">{t(p.name, lang)}</h3>
         <div className="flex items-center gap-1 text-xs text-neutral-500"><Star size={12} className="fill-amber-400 text-amber-400" />{num(p.rating, lang)} ({num(p.reviews, lang)})</div>
         <div className="mt-auto flex items-baseline gap-2 pt-1">
-          {multi && <span className="text-xs text-neutral-500">{lang === "ar" ? "من" : "From"}</span>}
+          {multi && <span className="text-xs text-neutral-500">{tr("fromPrice", lang, texts)}</span>}
           <span className="text-base font-extrabold">{money(p.price, lang)}</span>
           {p.compareAt && <span className="text-xs text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
         </div>
-        <span className={`btn mt-2 w-full py-2 text-xs ${out ? "bg-neutral-200 text-neutral-500" : "btn-primary"}`}>{out ? tr("outOfStock", lang) : multi ? tr("chooseOpts", lang) : tr("addToCart", lang)}</span>
+        <span className={`btn mt-2 w-full py-2 text-xs ${out ? "bg-neutral-200 text-neutral-500" : "btn-primary"}`}>{out ? tr("outOfStock", lang, texts) : multi ? tr("chooseOpts", lang, texts) : tr("addToCart", lang, texts)}</span>
       </div>
     </Link>
   );

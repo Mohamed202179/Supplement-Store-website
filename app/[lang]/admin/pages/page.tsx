@@ -8,13 +8,19 @@ import AdminShell from "@/components/AdminShell";
 import { adminRpc, type AdminSession } from "@/lib/admin";
 import type { Lang } from "@/lib/types";
 
-type PageRow = { slug: "about" | "returns" | "terms"; title_ar: string; title_en: string; body_ar: string; body_en: string };
+type PageRow = { slug: "about" | "returns" | "terms" | "shipping" | "faq" | "contact"; title_ar: string; title_en: string; body_ar: string; body_en: string };
 
 const LABEL: Record<PageRow["slug"], { ar: string; en: string }> = {
   about: { ar: "من نحن", en: "About us" },
   returns: { ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
   terms: { ar: "الشروط والأحكام", en: "Terms & conditions" },
+  shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+  faq: { ar: "الأسئلة الشائعة", en: "FAQ" },
+  contact: { ar: "تواصل معنا", en: "Contact" },
 };
+
+const SLUGS: PageRow["slug"][] = ["about", "returns", "terms", "shipping", "faq", "contact"];
+
 
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
@@ -58,7 +64,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   return (
     <div className="max-w-3xl space-y-4">
       <div className="flex flex-wrap gap-2">
-        {(["about", "returns", "terms"] as const).map((s) => (
+        {SLUGS.map((s) => (
           <button key={s} onClick={() => { setSlug(s); setSaved(false); }}
             className={`rounded-lg px-3 py-1.5 text-sm font-bold ${slug === s ? "bg-brand-600 text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}>
             {ar ? LABEL[s].ar : LABEL[s].en}
@@ -78,7 +84,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             <textarea className="input mt-1 min-h-[220px] w-full leading-7" value={current.body_ar} onChange={(e) => edit({ body_ar: e.target.value })} /></label>
           <label className="block"><span className="text-xs font-bold">{ar ? "النص — إنجليزي" : "Text — English"}</span>
             <textarea className="input mt-1 min-h-[180px] w-full leading-7" dir="ltr" value={current.body_en} onChange={(e) => edit({ body_en: e.target.value })} /></label>
-          <p className="text-xs text-neutral-500">{ar ? "سيب سطر فاضي بين كل فقرة والتانية." : "Leave a blank line between paragraphs."}</p>
+          <p className="text-xs leading-6 text-neutral-500">
+            {ar
+              ? "سيب سطر فاضي بين كل فقرة والتانية. عنوان فرعي: ابدأ السطر بـ ## . ليستة: ابدأ كل سطر بـ - . في صفحة الأسئلة، كل عنوان ## بيبقى سؤال في صندوق بيتفتح، واللي بعده الإجابة."
+              : "Leave a blank line between paragraphs. Sub-heading: start the line with ## . List: start each line with - . On the FAQ page every ## line becomes a question in a collapsible box and what follows is the answer."}
+          </p>
           {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
           <div className="flex items-center gap-3">
             <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>

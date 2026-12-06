@@ -5,7 +5,8 @@ import AddToCart from "@/components/AddToCart";
 import ProductImage from "@/components/ProductImage";
 import ProductCard from "@/components/ProductCard";
 import { store } from "@/lib/data";
-import { isLang, tr, goals as G } from "@/lib/i18n";
+import { isLang, makeTr, goals as G } from "@/lib/i18n";
+import { getSiteContent } from "@/lib/site";
 import { t, num } from "@/lib/format";
 
 export async function generateStaticParams() { const { items } = await store.listProducts({}); return ["ar", "en"].flatMap((lang) => items.map((p) => ({ lang, slug: p.slug }))); }
@@ -16,7 +17,8 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   const lang = params.lang;
   const p = await store.getProduct(params.slug);
   if (!p) notFound();
-  const [cats, rel] = await Promise.all([store.getCategories(), store.getRelated(p, 4)]);
+  const [cats, rel, site] = await Promise.all([store.getCategories(), store.getRelated(p, 4), getSiteContent()]);
+  const tr = makeTr(site.texts);
   const cat = cats.find((c) => c.id === p.categoryId)!;
   return (
     <div className="container-x py-6">
@@ -47,14 +49,14 @@ export default async function ProductPage({ params }: { params: { lang: string; 
           <ul className="space-y-2">{p.benefits.map((b, i) => <li key={i} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-brand-600" />{t(b, lang)}</li>)}</ul></section>
         <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("facts", lang)}</h2>
           <dl className="divide-y rounded-xl border text-sm">
-            {[[lang === "ar" ? "عدد الجرعات" : "Servings", p.facts.servings], [lang === "ar" ? "حجم الجرعة" : "Serving size", p.facts.serving], ...(p.facts.protein ? [[lang === "ar" ? "بروتين / جرعة" : "Protein / serving", p.facts.protein]] : []), [lang === "ar" ? "الماركة" : "Brand", p.brand]].map(([k, v]) => (
+            {[[tr("factServings", lang), p.facts.servings], [tr("factServing", lang), p.facts.serving], ...(p.facts.protein ? [[tr("factProtein", lang), p.facts.protein]] : []), [tr("factBrand", lang), p.brand]].map(([k, v]) => (
               <div key={k} className="flex justify-between px-4 py-3"><dt className="text-neutral-500">{k}</dt><dd className="font-bold" dir="ltr">{v}</dd></div>
             ))}
           </dl></section>
       </div>
       <section className="mt-12">
         <h2 className="h-section mb-5">{tr("related", lang)}</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{rel.map((r) => <ProductCard key={r.id} p={r} lang={lang} />)}</div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{rel.map((r) => <ProductCard key={r.id} p={r} lang={lang} texts={site.texts} />)}</div>
       </section>
     </div>
   );

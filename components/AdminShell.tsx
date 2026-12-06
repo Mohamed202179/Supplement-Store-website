@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AlertCircle, ExternalLink, LogOut, Loader2 } from "lucide-react";
 import { adminSignIn, clearSession, loadSession, type AdminSession } from "@/lib/admin";
+import { ADMIN_AREAS } from "@/lib/adminNav";
 import type { Lang } from "@/lib/types";
 
 export default function AdminShell({
@@ -54,16 +55,9 @@ export default function AdminShell({
     );
   }
 
-  const tabs = [
-    { href: `/${lang}/admin/orders`, label: ar ? "الطلبات" : "Orders" },
-    { href: `/${lang}/admin/products`, label: ar ? "المنتجات" : "Products" },
-    { href: `/${lang}/admin/offers`, label: ar ? "العروض" : "Offers" },
-    { href: `/${lang}/admin/coupons`, label: ar ? "الكوبونات" : "Coupons" },
-    { href: `/${lang}/admin/bundles`, label: ar ? "الباكدجات" : "Bundles" },
-    { href: `/${lang}/admin/settings`, label: ar ? "إعدادات المتجر" : "Store settings" },
-    { href: `/${lang}/admin/home`, label: ar ? "الصفحة الرئيسية" : "Home page" },
-    { href: `/${lang}/admin/pages`, label: ar ? "الصفحات" : "Pages" },
-  ];
+  // نفس القايمة اللي في كروت لوحة التحكم، عشان كل شاشة تبقى موجودة في مكان واحد.
+  const tabs = ADMIN_AREAS.map((a) => ({ href: `/${lang}/admin/${a.href}`, label: ar ? a.ar : a.en }));
+
 
   return (
     <div className="container-x py-8">
@@ -82,7 +76,7 @@ export default function AdminShell({
       </div>
       <nav className="mb-6 flex flex-wrap gap-2 border-b pb-3">
         {tabs.map((t) => {
-          const active = path.startsWith(t.href);
+          const active = path === t.href || path === `${t.href}/`;
           return (
             <Link key={t.href} href={t.href}
               className={`rounded-lg px-3 py-1.5 text-sm font-bold transition ${active ? "bg-brand-600 text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}>

@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { Check, Lock, Truck, Wallet, Banknote, AlertCircle } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { money } from "@/lib/format";
-import { tr } from "@/lib/i18n";
+import { useTr } from "@/components/TextProvider";
 import type { Lang } from "@/lib/types";
 import { brand } from "@/lib/brand";
 import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, loadSettings, newIdempotencyKey, type PaymentMethod, type PlacedOrder, type StoreSettings } from "@/lib/orders";
@@ -15,6 +15,7 @@ import { useAdminMode } from "@/components/AdminModeProvider";
 
 export default function Checkout() {
   const lang = (useParams().lang as Lang) || "ar";
+  const tr = useTr();
   const ar = lang === "ar";
   const c = useCart();
   const { editMode, setPreview } = useAdminMode();

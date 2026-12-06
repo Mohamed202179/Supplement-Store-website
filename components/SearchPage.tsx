@@ -2,9 +2,10 @@
 import { useSearchParams } from "next/navigation";
 import Listing from "./Listing";
 import { useCatalog } from "./CatalogProvider";
-import { tr } from "@/lib/i18n";
+import { useTr } from "./TextProvider";
 import type { Lang } from "@/lib/types";
 export default function SearchPage({ lang }: { lang: Lang }) {
+  const tr = useTr();
   const { list } = useCatalog();
   const q = useSearchParams().get("q") || "";
   const n = list({ q }).total;
