@@ -19,6 +19,7 @@ export interface PlacedOrder {
   subtotal?: number;
   shipping?: number;
   total: number;
+  discount?: number;
   state: OrderState;
   duplicate?: boolean;
 }

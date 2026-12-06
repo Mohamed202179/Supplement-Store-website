@@ -9,6 +9,7 @@ import { tr } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
 import { brand } from "@/lib/brand";
 import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, loadSettings, newIdempotencyKey, type PaymentMethod, type PlacedOrder, type StoreSettings } from "@/lib/orders";
+import { checkCoupon } from "@/lib/pricing";
 
 export default function Checkout() {
   const lang = (useParams().lang as Lang) || "ar";
@@ -23,6 +24,10 @@ export default function Checkout() {
   const [error, setError] = useState("");
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const [orderKey, setOrderKey] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const [checking, setChecking] = useState(false);
   const [settings, setSettings] = useState<StoreSettings>({
     shippingFlat: brand.commerce.shippingFlat, freeFrom: brand.commerce.freeFrom,
     instapay: brand.payment.instapay.handle, vodafoneCash: brand.payment.vodafoneCash.number, whatsapp: brand.whatsapp,
@@ -35,8 +40,24 @@ export default function Checkout() {
     }).then(setSettings);
   }, []);
 
+  const discount = coupon?.discount ?? 0;
   const shipping = useMemo(() => (c.subtotal === 0 || c.subtotal >= settings.freeFrom ? 0 : settings.shippingFlat), [c.subtotal, settings]);
-  const total = c.subtotal + shipping;
+  const total = Math.max(0, c.subtotal - discount) + shipping;
+
+  async function applyCoupon() {
+    const code = couponInput.trim();
+    setCouponMsg("");
+    if (!code) { setCoupon(null); return; }
+    setChecking(true);
+    try {
+      const r = await checkCoupon(code, c.subtotal);
+      setCoupon(r);
+      setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
+    } catch (e: any) {
+      setCoupon(null);
+      setCouponMsg(String(e?.message || (ar ? "الكوبون غير صحيح" : "Invalid coupon")));
+    } finally { setChecking(false); }
+  }
 
   if (placed) {
     const wa = settings.whatsapp ? `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(ar ? `طلب رقم ${placed.invoice_number}` : `Order ${placed.invoice_number}`)}` : "";
@@ -79,9 +100,11 @@ export default function Checkout() {
         body: JSON.stringify({
           idempotency_key: key,
           customer: form,
-          items: c.lines.map((l) => ({ product_id: l.variantId, qty: l.qty })),
+          items: c.lines.filter((l) => !l.bundleId).map((l) => ({ product_id: l.variantId, qty: l.qty })),
+          bundles: c.lines.filter((l) => l.bundleId).map((l) => ({ bundle_id: l.bundleId, qty: l.qty })),
           payment_method: method,
           payment_reference: reference,
+          coupon: coupon?.code || undefined,
         }),
       });
       const j = await r.json().catch(() => ({}));
@@ -92,6 +115,8 @@ export default function Checkout() {
       setError(ar ? "مش قادرين نوصل للسيرفر، جرّب تاني" : "Cannot reach the server, try again");
     } finally { setSending(false); }
   }
+
+  useEffect(() => { setCoupon(null); setCouponMsg(""); }, [c.subtotal]);
 
   const methods: PaymentMethod[] = brand.payment.methods;
 
@@ -169,6 +194,12 @@ export default function Checkout() {
         <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5 text-sm">
           <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {l.qty}</span><br /><span className="text-xs text-neutral-500">{l.variant}</span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
+          <div className="flex gap-2">
+            <input className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
+          </div>
+          {couponMsg && <p className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
+          {discount > 0 && <div className="flex justify-between text-green-700"><span>{ar ? "الخصم" : "Discount"}</span><b>-{money(discount, lang)}</b></div>}
           <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{shipping === 0 ? tr("free", lang) : money(shipping, lang)}</b></div>
           <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(total, lang)}</b></div>
         </aside>

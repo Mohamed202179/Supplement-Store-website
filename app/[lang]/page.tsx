@@ -6,6 +6,8 @@ import HeroShowcase from "@/components/HeroShowcase";
 import Counter from "@/components/Counter";
 import { store } from "@/lib/data";
 import { getSiteContent } from "@/lib/site";
+import { loadBundles } from "@/lib/pricing";
+import BundleCard from "@/components/BundleCard";
 import { brand } from "@/lib/brand";
 import { isLang, tr, goals as G } from "@/lib/i18n";
 import { t } from "@/lib/format";
@@ -14,11 +16,12 @@ export default async function Home({ params }: { params: { lang: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
   const site = await getSiteContent();
-  const [cats, best, fresh, all] = await Promise.all([
+  const [cats, best, fresh, all, bundles] = await Promise.all([
     store.getCategories(),
     store.listProducts({ sort: "best-selling" }),
     store.listProducts({ sort: "created-descending" }),
     store.listProducts({}),
+    loadBundles(),
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const brands = all.brands;
@@ -82,6 +85,13 @@ export default async function Home({ params }: { params: { lang: string } }) {
           {Object.entries(G).map(([k, v]) => <Link key={k} href={`/${lang}/collections/all?goal=${k}`} className="lift rounded-xl border-2 border-neutral-200 p-5 text-center font-extrabold transition hover:border-brand-600 hover:bg-brand-50">{v[lang]}</Link>)}
         </div>
       </section>
+
+      {bundles.length > 0 && (
+        <section className="container-x mt-14">
+          <h2 className="h-section rv mb-5">{lang === "ar" ? "باكدجات بسعر أقل" : "Bundles for less"}</h2>
+          <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b) => <BundleCard key={b.id} b={b} lang={lang} />)}</div>
+        </section>
+      )}
 
       <section className="mt-14 bg-brand-darker py-10 text-white">
         <div>

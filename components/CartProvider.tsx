@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 
-export interface CartLine { variantId: string; slug: string; name: string; variant: string; price: number; qty: number; categoryId: string; brand: string }
+export interface CartLine { variantId: string; bundleId?: string; slug: string; name: string; variant: string; price: number; qty: number; categoryId: string; brand: string }
 interface Ctx {
   lines: CartLine[]; count: number; subtotal: number; open: boolean; setOpen: (v: boolean) => void;
   add: (l: Omit<CartLine, "qty">, qty?: number, openDelay?: number) => void; setQty: (id: string, q: number) => void; remove: (id: string) => void; clear: () => void;

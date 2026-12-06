@@ -7,6 +7,7 @@ import { listFrom, suggestFrom } from "./query";
 
 type Row = { variant_id: string; group_id: string | null; product_name: string; flavor: string | null; size: string | null; brand: string | null; category_id: string | null; price: number | string; stock: number | string; image_url: string | null; created_at: string };
 type CatRow = { id: string; name: string; image_url: string | null };
+type PriceRow = { product_id: string; base_price: number | string; site_price: number | string; on_offer: boolean };
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -24,10 +25,13 @@ async function rest<T>(path: string): Promise<T> {
 const tints = ["#e11d48", "#2563eb", "#ea580c", "#7c3aed", "#0d9488", "#ca8a04", "#dc2626", "#475569"];
 
 async function load() {
-  const [rows, cats] = await Promise.all([
+  const [rows, cats, prices] = await Promise.all([
     rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000"),
     rest<CatRow[]>("storefront_categories?select=*&order=name.asc"),
+    // سعر الموقع بعد العروض. لو العرض متشال، الصف بيرجع نفس سعر القايمة.
+    rest<PriceRow[]>("storefront_prices?select=product_id,base_price,site_price,on_offer").catch(() => [] as PriceRow[]),
   ]);
+  const priceOf = new Map(prices.map((x) => [x.product_id, x]));
   const categories: Category[] = cats.map((c, i) => ({ id: c.id, slug: c.id, name: { ar: c.name, en: c.name }, tint: tints[i % tints.length] }));
   const groups = new Map<string, Row[]>();
   for (const r of rows) { const k = r.group_id ?? r.variant_id; groups.set(k, [...(groups.get(k) ?? []), r]); }
@@ -36,12 +40,16 @@ async function load() {
     const first = rs[0];
     const variants: Variant[] = rs.map((r) => ({
       id: r.variant_id, flavor: r.flavor ? { ar: r.flavor, en: r.flavor } : null,
-      size: r.size ?? "", price: Number(r.price), stock: Number(r.stock),
+      size: r.size ?? "", price: Number(priceOf.get(r.variant_id)?.site_price ?? r.price), stock: Number(r.stock),
     }));
+    // لو أي نوع عليه عرض، بنعرض السعر القديم مشطوب جنب سعر الموقع
+    const onOffer = rs.some((r) => priceOf.get(r.variant_id)?.on_offer);
+    const compareAt = onOffer ? Math.min(...rs.map((r) => Number(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
     products.push({
       id: key, slug: key, name: { ar: first.product_name, en: first.product_name },
       categoryId: first.category_id ?? "", brand: first.brand ?? "",
       price: Math.min(...variants.map((v) => v.price)),
+      ...(compareAt ? { compareAt } : {}),
       rating: 0, reviews: 0, goals: [],
       description: { ar: "", en: "" }, benefits: [], facts: { servings: "", serving: "" },
       variants, createdAt: first.created_at, sold: 0,

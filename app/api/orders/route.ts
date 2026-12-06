@@ -29,7 +29,12 @@ export async function POST(req: NextRequest) {
   const items: Item[] = rawItems
     .map((i) => ({ product_id: String(i?.product_id ?? ""), qty: Number(i?.qty) }))
     .filter((i) => /^[0-9a-f-]{36}$/i.test(i.product_id) && Number.isFinite(i.qty) && i.qty > 0 && i.qty <= 20);
-  if (items.length === 0) return fail("السلة فاضية");
+  // الباكدجات بتيجي كبنود لوحدها
+  const rawBundles: any[] = Array.isArray(body?.bundles) ? body.bundles : [];
+  const bundles = rawBundles
+    .map((b) => ({ bundle_id: String(b?.bundle_id ?? ""), qty: Number(b?.qty) }))
+    .filter((b) => /^[0-9a-f-]{36}$/i.test(b.bundle_id) && Number.isFinite(b.qty) && b.qty > 0 && b.qty <= 10);
+  if (items.length === 0 && bundles.length === 0) return fail("السلة فاضية");
 
   const method = String(body?.payment_method ?? "");
   if (!["instapay", "vodafone_cash", "cod"].includes(method)) return fail("اختار طريقة الدفع");
@@ -49,6 +54,8 @@ export async function POST(req: NextRequest) {
     p_items: items,
     p_payment_method: method,
     p_payment_reference: typeof body?.payment_reference === "string" ? body.payment_reference.slice(0, 120) : null,
+    p_coupon: typeof body?.coupon === "string" && body.coupon.trim() ? body.coupon.trim().toUpperCase().slice(0, 40) : null,
+    p_bundles: bundles,
   };
 
   let res: Response;

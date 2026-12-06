@@ -57,6 +57,9 @@ export default function AdminShell({
   const tabs = [
     { href: `/${lang}/admin/orders`, label: ar ? "الطلبات" : "Orders" },
     { href: `/${lang}/admin/products`, label: ar ? "المنتجات" : "Products" },
+    { href: `/${lang}/admin/offers`, label: ar ? "العروض" : "Offers" },
+    { href: `/${lang}/admin/coupons`, label: ar ? "الكوبونات" : "Coupons" },
+    { href: `/${lang}/admin/bundles`, label: ar ? "الباكدجات" : "Bundles" },
     { href: `/${lang}/admin/settings`, label: ar ? "إعدادات المتجر" : "Store settings" },
     { href: `/${lang}/admin/home`, label: ar ? "الصفحة الرئيسية" : "Home page" },
     { href: `/${lang}/admin/pages`, label: ar ? "الصفحات" : "Pages" },
