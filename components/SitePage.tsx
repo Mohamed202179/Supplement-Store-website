@@ -1,30 +1,82 @@
-// Renders one of the owner-editable text pages (about / returns / terms).
-// The copy comes from daily_dose.web_pages through the storefront_pages view;
-// a blank line in the text starts a new paragraph.
+// Renders one of the owner-editable text pages (about / returns / terms / shipping / faq / contact).
+// The copy comes from daily_dose.web_pages through the storefront_pages view; a blank line starts a
+// new paragraph, a line starting with "## " is a heading, and lines starting with "- " become a list.
 import PageHero from "./PageHero";
-import { brand } from "@/lib/brand";
+import { getSiteContent, getSitePage, type PageSlug } from "@/lib/site";
 import { t } from "@/lib/format";
-import { getSitePage, type PageSlug } from "@/lib/site";
-import type { Lang } from "@/lib/types";
+import type { Lang, L10n } from "@/lib/types";
 
-export const PAGE_LABEL: Record<PageSlug, { ar: string; en: string }> = {
+export const PAGE_LABEL: Record<PageSlug, L10n> = {
   about: { ar: "من نحن", en: "About us" },
   returns: { ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
   terms: { ar: "الشروط والأحكام", en: "Terms & conditions" },
+  shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+  faq: { ar: "الأسئلة الشائعة", en: "FAQ" },
+  contact: { ar: "تواصل معنا", en: "Contact" },
 };
 
-export default async function SitePage({ lang, slug, children }: { lang: Lang; slug: PageSlug; children?: React.ReactNode }) {
-  const page = await getSitePage(slug);
-  const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
-  const paragraphs = (page?.body[lang] ?? "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+export type Block = { kind: "h" | "p" | "ul"; text?: string; items?: string[] };
+
+export function parseBody(body: string): Block[] {
+  const chunks = (body ?? "").split(/\n{2,}/).map((c) => c.trim()).filter(Boolean);
+  return chunks.map((chunk) => {
+    const lines = chunk.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length > 0 && lines.every((l) => /^[-•*]\s+/.test(l))) {
+      return { kind: "ul" as const, items: lines.map((l) => l.replace(/^[-•*]\s+/, "")) };
+    }
+    if (lines.length === 1 && lines[0].startsWith("## ")) return { kind: "h" as const, text: lines[0].slice(3).trim() };
+    return { kind: "p" as const, text: lines.join(" ") };
+  });
+}
+
+function Blocks({ blocks }: { blocks: Block[] }) {
   return (
     <>
-      <PageHero title={title} sub={t(brand.tagline, lang)} />
+      {blocks.map((b, i) => {
+        if (b.kind === "h") return <h2 key={i} className="mt-8 mb-2 text-xl font-black text-neutral-900">{b.text}</h2>;
+        if (b.kind === "ul") return <ul key={i} className="list-disc space-y-1 ps-6">{b.items!.map((it, j) => <li key={j}>{it}</li>)}</ul>;
+        return <p key={i}>{b.text}</p>;
+      })}
+    </>
+  );
+}
+
+// نفس الكلام بس كل سؤال في صندوق بيتفتح (زي صفحة الأسئلة الشائعة).
+function Accordion({ blocks }: { blocks: Block[] }) {
+  const items: { q: string; a: Block[] }[] = [];
+  for (const b of blocks) {
+    if (b.kind === "h") items.push({ q: b.text ?? "", a: [] });
+    else if (items.length > 0) items[items.length - 1].a.push(b);
+    else items.push({ q: "", a: [b] });
+  }
+  return (
+    <div className="space-y-3">
+      {items.map((it, i) => it.q ? (
+        <details key={i} className="group rounded-xl border p-4 open:border-brand-600">
+          <summary className="cursor-pointer font-bold">{it.q}</summary>
+          <div className="mt-2 space-y-2 text-sm text-neutral-600"><Blocks blocks={it.a} /></div>
+        </details>
+      ) : <div key={i} className="space-y-2"><Blocks blocks={it.a} /></div>)}
+    </div>
+  );
+}
+
+export default async function SitePage({
+  lang, slug, accordion, children,
+}: {
+  lang: Lang; slug: PageSlug; accordion?: boolean; children?: React.ReactNode;
+}) {
+  const [page, site] = await Promise.all([getSitePage(slug), getSiteContent()]);
+  const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
+  const blocks = parseBody(page?.body[lang] ?? "");
+  return (
+    <>
+      <PageHero title={title} sub={t(site.tagline, lang)} />
       <div className="container-x py-12">
         <div className="max-w-3xl space-y-4 leading-8 text-neutral-700">
-          {paragraphs.length > 0
-            ? paragraphs.map((p, i) => <p key={i}>{p}</p>)
-            : <p className="text-neutral-400">{lang === "ar" ? "الصفحة دي لسه فاضية." : "This page is empty."}</p>}
+          {blocks.length === 0
+            ? <p className="text-neutral-400">{lang === "ar" ? "الصفحة دي لسه فاضية." : "This page is empty."}</p>
+            : accordion ? <Accordion blocks={blocks} /> : <Blocks blocks={blocks} />}
         </div>
         {children}
       </div>

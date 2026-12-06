@@ -5,30 +5,53 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
-import { adminRpc, type AdminSession } from "@/lib/admin";
+import { Banner } from "@/components/AdminUI";
+import { PAGE_DEFAULTS } from "@/lib/pageDefaults";
+import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
 import type { Lang } from "@/lib/types";
 
-type PageRow = { slug: "about" | "returns" | "terms"; title_ar: string; title_en: string; body_ar: string; body_en: string };
+type PageRow = { slug: "about" | "returns" | "terms" | "shipping" | "faq" | "contact"; title_ar: string; title_en: string; body_ar: string; body_en: string };
 
 const LABEL: Record<PageRow["slug"], { ar: string; en: string }> = {
   about: { ar: "من نحن", en: "About us" },
   returns: { ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
   terms: { ar: "الشروط والأحكام", en: "Terms & conditions" },
+  shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+  faq: { ar: "الأسئلة الشائعة", en: "FAQ" },
+  contact: { ar: "تواصل معنا", en: "Contact" },
 };
+
+const SLUGS: PageRow["slug"][] = ["about", "returns", "terms", "shipping", "faq", "contact"];
+
 
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [rows, setRows] = useState<PageRow[] | null>(null);
-  const [slug, setSlug] = useState<PageRow["slug"]>("about");
+  // بنبدأ بصفحة ليها نص افتراضي، عشان الشاشة متفتحش على خانة فاضية قبل تشغيل الـ SQL.
+  const [slug, setSlug] = useState<PageRow["slug"]>("shipping");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     let live = true;
     adminRpc<PageRow[]>("web_admin_pages", {}, session.token, ar)
       .then((v) => { if (live) setRows(Array.isArray(v) ? v : []); })
-      .catch((e: any) => { if (live) setError(e?.message || "error"); });
+      .catch((e) => {
+        if (!live) return;
+        // مفيش بيانات من السيرفر: بنعرض النصوص الافتراضية عشان الشاشة تفضل شغالة.
+        setRows(SLUGS.map((s) => ({
+          slug: s,
+          title_ar: PAGE_DEFAULTS[s]?.title.ar ?? "",
+          title_en: PAGE_DEFAULTS[s]?.title.en ?? "",
+          body_ar: PAGE_DEFAULTS[s]?.body.ar ?? "",
+          body_en: PAGE_DEFAULTS[s]?.body.en ?? "",
+        })));
+        setOffline(true);
+        setMissing(isMissingFn(e));
+      });
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -57,8 +80,17 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   return (
     <div className="max-w-3xl space-y-4">
+      {offline && (
+        <Banner>
+          {missing
+            ? dbNotReadyMessage(ar)
+            : (ar
+              ? "الصفحات مش محمّلة من قاعدة البيانات دلوقتي، ودي النصوص الافتراضية."
+              : "Pages are not loaded from the database right now; these are the built-in texts.")}
+        </Banner>
+      )}
       <div className="flex flex-wrap gap-2">
-        {(["about", "returns", "terms"] as const).map((s) => (
+        {SLUGS.map((s) => (
           <button key={s} onClick={() => { setSlug(s); setSaved(false); }}
             className={`rounded-lg px-3 py-1.5 text-sm font-bold ${slug === s ? "bg-brand-600 text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}>
             {ar ? LABEL[s].ar : LABEL[s].en}
@@ -78,7 +110,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             <textarea className="input mt-1 min-h-[220px] w-full leading-7" value={current.body_ar} onChange={(e) => edit({ body_ar: e.target.value })} /></label>
           <label className="block"><span className="text-xs font-bold">{ar ? "النص — إنجليزي" : "Text — English"}</span>
             <textarea className="input mt-1 min-h-[180px] w-full leading-7" dir="ltr" value={current.body_en} onChange={(e) => edit({ body_en: e.target.value })} /></label>
-          <p className="text-xs text-neutral-500">{ar ? "سيب سطر فاضي بين كل فقرة والتانية." : "Leave a blank line between paragraphs."}</p>
+          <p className="text-xs leading-6 text-neutral-500">
+            {ar
+              ? "سيب سطر فاضي بين كل فقرة والتانية. عنوان فرعي: ابدأ السطر بـ ## . ليستة: ابدأ كل سطر بـ - . في صفحة الأسئلة، كل عنوان ## بيبقى سؤال في صندوق بيتفتح، واللي بعده الإجابة."
+              : "Leave a blank line between paragraphs. Sub-heading: start the line with ## . List: start each line with - . On the FAQ page every ## line becomes a question in a collapsible box and what follows is the answer."}
+          </p>
           {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
           <div className="flex items-center gap-3">
             <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
@@ -87,7 +123,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         </div>
       ) : (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-neutral-500">
-          {ar ? "الصفحة دي مش موجودة. شغّل ملف 05_web_admin.sql الأول." : "This page is missing. Run 05_web_admin.sql first."}
+          {ar ? "الصفحة دي لسه ملهاش نص محفوظ. أول ما تحفظها من هنا هتظهر." : "This page has no saved text yet. Save it here and it appears."}
         </p>
       )}
     </div>

@@ -10,13 +10,15 @@ import { loadBundles } from "@/lib/pricing";
 import BundleCard from "@/components/BundleCard";
 import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
-import { isLang, tr, goals as G } from "@/lib/i18n";
+import { isLang, makeTr, goals as G, type TextOverrides } from "@/lib/i18n";
 import { t } from "@/lib/format";
+import type { HomeSectionId } from "@/lib/homeSections";
 
 export default async function Home({ params }: { params: { lang: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
   const site = await getSiteContent();
+  const tr = makeTr(site.texts);
   const [cats, best, fresh, all, bundles] = await Promise.all([
     store.getCategories(),
     store.listProducts({ sort: "best-selling" }),
@@ -26,9 +28,11 @@ export default async function Home({ params }: { params: { lang: string } }) {
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const brands = all.brands;
-  return (
-    <>
-      <section className="relative overflow-hidden bg-brand-darker text-white">
+
+  // كل قسم جاهز لوحده، والترتيب والظهور بيجوا من إعدادات المالك.
+  const sections: Record<HomeSectionId, React.ReactNode> = {
+    hero: (
+      <section key="hero" className="relative overflow-hidden bg-brand-darker text-white">
         <div className="blob absolute -end-20 -top-20 h-96 w-96 rounded-full bg-brand-600/40 blur-3xl" />
         <div className="blob blob-2 absolute -start-24 bottom-0 h-72 w-72 rounded-full bg-brand-accent/20 blur-3xl" />
         <div className="container-x relative grid items-center gap-8 py-14 md:grid-cols-2 md:py-20">
@@ -38,7 +42,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
             <p className="mt-4 max-w-md text-white/75">{t(site.heroText, lang)}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href={`/${lang}/collections/all`} className="btn btn-accent">{tr("shop", lang)} <Arrow size={18} /></Link>
-              <Link href={`/${lang}/collections/protein`} className="btn border border-white/40 text-white hover:bg-white/10">{t(cats[0].name, lang)}</Link>
+              <Link href={`/${lang}/collections/protein`} className="btn border border-white/40 text-white hover:bg-white/10">{cats[0] ? t(cats[0].name, lang) : tr("all", lang)}</Link>
             </div>
           </div>
           <HeroShowcase>
@@ -55,8 +59,9 @@ export default async function Home({ params }: { params: { lang: string } }) {
           </HeroShowcase>
         </div>
       </section>
-
-      <section className="border-b bg-neutral-50">
+    ),
+    trust: (
+      <section key="trust" className="border-b bg-neutral-50">
         <div className="stagger container-x grid grid-cols-2 gap-4 py-5 md:grid-cols-4">
           {[[ShieldCheck, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]].map(([I, k], idx) => {
             const Icon = I as typeof ShieldCheck;
@@ -65,8 +70,9 @@ export default async function Home({ params }: { params: { lang: string } }) {
           <div className="col-span-2 md:col-span-4"><EditChip to="template" label={lang === "ar" ? "تعديل الجمل دي" : "Edit these"} /></div>
         </div>
       </section>
-
-      <section className="container-x mt-12">
+    ),
+    categories: (
+      <section key="categories" className="container-x mt-12">
         <h2 className="h-section rv mb-5">{tr("shopByCat", lang)}</h2>
         <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
           {cats.map((c) => (
@@ -78,31 +84,32 @@ export default async function Home({ params }: { params: { lang: string } }) {
           ))}
         </div>
       </section>
-
-      <Rail title={tr("bestSellers", lang)} href={`/${lang}/collections/all?sort=best-selling`} lang={lang} items={best.items.slice(0, 8)} />
-
-      <section className="container-x mt-14">
+    ),
+    best: <Rail key="best" title={tr("bestSellers", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=best-selling`} lang={lang} texts={site.texts} items={best.items.slice(0, 8)} />,
+    goals: (
+      <section key="goals" className="container-x mt-14">
         <h2 className="h-section rv mb-5">{tr("shopByGoal", lang)}</h2>
         <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-5">
           {Object.entries(G).map(([k, v]) => <Link key={k} href={`/${lang}/collections/all?goal=${k}`} className="lift rounded-xl border-2 border-neutral-200 p-5 text-center font-extrabold transition hover:border-brand-600 hover:bg-brand-50">{v[lang]}</Link>)}
         </div>
       </section>
-
-      {bundles.length > 0 && (
-        <section className="container-x mt-14">
-          <h2 className="h-section rv mb-5">{lang === "ar" ? "باكدجات بسعر أقل" : "Bundles for less"}</h2>
-          <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b) => <BundleCard key={b.id} b={b} lang={lang} />)}</div>
-        </section>
-      )}
-
-      <section className="mt-14 bg-brand-darker py-10 text-white">
+    ),
+    bundles: bundles.length > 0 ? (
+      <section key="bundles" className="container-x mt-14">
+        <h2 className="h-section rv mb-5">{tr("bundlesTitle", lang)}</h2>
+        <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b) => <BundleCard key={b.id} b={b} lang={lang} />)}</div>
+      </section>
+    ) : null,
+    brands: (
+      <section key="brands" className="mt-14 bg-brand-darker py-10 text-white">
         <div>
           <p className="rv mb-5 text-center text-sm font-bold text-white/60">{tr("brandL", lang)}</p>
           <div className="marquee"><div className="marquee-track" style={{ animationDuration: "26s" }}>{[0, 1, 2, 3].map((k) => <div key={k} aria-hidden={k > 0} className="flex shrink-0 items-center gap-10 pe-10 text-2xl font-black text-white/80">{brands.map((b) => <Link key={b} href={`/${lang}/collections/all?brand=${encodeURIComponent(b)}`} className="whitespace-nowrap transition hover:text-brand-accent">{b}</Link>)}</div>)}</div></div>
         </div>
       </section>
-
-      <section className="container-x mt-14">
+    ),
+    stats: (
+      <section key="stats" className="container-x mt-14">
         <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
           {site.stats.map((st, i) => (
             <div key={i} className="lift rounded-2xl bg-brand-darker p-5 text-center text-white">
@@ -112,27 +119,29 @@ export default async function Home({ params }: { params: { lang: string } }) {
           ))}
         </div>
       </section>
-
-      <Rail title={tr("newArrivals", lang)} href={`/${lang}/collections/all?sort=created-descending`} lang={lang} items={fresh.items.slice(0, 4)} />
-
-      <section className="container-x mt-14">
+    ),
+    new: <Rail key="new" title={tr("newArrivals", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=created-descending`} lang={lang} texts={site.texts} items={fresh.items.slice(0, 4)} />,
+    cta: (
+      <section key="cta" className="container-x mt-14">
         <div className="rv grid items-center gap-6 rounded-2xl bg-brand-600 p-8 text-white md:grid-cols-[1fr_auto]">
           <div><h2 className="text-2xl font-black">{t(site.ctaTitle, lang) || (lang === "ar" ? "مش عارف تبدأ منين؟" : "Not sure where to start?")}</h2><p className="mt-1 text-white/80">{t(site.ctaText, lang) || (lang === "ar" ? "كلمنا على واتساب ونرشحلك المنتج المناسب لهدفك." : "Message us on WhatsApp and we'll recommend what fits your goal.")}</p><div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل البلوك ده" : "Edit this block"} /></div></div>
-          <a href={`https://wa.me/${brand.whatsapp}`} className="btn btn-accent">WhatsApp</a>
+          <a href={`https://wa.me/${brand.whatsapp}`} className="btn btn-accent">{tr("whatsappCta", lang)}</a>
         </div>
       </section>
-    </>
-  );
+    ),
+  };
+
+  return <>{site.homeSections.filter((s) => s.visible).map((s) => sections[s.id])}</>;
 }
 
 import ProductImage from "@/components/ProductImage";
 import type { Lang, Product } from "@/lib/types";
 function ProductCardImage({ p }: { p: Product }) { return <ProductImage p={p} className="h-full w-full" />; }
-function Rail({ title, href, lang, items }: { title: string; href: string; lang: Lang; items: Product[] }) {
+function Rail({ title, viewAll, href, lang, texts, items }: { title: string; viewAll: string; href: string; lang: Lang; texts: TextOverrides; items: Product[] }) {
   return (
     <section className="container-x mt-14">
-      <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link href={href} className="text-sm font-bold text-brand-600 underline">{tr("viewAll", lang)}</Link></div>
-      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">{items.map((p) => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
+      <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link href={href} className="text-sm font-bold text-brand-600 underline">{viewAll}</Link></div>
+      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">{items.map((p) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} />)}</div>
     </section>
   );
 }

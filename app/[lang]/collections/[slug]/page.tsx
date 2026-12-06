@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Listing from "@/components/Listing";
 import { store } from "@/lib/data";
-import { isLang, tr } from "@/lib/i18n";
+import { isLang, makeTr } from "@/lib/i18n";
+import { getSiteContent } from "@/lib/site";
 import { t } from "@/lib/format";
 
 export async function generateStaticParams() { const cats = await store.getCategories(); return ["ar", "en"].flatMap((lang) => ["all", ...cats.map((c) => c.slug)].map((slug) => ({ lang, slug }))); }
@@ -12,7 +13,8 @@ export const dynamicParams = true;
 export default async function Collection({ params }: { params: { lang: string; slug: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
-  const cats = await store.getCategories();
+  const [cats, site] = await Promise.all([store.getCategories(), getSiteContent()]);
+  const tr = makeTr(site.texts);
   const cat = cats.find((c) => c.slug === params.slug);
   if (params.slug !== "all" && !cat) notFound();
   const title = cat ? t(cat.name, lang) : tr("all", lang);

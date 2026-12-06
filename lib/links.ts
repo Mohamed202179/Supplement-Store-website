@@ -1,0 +1,98 @@
+// لينكات الهيدر والفوتر: صف واحد لكل لينك في جدول web_links، والموقع بيرسمها بالترتيب.
+// الهدف ممكن يكون كل المنتجات، الأقسام كلها، قسم واحد، صفحة من صفحات الموقع، أو لينك خارجي.
+import { t } from "./format";
+import { tr, type TextOverrides } from "./i18n";
+import type { Category, Lang, L10n } from "./types";
+
+export type LinkTargetType = "all" | "categories" | "category" | "page" | "url";
+export type LinkKind = "header" | "footer";
+export type LinkGroup = "main" | "shop" | "pages";
+
+export interface SiteLink {
+  id: string;
+  kind: LinkKind;
+  grp: LinkGroup;
+  label_ar: string;
+  label_en: string;
+  target_type: LinkTargetType;
+  target: string;
+  category_limit: number;
+  sort: number;
+  visible: boolean;
+}
+
+// الصفحات اللي ينفع يتحط لها لينك.
+export const LINKABLE_PAGES: { slug: string; ar: string; en: string }[] = [
+  { slug: "", ar: "الرئيسية", en: "Home" },
+  { slug: "about", ar: "من نحن", en: "About us" },
+  { slug: "stores", ar: "فروعنا", en: "Our stores" },
+  { slug: "faq", ar: "الأسئلة الشائعة", en: "FAQ" },
+  { slug: "shipping", ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+  { slug: "returns", ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
+  { slug: "terms", ar: "الشروط والأحكام", en: "Terms & conditions" },
+  { slug: "contact", ar: "تواصل معنا", en: "Contact" },
+  { slug: "cart", ar: "السلة", en: "Cart" },
+];
+
+export const pageLabel = (slug: string): L10n => {
+  const p = LINKABLE_PAGES.find((x) => x.slug === slug);
+  return { ar: p?.ar ?? slug, en: p?.en ?? slug };
+};
+
+const DEFAULT_LIMIT = 5;
+
+export type ResolvedLink = { key: string; href: string; label: string };
+
+// بيحوّل صفوف اللينك لليستة جاهزة للرسم، وبيفتح صف «الأقسام» على أقسام المتجر الحقيقية.
+export function resolveLinks(links: SiteLink[], lang: Lang, cats: Category[], texts?: TextOverrides): ResolvedLink[] {
+  const out: ResolvedLink[] = [];
+  for (const l of links) {
+    const own = { ar: l.label_ar ?? "", en: l.label_en ?? "" };
+    const label = (own[lang] || "").trim();
+    const key = l.id || `${l.kind}-${l.sort}`;
+    if (l.target_type === "all") {
+      out.push({ key, href: `/${lang}/collections/all`, label: label || tr("all", lang, texts) });
+    } else if (l.target_type === "categories") {
+      const limit = l.category_limit > 0 ? l.category_limit : DEFAULT_LIMIT;
+      for (const c of cats.slice(0, limit)) out.push({ key: `${key}-${c.slug}`, href: `/${lang}/collections/${c.slug}`, label: t(c.name, lang) });
+    } else if (l.target_type === "category") {
+      const c = cats.find((x) => x.slug === l.target);
+      out.push({ key, href: `/${lang}/collections/${l.target}`, label: label || (c ? t(c.name, lang) : l.target) });
+    } else if (l.target_type === "page") {
+      const href = l.target ? `/${lang}/${l.target}` : `/${lang}`;
+      out.push({ key, href, label: label || t(pageLabel(l.target), lang) });
+    } else if (l.target_type === "url") {
+      out.push({ key, href: l.target, label: label || l.target });
+    }
+  }
+  return out;
+}
+
+const L = (kind: LinkKind, grp: LinkGroup, target_type: LinkTargetType, target: string, label_ar: string, label_en: string, category_limit = 0): Omit<SiteLink, "id" | "sort" | "visible"> => ({
+  kind, grp, target_type, target, label_ar, label_en, category_limit,
+});
+
+// نفس لينكات الموقع الحالية بالظبط، عشان أول ما الشاشة تفتح يلاقي اللي شايفه قدامه.
+export const DEFAULT_LINKS: Omit<SiteLink, "id" | "sort" | "visible">[] = [
+  L("header", "main", "all", "", "", ""),
+  L("header", "main", "categories", "", "", "", 5),
+  L("header", "main", "page", "about", "من نحن", "About us"),
+  L("header", "main", "page", "stores", "فروعنا", "Our stores"),
+  L("header", "main", "page", "contact", "تواصل معنا", "Contact"),
+  L("header", "main", "page", "faq", "الأسئلة الشائعة", "FAQ"),
+  L("footer", "shop", "all", "", "", ""),
+  L("footer", "shop", "categories", "", "", "", 6),
+  L("footer", "pages", "page", "about", "من نحن", "About us"),
+  L("footer", "pages", "page", "stores", "فروعنا", "Our stores"),
+  L("footer", "pages", "page", "faq", "الأسئلة الشائعة", "FAQ"),
+  L("footer", "pages", "page", "shipping", "الشحن والاسترجاع", "Shipping & returns"),
+  L("footer", "pages", "page", "returns", "الاسترجاع والاستبدال", "Returns & exchange"),
+  L("footer", "pages", "page", "terms", "الشروط والأحكام", "Terms & conditions"),
+  L("footer", "pages", "page", "contact", "تواصل معنا", "Contact"),
+];
+
+export function defaultLinks(kind: LinkKind): SiteLink[] {
+  return DEFAULT_LINKS.filter((l) => l.kind === kind).map((l, i) => ({
+    ...l, id: `default-${kind}-${i}`, sort: i * 10, visible: true,
+  }));
+}

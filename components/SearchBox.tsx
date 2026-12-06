@@ -6,12 +6,13 @@ import { Search, X } from "lucide-react";
 import { useCatalog } from "./CatalogProvider";
 import ProductImage from "./ProductImage";
 import { money, t } from "@/lib/format";
-import { tr } from "@/lib/i18n";
+import { useTr } from "./TextProvider";
 import type { Category, Lang, Product } from "@/lib/types";
 
 type Res = { products: Product[]; categories: Category[]; terms: string[] };
 
 export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; autoFocus?: boolean }) {
+  const tr = useTr();
   const { suggest } = useCatalog();
   const [q, setQ] = useState("");
   const [res, setRes] = useState<Res | null>(null);

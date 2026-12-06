@@ -1,0 +1,117 @@
+"use client";
+// نصوص الموقع: كل جملة وزر وعنوان في الواجهة، مقسّمة مجموعات.
+// أي خانة تسيبها فاضية، الموقع بيستخدم النص الافتراضي المكتوب في الكود.
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import AdminShell from "@/components/AdminShell";
+import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
+import { DEFAULTS } from "@/lib/i18n";
+import { TEXT_GROUPS } from "@/lib/textRegistry";
+import { Banner, Card, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
+import type { Lang } from "@/lib/types";
+
+function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
+  const ar = lang === "ar";
+  const [values, setValues] = useState<Record<string, string> | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
+      .then((v) => { if (live) setValues(v || {}); })
+      .catch((e: any) => {
+        if (!live) return;
+        // مفيش جدول إعدادات في قاعدة البيانات: بنعرض النصوص الحالية بدل شاشة فاضية.
+        setMissing(isMissingFn(e));
+        if (isMissingFn(e)) setValues({});
+        else setError(e?.message || "error");
+      });
+    return () => { live = false; };
+  }, [session.token, ar]);
+
+  function set(key: string, value: string) {
+    setSaved(false);
+    setValues((v) => ({ ...(v || {}), [key]: value }));
+  }
+
+  async function save() {
+    if (!values) return;
+    setBusy(true); setError(""); setSaved(false);
+    try {
+      const payload: Record<string, string> = {};
+      for (const g of TEXT_GROUPS) {
+        for (const k of g.keys) {
+          payload[`ui_${k}_ar`] = values[`ui_${k}_ar`] ?? "";
+          payload[`ui_${k}_en`] = values[`ui_${k}_en`] ?? "";
+        }
+      }
+      await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
+      setSaved(true);
+    } catch (e: any) {
+      const msg = String(e?.message || "error");
+      setError(msg.indexOf("غير معروف") >= 0
+        ? (ar ? "الحقول دي لسه مش مفعّلة في قاعدة البيانات. لازم ملف sql/13_web_site_editable.sql يتشغّل مرة واحدة الأول." : "These fields are not enabled in the database yet. Run sql/13_web_site_editable.sql once first.")
+        : msg);
+    } finally { setBusy(false); }
+  }
+
+  if (!values) return <Loading error={error} />;
+
+  return (
+    <div className="max-w-4xl space-y-4">
+      {missing && <Banner>{dbNotReadyMessage(ar)}</Banner>}
+      <p className="text-sm text-neutral-600">
+        {ar
+          ? "دي كل الجمل الثابتة في الموقع. الخانة الفاضية بترجع للنص اللي في الكود، ومكتوب جنبها النص الحالي."
+          : "Every fixed string on the site. An empty field falls back to the built-in text shown underneath."}
+      </p>
+      {TEXT_GROUPS.map((g) => (
+        <Card key={g.titleAr} title={ar ? g.titleAr : g.titleEn}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {g.keys.map((k) => (
+              <div key={k} className="space-y-1">
+                <label className="block">
+                  <span className="text-[11px] font-bold text-neutral-500">{ar ? "عربي" : "Arabic"}</span>
+                  <input
+                    className="input mt-1 w-full"
+                    value={values[`ui_${k}_ar`] ?? ""}
+                    placeholder={DEFAULTS[k].ar}
+                    onChange={(e) => set(`ui_${k}_ar`, e.target.value)}
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[11px] font-bold text-neutral-500">{ar ? "إنجليزي" : "English"}</span>
+                  <input
+                    className="input mt-1 w-full"
+                    dir="ltr"
+                    value={values[`ui_${k}_en`] ?? ""}
+                    placeholder={DEFAULTS[k].en}
+                    onChange={(e) => set(`ui_${k}_en`, e.target.value)}
+                  />
+                </label>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ))}
+      {error && <ErrorLine>{error}</ErrorLine>}
+      <div className="flex items-center gap-3">
+        <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+        {saved && <SavedLine ar={ar} />}
+      </div>
+    </div>
+  );
+}
+
+export default function Page() {
+  const lang = ((useParams().lang as Lang) || "ar");
+  const ar = lang === "ar";
+  return (
+    <AdminShell lang={lang} title={ar ? "نصوص الموقع" : "Site texts"}>
+      {(s) => <Screen lang={lang} session={s} />}
+    </AdminShell>
+  );
+}

@@ -62,6 +62,20 @@ export async function adminSignIn(email: string, password: string, ar: boolean):
   return s;
 }
 
+// الدالة أو الجدول لسه مش موجود في قاعدة البيانات؟ (ملف الـ SQL ما اتشغّلش)
+// الشاشات بتستخدم ده عشان تعرض القيم الحالية بدل ما تقف على شاشة فاضية.
+export function isMissingFn(e: unknown): boolean {
+  const msg = String((e as { message?: string })?.message ?? "");
+  return /could not find the function|does not exist|schema cache|pgrst20[25]|42p01|sql\/13_web_site_editable/i.test(msg);
+}
+
+// رسالة واحدة لكل الشاشات: قاعدة البيانات لسه محتاجة ملف الـ SQL.
+export function dbNotReadyMessage(ar: boolean): string {
+  return ar
+    ? "قاعدة البيانات لسه محتاجة ملف sql/13_web_site_editable.sql يتشغّل مرة واحدة في Supabase، وبعدها الحفظ هيشتغل."
+    : "The database still needs sql/13_web_site_editable.sql run once in Supabase; saving works after that.";
+}
+
 export async function adminRpc<T>(fn: string, body: unknown, token: string, ar = true): Promise<T> {
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
     method: "POST",
@@ -76,7 +90,10 @@ export async function adminRpc<T>(fn: string, body: unknown, token: string, ar =
   if (!r.ok) {
     let msg = ar ? "حصلت مشكلة، جرّب تاني" : "Something went wrong, try again";
     try { const j = JSON.parse(text); if (j?.message) msg = j.message; } catch { /* keep */ }
-    throw new Error(r.status === 401 ? (ar ? "الجلسة انتهت، سجّل دخول تاني" : "Session expired, sign in again") : msg);
+    // 401/JWT بس هو اللي معناها إن الجلسة انتهت. دالة أو جدول مش موجود = ملف الـ SQL لسه ما اتشغّلش.
+    if (r.status === 401) throw new Error(ar ? "الجلسة انتهت، سجّل دخول تاني" : "Session expired, sign in again");
+    if (r.status === 404 || isMissingFn({ message: msg })) throw new Error(dbNotReadyMessage(ar));
+    throw new Error(msg);
   }
   return (text ? JSON.parse(text) : null) as T;
 }

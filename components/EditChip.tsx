@@ -7,7 +7,7 @@ import { Pencil } from "lucide-react";
 import { useAdminMode } from "./AdminModeProvider";
 import type { Lang } from "@/lib/types";
 
-export default function EditChip({ to, label }: { to: "home" | "template" | "settings" | "pages" | "products" | "orders"; label?: string }) {
+export default function EditChip({ to, label }: { to: "home" | "template" | "settings" | "pages" | "products" | "orders" | "menu" | "branches" | "sections" | "design" | "texts"; label?: string }) {
   const { editMode } = useAdminMode();
   const lang = ((useParams()?.lang as Lang) || "ar");
   if (!editMode) return null;

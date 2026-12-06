@@ -1,7 +1,13 @@
 // Owner-editable site content, read on the server from the storefront views
-// (see sql/05_web_admin.sql). Any field the owner leaves empty falls back to the
-// brand defaults, so the site never renders blank.
+// (see sql/05_web_admin.sql and sql/13_web_site_editable.sql). Any field the owner
+// leaves empty falls back to the brand defaults, so the site never renders blank.
 import { brand } from "./brand";
+import { DEFAULT_BRANCHES, type SiteBranch } from "./branches";
+import { defaultLinks, type SiteLink } from "./links";
+import { DEFAULT_HOME_SECTIONS, parseHomeSections, type HomeSectionState } from "./homeSections";
+import { PAGE_DEFAULTS, type EditablePageSlug } from "./pageDefaults";
+import { isSiteFont, type SiteFont } from "./fonts";
+import type { TextOverrides } from "./i18n";
 import type { L10n } from "./types";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -25,6 +31,9 @@ async function view<T>(path: string): Promise<T[]> {
 }
 
 export type SiteStat = { value: number; decimals: number; suffix: L10n; label: L10n };
+
+// خطوط عربية بتتحمّل مع الموقع نفسه (مفيش أي طلب لجوجل من متصفح الزائر).
+export { SITE_FONTS, type SiteFont } from "./fonts";
 
 export interface SiteContent {
   heroTitle: L10n;
@@ -50,6 +59,10 @@ export interface SiteContent {
   trust: L10n[];
   ctaTitle: L10n;
   ctaText: L10n;
+  // النصوص اللي المالك عدّلها من شاشة «نصوص الموقع» (مفتاح القاموس ← عربي/إنجليزي).
+  texts: TextOverrides;
+  fontFamily: SiteFont;
+  homeSections: HomeSectionState[];
 }
 
 const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
@@ -86,6 +99,19 @@ export async function getSiteContent(): Promise<SiteContent> {
 
   const logoUrl = (m.logo_url ?? "").trim();
 
+  // مفاتيح النصوص بتيجي بصيغة ui_<مفتاح>_<لغة>.
+  const texts: TextOverrides = {};
+  for (const [k, v] of Object.entries(m)) {
+    const hit = /^ui_([a-z0-9_]+)_(ar|en)$/.exec(k);
+    if (!hit) continue;
+    const value = (v ?? "").trim();
+    if (!value) continue;
+    texts[hit[1]] = { ...(texts[hit[1]] ?? {}), [hit[2]]: value };
+  }
+
+  const font = (m.font_family ?? "").trim() as SiteFont;
+  const fontFamily: SiteFont = isSiteFont(font) ? font : "cairo";
+
   return {
     heroTitle: { ar: pick("hero_title_ar", brand.heroTitle.ar), en: pick("hero_title_en", brand.heroTitle.en) },
     heroText: { ar: pick("hero_text_ar", brand.heroText.ar), en: pick("hero_text_en", brand.heroText.en) },
@@ -109,19 +135,47 @@ export async function getSiteContent(): Promise<SiteContent> {
     trust: [1, 2, 3, 4].map((i) => ({ ar: (m[`trust_${i}_ar`] ?? "").trim(), en: (m[`trust_${i}_en`] ?? "").trim() })),
     ctaTitle: { ar: (m.cta_title_ar ?? "").trim(), en: (m.cta_title_en ?? "").trim() },
     ctaText: { ar: (m.cta_text_ar ?? "").trim(), en: (m.cta_text_en ?? "").trim() },
+    texts,
+    fontFamily,
+    homeSections: parseHomeSections(m.home_sections) ?? DEFAULT_HOME_SECTIONS,
   };
 }
 
-export type PageSlug = "about" | "returns" | "terms";
+export type PageSlug = EditablePageSlug;
 
 type PageRow = { slug: string; title_ar: string; title_en: string; body_ar: string; body_en: string };
 
+// صفحة قابلة للتعديل: لو الصف مش موجود في قاعدة البيانات (أو لسه ملف الـ SQL ما اتشغّلش)
+// بترجع النص الافتراضي المدمج، فالموقع بيفضل زي ما هو.
 export async function getSitePage(slug: PageSlug): Promise<{ title: L10n; body: L10n } | null> {
   const rows = await view<PageRow>(`storefront_pages?select=slug,title_ar,title_en,body_ar,body_en&slug=eq.${slug}`);
   const r = rows[0];
-  if (!r || (!r.body_ar?.trim() && !r.body_en?.trim())) return null;
+  const fallback = PAGE_DEFAULTS[slug] ?? null;
+  if (!r) return fallback;
+  const body = { ar: r.body_ar ?? "", en: r.body_en ?? "" };
+  if (!body.ar.trim() && !body.en.trim()) return fallback;
   return {
-    title: { ar: r.title_ar?.trim() || "", en: r.title_en?.trim() || "" },
-    body: { ar: r.body_ar ?? "", en: r.body_en ?? "" },
+    title: { ar: r.title_ar?.trim() || fallback?.title.ar || "", en: r.title_en?.trim() || fallback?.title.en || "" },
+    body,
   };
+}
+
+// لينكات الهيدر والفوتر من الجدول، ولو لسه مفيش صفوف بترجع نفس اللينكات الحالية.
+export async function getSiteLinks(): Promise<{ header: SiteLink[]; footer: SiteLink[] }> {
+  const rows = await view<SiteLink>(
+    "storefront_links?select=id,kind,grp,label_ar,label_en,target_type,target,category_limit,sort,visible&visible=is.true&order=sort.asc",
+  );
+  const header = rows.filter((r) => r.kind === "header");
+  const footer = rows.filter((r) => r.kind === "footer");
+  return {
+    header: header.length > 0 ? header : defaultLinks("header"),
+    footer: footer.length > 0 ? footer : defaultLinks("footer"),
+  };
+}
+
+export async function getSiteBranches(): Promise<SiteBranch[]> {
+  const rows = await view<SiteBranch>(
+    "storefront_branches?select=id,name_ar,name_en,city_ar,city_en,address_ar,address_en,phone,hours_ar,hours_en,map_url,sort,visible&visible=is.true&order=sort.asc",
+  );
+  return rows.length > 0 ? rows : DEFAULT_BRANCHES;
 }

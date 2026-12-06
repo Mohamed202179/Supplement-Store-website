@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { Instagram, MessageCircle, Mail, Phone } from "lucide-react";
-import { tr } from "@/lib/i18n";
+import { makeTr, type TextOverrides } from "@/lib/i18n";
 import { t } from "@/lib/format";
-import type { Category, Lang, L10n } from "@/lib/types";
+import type { Lang, L10n } from "@/lib/types";
 import type { StoreBrand } from "@/lib/brand";
+import type { ResolvedLink } from "@/lib/links";
 import EditChip from "./EditChip";
 
-export default function Footer({ lang, brand, cats, note }: { lang: Lang; brand: StoreBrand; cats: Category[]; note?: L10n }) {
+export default function Footer({
+  lang, brand, note, texts, shop, pages,
+}: {
+  lang: Lang; brand: StoreBrand; note?: L10n; texts?: TextOverrides; shop: ResolvedLink[]; pages: ResolvedLink[];
+}) {
+  const tr = makeTr(texts);
   const col = "space-y-2 text-sm text-white/70";
   return (
     <footer className="mt-20 bg-brand-darker text-white">
@@ -28,17 +34,10 @@ export default function Footer({ lang, brand, cats, note }: { lang: Lang; brand:
           </div>
         </div>
         <div><h4 className="mb-3 font-extrabold">{tr("shop", lang)}</h4><ul className={col}>
-          <li><Link href={`/${lang}/collections/all`}>{tr("all", lang)}</Link></li>
-          {cats.slice(0, 6).map((c) => <li key={c.id}><Link href={`/${lang}/collections/${c.slug}`}>{t(c.name, lang)}</Link></li>)}
+          {shop.map((l) => <li key={l.key}><Link href={l.href}>{l.label}</Link></li>)}
         </ul></div>
         <div><h4 className="mb-3 font-extrabold">{brand.name[lang]}</h4><ul className={col}>
-          <li><Link href={`/${lang}/about`}>{tr("about", lang)}</Link></li>
-          <li><Link href={`/${lang}/stores`}>{tr("stores", lang)}</Link></li>
-          <li><Link href={`/${lang}/faq`}>{tr("faq", lang)}</Link></li>
-          <li><Link href={`/${lang}/shipping`}>{tr("shipping", lang)}</Link></li>
-          <li><Link href={`/${lang}/returns`}>{lang === "ar" ? "الاسترجاع والاستبدال" : "Returns & exchange"}</Link></li>
-          <li><Link href={`/${lang}/terms`}>{lang === "ar" ? "الشروط والأحكام" : "Terms & conditions"}</Link></li>
-          <li><Link href={`/${lang}/contact`}>{tr("contact", lang)}</Link></li>
+          {pages.map((l) => <li key={l.key}><Link href={l.href}>{l.label}</Link></li>)}
         </ul></div>
         <div><h4 className="mb-3 font-extrabold">{tr("contact", lang)}</h4><ul className={col}>
           <li className="flex items-center gap-2"><Phone size={14} /><span dir="ltr">{brand.phone}</span></li>

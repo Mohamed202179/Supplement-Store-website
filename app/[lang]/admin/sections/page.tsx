@@ -1,0 +1,109 @@
+"use client";
+// ترتيب أقسام الصفحة الرئيسية وظهورها: نفس الأقسام اللي في الموقع، والترتيب الافتراضي
+// هو ترتيب الموقع الحالي بالظبط. السهمين بيغيّروا الترتيب، والمفتاح بيخفي القسم.
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { ArrowDown, ArrowUp, Eye, EyeOff } from "lucide-react";
+import AdminShell from "@/components/AdminShell";
+import { Banner } from "@/components/AdminUI";
+import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
+import { HOME_SECTIONS, parseHomeSections, type HomeSectionState } from "@/lib/homeSections";
+import { ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
+import type { Lang } from "@/lib/types";
+
+function move<T>(list: T[], from: number, to: number): T[] {
+  if (to < 0 || to >= list.length) return list;
+  const copy = [...list];
+  const [item] = copy.splice(from, 1);
+  copy.splice(to, 0, item);
+  return copy;
+}
+
+function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
+  const ar = lang === "ar";
+  const [rows, setRows] = useState<HomeSectionState[] | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
+      .then((v) => { if (live) setRows(parseHomeSections(v?.home_sections)); })
+      .catch((e) => {
+        if (!live) return;
+        // مفيش دالة/جدول في قاعدة البيانات: بنعرض الترتيب الحالي بدل شاشة فاضية.
+        setMissing(isMissingFn(e));
+        setRows(parseHomeSections(undefined));
+      });
+    return () => { live = false; };
+  }, [session.token, ar]);
+
+  async function save() {
+    if (!rows) return;
+    setBusy(true); setError(""); setSaved(false);
+    try {
+      await adminRpc("web_admin_settings_save", { p_values: { home_sections: JSON.stringify(rows) } }, session.token, ar);
+      setSaved(true);
+    } catch (e: any) {
+      setError(e?.message || "error");
+    } finally { setBusy(false); }
+  }
+
+  if (!rows) return <Loading />;
+
+  return (
+    <div className="max-w-2xl space-y-4">
+      {missing && <Banner>{dbNotReadyMessage(ar)}</Banner>}
+      <p className="text-sm text-neutral-600">
+        {ar
+          ? "دي أقسام الصفحة الرئيسية بترتيبها الحالي. طلّع ونزّل بالسهمين، واقفل العين عشان تخفي قسم. أي قسم مخفي مش بيتشال من البيانات، بترجّعه في أي وقت."
+          : "These are the home sections in their current order. Reorder with the arrows and toggle the eye to hide one. Nothing is deleted."}
+      </p>
+      <ul className="divide-y rounded-xl border">
+        {rows.map((r, i) => {
+          const meta = HOME_SECTIONS.find((s) => s.id === r.id)!;
+          return (
+            <li key={r.id} className={`flex items-center gap-3 p-3 ${r.visible ? "" : "bg-neutral-50 text-neutral-400"}`}>
+              <span className="w-6 text-xs font-bold text-neutral-400">{i + 1}</span>
+              <span className="flex-1 text-sm font-bold">{ar ? meta.ar : meta.en}</span>
+              <button
+                type="button"
+                onClick={() => setRows(rows.map((x, j) => (j === i ? { ...x, visible: !x.visible } : x)))}
+                className={`rounded border p-1.5 ${r.visible ? "text-green-700" : "text-neutral-400"}`}
+                title={ar ? "إظهار/إخفاء" : "Show/hide"}
+              >
+                {r.visible ? <Eye size={16} /> : <EyeOff size={16} />}
+              </button>
+              <button type="button" disabled={i === 0} onClick={() => setRows(move(rows, i, i - 1))} className="rounded border p-1.5 disabled:opacity-30"><ArrowUp size={14} /></button>
+              <button type="button" disabled={i === rows.length - 1} onClick={() => setRows(move(rows, i, i + 1))} className="rounded border p-1.5 disabled:opacity-30"><ArrowDown size={14} /></button>
+            </li>
+          );
+        })}
+      </ul>
+      {error && <ErrorLine>{error}</ErrorLine>}
+      <div className="flex items-center gap-3">
+        <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+        {saved && <SavedLine ar={ar} />}
+        <button
+          type="button"
+          className="btn btn-outline py-2 text-xs"
+          onClick={() => { setRows(parseHomeSections(undefined)); setSaved(false); }}
+        >
+          {ar ? "رجّع الترتيب الافتراضي" : "Reset to default order"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function Page() {
+  const lang = ((useParams().lang as Lang) || "ar");
+  const ar = lang === "ar";
+  return (
+    <AdminShell lang={lang} title={ar ? "ترتيب أقسام الرئيسية" : "Home sections"}>
+      {(s) => <Screen lang={lang} session={s} />}
+    </AdminShell>
+  );
+}

@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useExit } from "./useExit";
-import { tr } from "@/lib/i18n";
+import { useTr } from "./TextProvider";
 import type { Lang } from "@/lib/types";
 
 // Newsletter popup. Shows once per session after 12 seconds. Demo only: nothing is sent or stored.
 export default function Popup({ lang }: { lang: Lang }) {
+  const tr = useTr();
   const [show, setShow] = useState(false);
   const [done, setDone] = useState(false);
   useEffect(() => {

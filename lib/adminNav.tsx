@@ -1,0 +1,32 @@
+// قايمة واحدة لكل حاجة قابلة للتعديل: نفس القايمة بترسم تابات الشاشات وكروت الصفحة الرئيسية،
+// فالمالك بيلاقي كل حاجة في مكان واحد مش بيدوّر على شاشة.
+import {
+  BadgePercent, Boxes, FileText, Home, LayoutList, MapPin, Package, Palette, Settings,
+  ShoppingBag, Ticket, Type, Link2, ListOrdered,
+} from "lucide-react";
+
+export type AdminArea = {
+  href: string;          // المسار بعد /{lang}/admin
+  ar: string;
+  en: string;
+  dAr: string;
+  dEn: string;
+  icon: typeof Home;
+};
+
+export const ADMIN_AREAS: AdminArea[] = [
+  { href: "orders", icon: ShoppingBag, ar: "طلبات الموقع", en: "Website orders", dAr: "الطلبات اللي جاية من الموقع وحالتها.", dEn: "Orders coming from the site and their state." },
+  { href: "products", icon: Package, ar: "المنتجات", en: "Products", dAr: "الاسم والصورة والسعر والقسم.", dEn: "Name, image, price and category." },
+  { href: "offers", icon: BadgePercent, ar: "العروض", en: "Offers", dAr: "تخفيض على سعر منتج لفترة.", dEn: "A reduction on a product for a period." },
+  { href: "coupons", icon: Ticket, ar: "الكوبونات", en: "Coupons", dAr: "أكواد خصم للعملاء.", dEn: "Discount codes for customers." },
+  { href: "bundles", icon: Boxes, ar: "الباكدجات", en: "Bundles", dAr: "منتجات مع بعض بسعر واحد.", dEn: "Products together at one price." },
+  { href: "home", icon: Home, ar: "محتوى الرئيسية", en: "Home content", dAr: "العنوان، الشريط، الأرقام، اللوجو، الألوان.", dEn: "Headline, announcement, figures, logo, colours." },
+  { href: "sections", icon: ListOrdered, ar: "ترتيب أقسام الرئيسية", en: "Home sections", dAr: "طلع ونزّل الأقسام أو خبّي اللي مش عايزه.", dEn: "Reorder the home sections or hide one." },
+  { href: "template", icon: Palette, ar: "بيانات المتجر", en: "Store details", dAr: "اسم المتجر، التليفون، العنوان، جمل الفوتر.", dEn: "Store name, phone, address, footer lines." },
+  { href: "texts", icon: Type, ar: "نصوص الموقع", en: "Site texts", dAr: "كل جملة وزر وعنوان في الموقع.", dEn: "Every label, button and heading." },
+  { href: "pages", icon: FileText, ar: "صفحات الموقع", en: "Site pages", dAr: "من نحن، الشحن، الأسئلة، التواصل، الاسترجاع، الشروط.", dEn: "About, shipping, FAQ, contact, returns, terms." },
+  { href: "menu", icon: Link2, ar: "القوايم واللينكات", en: "Menu & links", dAr: "لينكات الهيدر والفوتر: زوّد، عدّل، رتّب، احذف.", dEn: "Header and footer links: add, edit, reorder, delete." },
+  { href: "branches", icon: MapPin, ar: "الفروع", en: "Branches", dAr: "اسم الفرع، العنوان، التليفون، المواعيد، الخريطة.", dEn: "Branch name, address, phone, hours, map." },
+  { href: "design", icon: LayoutList, ar: "الخط", en: "Font", dAr: "خط الموقع كله من ليستة خطوط عربية جاهزة.", dEn: "The site font from a short Arabic list." },
+  { href: "settings", icon: Settings, ar: "إعدادات المتجر", en: "Store settings", dAr: "الشحن، إنستا باي، فودافون كاش، واتساب.", dEn: "Shipping, InstaPay, Vodafone Cash, WhatsApp." },
+];

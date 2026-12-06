@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
-import { tr, goals as G } from "@/lib/i18n";
+import { goals as G } from "@/lib/i18n";
+import { useTr } from "./TextProvider";
 import { money } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 
@@ -11,6 +12,7 @@ export const SORTS: [string, "s_featured" | "s_best" | "s_pa" | "s_pd" | "s_az" 
 ];
 
 export default function Filters({ lang, brands, maxPrice, total, all, children }: { lang: Lang; brands: string[]; maxPrice: number; total: number; all: number; children: React.ReactNode }) {
+  const tr = useTr();
   const sp = useSearchParams(); const router = useRouter(); const path = usePathname();
   const [open, setOpen] = useState(false);
   const get = (k: string) => sp.getAll(k);

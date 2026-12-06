@@ -10,7 +10,7 @@ const config: Config = {
           accent: "var(--brand-accent)",
         },
       },
-      fontFamily: { sans: ["var(--font-cairo)", "system-ui", "sans-serif"] },
+      fontFamily: { sans: ["var(--font-app)", "var(--font-cairo)", "system-ui", "sans-serif"] },
     },
   },
   plugins: [],
