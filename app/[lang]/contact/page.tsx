@@ -3,6 +3,7 @@ import { MessageCircle, Mail, Phone, Clock } from "lucide-react";
 import SitePage from "@/components/SitePage";
 import ContactForm from "@/components/ContactForm";
 import { getSiteContent } from "@/lib/site";
+import { waLink } from "@/lib/whatsapp";
 import { isLang } from "@/lib/i18n";
 import { t } from "@/lib/format";
 
@@ -12,7 +13,7 @@ export default async function Contact({ params }: { params: { lang: string } }) 
   const lang = params.lang;
   const site = await getSiteContent();
   const rows = [
-    [MessageCircle, "WhatsApp", `https://wa.me/${site.whatsapp}`],
+    [MessageCircle, "WhatsApp", waLink(site.whatsapp)],
     [Phone, site.phone, `tel:${site.phone.replace(/\s/g, "")}`],
     [Mail, site.email, `mailto:${site.email}`],
     [Clock, t(site.hours, lang), ""],

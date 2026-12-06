@@ -7,6 +7,7 @@ import Counter from "@/components/Counter";
 import { store } from "@/lib/data";
 import { getSiteContent, getCategoryImages } from "@/lib/site";
 import { resolveHeroCta } from "@/lib/heroCta";
+import { waLink } from "@/lib/whatsapp";
 import { loadBundles } from "@/lib/pricing";
 import BundleCard from "@/components/BundleCard";
 import EditChip from "@/components/EditChip";
@@ -140,7 +141,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
       <section key="cta" className="container-x mt-14">
         <div className="rv grid items-center gap-6 rounded-2xl bg-brand-600 p-8 text-white md:grid-cols-[1fr_auto]">
           <div><h2 className="text-2xl font-black">{t(site.ctaTitle, lang) || (lang === "ar" ? "مش عارف تبدأ منين؟" : "Not sure where to start?")}</h2><p className="mt-1 text-white/80">{t(site.ctaText, lang) || (lang === "ar" ? "كلمنا على واتساب ونرشحلك المنتج المناسب لهدفك." : "Message us on WhatsApp and we'll recommend what fits your goal.")}</p><div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل البلوك ده" : "Edit this block"} /></div></div>
-          <a href={`https://wa.me/${brand.whatsapp}`} className="btn btn-accent">{tr("whatsappCta", lang)}</a>
+          <a href={waLink(site.whatsapp)} className="btn btn-accent">{tr("whatsappCta", lang)}</a>
         </div>
       </section>
     ),

@@ -12,6 +12,7 @@ import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, loadSettings, newIdempotencyK
 import { checkCoupon } from "@/lib/pricing";
 import { validSession, loadProfile } from "@/lib/customer";
 import { useAdminMode } from "@/components/AdminModeProvider";
+import { waLink } from "@/lib/whatsapp";
 
 export default function Checkout() {
   const lang = (useParams().lang as Lang) || "ar";
@@ -110,7 +111,7 @@ export default function Checkout() {
   }
 
   if (placed) {
-    const wa = settings.whatsapp ? `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(ar ? `طلب رقم ${placed.invoice_number}` : `Order ${placed.invoice_number}`)}` : "";
+    const wa = waLink(settings.whatsapp, ar ? `طلب رقم ${placed.invoice_number}` : `Order ${placed.invoice_number}`);
     return (
       <div className="container-x py-16">
         <div className="mx-auto max-w-xl rounded-xl border-2 border-green-600 bg-green-50 p-8 text-center">
