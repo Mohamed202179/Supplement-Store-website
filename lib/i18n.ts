@@ -40,7 +40,7 @@ const D = {
   returnsTitle: { ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
   termsTitle: { ar: "الشروط والأحكام", en: "Terms & conditions" },
   bundlesTitle: { ar: "باكدجات بسعر أقل", en: "Bundles for less" },
-  whatsappCta: { ar: "كلمنا واتساب", en: "WhatsApp us" },
+  whatsappCta: { ar: "WhatsApp", en: "WhatsApp" },
   mapOpen: { ar: "افتح الخريطة", en: "Open map" },
   contactSub: { ar: "بنرد خلال ساعات العمل.", en: "We reply during opening hours." },
   contactFormName: { ar: "الاسم", en: "Name" },
