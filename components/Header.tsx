@@ -36,8 +36,8 @@ export default function Header({ lang, brand, cats }: { lang: Lang; brand: Store
   ];
   return (
     <>
-      <div className="marquee plain bg-brand-accent py-1.5 text-xs font-bold text-black" aria-label={tr("announce", lang)}>
-        <div className="marquee-track" style={{ animationDuration: "40s" }}>{Array.from({ length: 12 }).map((_, i) => <span key={i} aria-hidden={i > 0} className="shrink-0 whitespace-nowrap px-8">{tr("announce", lang)} <span className="opacity-40">✦</span></span>)}</div>
+      <div className="marquee plain bg-brand-accent py-1.5 text-xs font-bold text-black" aria-label={t(brand.announce ?? tr("announce", lang), lang)}>
+        <div className="marquee-track" style={{ animationDuration: "40s" }}>{Array.from({ length: 12 }).map((_, i) => <span key={i} aria-hidden={i > 0} className="shrink-0 whitespace-nowrap px-8">{t(brand.announce ?? tr("announce", lang), lang)} <span className="opacity-40">✦</span></span>)}</div>
       </div>
       <header className={`sticky top-0 z-40 text-white transition-all duration-300 ease-out ${scrolled ? "bg-brand-darker/95 shadow-lg backdrop-blur" : "bg-brand-darker"} ${hide && !s && !menu ? "-translate-y-full" : "translate-y-0"}`}>
         <div className="container-x flex h-16 items-center gap-3">

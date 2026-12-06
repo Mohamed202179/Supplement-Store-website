@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import Shell from "@/components/Shell";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
-import { brand, brandCssVars } from "@/lib/brand";
+import { brand, brandCssVars, type StoreBrand } from "@/lib/brand";
+import { getSiteContent } from "@/lib/site";
 import { store } from "@/lib/data";
 import { CatalogProvider } from "@/components/CatalogProvider";
 import { isLang } from "@/lib/i18n";
@@ -35,15 +36,28 @@ export function generateMetadata({ params }: { params: { lang: string } }): Meta
 export default async function RootLayout({ children, params }: { children: React.ReactNode; params: { lang: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
-  const [cats, { items }] = await Promise.all([store.getCategories(), store.listProducts({})]);
+  const [cats, { items }, site] = await Promise.all([store.getCategories(), store.listProducts({}), getSiteContent()]);
+  // What the owner set in the admin overrides the build-time brand; anything he left empty keeps the default.
+  const brandView: StoreBrand = {
+    ...brand,
+    whatsapp: site.whatsapp,
+    announce: site.announce.ar || site.announce.en ? site.announce : undefined,
+    heroTitle: site.heroTitle,
+    heroText: site.heroText,
+    logo: site.logoUrl
+      ? { ...(brand.logo ?? { favicon: "", icon192: "", icon512: "", apple: "", lockup: site.logoUrl }), mark: site.logoUrl, lockup: site.logoUrl }
+      : brand.logo,
+  };
+  const colorVars = Object.entries(site.colors).map(([k, v]) => `--brand-${k}:${v};`).join("");
+  const cssVars = brandCssVars() + (colorVars ? `:root{${colorVars}}` : "");
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={cairo.variable}>
-      <head><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: brandCssVars() }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
       <body className="font-sans">
         <CatalogProvider products={items} categories={cats}>
-        <Shell lang={lang} brand={brand} cats={cats} footer={<Footer lang={lang} brand={brand} cats={cats} />}>{children}</Shell>
+        <Shell lang={lang} brand={brandView} cats={cats} footer={<Footer lang={lang} brand={brandView} cats={cats} />}>{children}</Shell>
         </CatalogProvider>
-        <WhatsAppButton number={brand.whatsapp} />
+        <WhatsAppButton number={brandView.whatsapp} />
       </body>
     </html>
   );

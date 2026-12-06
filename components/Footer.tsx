@@ -34,6 +34,8 @@ export default function Footer({ lang, brand, cats }: { lang: Lang; brand: Store
           <li><Link href={`/${lang}/stores`}>{tr("stores", lang)}</Link></li>
           <li><Link href={`/${lang}/faq`}>{tr("faq", lang)}</Link></li>
           <li><Link href={`/${lang}/shipping`}>{tr("shipping", lang)}</Link></li>
+          <li><Link href={`/${lang}/returns`}>{lang === "ar" ? "الاسترجاع والاستبدال" : "Returns & exchange"}</Link></li>
+          <li><Link href={`/${lang}/terms`}>{lang === "ar" ? "الشروط والأحكام" : "Terms & conditions"}</Link></li>
           <li><Link href={`/${lang}/contact`}>{tr("contact", lang)}</Link></li>
         </ul></div>
         <div><h4 className="mb-3 font-extrabold">{tr("contact", lang)}</h4><ul className={col}>

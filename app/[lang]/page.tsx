@@ -5,6 +5,7 @@ import ProductCard from "@/components/ProductCard";
 import HeroShowcase from "@/components/HeroShowcase";
 import Counter from "@/components/Counter";
 import { store } from "@/lib/data";
+import { getSiteContent } from "@/lib/site";
 import { brand } from "@/lib/brand";
 import { isLang, tr, goals as G } from "@/lib/i18n";
 import { t } from "@/lib/format";
@@ -12,6 +13,7 @@ import { t } from "@/lib/format";
 export default async function Home({ params }: { params: { lang: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
+  const site = await getSiteContent();
   const [cats, best, fresh, all] = await Promise.all([
     store.getCategories(),
     store.listProducts({ sort: "best-selling" }),
@@ -28,8 +30,8 @@ export default async function Home({ params }: { params: { lang: string } }) {
         <div className="container-x relative grid items-center gap-8 py-14 md:grid-cols-2 md:py-20">
           <div className="hero-in">
             <span className="inline-block rounded-full bg-brand-accent px-3 py-1 text-xs font-black text-black">{t(brand.name, lang)}</span>
-            <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">{t(brand.heroTitle, lang)}</h1>
-            <p className="mt-4 max-w-md text-white/75">{t(brand.heroText, lang)}</p>
+            <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">{t(site.heroTitle, lang)}</h1>
+            <p className="mt-4 max-w-md text-white/75">{t(site.heroText, lang)}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href={`/${lang}/collections/all`} className="btn btn-accent">{tr("shop", lang)} <Arrow size={18} /></Link>
               <Link href={`/${lang}/collections/protein`} className="btn border border-white/40 text-white hover:bg-white/10">{t(cats[0].name, lang)}</Link>
@@ -90,10 +92,10 @@ export default async function Home({ params }: { params: { lang: string } }) {
 
       <section className="container-x mt-14">
         <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
-          {([[50000, 0, "+", lang === "ar" ? "عميل سعيد" : "Happy customers"], [200, 0, "+", lang === "ar" ? "منتج أصلي" : "Authentic products"], [4.8, 1, "", lang === "ar" ? "متوسط التقييم" : "Average rating"], [24, 0, lang === "ar" ? " ساعة" : "h", lang === "ar" ? "تجهيز الطلب" : "Order dispatch"]] as [number, number, string, string][]).map(([n, d, sfx, label]) => (
-            <div key={label} className="lift rounded-2xl bg-brand-darker p-5 text-center text-white">
-              <p className="text-3xl font-black text-brand-accent sm:text-4xl"><Counter to={n} decimals={d} suffix={sfx} lang={lang} /></p>
-              <p className="mt-1 text-sm font-semibold text-white/70">{label}</p>
+          {site.stats.map((st, i) => (
+            <div key={i} className="lift rounded-2xl bg-brand-darker p-5 text-center text-white">
+              <p className="text-3xl font-black text-brand-accent sm:text-4xl"><Counter to={st.value} decimals={st.decimals} suffix={t(st.suffix, lang)} lang={lang} /></p>
+              <p className="mt-1 text-sm font-semibold text-white/70">{t(st.label, lang)}</p>
             </div>
           ))}
         </div>

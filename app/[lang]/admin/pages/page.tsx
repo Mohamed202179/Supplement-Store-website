@@ -1,0 +1,105 @@
+"use client";
+// The three fixed pages: about, returns and exchange, terms.
+// He edits the text here; the site renders it as paragraphs (a blank line starts a new one).
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
+import AdminShell from "@/components/AdminShell";
+import { adminRpc, type AdminSession } from "@/lib/admin";
+import type { Lang } from "@/lib/types";
+
+type PageRow = { slug: "about" | "returns" | "terms"; title_ar: string; title_en: string; body_ar: string; body_en: string };
+
+const LABEL: Record<PageRow["slug"], { ar: string; en: string }> = {
+  about: { ar: "من نحن", en: "About us" },
+  returns: { ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
+  terms: { ar: "الشروط والأحكام", en: "Terms & conditions" },
+};
+
+function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
+  const ar = lang === "ar";
+  const [rows, setRows] = useState<PageRow[] | null>(null);
+  const [slug, setSlug] = useState<PageRow["slug"]>("about");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    adminRpc<PageRow[]>("web_admin_pages", {}, session.token, ar)
+      .then((v) => { if (live) setRows(Array.isArray(v) ? v : []); })
+      .catch((e: any) => { if (live) setError(e?.message || "error"); });
+    return () => { live = false; };
+  }, [session.token, ar]);
+
+  const current = rows?.find((r) => r.slug === slug);
+
+  function edit(patch: Partial<PageRow>) {
+    setSaved(false);
+    setRows((rs) => (rs || []).map((r) => (r.slug === slug ? { ...r, ...patch } : r)));
+  }
+
+  async function save() {
+    if (!current) return;
+    setBusy(true); setError("");
+    try {
+      await adminRpc("web_admin_page_save", {
+        p_slug: current.slug, p_title_ar: current.title_ar, p_title_en: current.title_en,
+        p_body_ar: current.body_ar, p_body_en: current.body_en,
+      }, session.token, ar);
+      setSaved(true);
+    } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
+  }
+
+  if (!rows) {
+    return <div className="py-16 text-center text-neutral-400">{error ? <span className="text-red-700">{error}</span> : <Loader2 className="mx-auto animate-spin" />}</div>;
+  }
+
+  return (
+    <div className="max-w-3xl space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {(["about", "returns", "terms"] as const).map((s) => (
+          <button key={s} onClick={() => { setSlug(s); setSaved(false); }}
+            className={`rounded-lg px-3 py-1.5 text-sm font-bold ${slug === s ? "bg-brand-600 text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}>
+            {ar ? LABEL[s].ar : LABEL[s].en}
+          </button>
+        ))}
+      </div>
+
+      {current ? (
+        <div className="space-y-4 rounded-xl border p-5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block"><span className="text-xs font-bold">{ar ? "العنوان — عربي" : "Title — Arabic"}</span>
+              <input className="input mt-1 w-full" value={current.title_ar} onChange={(e) => edit({ title_ar: e.target.value })} /></label>
+            <label className="block"><span className="text-xs font-bold">{ar ? "العنوان — إنجليزي" : "Title — English"}</span>
+              <input className="input mt-1 w-full" value={current.title_en} onChange={(e) => edit({ title_en: e.target.value })} /></label>
+          </div>
+          <label className="block"><span className="text-xs font-bold">{ar ? "النص — عربي" : "Text — Arabic"}</span>
+            <textarea className="input mt-1 min-h-[220px] w-full leading-7" value={current.body_ar} onChange={(e) => edit({ body_ar: e.target.value })} /></label>
+          <label className="block"><span className="text-xs font-bold">{ar ? "النص — إنجليزي" : "Text — English"}</span>
+            <textarea className="input mt-1 min-h-[180px] w-full leading-7" dir="ltr" value={current.body_en} onChange={(e) => edit({ body_en: e.target.value })} /></label>
+          <p className="text-xs text-neutral-500">{ar ? "سيب سطر فاضي بين كل فقرة والتانية." : "Leave a blank line between paragraphs."}</p>
+          {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
+          <div className="flex items-center gap-3">
+            <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+            {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
+          </div>
+        </div>
+      ) : (
+        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-neutral-500">
+          {ar ? "الصفحة دي مش موجودة. شغّل ملف 05_web_admin.sql الأول." : "This page is missing. Run 05_web_admin.sql first."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function Page() {
+  const lang = ((useParams().lang as Lang) || "ar");
+  const ar = lang === "ar";
+  return (
+    <AdminShell lang={lang} title={ar ? "صفحات الموقع" : "Site pages"}>
+      {(s) => <Screen lang={lang} session={s} />}
+    </AdminShell>
+  );
+}

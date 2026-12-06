@@ -5,6 +5,8 @@ import { BRANDS } from "../brands";
 
 export interface StoreBrand {
   slug: string; name: L10n; tagline: L10n; heroTitle: L10n; heroText: L10n;
+  // Announcement bar text. When the owner sets one in the admin it arrives here; otherwise tr("announce") is used.
+  announce?: L10n;
   palette: { 50: string; 100: string; 500: string; 600: string; 700: string; dark: string; darker: string; accent: string };
   // Optional brand artwork (paths under /public). Brands without it fall back to the logoLetter badge.
   logo?: { mark: string; lockup: string; favicon: string; icon192: string; icon512: string; apple: string };
