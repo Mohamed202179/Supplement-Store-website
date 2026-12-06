@@ -60,6 +60,8 @@ export interface SiteContent {
   hours: L10n;
   footerNote: L10n;
   trust: L10n[];
+  // الجمل الأربعة اللي فوق الفوتر (غير الجملة اللي تحت الهيرو): مفتاح لكل سطر.
+  footerTrust: L10n[];
   ctaTitle: L10n;
   ctaText: L10n;
   // النصوص اللي المالك عدّلها من شاشة «نصوص الموقع» (مفتاح القاموس ← عربي/إنجليزي).
@@ -137,6 +139,7 @@ export async function getSiteContent(): Promise<SiteContent> {
     hours: { ar: pick("hours_ar", brand.hours.ar), en: pick("hours_en", brand.hours.en) },
     footerNote: { ar: (m.footer_note_ar ?? "").trim(), en: (m.footer_note_en ?? "").trim() },
     trust: [1, 2, 3, 4].map((i) => ({ ar: (m[`trust_${i}_ar`] ?? "").trim(), en: (m[`trust_${i}_en`] ?? "").trim() })),
+    footerTrust: [1, 2, 3, 4].map((i) => ({ ar: (m[`footer_trust_${i}_ar`] ?? "").trim(), en: (m[`footer_trust_${i}_en`] ?? "").trim() })),
     ctaTitle: { ar: (m.cta_title_ar ?? "").trim(), en: (m.cta_title_en ?? "").trim() },
     ctaText: { ar: (m.cta_text_ar ?? "").trim(), en: (m.cta_text_en ?? "").trim() },
     texts,

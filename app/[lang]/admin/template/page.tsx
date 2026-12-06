@@ -49,6 +49,20 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    titleAr: "الجمل الأربعة اللي فوق الفوتر",
+    titleEn: "The four lines above the footer",
+    fields: [
+      { key: "footer_trust_1_ar", ar: "١ — عربي", en: "1 — Arabic" },
+      { key: "footer_trust_1_en", ar: "١ — إنجليزي", en: "1 — English" },
+      { key: "footer_trust_2_ar", ar: "٢ — عربي", en: "2 — Arabic" },
+      { key: "footer_trust_2_en", ar: "٢ — إنجليزي", en: "2 — English" },
+      { key: "footer_trust_3_ar", ar: "٣ — عربي", en: "3 — Arabic" },
+      { key: "footer_trust_3_en", ar: "٣ — إنجليزي", en: "3 — English" },
+      { key: "footer_trust_4_ar", ar: "٤ — عربي", en: "4 — Arabic" },
+      { key: "footer_trust_4_en", ar: "٤ — إنجليزي", en: "4 — English" },
+    ],
+  },
+  {
     titleAr: "بلوك «مش عارف تبدأ منين؟»",
     titleEn: "The “not sure where to start” block",
     fields: [

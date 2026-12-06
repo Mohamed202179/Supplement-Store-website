@@ -90,7 +90,7 @@ export default async function RootLayout({ children, params }: { children: React
           lang={lang}
           brand={brandView}
           nav={headerNav}
-          footer={<Footer lang={lang} brand={brandView} note={site.footerNote} texts={site.texts} shop={footerShop} pages={footerPages} />}
+          footer={<Footer lang={lang} brand={brandView} note={site.footerNote} texts={site.texts} trust={site.footerTrust} shop={footerShop} pages={footerPages} />}
         >{children}</Shell>
         <AdminBar />
         </AdminModeProvider>

@@ -9,9 +9,9 @@ import EditChip from "./EditChip";
 import { waLink } from "@/lib/whatsapp";
 
 export default function Footer({
-  lang, brand, note, texts, shop, pages,
+  lang, brand, note, texts, trust, shop, pages,
 }: {
-  lang: Lang; brand: StoreBrand; note?: L10n; texts?: TextOverrides; shop: ResolvedLink[]; pages: ResolvedLink[];
+  lang: Lang; brand: StoreBrand; note?: L10n; texts?: TextOverrides; trust?: L10n[]; shop: ResolvedLink[]; pages: ResolvedLink[];
 }) {
   const tr = makeTr(texts);
   const col = "space-y-2 text-sm text-white/70";
@@ -19,7 +19,10 @@ export default function Footer({
     <footer className="mt-20 bg-brand-darker text-white">
       <div className="border-b border-white/10">
         <div className="container-x grid grid-cols-2 gap-4 py-6 text-sm font-bold md:grid-cols-4">
-          {(["trust1", "trust2", "trust3", "trust4"] as const).map((k) => <div key={k} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-brand-accent" />{tr(k, lang)}</div>)}
+          {(["trust1", "trust2", "trust3", "trust4"] as const).map((k, i) => (
+            <div key={k} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-brand-accent" />{t(trust?.[i] ?? { ar: "", en: "" }, lang) || tr(k, lang)}</div>
+          ))}
+          <div className="col-span-2 md:col-span-4"><EditChip to="template" label={lang === "ar" ? "تعديل الجمل دي" : "Edit these"} /></div>
         </div>
       </div>
       <div className="container-x grid gap-8 py-10 md:grid-cols-4">
