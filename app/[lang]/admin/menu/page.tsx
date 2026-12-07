@@ -143,7 +143,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       .catch((e) => {
         if (!live) return;
         // لسه ملف الـ SQL ما اتشغّلش: بنعرض اللينكات الحالية الافتراضية، والحفظ بيقوله يشغّل الملف.
+        // أي سبب تاني بيتعرض زي ما هو.
         setMissing(isMissingFn(e));
+        if (!isMissingFn(e)) setError(e?.message || "error");
         setHeader(defaultLinks("header"));
         setShop(defaultLinks("footer").filter((r) => r.grp !== "pages"));
         setPages(defaultLinks("footer").filter((r) => r.grp === "pages"));

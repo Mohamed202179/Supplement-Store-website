@@ -51,6 +51,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         })));
         setOffline(true);
         setMissing(isMissingFn(e));
+        if (!isMissingFn(e)) setError(e?.message || "error");
       });
     return () => { live = false; };
   }, [session.token, ar]);
@@ -84,9 +85,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <Banner>
           {missing
             ? dbNotReadyMessage(ar)
-            : (ar
-              ? "الصفحات مش محمّلة من قاعدة البيانات دلوقتي، ودي النصوص الافتراضية."
-              : "Pages are not loaded from the database right now; these are the built-in texts.")}
+            : error
+              ? error
+              : (ar
+                ? "الصفحات مش محمّلة من قاعدة البيانات دلوقتي، ودي النصوص الافتراضية."
+                : "Pages are not loaded from the database right now; these are the built-in texts.")}
         </Banner>
       )}
       <div className="flex flex-wrap gap-2">

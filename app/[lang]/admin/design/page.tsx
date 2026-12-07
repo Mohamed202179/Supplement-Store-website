@@ -23,7 +23,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       .then((v) => { if (live) setFont(isSiteFont((v?.font_family ?? "").trim()) ? ((v.font_family).trim() as SiteFont) : "cairo"); })
       .catch((e) => {
         if (!live) return;
+        // الملف ناقص فعلًا = بانر الـ SQL. أي سبب تاني (جلسة، صلاحية، خطأ من الدالة)
+        // بيتعرض زي ما هو بدل ما يتلبّس على إنه ملف ناقص.
         setMissing(isMissingFn(e));
+        if (!isMissingFn(e)) setError(e?.message || "error");
         setFont("cairo");
       });
     return () => { live = false; };

@@ -34,7 +34,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       .catch((e) => {
         if (!live) return;
         // مفيش دالة/جدول في قاعدة البيانات: بنعرض الترتيب الحالي بدل شاشة فاضية.
+        // أي سبب تاني بيتعرض زي ما هو.
         setMissing(isMissingFn(e));
+        if (!isMissingFn(e)) setError(e?.message || "error");
         setRows(parseHomeSections(undefined));
       });
     return () => { live = false; };

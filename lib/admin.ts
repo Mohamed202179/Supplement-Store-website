@@ -13,7 +13,9 @@ export const TOKEN_KEY = "dd_admin_token";
 // bucket صور الموقع (public read، والكتابة للمالك بس — sql/15_web_category_images.sql)
 export const STORAGE_BUCKET = "site-images";
 
-export type AdminSession = { token: string; email: string };
+// refresh اختياري: توكن الدخول بتاع Supabase عمره ساعة، والـ refresh بيخلي الشاشة
+// تجدد نفسها بدل ما تقف على «الجلسة انتهت» كل ساعة.
+export type AdminSession = { token: string; email: string; refresh?: string };
 
 // The token lives in localStorage so it follows the owner across tabs: signing in
 // once at /ar/admin keeps edit mode on when the site opens in another tab or after
@@ -60,26 +62,113 @@ export async function adminSignIn(email: string, password: string, ar: boolean):
   if (!r.ok || !j?.access_token) {
     throw new Error(j?.error_description || j?.msg || (ar ? "الإيميل أو الباسورد غلط" : "Wrong email or password"));
   }
-  const s = { token: j.access_token as string, email: email.trim() };
+  const s: AdminSession = {
+    token: j.access_token as string,
+    email: email.trim(),
+    refresh: (j.refresh_token as string) || undefined,
+  };
   saveSession(s);
   return s;
 }
 
-// الدالة أو الجدول لسه مش موجود في قاعدة البيانات؟ (ملف الـ SQL ما اتشغّلش)
-// الشاشات بتستخدم ده عشان تعرض القيم الحالية بدل ما تقف على شاشة فاضية.
+// توكن الدخول بيخلص بعد ساعة. بنجدده بالـ refresh token مرة واحدة، وبنحفظ الجلسة الجديدة.
+async function refreshSession(s: AdminSession): Promise<AdminSession | null> {
+  if (!s.refresh) return null;
+  try {
+    const r = await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: { apikey: KEY!, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: s.refresh }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j?.access_token) return null;
+    const next: AdminSession = { token: j.access_token as string, email: s.email, refresh: (j.refresh_token as string) || s.refresh };
+    saveSession(next);
+    return next;
+  } catch { return null; }
+}
+
+// الدالة أو الجدول نفسه مش موجود في السكيما = ملف الـ SQL ما اتشغّلش فعلًا.
+// بنعتمد على كود PostgREST (PGRST202 دالة ناقصة / PGRST205 جدول ناقص) وبس.
+// أي رسالة فيها "does not exist" ممكن تطلع من جوه دالة موجودة (حاجة بتنادي عليها ناقصة)،
+// والحالة دي الحل مش "شغّل sql/13": الشاشة لازم تقول اسم الحاجة الناقصة.
 export function isMissingFn(e: unknown): boolean {
-  const msg = String((e as { message?: string })?.message ?? "");
-  return /could not find the function|does not exist|schema cache|pgrst20[25]|42p01|sql\/13_web_site_editable/i.test(msg);
+  const code = String((e as { code?: string })?.code ?? "");
+  return code === "PGRST202" || code === "PGRST205";
 }
 
-// رسالة واحدة لكل الشاشات: قاعدة البيانات لسه محتاجة ملف الـ SQL.
-export function dbNotReadyMessage(ar: boolean): string {
+// رسالة واحدة لحالة الملف الناقص فعلًا.
+export function dbNotReadyMessage(ar: boolean, detail?: string): string {
+  const base = ar
+    ? "قاعدة البيانات لسه محتاجة ملف الـ SQL بتاعها يتشغّل مرة واحدة في Supabase (sql/13_web_site_editable.sql أو أحدث منه)، وبعدها الحفظ هيشتغل."
+    : "The database still needs its SQL file run once in Supabase (sql/13_web_site_editable.sql or newer); saving works after that.";
+  const d = (detail ?? "").trim();
+  return d ? `${base}\n${ar ? "التفاصيل من قاعدة البيانات: " : "Details from the database: "}${d}` : base;
+}
+
+// خطأ راجع من PostgREST: الحالة والكود والرسالة الخام، عشان الشاشة تقول السبب الحقيقي.
+export type AdminFailure = { status: number; code: string; message: string; fn?: string };
+
+export class AdminError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.name = "AdminError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export function adminErrorMessage(f: AdminFailure, ar: boolean): string {
+  const status = f.status;
+  const code = f.code || "";
+  const message = f.message || "";
+  const fn = f.fn || "";
+
+  // 1) الجلسة خلصت: توكن الدخول بتاع Supabase عمره ساعة، والتجديد بالـ refresh فشل كمان.
+  if (status === 401) {
+    return ar
+      ? "الجلسة انتهت (توكن الدخول بيخلص بعد ساعة). اضغط «خروج» فوق وادخل تاني بنفس حساب الـ POS."
+      : "Your session has ended (the sign-in token lasts one hour). Press “Sign out” above and sign in again with the same POS account.";
+  }
+  // 2) الحساب مش مالك المتجر، أو الصلاحية مش متسجلة للدالة.
+  if (code === "42501" || /permission denied|غير مصرح/i.test(message)) {
+    return ar
+      ? "السيرفر رفض العملية: الحساب اللي داخل بيه مش مالك المتجر. اتأكد إنك داخل بحساب المالك (نفس حساب الـ POS بتاع ديلي دوز)."
+      : "The server refused: this account is not the store owner. Make sure you are signed in with the owner account (the Daily Dose POS login).";
+  }
+  // 3) الملف نفسه ما اتشغّلش: الدالة أو الجدول مش موجودين في السكيما.
+  if (code === "PGRST202" || code === "PGRST205") return dbNotReadyMessage(ar, message);
+  // 4) الدالة موجودة، بس حاجة جواها مش موجودة في قاعدة البيانات.
+  if (code === "42883" || code === "42P01") {
+    return ar
+      ? `الدالة ${fn || "دي"} موجودة في قاعدة البيانات، بس بتنادي على حاجة مش موجودة جواها فبتقف. الرسالة من قاعدة البيانات: ${message}`
+      : `The function ${fn || ""} exists in the database but uses something that is missing, so it stops. The database says: ${message}`;
+  }
+  // 5) أي حاجة تانية: الخطأ زي ما جه، ومعاه الحالة والكود.
+  const tag = [String(status), code].filter(Boolean).join(" / ");
   return ar
-    ? "قاعدة البيانات لسه محتاجة ملف sql/13_web_site_editable.sql يتشغّل مرة واحدة في Supabase، وبعدها الحفظ هيشتغل."
-    : "The database still needs sql/13_web_site_editable.sql run once in Supabase; saving works after that.";
+    ? `قاعدة البيانات ردّت بخطأ (${tag}): ${message || "من غير رسالة"}`
+    : `The database returned an error (${tag}): ${message || "no message"}`;
 }
 
-export async function adminRpc<T>(fn: string, body: unknown, token: string, ar = true): Promise<T> {
+// خطأ واحد من رد PostgREST، برسالة مفهومة للشاشة.
+function failure(fn: string, status: number, text: string, ar: boolean): AdminError {
+  let code = "";
+  let msg = "";
+  try {
+    const j = JSON.parse(text);
+    code = String(j?.code ?? "");
+    msg = String(j?.message ?? "");
+  } catch {
+    // مش JSON (صفحة HTML من السيرفر مثلًا): بنشيل الوسوم وناخد أول جزء مقروء.
+    msg = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+  }
+  return new AdminError(adminErrorMessage({ status, code, message: msg, fn }, ar), status, code);
+}
+
+async function callRpc(fn: string, body: unknown, token: string) {
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: {
@@ -89,16 +178,21 @@ export async function adminRpc<T>(fn: string, body: unknown, token: string, ar =
     body: JSON.stringify(body),
     cache: "no-store",
   });
-  const text = await r.text();
-  if (!r.ok) {
-    let msg = ar ? "حصلت مشكلة، جرّب تاني" : "Something went wrong, try again";
-    try { const j = JSON.parse(text); if (j?.message) msg = j.message; } catch { /* keep */ }
-    // 401/JWT بس هو اللي معناها إن الجلسة انتهت. دالة أو جدول مش موجود = ملف الـ SQL لسه ما اتشغّلش.
-    if (r.status === 401) throw new Error(ar ? "الجلسة انتهت، سجّل دخول تاني" : "Session expired, sign in again");
-    if (r.status === 404 || isMissingFn({ message: msg })) throw new Error(dbNotReadyMessage(ar));
-    throw new Error(msg);
+  return { status: r.status, ok: r.ok, text: await r.text() };
+}
+
+export async function adminRpc<T>(fn: string, body: unknown, token: string, ar = true): Promise<T> {
+  let res = await callRpc(fn, body, token);
+  // 401 = التوكن خلص. بنجدده مرة واحدة ونعيد نفس النداء بدل ما نقول له «الجلسة انتهت».
+  if (res.status === 401) {
+    const cur = loadSession();
+    if (cur && cur.token === token) {
+      const next = await refreshSession(cur);
+      if (next) res = await callRpc(fn, body, next.token);
+    }
   }
-  return (text ? JSON.parse(text) : null) as T;
+  if (!res.ok) throw failure(fn, res.status, res.text, ar);
+  return (res.text ? JSON.parse(res.text) : null) as T;
 }
 
 // بنصغّر الصورة في المتصفح قبل الرفع (أقصى عرض 900px وJPEG) عشان بلاطة القسم
@@ -116,9 +210,10 @@ export async function adminUploadImage(file: File, folder: string, token: string
   });
   if (!r.ok) {
     const body = await r.text();
-    throw new Error(/bucket|policy|row-level/i.test(body)
-      ? "تخزين الصور لسه محتاج ملف sql/15_web_category_images.sql يتشغّل مرة واحدة في Supabase"
-      : body.slice(0, 300));
+    // البكت نفسه مش موجود = ملف sql/15. أي خطأ تاني (صلاحية، مش مالك، شبكة) بيتعرض زي ما هو
+    // بدل ما يتلبّس على إنه ملف ناقص.
+    if (/bucket/i.test(body)) throw new Error("تخزين الصور لسه محتاج ملف sql/15_web_category_images.sql يتشغّل مرة واحدة في Supabase");
+    throw failure("storage", r.status, body, true);
   }
   return `${URL_}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
 }

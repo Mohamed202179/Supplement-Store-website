@@ -42,6 +42,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       .catch((e) => {
         if (!live) return;
         setMissing(isMissingFn(e));
+        if (!isMissingFn(e)) setError(e?.message || "error");
         setRows(DEFAULT_BRANCHES);
       });
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
