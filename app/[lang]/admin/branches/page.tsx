@@ -9,6 +9,7 @@ import { adminRpc, isMissingFn, type AdminSession } from "@/lib/admin";
 import { DEFAULT_BRANCHES, type SiteBranch } from "@/lib/branches";
 import { Banner, Card, ErrorLine, Field, Loading, RowTools, SavedLine } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
+import { branchesDifferingFromStore } from "@/lib/hours";
 
 const blank = (): SiteBranch => ({
   id: `new-${Math.random().toString(36).slice(2)}`,
@@ -31,6 +32,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  // مواعيد المتجر المكتوبة: سطر الفوتر وصفحة التواصل بياخدها، فبنقارنها بمواعيد الفروع.
+  const [storeHours, setStoreHours] = useState<{ ar: string; en: string }>({ ar: "", en: "" });
 
   useEffect(() => {
     let live = true;
@@ -41,6 +44,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         setMissing(isMissingFn(e));
         setRows(DEFAULT_BRANCHES);
       });
+    adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
+      .then((v) => { if (live) setStoreHours({ ar: v?.hours_ar ?? "", en: v?.hours_en ?? "" }); })
+      .catch(() => {});
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -60,6 +66,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   if (!rows) return <Loading />;
 
+  const hoursDiffs = branchesDifferingFromStore(storeHours, rows);
+
   return (
     <div className="max-w-4xl space-y-4">
       {missing && (
@@ -68,6 +76,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             ? "دي الفروع الحالية. عشان الحفظ يشتغل، شغّل ملف sql/13_web_site_editable.sql مرة واحدة في Supabase."
             : "These are the current branches. To save, run sql/13_web_site_editable.sql once in Supabase."}
         </Banner>
+      )}
+      {hoursDiffs.length > 0 && (
+        <p className="text-[11px] font-bold text-amber-700">
+          {ar
+            ? `مواعيد الفروع دي مختلفة عن مواعيد المتجر «${storeHours.ar || storeHours.en}» اللي بتظهر في الفوتر وصفحة التواصل: ${hoursDiffs.map((d) => `«${d.ar || d.en}» ${d.hours.ar || d.hours.en}`).join("، ")}.`
+            : `These hours differ from the store hours “${storeHours.en || storeHours.ar}” shown in the footer and contact page: ${hoursDiffs.map((d) => `“${d.en || d.ar}” ${d.hours.en || d.hours.ar}`).join(", ")}.`}
+        </p>
       )}
       <p className="text-sm text-neutral-600">
         {ar ? "الفروع دي هي اللي بتظهر في صفحة «فروعنا». الترتيب بالسهمين." : "These are the branches on the stores page. Order with the arrows."}

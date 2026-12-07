@@ -8,6 +8,8 @@ import { AlertCircle, Check, Loader2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { adminRpc, type AdminSession } from "@/lib/admin";
 import type { Lang } from "@/lib/types";
+import { branchesDifferingFromStore } from "@/lib/hours";
+import type { SiteBranch } from "@/lib/branches";
 
 type Values = Record<string, string>;
 
@@ -85,9 +87,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [saved, setSaved] = useState(false);
   // القاعدة لسه محتاجة sql/16: بنحفظ باقي البيانات ونقول له يشغّل الملف.
   const [needsSql16, setNeedsSql16] = useState(false);
+  // فروع المتجر: بنستخدمها بس عشان نقول له سطر المواعيد جايب منين.
+  const [branches, setBranches] = useState<SiteBranch[]>([]);
 
   useEffect(() => {
     let live = true;
+    adminRpc<SiteBranch[]>("web_admin_branches", {}, session.token, ar)
+      .then((v) => { if (live) setBranches(Array.isArray(v) ? v : []); })
+      .catch(() => { if (live) setBranches([]); });
     adminRpc<Values>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setValues(v || {}); })
       .catch((e: any) => { if (live) setError(e?.message || "error"); });
@@ -131,6 +138,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   // الرقمين بيتقارنوا بعد شيل أي حاجة مش رقم، عشان «+20 109…» و«20109…» ما يبقوش تعارض وهمي.
   const digits = (v?: string) => (v ?? "").replace(/\D/g, "");
+  const hoursDiffs = branchesDifferingFromStore(
+    { ar: values.hours_ar ?? "", en: values.hours_en ?? "" }, branches,
+  );
   const numbersDiffer =
     digits(values.phone) !== "" && digits(values.whatsapp) !== "" && digits(values.phone) !== digits(values.whatsapp);
 
@@ -157,6 +167,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               </label>
             ))}
           </div>
+          {g.titleAr === "بيانات المتجر" && hoursDiffs.length > 0 && (
+            <p className="mt-2 text-[11px] font-bold text-amber-700">
+              {ar
+                ? `مواعيد الفروع مختلفة عن مواعيد المتجر: ${hoursDiffs.map((d) => `«${d.ar || d.en}» ${d.hours.ar || d.hours.en}`).join("، ")} — والمتجر «${(values.hours_ar ?? "").trim() || (values.hours_en ?? "").trim()}». سطر الفوتر وصفحة التواصل بياخد مواعيد المتجر، فصحّح الفروع لو هي الغلط.`
+                : `Branch hours differ from the store hours: ${hoursDiffs.map((d) => `“${d.en || d.ar}” ${d.hours.en || d.hours.ar}`).join(", ")} — store “${(values.hours_en ?? "").trim() || (values.hours_ar ?? "").trim()}”. The footer and contact line use the store hours, so fix the branches if they are the wrong side.`}
+            </p>
+          )}
           {numbersDiffer && g.titleAr === "بيانات المتجر" && (
             <p className="mt-2 text-[11px] font-bold text-amber-700">
               {ar
@@ -166,7 +183,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           )}
           {needsSql16 && g.titleAr.indexOf("فوق الفوتر") >= 0 && (
             <p className="mt-2 text-[11px] font-bold text-amber-700">
-              {ar ? "الجمل دي لسه مش مفعّلة في قاعدة البيانات — باقي البيانات اتحفظت. شغّل ملف sql/16_web_footer_trust.sql مرة واحدة." : "These lines are not enabled in the database yet; the rest was saved. Run sql/16_web_footer_trust.sql once."}
+              {ar ? "فيه مفاتيح لسه مش مفعّلة في قاعدة البيانات — باقي البيانات اتحفظت. شغّل ملفات sql/16 و sql/17 مرة واحدة (اللي لسه ما اتشغّلش منهم)." : "Some keys are not enabled in the database yet; the rest was saved. Run sql/16 and sql/17 once (whichever has not run yet)."}
             </p>
           )}
         </section>
