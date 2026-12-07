@@ -1,8 +1,11 @@
-// سعر الموقع والعروض: قراءة الباكدجات وفحص الكوبون من الدوال الآمنة في سكيما daily_dose.
+// سعر الموقع والعروض: قراءة الباكدجات وفحص الكوبون من الدوال الآمنة في سكيما البراند نفسه
+// (brand.data.schema)، فكل براند بيقرأ من قاعدة بياناته هو.
 // مفيش حساب سعر هنا: الخصم النهائي بيتحسب في قاعدة البيانات وقت الطلب.
+import { brand } from "./brand";
+
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const schema = process.env.NEXT_PUBLIC_BRAND === "bfit" ? "bfit" : "daily_dose";
+const schema = brand.data.schema;
 
 export interface BundlePart { product_id: string; name: string; qty: number; image_url: string | null }
 export interface SiteBundle {

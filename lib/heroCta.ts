@@ -1,6 +1,8 @@
 // الزرار التاني في الهيرو: اسمه وهدفه بيتعدّلوا من لوحة التحكم (شاشة الصفحة الرئيسية).
 // الهدف بيختار من أقسام المتجر الحقيقية أو صفحات الموقع، مش لينك مكتوب بإيد،
-// ولو الهدف المحفوظ بقى مش موجود الموقع بيرجع لقسم Accessories الحقيقي بدل ما يطلع 404.
+// ولو الهدف المحفوظ بقى مش موجود الموقع بيرجع للقسم الافتراضي اللي في ملف البراند
+// (defaultHeroCategory) بدل ما يطلع 404.
+import { brand } from "./brand";
 import { LINKABLE_PAGES, pageLabel } from "./links";
 import { tr, type TextOverrides } from "./i18n";
 import { t } from "./format";
@@ -14,9 +16,9 @@ export interface HeroCta {
   target: string;
 }
 
-// قسم Accessories الحقيقي في المتجر (نفس الـ id اللي في storefront_categories).
-// الزرار كان بيودّي على /collections/protein اللي مش موجود، وده الهدف الصح.
-export const ACCESSORIES_CATEGORY = "521c2647-13ce-45e8-96b5-6c774a3cf807";
+// القسم الافتراضي بييجي من ملف البراند. البراند اللي ما عندوش قسم افتراضي بيرجع
+// لأول قسم في متجره، فمفيش هدف بيودّي على قسم مش موجود.
+export const ACCESSORIES_CATEGORY = brand.defaultHeroCategory ?? "";
 
 export const DEFAULT_HERO_CTA: HeroCta = { label: { ar: "", en: "" }, targetType: "category", target: ACCESSORIES_CATEGORY };
 

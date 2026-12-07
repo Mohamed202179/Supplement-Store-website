@@ -11,4 +11,9 @@ Run: `npm install && npm run dev` (port 3100). Brand: `NEXT_PUBLIC_BRAND=daily_d
 - Payment: not enabled. Checkout form data stays in the browser only.
 
 ## Deploy (Vercel)
+Brand identity (name, logo, colours, texts, contact, branches): the defaults for each brand live in
+`brands/<slug>.ts`; the owner changes them from the admin screens (`/ar/admin`) and the saved values win,
+read from that brand's own schema. Code only ever reads identity through `lib/brand.ts` and `lib/site.ts`,
+so a new brand needs no code edit beyond its file and its `brands/index.ts` entry.
+
 Env vars (Project Settings, Environment Variables): STORE_DATA=supabase, NEXT_PUBLIC_BRAND=daily_dose, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY (publishable key). The catalog is read from the brand's read-only views (storefront_catalog, storefront_categories). One Vercel project per brand; add a brand = a file in brands/ plus its entry in brands/index.ts.

@@ -1,7 +1,7 @@
 // Shared browser helpers for the owner screens: sign in with the POS account,
 // keep the token in localStorage (shared by every tab), and call the owner-gated RPCs.
 // Nothing here writes to a table: every call goes through a function that checks
-// platform.is_owner('daily_dose') on the server.
+// platform.is_owner(<brand schema>) on the server.
 import { brand } from "./brand";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -135,8 +135,8 @@ export function adminErrorMessage(f: AdminFailure, ar: boolean): string {
   // 2) الحساب مش مالك المتجر، أو الصلاحية مش متسجلة للدالة.
   if (code === "42501" || /permission denied|غير مصرح/i.test(message)) {
     return ar
-      ? "السيرفر رفض العملية: الحساب اللي داخل بيه مش مالك المتجر. اتأكد إنك داخل بحساب المالك (نفس حساب الـ POS بتاع ديلي دوز)."
-      : "The server refused: this account is not the store owner. Make sure you are signed in with the owner account (the Daily Dose POS login).";
+      ? "السيرفر رفض العملية: الحساب اللي داخل بيه مش مالك المتجر. اتأكد إنك داخل بحساب المالك (نفس حساب الـ POS بتاع البراند ده)."
+      : "The server refused: this account is not the store owner. Make sure you are signed in with the owner account (the same account you use in the POS for this brand).";
   }
   // 3) الملف نفسه ما اتشغّلش: الدالة أو الجدول مش موجودين في السكيما.
   if (code === "PGRST202" || code === "PGRST205") return dbNotReadyMessage(ar, message);

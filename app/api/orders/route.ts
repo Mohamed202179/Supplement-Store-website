@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { brand } from "@/lib/brand";
 
-// Places a storefront order through daily_dose.web_place_order.
+// Places a storefront order through <brand schema>.web_place_order (brand.data.schema).
 // The browser never sends prices: the function reads them from products, locks the rows,
 // checks stock and writes the POS sale. The client only sends product ids and quantities.
 export const runtime = "nodejs";
