@@ -7,6 +7,15 @@ export const bfit: StoreBrand = {
     heroTitle: { ar: "تمرّن أقوى. تعافَ أسرع.", en: "Train harder. Recover faster." },
     heroText: { ar: "أفضل ماركات المكملات العالمية في مكان واحد، شحن سريع وضمان الأصالة.", en: "Top global supplement brands in one place. Fast shipping and authenticity guaranteed." },
     palette: { 50: "#f6fee8", 100: "#e6fbc4", 500: "#5b9e12", 600: "#437a0a", 700: "#335f08", dark: "#0b0f06", darker: "#0b0f06", accent: "#b6f23a" },
+    // The owner's artwork, used as supplied: the poster crops carry their own green field.
+    logo: {
+      mark: "/brands/bfit/mark.png",
+      lockup: "/brands/bfit/lockup.png",
+      favicon: "/brands/bfit/favicon.png",
+      icon192: "/brands/bfit/icon-192.png",
+      icon512: "/brands/bfit/icon-512.png",
+      apple: "/brands/bfit/apple-touch-icon.png",
+    },
     logoLetter: "B",
     whatsapp: "201000000000", email: "hello@bfit.example", phone: "+20 100 000 0000", instagram: "bfit.eg",
     address: { ar: "الإسكندرية، مصر", en: "Alexandria, Egypt" }, hours: { ar: "يوميًا من 11 ص إلى 12 ص", en: "Daily 11 AM to 12 AM" },
