@@ -100,7 +100,7 @@ export async function loadSettings(): Promise<StoreSettings> {
   if (!url || !key) return fallback;
   try {
     const r = await fetch(`${url}/rest/v1/storefront_settings?select=key,value`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": process.env.NEXT_PUBLIC_BRAND === "bfit" ? "bfit" : "daily_dose" },
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": brand.data.schema },
     });
     if (!r.ok) return fallback;
     const rows = (await r.json()) as { key: string; value: string }[];

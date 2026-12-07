@@ -17,6 +17,9 @@ export const dailyDose: StoreBrand = {
       { name: { ar: "ديلي دوز - المعادي", en: "Daily Dose - Maadi" }, city: { ar: "القاهرة", en: "Cairo" }, address: { ar: "شارع 9، المعادي", en: "Street 9, Maadi" }, phone: "+20 100 000 0002" },
     ],
   data: { schema: "daily_dose" },
+  // قسم Accessories في متجر Daily Dose (نفس الـ id اللي في storefront_categories).
+  // الزرار التاني في الهيرو بيرجع له لو الهدف المحفوظ بقى مش موجود.
+  defaultHeroCategory: "521c2647-13ce-45e8-96b5-6c774a3cf807",
   // Shown to the buyer at checkout. PLACEHOLDERS: real values must come from the owner.
   payment: {
     methods: ["instapay", "vodafone_cash", "cod"],

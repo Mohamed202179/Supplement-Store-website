@@ -14,14 +14,20 @@ export interface StoreBrand {
   address: L10n; hours: L10n;
   stores: { name: L10n; city: L10n; address: L10n; phone: string }[];
   data: { schema: string };
+  // القسم اللي زرار الهيرو التاني بيرجع له لو الهدف المحفوظ بقى مش موجود.
+  // فاضي = أول قسم في المتجر. البراند اللي ليه قسم مخصص بيكتبه هنا.
+  defaultHeroCategory?: string;
   payment: { methods: ("instapay" | "vodafone_cash" | "cod")[]; instapay: { handle: string }; vodafoneCash: { number: string }; note: L10n };
   // Shipping rule shown at checkout. The server recomputes it from web_settings; these are the fallback.
   commerce: { shippingFlat: number; freeFrom: number };
 }
 
+// البراند اللي بيتنشر لما NEXT_PUBLIC_BRAND ما يكونش متظبط في مشروع فيرسل.
+// كل مشروع نشر لازم يظبط المتغير ده صريح؛ القيمة دي احتياطي للبناء المحلي بس.
+const DEFAULT_BRAND = "daily_dose";
+
 function resolve(): StoreBrand {
-  const key = process.env.NEXT_PUBLIC_BRAND;
-  if (!key) return BRANDS.daily_dose;
+  const key = process.env.NEXT_PUBLIC_BRAND || DEFAULT_BRAND;
   const found = BRANDS[key];
   if (!found) throw new Error(`NEXT_PUBLIC_BRAND="${key}" unknown. Allowed: ${Object.keys(BRANDS).join(", ")}`);
   return found;

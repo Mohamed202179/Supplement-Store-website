@@ -97,7 +97,9 @@ export async function getSiteContent(): Promise<SiteContent> {
   }
 
   const colors: Record<string, string> = {};
-  for (const k of ["50", "500", "600", "dark", "accent"]) {
+  // كل مفاتيح الباليت التمانية: الخمسة الأساسية + الأغمق (خلفية الهيرو)
+  // + الغامق للنص + حلقة التركيز. الفاضي بيرجع للقيمة في brands/<slug>.ts.
+  for (const k of ["50", "100", "500", "600", "700", "dark", "darker", "accent"]) {
     const v = (m[`color_${k}`] ?? "").trim();
     if (HEX.test(v)) colors[k] = v;
   }

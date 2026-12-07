@@ -1,6 +1,6 @@
 "use client";
 // Orders screen for the owner. Signs in with the same account he uses in the POS
-// (Supabase Auth on the same project); the RPCs check platform.is_owner('daily_dose').
+// (Supabase Auth on the same project); the RPCs check platform.is_owner(<brand schema>).
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { LogOut, RefreshCw, Phone, MapPin, Package, AlertCircle } from "lucide-react";

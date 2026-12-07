@@ -1,5 +1,5 @@
 // Renders one of the owner-editable text pages (about / returns / terms / shipping / faq / contact).
-// The copy comes from daily_dose.web_pages through the storefront_pages view; a blank line starts a
+// The copy comes from the brand's web_pages through the storefront_pages view; a blank line starts a
 // new paragraph, a line starting with "## " is a heading, and lines starting with "- " become a list.
 import PageHero from "./PageHero";
 import { getSiteContent, getSitePage, type PageSlug } from "@/lib/site";

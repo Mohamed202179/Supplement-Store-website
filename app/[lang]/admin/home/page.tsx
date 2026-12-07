@@ -17,8 +17,11 @@ type Values = Record<string, string>;
 const COLORS: { key: string; ar: string; en: string }[] = [
   { key: "color_500", ar: "اللون الأساسي", en: "Primary" },
   { key: "color_600", ar: "الأساسي الغامق", en: "Primary dark" },
+  { key: "color_700", ar: "الغامق للنص", en: "Dark text" },
   { key: "color_dark", ar: "الغامق (الهيدر)", en: "Dark (header)" },
+  { key: "color_darker", ar: "الأغمق (خلفية الهيرو والتاب)", en: "Darkest (hero and tab)" },
   { key: "color_accent", ar: "لون التمييز", en: "Accent" },
+  { key: "color_100", ar: "حلقة التركيز", en: "Focus ring" },
   { key: "color_50", ar: "الخلفية الفاتحة", en: "Soft background" },
 ];
 
@@ -67,7 +70,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [imgError, setImgError] = useState("");
   const [imgSaved, setImgSaved] = useState("");
   // لسه ملف الـ SQL الجديد ما اتشغّلش: الزرار بيتعرض صح لكن حفظه محتاج الملف.
-  const [needsSql, setNeedsSql] = useState(false);
+  const [needsSql, setNeedsSql] = useState<string[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -101,7 +104,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       "stat_1_value", "stat_1_suffix_ar", "stat_1_suffix_en", "stat_1_label_ar", "stat_1_label_en",
       "stat_2_value", "stat_2_suffix_ar", "stat_2_suffix_en", "stat_2_label_ar", "stat_2_label_en",
       "stat_3_value", "stat_3_suffix_ar", "stat_3_suffix_en", "stat_3_label_ar", "stat_3_label_en",
-      "logo_url", "color_50", "color_500", "color_600", "color_dark", "color_accent",
+      "logo_url", "color_50", "color_100", "color_500", "color_600", "color_700", "color_dark", "color_darker", "color_accent",
     ]) base[k] = values[k] ?? "";
     // النص بيتخزن برمزه ({free} / {flat}) مش بالرقم اللي ظهر للعميل، فالحفظ
     // عمره ما بيجمّد الرقم جوه النص لو حد كتبه بين قوسين.
@@ -115,16 +118,30 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       hero_cta2_target_type: ctaType,
       hero_cta2_target: ctaType === "all" ? "" : ctaTarget,
     };
+    // الحفظ بيحاول بالمفاتيح كلها. لو مفتاح جديد لسه مش مسموح في قاعدة البيانات
+    // (ملف SQL ما اتشغّلش)، بنحفظ اللي ينفع ونقول للمالك يشغّل الملف، بدل ما الحفظ كله يفشل.
+    const withoutPalette: Values = { ...base };
+    for (const k of ["color_100", "color_700", "color_darker"]) delete withoutPalette[k];
+    const attempts: { values: Values; missing: string }[] = [
+      { values: { ...base, ...cta }, missing: "" },
+      { values: { ...withoutPalette, ...cta }, missing: "sql/21_brand_palette_keys.sql" },
+      { values: { ...withoutPalette }, missing: "sql/14_web_hero_button.sql" },
+    ];
+    let failure: any = null;
     try {
-      try {
-        await adminRpc("web_admin_settings_save", { p_values: { ...base, ...cta } }, session.token, ar);
-        setNeedsSql(false);
-      } catch (e: any) {
-        if (!/مفتاح غير معروف/.test(String(e?.message ?? ""))) throw e;
-        await adminRpc("web_admin_settings_save", { p_values: base }, session.token, ar);
-        setNeedsSql(true);
+      for (const a of attempts) {
+        try {
+          await adminRpc("web_admin_settings_save", { p_values: a.values }, session.token, ar);
+          setNeedsSql(a.missing ? [a.missing] : []);
+          setSaved(true);
+          failure = null;
+          break;
+        } catch (e: any) {
+          failure = e;
+          if (!/مفتاح غير معروف/.test(String(e?.message ?? ""))) break;
+        }
       }
-      setSaved(true);
+      if (failure) throw failure;
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
   }
 
@@ -328,11 +345,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         ))}
       </Card>
 
-      {needsSql && (
+      {needsSql.length > 0 && (
         <Banner>
           {ar
-            ? "باقي الإعدادات اتحفظت. عشان تحفظ الزرار التاني كمان، شغّل ملف sql/14_web_hero_button.sql مرة واحدة في Supabase."
-            : "The rest saved. To save the second button too, run sql/14_web_hero_button.sql once in Supabase."}
+            ? `باقي الإعدادات اتحفظت. عشان تحفظ المفاتيح الجديدة كمان، شغّل ملف ${needsSql.join(" و")} مرة واحدة في Supabase.`
+            : `The rest saved. To save the new keys too, run ${needsSql.join(" and ")} once in Supabase.`}
         </Banner>
       )}
       {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
