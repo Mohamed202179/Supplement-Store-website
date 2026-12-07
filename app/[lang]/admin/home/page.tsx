@@ -251,7 +251,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       </Card>
 
       <Card title={ar ? "الشريط المتحرك فوق" : "Announcement bar"}>
-        <Field label={ar ? "عربي" : "Arabic"} value={values.announce_ar ?? ""} onChange={(v) => set("announce_ar", v)} hint={ar ? "سيبه فاضي لو مش عايزه." : "Leave empty to hide it."} />
+        <Field label={ar ? "عربي" : "Arabic"} value={values.announce_ar ?? ""} onChange={(v) => set("announce_ar", v)} hint={ar ? "سيبه فاضي لو مش عايزه. بدل ما تكتب رقم الشحن بإيدك، اكتب {free} لحد الشحن المجاني و{flat} لسعر الشحن، والرقم بييجي من «إعدادات المتجر» لوحده." : "Leave empty to hide it. Instead of typing the shipping figure, write {free} for the free-shipping threshold and {flat} for the shipping price; the site fills them from Store settings."} />
         <Field label={ar ? "إنجليزي" : "English"} value={values.announce_en ?? ""} onChange={(v) => set("announce_en", v)} />
       </Card>
 

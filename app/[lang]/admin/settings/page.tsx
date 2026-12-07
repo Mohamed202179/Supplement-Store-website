@@ -11,8 +11,8 @@ import type { Lang } from "@/lib/types";
 type Values = Record<string, string>;
 
 const FIELDS: { key: string; ar: string; en: string; hint?: { ar: string; en: string }; dir?: "ltr"; wide?: boolean }[] = [
-  { key: "shipping_flat", ar: "سعر الشحن (ج.م)", en: "Shipping price (EGP)", hint: { ar: "اللي بيتحسب على كل طلب.", en: "Charged on every order." } },
-  { key: "free_shipping_from", ar: "شحن مجاني بدءًا من (ج.م)", en: "Free shipping from (EGP)", hint: { ar: "لو مجموع الطلب أكبر من الرقم ده، الشحن يبقى مجاني.", en: "Orders at or above this get free shipping." } },
+  { key: "shipping_flat", ar: "سعر الشحن (ج.م)", en: "Shipping price (EGP)", hint: { ar: "اللي بيتحسب على كل طلب. صفحة السلة وصفحة الدفع بيقروا الرقم ده. في نص الشريط أو صفحة الشحن اكتب {flat} وهو بياخد الرقم ده لوحده.", en: "Charged on every order; the cart and the checkout both read this figure. In the announcement bar or the shipping page text write {flat} and it takes this figure." } },
+  { key: "free_shipping_from", ar: "شحن مجاني بدءًا من (ج.م)", en: "Free shipping from (EGP)", hint: { ar: "لو مجموع الطلب وصل للرقم ده، الشحن يبقى مجاني. في نص الشريط أو صفحة الشحن اكتب {free} وهو بياخد الرقم ده لوحده.", en: "Orders at or above this get free shipping. In the announcement bar or the shipping page text write {free} and it takes this figure." } },
   { key: "instapay_handle", ar: "إنستا باي", en: "InstaPay handle", hint: { ar: "اللي بيظهر للعميل في صفحة الدفع.", en: "Shown to the customer at checkout." }, dir: "ltr" },
   { key: "vodafone_cash", ar: "فودافون كاش", en: "Vodafone Cash", hint: { ar: "رقم المحفظة اللي العميل بيحوّل عليه.", en: "The wallet number the customer transfers to." }, dir: "ltr" },
   { key: "whatsapp", ar: "رقم واتساب", en: "WhatsApp number", hint: { ar: "بصيغة دولية من غير +، مثال 201012345678.", en: "International format without +, e.g. 201012345678." }, dir: "ltr" },

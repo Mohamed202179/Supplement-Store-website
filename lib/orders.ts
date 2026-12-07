@@ -1,5 +1,7 @@
 // Order types + shared labels for the storefront checkout and the admin orders screen.
 // Nothing here trusts the browser: prices and totals come back from the database RPC.
+import { brand } from "./brand";
+import { DEFAULT_SHIPPING } from "./shipping";
 
 export type PaymentMethod = "instapay" | "vodafone_cash" | "cod";
 export type OrderState = "new" | "awaiting_transfer" | "transfer_received" | "shipped" | "delivered" | "cancelled";
@@ -81,8 +83,18 @@ export function newIdempotencyKey(): string {
 
 export interface StoreSettings { shippingFlat: number; freeFrom: number; instapay: string; vodafoneCash: string; whatsapp: string }
 
+// الاحتياطي الوحيد لكل الإعدادات: أرقام الشحن من lib/shipping.ts، والباقي من البراند.
+// مفيش أي مكان تاني بيعرّف أرقام شحن بديلة.
+export const DEFAULT_STORE_SETTINGS: StoreSettings = {
+  ...DEFAULT_SHIPPING,
+  instapay: brand.payment.instapay.handle,
+  vodafoneCash: brand.payment.vodafoneCash.number,
+  whatsapp: brand.whatsapp,
+};
+
 // Public settings (shipping price and transfer handles) straight from the storefront_settings view.
-export async function loadSettings(fallback: StoreSettings): Promise<StoreSettings> {
+export async function loadSettings(): Promise<StoreSettings> {
+  const fallback = DEFAULT_STORE_SETTINGS;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return fallback;

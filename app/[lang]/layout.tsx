@@ -12,8 +12,10 @@ import { store } from "@/lib/data";
 import { CatalogProvider } from "@/components/CatalogProvider";
 import { AdminModeProvider } from "@/components/AdminModeProvider";
 import { TextProvider } from "@/components/TextProvider";
+import { SettingsProvider } from "@/components/SettingsProvider";
 import AdminBar from "@/components/AdminBar";
-import { isLang } from "@/lib/i18n";
+import { isLang, tr } from "@/lib/i18n";
+import { fillShippingNumbers } from "@/lib/shipping";
 import { t } from "@/lib/format";
 
 // الخطوط كلها بتتحمّل مع البناء وبتتقدم من نفس الموقع: مفيش أي طلب لجوجل من متصفح الزائر.
@@ -55,6 +57,13 @@ export default async function RootLayout({ children, params }: { children: React
   const [cats, { items }, site, links] = await Promise.all([
     store.getCategories(), store.listProducts({}), getSiteContent(), getSiteLinks(),
   ]);
+  // الشريط المتحرك: النص اللي المالك كتبه، وأرقامه ({free} / {flat}) بتتحسب من الإعدادات
+  // وقت العرض، فمش ممكن النص يفضل على رقم قديم. لو مفيش نص مكتوب، الافتراضي من lib/i18n.
+  const announceSet = Boolean(site.announce.ar.trim() || site.announce.en.trim());
+  const announce = {
+    ar: fillShippingNumbers(announceSet ? site.announce.ar : tr("announce", "ar"), site, "ar"),
+    en: fillShippingNumbers(announceSet ? site.announce.en : tr("announce", "en"), site, "en"),
+  };
   // What the owner set in the admin overrides the build-time brand; anything he left empty keeps the default.
   const brandView: StoreBrand = {
     ...brand,
@@ -66,7 +75,7 @@ export default async function RootLayout({ children, params }: { children: React
     instagram: site.instagram,
     address: site.address,
     hours: site.hours,
-    announce: site.announce.ar || site.announce.en ? site.announce : undefined,
+    announce,
     heroTitle: site.heroTitle,
     heroText: site.heroText,
     logo: site.logoUrl
@@ -86,12 +95,14 @@ export default async function RootLayout({ children, params }: { children: React
         <CatalogProvider products={items} categories={cats}>
         <TextProvider texts={site.texts}>
         <AdminModeProvider>
+        <SettingsProvider>
         <Shell
           lang={lang}
           brand={brandView}
           nav={headerNav}
           footer={<Footer lang={lang} brand={brandView} note={site.footerNote} texts={site.texts} trust={site.footerTrust} shop={footerShop} pages={footerPages} />}
         >{children}</Shell>
+        </SettingsProvider>
         <AdminBar />
         </AdminModeProvider>
         </TextProvider>

@@ -8,7 +8,9 @@ import { money } from "@/lib/format";
 import { useTr } from "@/components/TextProvider";
 import type { Lang } from "@/lib/types";
 import { brand } from "@/lib/brand";
-import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, loadSettings, newIdempotencyKey, type PaymentMethod, type PlacedOrder, type StoreSettings } from "@/lib/orders";
+import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, newIdempotencyKey, type PaymentMethod, type PlacedOrder } from "@/lib/orders";
+import { useStoreSettings } from "@/components/SettingsProvider";
+import { shippingFor } from "@/lib/shipping";
 import { checkCoupon } from "@/lib/pricing";
 import { validSession, loadProfile } from "@/lib/customer";
 import { useAdminMode } from "@/components/AdminModeProvider";
@@ -36,10 +38,8 @@ export default function Checkout() {
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
   const [checking, setChecking] = useState(false);
-  const [settings, setSettings] = useState<StoreSettings>({
-    shippingFlat: brand.commerce.shippingFlat, freeFrom: brand.commerce.freeFrom,
-    instapay: brand.payment.instapay.handle, vodafoneCash: brand.payment.vodafoneCash.number, whatsapp: brand.whatsapp,
-  });
+  // نفس الإعدادات اللي صفحة السلة ودرج السلة بيقروا منها (SettingsProvider).
+  const settings = useStoreSettings();
 
   // الشراء بحساب: من غير جلسة مفيش طلب. السلة محفوظة على الجهاز فمش بتضيع.
   useEffect(() => {
@@ -64,18 +64,11 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    loadSettings({
-      shippingFlat: brand.commerce.shippingFlat, freeFrom: brand.commerce.freeFrom,
-      instapay: brand.payment.instapay.handle, vodafoneCash: brand.payment.vodafoneCash.number, whatsapp: brand.whatsapp,
-    }).then(setSettings);
-  }, []);
-
   const discount = coupon?.discount ?? 0;
   // لازم كل الـ hooks تتنفذ قبل أي return بدري، وإلا الصفحة بتقع (React #300).
   useEffect(() => { setCoupon(null); setCouponMsg(""); }, [c.subtotal]);
 
-  const shipping = useMemo(() => (c.subtotal === 0 || c.subtotal >= settings.freeFrom ? 0 : settings.shippingFlat), [c.subtotal, settings]);
+  const shipping = useMemo(() => shippingFor(c.subtotal, settings), [c.subtotal, settings]);
   const total = Math.max(0, c.subtotal - discount) + shipping;
 
   async function applyCoupon() {

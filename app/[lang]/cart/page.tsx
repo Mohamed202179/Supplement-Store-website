@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Minus, Plus, ShoppingBag } from "lucide-react";
-import { useCart, shippingFor } from "@/components/CartProvider";
+import { useCart } from "@/components/CartProvider";
+import { useStoreSettings } from "@/components/SettingsProvider";
+import { shippingFor } from "@/lib/shipping";
 import ProductImage from "@/components/ProductImage";
 import { useCatalog } from "@/components/CatalogProvider";
 import { money } from "@/lib/format";
@@ -13,8 +15,10 @@ export default function CartPage() {
   const tr = useTr();
   const lang = (useParams().lang as Lang) || "ar";
   const c = useCart();
+  const settings = useStoreSettings();
   const { products } = useCatalog();
-  const ship = shippingFor(c.subtotal);
+  // نفس الدالة ونفس الإعدادات اللي صفحة الدفع بتحسب بيها، فالسلة والدفع ما يختلفوش.
+  const ship = shippingFor(c.subtotal, settings);
   if (c.lines.length === 0) return (
     <div className="container-x flex flex-col items-center gap-4 py-24 text-neutral-500"><ShoppingBag size={56} /><p className="text-lg font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>
   );

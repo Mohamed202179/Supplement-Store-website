@@ -27,7 +27,3 @@ export function CartProvider({ children }: { children: ReactNode }) {
   return <C.Provider value={v}>{children}</C.Provider>;
 }
 export const useCart = () => { const c = useContext(C); if (!c) throw new Error("CartProvider missing"); return c; };
-
-export const FREE_SHIPPING_FROM = 1500;
-export const SHIPPING_FLAT = 60;
-export const shippingFor = (subtotal: number) => (subtotal === 0 || subtotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FLAT);

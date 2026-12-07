@@ -3,7 +3,8 @@ import type { Lang } from "./types";
 // كل نص ثابت في الواجهة بيبدأ من هنا، وأي مفتاح المالك يعدّله من شاشة «نصوص الموقع»
 // بيوصل من قاعدة البيانات ويغلب القيمة اللي هنا. فاضي = القيمة اللي تحت.
 const D = {
-  announce: { ar: "شحن مجاني للطلبات فوق 1500 ج.م • الدفع عند الاستلام قريبًا", en: "Free shipping over LE 1500 • Cash on delivery coming soon" },
+  // الرقم مش مكتوب هنا: {free} بيتحول لرقم free_shipping_from وقت العرض (lib/shipping.ts).
+  announce: { ar: "شحن مجاني للطلبات فوق {free} ج.م • الدفع عند الاستلام قريبًا", en: "Free shipping over LE {free} • Cash on delivery coming soon" },
   home: { ar: "الرئيسية", en: "Home" }, shop: { ar: "تسوّق", en: "Shop" }, all: { ar: "كل المنتجات", en: "All products" },
   about: { ar: "من نحن", en: "About us" }, contact: { ar: "تواصل معنا", en: "Contact" }, stores: { ar: "فروعنا", en: "Our stores" },
   faq: { ar: "الأسئلة الشائعة", en: "FAQ" }, shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },

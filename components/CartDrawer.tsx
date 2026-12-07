@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useExit } from "./useExit";
 import { X, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useCart, FREE_SHIPPING_FROM, shippingFor } from "./CartProvider";
+import { useCart } from "./CartProvider";
+import { useStoreSettings } from "./SettingsProvider";
+import { freeShippingProgress, leftForFreeShipping, shippingFor } from "@/lib/shipping";
 import { useCatalog } from "./CatalogProvider";
 import { useAdminMode } from "./AdminModeProvider";
 import ProductImage from "./ProductImage";
@@ -14,16 +16,19 @@ import type { Lang } from "@/lib/types";
 export default function CartDrawer({ lang }: { lang: Lang }) {
   const tr = useTr();
   const c = useCart();
+  const settings = useStoreSettings();
   const { products } = useCatalog();
   const { editMode } = useAdminMode();
   // السلة القديمة اتخزنت من غير صورة، فبندور على المنتج بالـ slug.
   const imageOf = (slug: string, image?: string) => image || products.find((p) => p.slug === slug)?.image;
   const m = useExit(c.open, 300);
   const [pct, setPct] = useState(0);
-  const target = Math.min(100, (c.subtotal / FREE_SHIPPING_FROM) * 100);
+  // الحد والنسبة من نفس الإعدادات اللي صفحة الدفع بتحسب بيها.
+  const target = freeShippingProgress(c.subtotal, settings);
   useEffect(() => { if (!c.open) { setPct(0); return; } const id = setTimeout(() => setPct(target), 250); return () => clearTimeout(id); }, [c.open, target]);
   if (!m.mounted) return null;
-  const left = FREE_SHIPPING_FROM - c.subtotal;
+  const left = leftForFreeShipping(c.subtotal, settings);
+  const ship = shippingFor(c.subtotal, settings);
   const rtl = lang === "ar";
   return (
     <div className="fixed inset-0 z-[70]">
@@ -66,7 +71,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             </ul>
             <div className="space-y-3 border-t p-4">
               <div className="flex justify-between text-sm"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
-              <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{shippingFor(c.subtotal) === 0 ? tr("free", lang) : money(shippingFor(c.subtotal), lang)}</span></div>
+              <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{ship === 0 ? tr("free", lang) : money(ship, lang)}</span></div>
               {editMode ? (
                 <p className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
                   {rtl ? "أنت في وضع التعديل، الشراء مقفول. من الشريط اللي تحت اضغط عرض كالعميل لو عايز تجرب الشراء." : "You are in edit mode, buying is off. Use Preview as customer in the bar below to try a purchase."}

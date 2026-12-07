@@ -112,8 +112,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             <textarea className="input mt-1 min-h-[180px] w-full leading-7" dir="ltr" value={current.body_en} onChange={(e) => edit({ body_en: e.target.value })} /></label>
           <p className="text-xs leading-6 text-neutral-500">
             {ar
-              ? "سيب سطر فاضي بين كل فقرة والتانية. عنوان فرعي: ابدأ السطر بـ ## . ليستة: ابدأ كل سطر بـ - . في صفحة الأسئلة، كل عنوان ## بيبقى سؤال في صندوق بيتفتح، واللي بعده الإجابة."
-              : "Leave a blank line between paragraphs. Sub-heading: start the line with ## . List: start each line with - . On the FAQ page every ## line becomes a question in a collapsible box and what follows is the answer."}
+              ? "سيب سطر فاضي بين كل فقرة والتانية. عنوان فرعي: ابدأ السطر بـ ## . ليستة: ابدأ كل سطر بـ - . في صفحة الأسئلة، كل عنوان ## بيبقى سؤال في صندوق بيتفتح، واللي بعده الإجابة. أرقام الشحن: اكتب {free} لحد الشحن المجاني و{flat} لسعر الشحن، والموقع بيحط الرقم اللي في «إعدادات المتجر» بدالهم."
+              : "Leave a blank line between paragraphs. Sub-heading: start the line with ## . List: start each line with - . On the FAQ page every ## line becomes a question in a collapsible box and what follows is the answer. Shipping numbers: write {free} for the free-shipping threshold and {flat} for the shipping price, and the site fills in the values from Store settings."}
           </p>
           {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
           <div className="flex items-center gap-3">
