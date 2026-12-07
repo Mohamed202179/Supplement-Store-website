@@ -24,6 +24,7 @@ const GROUPS: Group[] = [
       { key: "tagline_ar", ar: "الوصف القصير — عربي", en: "Tagline — Arabic", hintAr: "السطر اللي تحت الاسم في الفوتر.", hintEn: "The line under the name in the footer." },
       { key: "tagline_en", ar: "الوصف القصير — إنجليزي", en: "Tagline — English" },
       { key: "phone", ar: "التليفون", en: "Phone", dir: "ltr" },
+      { key: "whatsapp", ar: "رقم واتساب", en: "WhatsApp number", dir: "ltr", hintAr: "نفس الرقم اللي بيتبني منه لينك واتساب في كل الموقع. بصيغة دولية من غير +، مثال 201012345678.", hintEn: "The number every WhatsApp link on the site is built from. International format without +, e.g. 201012345678." },
       { key: "email", ar: "الإيميل", en: "Email", dir: "ltr" },
       { key: "instagram", ar: "إنستجرام", en: "Instagram", dir: "ltr", hintAr: "اسم الحساب من غير @.", hintEn: "Account name without the @." },
       { key: "address_ar", ar: "العنوان — عربي", en: "Address — Arabic" },
@@ -128,6 +129,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     return <div className="py-16 text-center text-neutral-400">{error ? <span className="text-red-700">{error}</span> : <Loader2 className="mx-auto animate-spin" />}</div>;
   }
 
+  // الرقمين بيتقارنوا بعد شيل أي حاجة مش رقم، عشان «+20 109…» و«20109…» ما يبقوش تعارض وهمي.
+  const digits = (v?: string) => (v ?? "").replace(/\D/g, "");
+  const numbersDiffer =
+    digits(values.phone) !== "" && digits(values.whatsapp) !== "" && digits(values.phone) !== digits(values.whatsapp);
+
   return (
     <div className="max-w-3xl space-y-4">
       <p className="text-sm text-neutral-600">
@@ -151,6 +157,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               </label>
             ))}
           </div>
+          {numbersDiffer && g.titleAr === "بيانات المتجر" && (
+            <p className="mt-2 text-[11px] font-bold text-amber-700">
+              {ar
+                ? `الرقمين مختلفين: التليفون «${values.phone}» وواتساب «${values.whatsapp}». الزائر هيشوف رقم في الفوتر وصفحة التواصل ورقم تاني في زرار واتساب.`
+                : `The two numbers differ: phone “${values.phone}” and WhatsApp “${values.whatsapp}”. Visitors will see one number in the footer and contact page and another on the WhatsApp button.`}
+            </p>
+          )}
           {needsSql16 && g.titleAr.indexOf("فوق الفوتر") >= 0 && (
             <p className="mt-2 text-[11px] font-bold text-amber-700">
               {ar ? "الجمل دي لسه مش مفعّلة في قاعدة البيانات — باقي البيانات اتحفظت. شغّل ملف sql/16_web_footer_trust.sql مرة واحدة." : "These lines are not enabled in the database yet; the rest was saved. Run sql/16_web_footer_trust.sql once."}
