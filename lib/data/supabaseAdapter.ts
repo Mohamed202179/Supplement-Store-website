@@ -8,6 +8,8 @@ import { listFrom, suggestFrom } from "./query";
 type Row = { variant_id: string; group_id: string | null; product_name: string; flavor: string | null; size: string | null; brand: string | null; category_id: string | null; price: number | string; stock: number | string; image_url: string | null; created_at: string };
 type CatRow = { id: string; name: string; image_url: string | null };
 type PriceRow = { product_id: string; base_price: number | string; site_price: number | string; on_offer: boolean };
+// صور المنتجات الزيادة (sql/17_web_product_images.sql). الأساسية الأول وبعدها الترتيب.
+type ImgRow = { product_id: string; image_url: string; position: number | string; is_main: boolean };
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -25,13 +27,22 @@ async function rest<T>(path: string): Promise<T> {
 const tints = ["#e11d48", "#2563eb", "#ea580c", "#7c3aed", "#0d9488", "#ca8a04", "#dc2626", "#475569"];
 
 async function load() {
-  const [rows, cats, prices] = await Promise.all([
+  const [rows, cats, prices, imgs] = await Promise.all([
     rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000"),
     rest<CatRow[]>("storefront_categories?select=*&order=name.asc"),
     // سعر الموقع بعد العروض. لو العرض متشال، الصف بيرجع نفس سعر القايمة.
     rest<PriceRow[]>("storefront_prices?select=product_id,base_price,site_price,on_offer").catch(() => [] as PriceRow[]),
+    // صور المنتجات الزيادة. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل بالصورة الواحدة.
+    rest<ImgRow[]>("storefront_product_images?select=product_id,image_url,position,is_main&limit=2000").catch(() => [] as ImgRow[]),
   ]);
   const priceOf = new Map(prices.map((x) => [x.product_id, x]));
+  // الأساسية الأول، وبعدها ترتيب المالك. الصور المكرّرة بتتشال.
+  const imagesOf = new Map<string, string[]>();
+  for (const r of [...imgs].sort((a, b) => (Number(b.is_main) - Number(a.is_main)) || (Number(a.position) - Number(b.position)))) {
+    const list = imagesOf.get(r.product_id) ?? [];
+    if (r.image_url && !list.includes(r.image_url)) list.push(r.image_url);
+    imagesOf.set(r.product_id, list);
+  }
   const categories: Category[] = cats.map((c, i) => ({ id: c.id, slug: c.id, name: { ar: c.name, en: c.name }, tint: tints[i % tints.length] }));
   const groups = new Map<string, Row[]>();
   for (const r of rows) { const k = r.group_id ?? r.variant_id; groups.set(k, [...(groups.get(k) ?? []), r]); }
@@ -44,6 +55,9 @@ async function load() {
     }));
     // لو أي نوع عليه عرض، بنعرض السعر القديم مشطوب جنب سعر الموقع
     const onOffer = rs.some((r) => priceOf.get(r.variant_id)?.on_offer);
+    // صور المنتج: الأساسية من الجاليري، ولو مفيش جاليري بترجع لصورة المنتج القديمة.
+    const extra = imagesOf.get(key) ?? [];
+    const mainImage = extra[0] ?? first.image_url ?? "";
     const compareAt = onOffer ? Math.min(...rs.map((r) => Number(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
     products.push({
       id: key, slug: key, name: { ar: first.product_name, en: first.product_name },
@@ -54,7 +68,8 @@ async function load() {
       description: { ar: "", en: "" }, benefits: [], facts: { servings: "", serving: "" },
       variants, createdAt: first.created_at, sold: 0,
       // image_url is carried separately; see ProductImage change note in README
-      ...(first.image_url ? { image: first.image_url } : {}),
+      ...(mainImage ? { image: mainImage } : {}),
+      ...(extra.length ? { images: extra } : {}),
     } as Product);
   });
   return { categories, products };

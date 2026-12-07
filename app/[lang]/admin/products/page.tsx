@@ -6,12 +6,18 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { AlertCircle, Check, ChevronLeft, Loader2, Search } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
-import { adminRpc, type AdminSession } from "@/lib/admin";
+import { adminRpc, adminUploadImage, isMissingFn, type AdminSession } from "@/lib/admin";
+import { Banner, ErrorLine, RowTools, SavedLine } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
 
 type Variant = { id: string; label: string; flavor: string; size: string; price: number; stock: number; active: boolean };
 type Product = { kind: "group" | "single"; id: string; name: string; image_url: string; category_id: string | null; brand: string; variants: Variant[] };
 type Cat = { id: string; name: string };
+// صور المنتج الزيادة: نفس الشكل اللي دالة الحفظ بترجّعه (sql/17_web_product_images.sql).
+type Img = { image_url: string; position: number; is_main: boolean };
+
+// أقصى عدد صور للمنتج الواحد. نفس الرقم في دالة الحفظ.
+const MAX_IMAGES = 12;
 
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
@@ -24,10 +30,39 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  // صور المنتجات: product_id ← صوره مرتّبة. null = لسه بتتحمّل.
+  const [imgs, setImgs] = useState<Record<string, Img[]> | null>(null);
+  const [imgBusy, setImgBusy] = useState(false);
+  const [imgError, setImgError] = useState("");
+  const [imgSaved, setImgSaved] = useState(false);
+  const [imgDraft, setImgDraft] = useState("");
+  const [imgNeedsSql, setImgNeedsSql] = useState(false);
 
   useEffect(() => {
     let live = true;
     adminRpc<Cat[]>("web_admin_categories", {}, session.token, ar).then((c) => { if (live) setCats(Array.isArray(c) ? c : []); }).catch(() => {});
+    return () => { live = false; };
+  }, [session.token, ar]);
+
+  // صور المنتجات كلها مرة واحدة: الشاشة بتجمّعها بالمنتج اللي بيفتح.
+  useEffect(() => {
+    let live = true;
+    adminRpc<{ product_id: string; image_url: string; position: number | string; is_main: boolean }[]>("web_admin_product_images", {}, session.token, ar)
+      .then((rows) => {
+        if (!live) return;
+        const m: Record<string, Img[]> = {};
+        for (const r of Array.isArray(rows) ? rows : []) {
+          (m[r.product_id] ||= []).push({ image_url: r.image_url, position: Number(r.position) || 0, is_main: !!r.is_main });
+        }
+        for (const k of Object.keys(m)) m[k].sort((a, b) => a.position - b.position);
+        setImgs(m);
+      })
+      .catch((e: any) => {
+        if (!live) return;
+        setImgs({});
+        if (isMissingFn(e)) setImgNeedsSql(true);
+        else setImgError(e?.message || "error");
+      });
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -57,6 +92,86 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   function patchVariant(id: string, v: Partial<Variant>) {
     setSaved(false);
     setOpen((o) => (o ? { ...o, variants: o.variants.map((x) => (x.id === id ? { ...x, ...v } : x)) } : o));
+  }
+
+  // كل تعديل في الصور بيتحفظ فورًا (دالة واحدة بتحل القايمة كلها)،
+  // عشان الترتيب والأساسية والحذف ما يستنّوش زرار «حفظ» بتاع بيانات المنتج.
+  async function saveImgs(productId: string, next: Img[]) {
+    setImgBusy(true); setImgError(""); setImgSaved(false);
+    try {
+      const r = await adminRpc<{ images?: { image_url: string; position: number | string; is_main: boolean }[] }>(
+        "web_admin_product_images_save",
+        { p_product_id: productId, p_images: next.map((x, i) => ({ image_url: x.image_url, position: i + 1, is_main: x.is_main })) },
+        session.token, ar);
+      const rows = Array.isArray(r?.images) ? r.images! : [];
+      const done: Img[] = rows.map((x) => ({ image_url: x.image_url, position: Number(x.position) || 0, is_main: !!x.is_main }))
+        .sort((a, b) => a.position - b.position);
+      setImgs((m) => ({ ...(m || {}), [productId]: done.length ? done : next }));
+      setImgDraft("");
+      setImgSaved(true);
+    } catch (e: any) {
+      if (isMissingFn(e)) {
+        setImgNeedsSql(true);
+        setImgError(ar
+          ? "قاعدة البيانات لسه محتاجة ملف sql/17_web_product_images.sql يتشغّل مرة واحدة في Supabase."
+          : "The database still needs sql/17_web_product_images.sql run once in Supabase.");
+      } else setImgError(e?.message || "error");
+    } finally { setImgBusy(false); }
+  }
+
+  async function addImages(productId: string, files: File[]) {
+    if (!files.length) return;
+    const cur = imgs?.[productId] ?? [];
+    const room = MAX_IMAGES - cur.length;
+    if (room <= 0) { setImgError(ar ? `أقصى عدد صور ${MAX_IMAGES}` : `Up to ${MAX_IMAGES} photos`); return; }
+    const picked = files.slice(0, room);
+    setImgBusy(true); setImgError(""); setImgSaved(false);
+    try {
+      const urls: string[] = [];
+      for (const f of picked) urls.push(await adminUploadImage(f, "products", session.token));
+      const next: Img[] = [...cur, ...urls.map((u) => ({ image_url: u, position: 0, is_main: false }))];
+      if (!next.some((x) => x.is_main)) next[0].is_main = true;
+      await saveImgs(productId, next);
+      if (files.length > room) setImgError(ar ? `رفعت أول ${room} صور بس (الحد ${MAX_IMAGES}).` : `Only the first ${room} were uploaded (limit ${MAX_IMAGES}).`);
+    } catch (e: any) {
+      setImgError(e?.message || "error");
+      setImgBusy(false);
+    }
+  }
+
+  async function addImageUrl(productId: string) {
+    const url = imgDraft.trim();
+    if (!url) return;
+    if (!/^(https?:\/\/|\/)/i.test(url)) {
+      setImgError(ar ? "اللينك لازم يبدأ بـ https:// أو /" : "The link must start with https:// or /");
+      return;
+    }
+    const cur = imgs?.[productId] ?? [];
+    if (cur.length >= MAX_IMAGES) return;
+    if (cur.some((x) => x.image_url === url)) {
+      setImgError(ar ? "الصورة دي مضافة بالفعل" : "That photo is already in the list");
+      return;
+    }
+    await saveImgs(productId, [...cur, { image_url: url, position: 0, is_main: cur.length === 0 }]);
+  }
+
+  async function moveImage(productId: string, i: number, dir: -1 | 1) {
+    const cur = [...(imgs?.[productId] ?? [])];
+    const j = i + dir;
+    if (j < 0 || j >= cur.length) return;
+    [cur[i], cur[j]] = [cur[j], cur[i]];
+    await saveImgs(productId, cur);
+  }
+
+  async function setMainImage(productId: string, i: number) {
+    const cur = (imgs?.[productId] ?? []).map((x, k) => ({ ...x, is_main: k === i }));
+    await saveImgs(productId, cur);
+  }
+
+  async function removeImage(productId: string, i: number) {
+    const cur = (imgs?.[productId] ?? []).filter((_, k) => k !== i);
+    if (cur.length && !cur.some((x) => x.is_main)) cur[0].is_main = true;
+    await saveImgs(productId, cur);
   }
 
   async function save() {
@@ -95,7 +210,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block"><span className="text-xs font-bold">{ar ? "لينك الصورة" : "Image URL"}</span>
               <input className="input mt-1 w-full" dir="ltr" value={open.image_url} onChange={(e) => patch({ image_url: e.target.value })}
-                placeholder="https://..." /></label>
+                placeholder="https://..." />
+              <span className="mt-1 block text-[11px] text-neutral-500">
+                {ar ? "الصورة الواحدة القديمة. لو ضفت صور تحت، الأساسية هي اللي تظهر مكانها." : "The old single image. With photos below, the main one shows instead."}
+              </span></label>
             <label className="block"><span className="text-xs font-bold">{ar ? "القسم" : "Category"}</span>
               <select className="input mt-1 w-full" value={open.category_id ?? ""} onChange={(e) => patch({ category_id: e.target.value || null })}>
                 <option value="">{ar ? "بدون قسم" : "No category"}</option>
@@ -109,6 +227,82 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               <img src={open.image_url} alt={open.name} className="h-24 w-24 rounded object-contain" />
             </div>
           )}
+
+          <div className="rounded-xl border p-4">
+            <p className="text-xs font-black text-brand-700">{ar ? "صور المنتج (جاليري)" : "Product photos (gallery)"}</p>
+            <p className="mt-1 text-[11px] text-neutral-500">
+              {ar
+                ? "ضيف صور المنتج من جهازك أو بلينك، رتّبهم بالأسهم، وحدّد الصورة الأساسية. الأساسية هي أول صورة في صفحة المنتج وهي اللي تظهر في الكروت. من غير صور هنا، المنتج بيفضل بلينك الصورة اللي فوق زي دلوقتي."
+                : "Add product photos from your device or by link, reorder them with the arrows, and pick the main one. The main photo leads the product page and is what the cards show. With no photos here the product keeps the single image URL above, exactly as now."}
+            </p>
+
+            {imgNeedsSql && (
+              <div className="mt-2">
+                <Banner>{ar ? "قاعدة البيانات لسه محتاجة ملف sql/17_web_product_images.sql يتشغّل مرة واحدة في Supabase." : "The database still needs sql/17_web_product_images.sql run once in Supabase."}</Banner>
+              </div>
+            )}
+
+            {(() => {
+              const list = imgs?.[open.id] ?? [];
+              return (
+                <>
+                  {imgs === null && <p className="mt-2 text-[11px] text-neutral-400">…</p>}
+                  {imgs !== null && list.length === 0 && (
+                    <p className="mt-2 rounded-lg bg-neutral-50 p-3 text-[11px] text-neutral-500">
+                      {ar ? "مفيش صور زيادة للمنتج ده. اللي فوق هي الصورة الوحيدة." : "No extra photos for this product. The URL above is the only image."}
+                    </p>
+                  )}
+                  {list.map((im, i) => (
+                    <div key={im.image_url} className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={im.image_url} alt="" className="h-14 w-14 shrink-0 rounded bg-neutral-100 object-contain" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-bold">
+                          {im.is_main ? (ar ? "الصورة الأساسية" : "Main photo") : (ar ? `صورة ${i + 1}` : `Photo ${i + 1}`)}
+                        </p>
+                        <p className="truncate text-[11px] text-neutral-500" dir="ltr">{im.image_url}</p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {!im.is_main && (
+                          <button type="button" className="rounded border px-2 py-1 text-[11px] font-bold" disabled={imgBusy}
+                            onClick={() => setMainImage(open.id, i)}>{ar ? "خليها الأساسية" : "Make main"}</button>
+                        )}
+                        <RowTools ar={ar} index={i} count={list.length}
+                          onUp={() => moveImage(open.id, i, -1)}
+                          onDown={() => moveImage(open.id, i, 1)}
+                          onDelete={() => removeImage(open.id, i)} />
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <label className={`btn btn-outline cursor-pointer py-1 text-xs ${imgBusy || list.length >= MAX_IMAGES ? "opacity-50" : ""}`}>
+                      {imgBusy ? "…" : (ar ? "ارفع صور من جهازك" : "Upload photos")}
+                      <input type="file" accept="image/*" multiple className="hidden" disabled={imgBusy || list.length >= MAX_IMAGES}
+                        onChange={(e) => {
+                          const input = e.currentTarget;
+                          const picked = Array.from(input.files ?? []);
+                          input.value = "";
+                          addImages(open.id, picked);
+                        }} />
+                    </label>
+                    <span className="text-[11px] text-neutral-500">{list.length}/{MAX_IMAGES}</span>
+                  </div>
+
+                  <div className="mt-2 flex gap-2">
+                    <input className="input flex-1 text-xs" dir="ltr" placeholder="https://…" value={imgDraft}
+                      onChange={(e) => setImgDraft(e.target.value)} />
+                    <button type="button" className="btn btn-outline py-1 text-xs"
+                      disabled={imgBusy || !imgDraft.trim() || list.length >= MAX_IMAGES}
+                      onClick={() => addImageUrl(open.id)}>{ar ? "ضيف اللينك" : "Add link"}</button>
+                  </div>
+
+                  {imgError && <div className="mt-2"><ErrorLine>{imgError}</ErrorLine></div>}
+                  {imgSaved && <div className="mt-2"><SavedLine ar={ar} /></div>}
+                </>
+              );
+            })()}
+          </div>
 
           <div className="space-y-2">
             <p className="text-xs font-black text-brand-700">{ar ? "الأنواع والأسعار" : "Variants and prices"}</p>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Star, Truck, ShieldCheck, RotateCcw } from "lucide-react";
 import AddToCart from "@/components/AddToCart";
 import ProductImage from "@/components/ProductImage";
+import ProductGallery from "@/components/ProductGallery";
 import ProductCard from "@/components/ProductCard";
 import { store } from "@/lib/data";
 import { isLang, makeTr, goals as G } from "@/lib/i18n";
@@ -20,14 +21,18 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   const [cats, rel, site] = await Promise.all([store.getCategories(), store.getRelated(p, 4), getSiteContent()]);
   const tr = makeTr(site.texts);
   const cat = cats.find((c) => c.id === p.categoryId)!;
+  // أكتر من صورة = جاليري. صورة واحدة (أو مفيش) = نفس الشكل القديم بالحرف.
+  const gallery = p.images && p.images.length > 1 ? p.images : null;
   return (
     <div className="container-x py-6">
       <p className="mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link> / {t(p.name, lang)}</p>
       <div className="grid gap-8 md:grid-cols-2">
-        <div className="rv grid gap-3">
-          <ProductImage p={p} className="aspect-square w-full rounded-2xl" />
-          <div className="grid grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <ProductImage key={i} p={p} className={`aspect-square rounded-lg [&>span]:hidden ${i === 0 ? "ring-2 ring-brand-600" : "opacity-70"}`} />)}</div>
-        </div>
+        {gallery ? <ProductGallery p={p} images={gallery} lang={lang} /> : (
+          <div className="rv grid gap-3">
+            <ProductImage p={p} className="aspect-square w-full rounded-2xl" />
+            <div className="grid grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <ProductImage key={i} p={p} className={`aspect-square rounded-lg [&>span]:hidden ${i === 0 ? "ring-2 ring-brand-600" : "opacity-70"}`} />)}</div>
+          </div>
+        )}
         <div className="rv space-y-5">
           <div>
             <p className="text-sm font-bold text-brand-600">{p.brand}</p>

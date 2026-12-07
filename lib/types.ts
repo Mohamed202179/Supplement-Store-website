@@ -8,7 +8,11 @@ export interface Product {
   price: number; compareAt?: number; rating: number; reviews: number;
   badge?: "new" | "best" | "sale"; goals: string[]; description: L10n; benefits: L10n[];
   facts: { servings: string; serving: string; protein?: string };
-  image?: string; variants: Variant[]; createdAt: string; sold: number;
+  image?: string;
+  // صور زيادة للمنتج من شاشة الإدارة، مرتّبة، والأساسية هي الأولى.
+  // منتج من غير صور هنا بيفضل بصورته الواحدة (image) زي ما كان.
+  images?: string[];
+  variants: Variant[]; createdAt: string; sold: number;
 }
 export interface ListQuery {
   category?: string; q?: string; sort?: string; inStock?: boolean; outOfStock?: boolean;
