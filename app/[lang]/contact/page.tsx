@@ -4,6 +4,7 @@ import SitePage from "@/components/SitePage";
 import ContactForm from "@/components/ContactForm";
 import { getSiteContent } from "@/lib/site";
 import { waLink } from "@/lib/whatsapp";
+import { telLink } from "@/lib/phone";
 import { isLang } from "@/lib/i18n";
 import { t } from "@/lib/format";
 
@@ -14,7 +15,7 @@ export default async function Contact({ params }: { params: { lang: string } }) 
   const site = await getSiteContent();
   const rows = [
     [MessageCircle, "WhatsApp", waLink(site.whatsapp)],
-    [Phone, site.phone, `tel:${site.phone.replace(/\s/g, "")}`],
+    [Phone, site.phone, telLink(site.phone)],
     [Mail, site.email, `mailto:${site.email}`],
     [Clock, t(site.hours, lang), ""],
   ] as const;

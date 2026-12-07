@@ -132,7 +132,9 @@ export async function getSiteContent(): Promise<SiteContent> {
     whatsapp: (m.whatsapp ?? "").trim() || brand.whatsapp,
     storeName: { ar: pick("store_name_ar", brand.name.ar), en: pick("store_name_en", brand.name.en) },
     tagline: { ar: pick("tagline_ar", brand.tagline.ar), en: pick("tagline_en", brand.tagline.en) },
-    phone: (m.phone ?? "").trim() || brand.phone,
+    // لو المالك حافظ رقم واتساب بس، رقم التليفون ياخده بدل رقم الشكل الافتراضي —
+    // عشان الصفحة ما تعرضش رقم قديم أو وهمي جنب رقم واتساب الصح.
+    phone: (m.phone ?? "").trim() || (m.whatsapp ?? "").trim() || brand.phone,
     email: (m.email ?? "").trim() || brand.email,
     instagram: (m.instagram ?? "").trim() || brand.instagram,
     address: { ar: pick("address_ar", brand.address.ar), en: pick("address_en", brand.address.en) },
