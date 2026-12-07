@@ -9,6 +9,7 @@ import { adminRpc, adminUploadImage, isMissingFn, type AdminSession } from "@/li
 import { Banner, Select } from "@/components/AdminUI";
 import { LINKABLE_PAGES } from "@/lib/links";
 import { ACCESSORIES_CATEGORY, DEFAULT_HERO_CTA } from "@/lib/heroCta";
+import { fillShippingNumbers, retokenizeShipping, type ShippingNumbers } from "@/lib/shipping";
 import type { Lang } from "@/lib/types";
 
 type Values = Record<string, string>;
@@ -28,6 +29,13 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
       <div className="space-y-3">{children}</div>
     </section>
   );
+}
+
+// رقم مكتوب في الإعدادات كنص؛ الفاضي بيرجع الاحتياطي.
+function toNum(v: string | undefined, fallback: number) {
+  const raw = String(v ?? "").trim();
+  const n = Number(raw.replace(/[^\d.]/g, ""));
+  return raw !== "" && Number.isFinite(n) ? n : fallback;
 }
 
 function Field({ label, value, onChange, area, dir, hint }: { label: string; value: string; onChange: (v: string) => void; area?: boolean; dir?: "ltr"; hint?: string }) {
@@ -95,6 +103,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       "stat_3_value", "stat_3_suffix_ar", "stat_3_suffix_en", "stat_3_label_ar", "stat_3_label_en",
       "logo_url", "color_50", "color_500", "color_600", "color_dark", "color_accent",
     ]) base[k] = values[k] ?? "";
+    // النص بيتخزن برمزه ({free} / {flat}) مش بالرقم اللي ظهر للعميل، فالحفظ
+    // عمره ما بيجمّد الرقم جوه النص لو حد كتبه بين قوسين.
+    base.announce_ar = retokenizeShipping(base.announce_ar, shipNums);
+    base.announce_en = retokenizeShipping(base.announce_en, shipNums);
     // الزرار التاني: بيتحفظ مع نفس الزرار، ولو قاعدة البيانات لسه محتاجة ملف sql/14
     // بنحفظ باقي الإعدادات ونقوله يشغّل الملف بدل ما الحفظ كله يفشل.
     const cta: Values = {
@@ -146,6 +158,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     }
   }
 
+  // أرقام الشحن زي ما هي محفوظة، عشان معاينة الشريط والحفظ يستخدموا نفس الأرقام.
+  const shipNums: ShippingNumbers = {
+    shippingFlat: toNum(values.shipping_flat, 0),
+    freeFrom: toNum(values.free_shipping_from, 0),
+  };
   const ctaType = (values.hero_cta2_target_type ?? "").trim() || DEFAULT_HERO_CTA.targetType;
   const ctaTarget = (values.hero_cta2_target ?? "").trim() || DEFAULT_HERO_CTA.target;
   const catOptions = cats.length > 0
@@ -253,6 +270,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       <Card title={ar ? "الشريط المتحرك فوق" : "Announcement bar"}>
         <Field label={ar ? "عربي" : "Arabic"} value={values.announce_ar ?? ""} onChange={(v) => set("announce_ar", v)} hint={ar ? "سيبه فاضي لو مش عايزه. بدل ما تكتب رقم الشحن بإيدك، اكتب {free} لحد الشحن المجاني و{flat} لسعر الشحن، والرقم بييجي من «إعدادات المتجر» لوحده." : "Leave empty to hide it. Instead of typing the shipping figure, write {free} for the free-shipping threshold and {flat} for the shipping price; the site fills them from Store settings."} />
         <Field label={ar ? "إنجليزي" : "English"} value={values.announce_en ?? ""} onChange={(v) => set("announce_en", v)} />
+        {(values.announce_ar ?? "").trim() !== "" && (
+          <p className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
+            <span className="font-bold">{ar ? "هيظهر كده: " : "It will read: "}</span>
+            {fillShippingNumbers(values.announce_ar ?? "", shipNums, "ar")}
+          </p>
+        )}
+        {(values.announce_en ?? "").trim() !== "" && (
+          <p className="rounded-lg bg-neutral-50 px-3 py-2 text-xs text-neutral-700" dir="ltr">
+            <span className="font-bold">{ar ? "بالإنجليزي: " : "In English: "}</span>
+            {fillShippingNumbers(values.announce_en ?? "", shipNums, "en")}
+          </p>
+        )}
       </Card>
 
       <Card title={ar ? "الأرقام (٣ أرقام تحت بعض)" : "The three figures"}>

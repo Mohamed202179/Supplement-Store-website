@@ -8,6 +8,7 @@ import AdminShell from "@/components/AdminShell";
 import { Banner } from "@/components/AdminUI";
 import { PAGE_DEFAULTS } from "@/lib/pageDefaults";
 import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
+import { retokenizeShipping, type ShippingNumbers } from "@/lib/shipping";
 import type { Lang } from "@/lib/types";
 
 type PageRow = { slug: "about" | "returns" | "terms" | "shipping" | "faq" | "contact"; title_ar: string; title_en: string; body_ar: string; body_en: string };
@@ -34,6 +35,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [saved, setSaved] = useState(false);
   const [offline, setOffline] = useState(false);
   const [missing, setMissing] = useState(false);
+  // أرقام الشحن من الإعدادات، عشان نص الصفحة يتخزن برموزه مش برقم متجمّد.
+  const [ship, setShip] = useState<ShippingNumbers>({ shippingFlat: 0, freeFrom: 0 });
 
   useEffect(() => {
     let live = true;
@@ -53,6 +56,17 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         setMissing(isMissingFn(e));
         if (!isMissingFn(e)) setError(e?.message || "error");
       });
+    adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
+      .then((m) => {
+        if (!live) return;
+        const toNum = (v: string | undefined) => {
+          const raw = String(v ?? "").trim();
+          const n = Number(raw.replace(/[^\d.]/g, ""));
+          return raw !== "" && Number.isFinite(n) ? n : 0;
+        };
+        setShip({ shippingFlat: toNum(m?.shipping_flat), freeFrom: toNum(m?.free_shipping_from) });
+      })
+      .catch(() => { if (live) setShip({ shippingFlat: 0, freeFrom: 0 }); });
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -69,7 +83,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     try {
       await adminRpc("web_admin_page_save", {
         p_slug: current.slug, p_title_ar: current.title_ar, p_title_en: current.title_en,
-        p_body_ar: current.body_ar, p_body_en: current.body_en,
+        p_body_ar: retokenizeShipping(current.body_ar, ship),
+        p_body_en: retokenizeShipping(current.body_en, ship),
       }, session.token, ar);
       setSaved(true);
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }

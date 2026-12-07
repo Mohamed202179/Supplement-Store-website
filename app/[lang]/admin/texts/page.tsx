@@ -7,6 +7,7 @@ import AdminShell from "@/components/AdminShell";
 import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { DEFAULTS } from "@/lib/i18n";
 import { TEXT_GROUPS } from "@/lib/textRegistry";
+import { retokenizeShipping, type ShippingNumbers } from "@/lib/shipping";
 import { Banner, Card, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
 
@@ -42,10 +43,21 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     setBusy(true); setError(""); setSaved(false);
     try {
       const payload: Record<string, string> = {};
+      // أرقام الشحن من نفس الخريطة، عشان جملة فيها رقم بين قوسين ترجع رمزها
+      // ومتتخزنش كرقم متجمّد.
+      const toNum = (v: string | undefined) => {
+        const raw = String(v ?? "").trim();
+        const n = Number(raw.replace(/[^\d.]/g, ""));
+        return raw !== "" && Number.isFinite(n) ? n : 0;
+      };
+      const ship: ShippingNumbers = {
+        shippingFlat: toNum(values.shipping_flat),
+        freeFrom: toNum(values.free_shipping_from),
+      };
       for (const g of TEXT_GROUPS) {
         for (const k of g.keys) {
-          payload[`ui_${k}_ar`] = values[`ui_${k}_ar`] ?? "";
-          payload[`ui_${k}_en`] = values[`ui_${k}_en`] ?? "";
+          payload[`ui_${k}_ar`] = retokenizeShipping(values[`ui_${k}_ar`] ?? "", ship);
+          payload[`ui_${k}_en`] = retokenizeShipping(values[`ui_${k}_en`] ?? "", ship);
         }
       }
       await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
