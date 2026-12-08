@@ -3,7 +3,8 @@ import type { StoreBrand } from "../lib/brand";
 export const bfit: StoreBrand = {
     slug: "bfit",
     name: { ar: "بي فيت", en: "B-fit" },
-    tagline: { ar: "ابنِ جسمك بمكملات موثوقة", en: "Build your body with trusted supplements" },
+    // السطر اللي على اللوجو نفسه، بالقواعد الكبيرة زي ما هو مرسوم في الأرتورك.
+    tagline: { ar: "ارفع أداءك", en: "ELEVATE YOUR PERFORMANCE" },
     heroTitle: { ar: "تمرّن أقوى. تعافَ أسرع.", en: "Train harder. Recover faster." },
     heroText: { ar: "أفضل ماركات المكملات العالمية في مكان واحد، شحن سريع وضمان الأصالة.", en: "Top global supplement brands in one place. Fast shipping and authenticity guaranteed." },
     palette: { 50: "#f6fee8", 100: "#e6fbc4", 500: "#5b9e12", 600: "#437a0a", 700: "#335f08", dark: "#0b0f06", darker: "#0b0f06", accent: "#b6f23a" },
