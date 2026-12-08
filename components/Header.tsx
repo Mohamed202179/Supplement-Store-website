@@ -42,7 +42,7 @@ export default function Header({ lang, brand, nav }: { lang: Lang; brand: StoreB
             {brand.logo
               ? <img src={brand.logo.mark} alt={t(brand.name, lang)} width={66} height={28} className="h-7 w-auto" />
               : <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-accent text-lg font-black text-black">{brand.logoLetter}</span>}
-            <span className="text-lg font-black tracking-tight">{t(brand.name, lang)}</span>
+            {!(brand.logo && brand.logoHasName) && <span className="text-lg font-black tracking-tight">{t(brand.name, lang)}</span>}
           </Link>
           <nav className="mx-4 hidden items-center gap-5 text-sm font-semibold lg:flex">
             {nav.slice(0, 7).map((n) => <Link key={n.key} href={n.href} className="relative whitespace-nowrap text-white/80 transition hover:text-white after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-center after:scale-x-0 after:bg-brand-accent after:transition-transform hover:after:scale-x-100">{n.label}</Link>)}
