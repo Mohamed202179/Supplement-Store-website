@@ -10,7 +10,9 @@ export const bfit: StoreBrand = {
     // Extracted from the owner's vector artboard, letterforms and figure exactly as drawn.
     // The full mark is the only lockup: he kept the figure inside the B, so there is no wordmark-alone or figure-alone variant.
     // The header and footer sit on #0b0f06, so they use the white fill; the black fill sits beside it.
-    // Tab and home-screen icons are a lime tile with the black figure, so they stay visible on dark chrome and on iOS.
+    // Tab and home-screen icons are the owner's poster image, cropped square as he asked: its own splash texture,
+    // the wordmark and the ELEVATE YOUR PERFORMANCE line intact. No flat tile, no redrawing.
+    // The header and footer keep the vector mark; a poster crop would not survive at 28px on the dark bar.
     logo: {
       mark: "/brands/bfit/full-mark-white.svg",
       lockup: "/brands/bfit/full-mark-white.svg",
