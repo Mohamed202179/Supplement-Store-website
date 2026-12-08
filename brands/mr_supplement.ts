@@ -19,6 +19,8 @@ export const mrSupplement: StoreBrand = {
   },
   // اللوجو فيه المونوجرام بس من غير الاسم، فالاسم بيتكتب جنبه في الهيدر.
   logoHasName: false,
+  // الهيدر: المونوجرام لوحده على اليمين وجنبه كلمة Supplement، والشريط مفضّى على الموبايل.
+  header: { mark: "/brands/mr-supplement/mark-mono.png", word: "Supplement", compact: true },
   logoLetter: "M",
   // بيانات التواصل والعنوان: فاضية لحد ما المالك يكتبها من شاشة إعدادات الموقع.
   whatsapp: "", email: "", phone: "", instagram: "",

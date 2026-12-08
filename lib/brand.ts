@@ -12,6 +12,9 @@ export interface StoreBrand {
   logo?: { mark: string; lockup: string; favicon: string; icon192: string; icon512: string; apple: string };
   // اللوجو نفسه مكتوب فيه اسم البراند، فمش بنكرر الاسم جنبه في الهيدر.
   logoHasName?: boolean;
+  // الهيدر البديل: مونوجرام أبيض + كلمة ثابتة جنبه، وشريط موبايل مفضّى.
+  // البحث واللغة والحساب بينزلوا جوه القائمة بدل ما يزحموا الشريط.
+  header?: { mark: string; word: string; compact?: boolean };
   logoLetter: string; whatsapp: string; email: string; phone: string; instagram: string;
   address: L10n; hours: L10n;
   stores: { name: L10n; city: L10n; address: L10n; phone: string }[];
