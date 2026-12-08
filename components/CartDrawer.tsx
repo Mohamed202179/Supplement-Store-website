@@ -24,11 +24,12 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   const m = useExit(c.open, 300);
   const [pct, setPct] = useState(0);
   // الحد والنسبة من نفس الإعدادات اللي صفحة الدفع بتحسب بيها.
-  const target = freeShippingProgress(c.subtotal, settings);
+  const target = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
   useEffect(() => { if (!c.open) { setPct(0); return; } const id = setTimeout(() => setPct(target), 250); return () => clearTimeout(id); }, [c.open, target]);
   if (!m.mounted) return null;
-  const left = leftForFreeShipping(c.subtotal, settings);
-  const ship = shippingFor(c.subtotal, settings);
+  // null = الإعدادات ما وصلتش: مش بنعرض شريط ولا رقم مخترع.
+  const left = settings.shipping ? leftForFreeShipping(c.subtotal, settings.shipping) : null;
+  const ship = settings.shipping ? shippingFor(c.subtotal, settings.shipping) : null;
   const rtl = lang === "ar";
   return (
     <div className="fixed inset-0 z-[70]">
@@ -45,10 +46,12 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
           </div>
         ) : (
           <>
-            <div className="border-b bg-brand-50 px-4 py-3 text-sm">
-              <p className="font-semibold">{left > 0 ? `${tr("freeShipLeft", lang)} ${money(left, lang)} ${tr("freeShipTail", lang)}` : "🎉 " + tr("free", lang) + " " + tr("shippingL", lang)}</p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded bg-white"><div className="ship-fill h-full rounded bg-brand-600" style={{ width: `${pct}%` }} /></div>
-            </div>
+            {left !== null && (
+              <div className="border-b bg-brand-50 px-4 py-3 text-sm">
+                <p className="font-semibold">{left > 0 ? `${tr("freeShipLeft", lang)} ${money(left, lang)} ${tr("freeShipTail", lang)}` : "🎉 " + tr("free", lang) + " " + tr("shippingL", lang)}</p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded bg-white"><div className="ship-fill h-full rounded bg-brand-600" style={{ width: `${pct}%` }} /></div>
+              </div>
+            )}
             <ul className="flex-1 divide-y overflow-y-auto px-4">
               {c.lines.map((l) => (
                 <li key={l.variantId} className="item-in flex gap-3 py-4">
@@ -71,7 +74,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             </ul>
             <div className="space-y-3 border-t p-4">
               <div className="flex justify-between text-sm"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
-              <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{ship === 0 ? tr("free", lang) : money(ship, lang)}</span></div>
+              <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{ship === null ? tr("shipAtCheckout", lang) : ship === 0 ? tr("free", lang) : money(ship, lang)}</span></div>
               {editMode ? (
                 <p className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
                   {rtl ? "أنت في وضع التعديل، الشراء مقفول. من الشريط اللي تحت اضغط عرض كالعميل لو عايز تجرب الشراء." : "You are in edit mode, buying is off. Use Preview as customer in the bar below to try a purchase."}

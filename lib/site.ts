@@ -127,8 +127,9 @@ export async function getSiteContent(): Promise<SiteContent> {
     stats,
     logoUrl: /^https?:\/\/\S+$/i.test(logoUrl) || logoUrl.startsWith("/") ? logoUrl : "",
     colors,
-    shippingFlat: num(m.shipping_flat, brand.commerce.shippingFlat),
-    freeFrom: num(m.free_shipping_from, brand.commerce.freeFrom),
+    // صفر = المتجر لسه ما حفظش الرقم. مش بنخترع رقم من عندنا، والشاشات بتقول «يتحسب عند الدفع».
+    shippingFlat: num(m.shipping_flat, 0),
+    freeFrom: num(m.free_shipping_from, 0),
     instapay: (m.instapay_handle ?? "").trim(),
     vodafoneCash: (m.vodafone_cash ?? "").trim(),
     whatsapp: (m.whatsapp ?? "").trim() || brand.whatsapp,

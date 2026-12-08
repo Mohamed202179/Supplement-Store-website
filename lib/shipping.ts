@@ -1,18 +1,11 @@
 // أرقام الشحن من مكان واحد: إعدادات المتجر اللي المالك بيحفظها من لوحة التحكم
 // (shipping_flat / free_shipping_from). السلة وصفحة السلة والدرج وصفحة الدفع كلهم
-// بيقرأوا من هنا، فمستحيل رقم يختلف عن التاني. الأرقام الوحيدة المكتوبة في الكود هي
-// أرقام البراند الافتراضية، وبتتستخدم بس لو المتجر عمره ما حفظ رقم.
-import { brand } from "./brand";
+// بياخدوا نفس الرقم اللي صفحة الدفع بتحسب بيه، فمستحيل رقم يختلف عن التاني. مفيش أي
+// رقم شحن مكتوب في الكود: لو الإعدادات ما وصلتش، الشاشات بتقول «يتحسب عند الدفع».
 import { num } from "./format";
 import type { Lang } from "./types";
 
 export interface ShippingNumbers { shippingFlat: number; freeFrom: number }
-
-// الاحتياطي الوحيد: نفس الأرقام اللي صفحة الدفع كانت بترجع لها.
-export const DEFAULT_SHIPPING: ShippingNumbers = {
-  shippingFlat: brand.commerce.shippingFlat,
-  freeFrom: brand.commerce.freeFrom,
-};
 
 // الشحن اللي بيتحسب على مجموع معين: السلة الفاضية والشحن فوق الحد ببلاش.
 export function shippingFor(subtotal: number, s: ShippingNumbers): number {
@@ -61,6 +54,7 @@ export function retokenizeShipping(text: string, s: ShippingNumbers): string {
 export function fillShippingNumbers(text: string, s: ShippingNumbers, lang: Lang): string {
   if (!text) return text;
   return retokenizeShipping(text, s)
-    .replace(/\{\s*(free|free_shipping_from)\s*\}/gi, num(s.freeFrom, lang))
-    .replace(/\{\s*(flat|shipping_flat)\s*\}/gi, num(s.shippingFlat, lang));
+    .replace(/\{\s*(free|free_shipping_from)\s*\}/gi, s.freeFrom > 0 ? num(s.freeFrom, lang) : "")
+    .replace(/\{\s*(flat|shipping_flat)\s*\}/gi, s.shippingFlat > 0 ? num(s.shippingFlat, lang) : "")
+    .replace(/\s{2,}/g, " ");
 }

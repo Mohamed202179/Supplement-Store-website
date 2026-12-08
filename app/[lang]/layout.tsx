@@ -95,7 +95,7 @@ export default async function RootLayout({ children, params }: { children: React
         <CatalogProvider products={items} categories={cats}>
         <TextProvider texts={site.texts}>
         <AdminModeProvider>
-        <SettingsProvider>
+        <SettingsProvider value={{ shipping: site.freeFrom > 0 ? { shippingFlat: site.shippingFlat, freeFrom: site.freeFrom } : null, instapay: site.instapay, vodafoneCash: site.vodafoneCash, whatsapp: site.whatsapp }}>
         <Shell
           lang={lang}
           brand={brandView}

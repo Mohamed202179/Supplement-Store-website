@@ -29,7 +29,7 @@ const D = {
   description: { ar: "الوصف", en: "Description" }, benefits: { ar: "الفوائد", en: "Benefits" }, facts: { ar: "معلومات المنتج", en: "Product facts" },
   reviews: { ar: "تقييم", en: "reviews" },
   subtotal: { ar: "المجموع الفرعي", en: "Subtotal" }, shippingL: { ar: "الشحن", en: "Shipping" }, total: { ar: "الإجمالي", en: "Total" },
-  free: { ar: "مجاني", en: "Free" }, checkout: { ar: "إتمام الطلب", en: "Checkout" }, continue: { ar: "كمّل التسوق", en: "Continue shopping" },
+  free: { ar: "مجاني", en: "Free" }, shipAtCheckout: { ar: "يُحسب عند الدفع", en: "Calculated at checkout" }, checkout: { ar: "إتمام الطلب", en: "Checkout" }, continue: { ar: "كمّل التسوق", en: "Continue shopping" },
   emptyCart: { ar: "السلة فاضية", en: "Your cart is empty" }, remove: { ar: "حذف", en: "Remove" },
   freeShipLeft: { ar: "فاضل", en: "Add" }, freeShipTail: { ar: "ويبقى الشحن مجاني", en: "more for free shipping" },
   popupTitle: { ar: "خصم 10% على أول طلب", en: "10% off your first order" }, popupText: { ar: "اشترك واحصل على كود الخصم (تجريبي).", en: "Subscribe to get your code (demo)." },

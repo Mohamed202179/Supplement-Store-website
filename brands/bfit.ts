@@ -37,5 +37,4 @@ export const bfit: StoreBrand = {
     vodafoneCash: { number: "TODO-vodafone-cash-number" },
     note: { ar: "حوّل المبلغ وابعت صورة التحويل على واتساب لتأكيد الطلب.", en: "Transfer the amount and send the receipt on WhatsApp to confirm." },
   },
-  commerce: { shippingFlat: 60, freeFrom: 1500 },
 };

@@ -33,7 +33,7 @@ export const TEXT_GROUPS: TextGroup[] = [
   {
     titleAr: "السلة والدفع",
     titleEn: "Cart and checkout",
-    keys: ["cart", "subtotal", "shippingL", "total", "free", "checkout", "continue", "emptyCart", "remove", "freeShipLeft", "freeShipTail", "payPending"],
+    keys: ["cart", "subtotal", "shippingL", "total", "free", "shipAtCheckout", "checkout", "continue", "emptyCart", "remove", "freeShipLeft", "freeShipTail", "payPending"],
   },
   {
     titleAr: "نافذة العرض وصفحة التواصل",
