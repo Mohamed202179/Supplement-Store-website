@@ -10,6 +10,8 @@ export interface StoreBrand {
   palette: { 50: string; 100: string; 500: string; 600: string; 700: string; dark: string; darker: string; accent: string };
   // Optional brand artwork (paths under /public). Brands without it fall back to the logoLetter badge.
   logo?: { mark: string; lockup: string; favicon: string; icon192: string; icon512: string; apple: string };
+  // اللوجو نفسه مكتوب فيه اسم البراند، فمش بنكرر الاسم جنبه في الهيدر.
+  logoHasName?: boolean;
   logoLetter: string; whatsapp: string; email: string; phone: string; instagram: string;
   address: L10n; hours: L10n;
   stores: { name: L10n; city: L10n; address: L10n; phone: string }[];
