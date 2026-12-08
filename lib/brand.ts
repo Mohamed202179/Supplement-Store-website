@@ -20,8 +20,6 @@ export interface StoreBrand {
   // فاضي = أول قسم في المتجر. البراند اللي ليه قسم مخصص بيكتبه هنا.
   defaultHeroCategory?: string;
   payment: { methods: ("instapay" | "vodafone_cash" | "cod")[]; instapay: { handle: string }; vodafoneCash: { number: string }; note: L10n };
-  // Shipping rule shown at checkout. The server recomputes it from web_settings; these are the fallback.
-  commerce: { shippingFlat: number; freeFrom: number };
 }
 
 // البراند اللي بيتنشر لما NEXT_PUBLIC_BRAND ما يكونش متظبط في مشروع فيرسل.

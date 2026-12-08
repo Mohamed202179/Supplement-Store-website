@@ -18,7 +18,8 @@ export default function CartPage() {
   const settings = useStoreSettings();
   const { products } = useCatalog();
   // نفس الدالة ونفس الإعدادات اللي صفحة الدفع بتحسب بيها، فالسلة والدفع ما يختلفوش.
-  const ship = shippingFor(c.subtotal, settings);
+  // null = الإعدادات ما وصلتش، فبنقول «يتحسب عند الدفع» بدل ما نعرض رقم من عندنا.
+  const ship = settings.shipping ? shippingFor(c.subtotal, settings.shipping) : null;
   if (c.lines.length === 0) return (
     <div className="container-x flex flex-col items-center gap-4 py-24 text-neutral-500"><ShoppingBag size={56} /><p className="text-lg font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>
   );
@@ -47,8 +48,8 @@ export default function CartPage() {
         </ul>
         <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5">
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
-          <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{ship === 0 ? tr("free", lang) : money(ship, lang)}</b></div>
-          <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(c.subtotal + ship, lang)}</b></div>
+          <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{ship === null ? tr("shipAtCheckout", lang) : ship === 0 ? tr("free", lang) : money(ship, lang)}</b></div>
+          <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(c.subtotal + (ship ?? 0), lang)}</b></div>
           <Link href={`/${lang}/checkout`} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
           <Link href={`/${lang}/collections/all`} className="btn btn-outline w-full">{tr("continue", lang)}</Link>
         </aside>

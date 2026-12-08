@@ -1,7 +1,5 @@
 // Order types + shared labels for the storefront checkout and the admin orders screen.
 // Nothing here trusts the browser: prices and totals come back from the database RPC.
-import { brand } from "./brand";
-import { DEFAULT_SHIPPING } from "./shipping";
 
 export type PaymentMethod = "instapay" | "vodafone_cash" | "cod";
 export type OrderState = "new" | "awaiting_transfer" | "transfer_received" | "shipped" | "delivered" | "cancelled";
@@ -81,37 +79,3 @@ export function newIdempotencyKey(): string {
   return `k-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-export interface StoreSettings { shippingFlat: number; freeFrom: number; instapay: string; vodafoneCash: string; whatsapp: string }
-
-// الاحتياطي الوحيد لكل الإعدادات: أرقام الشحن من lib/shipping.ts، والباقي من البراند.
-// مفيش أي مكان تاني بيعرّف أرقام شحن بديلة.
-export const DEFAULT_STORE_SETTINGS: StoreSettings = {
-  ...DEFAULT_SHIPPING,
-  instapay: brand.payment.instapay.handle,
-  vodafoneCash: brand.payment.vodafoneCash.number,
-  whatsapp: brand.whatsapp,
-};
-
-// Public settings (shipping price and transfer handles) straight from the storefront_settings view.
-export async function loadSettings(): Promise<StoreSettings> {
-  const fallback = DEFAULT_STORE_SETTINGS;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return fallback;
-  try {
-    const r = await fetch(`${url}/rest/v1/storefront_settings?select=key,value`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": brand.data.schema },
-    });
-    if (!r.ok) return fallback;
-    const rows = (await r.json()) as { key: string; value: string }[];
-    const map = Object.fromEntries(rows.map((x) => [x.key, x.value]));
-    const num = (v: string | undefined, d: number) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
-    return {
-      shippingFlat: num(map.shipping_flat, fallback.shippingFlat),
-      freeFrom: num(map.free_shipping_from, fallback.freeFrom),
-      instapay: map.instapay_handle || fallback.instapay,
-      vodafoneCash: map.vodafone_cash || fallback.vodafoneCash,
-      whatsapp: map.whatsapp || fallback.whatsapp,
-    };
-  } catch { return fallback; }
-}

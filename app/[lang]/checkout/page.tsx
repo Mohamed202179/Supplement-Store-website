@@ -68,7 +68,8 @@ export default function Checkout() {
   // لازم كل الـ hooks تتنفذ قبل أي return بدري، وإلا الصفحة بتقع (React #300).
   useEffect(() => { setCoupon(null); setCouponMsg(""); }, [c.subtotal]);
 
-  const shipping = useMemo(() => shippingFor(c.subtotal, settings), [c.subtotal, settings]);
+  // null = الإعدادات ما وصلتش: بنحسب صفر للعرض بس، والسطر بيقول «يتحسب عند الدفع».
+  const shipping = useMemo(() => (settings.shipping ? shippingFor(c.subtotal, settings.shipping) : 0), [c.subtotal, settings]);
   const total = Math.max(0, c.subtotal - discount) + shipping;
 
   async function applyCoupon() {
@@ -259,7 +260,7 @@ export default function Checkout() {
           </div>
           {couponMsg && <p className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
           {discount > 0 && <div className="flex justify-between text-green-700"><span>{ar ? "الخصم" : "Discount"}</span><b>-{money(discount, lang)}</b></div>}
-          <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{shipping === 0 ? tr("free", lang) : money(shipping, lang)}</b></div>
+          <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{!settings.shipping ? tr("shipAtCheckout", lang) : shipping === 0 ? tr("free", lang) : money(shipping, lang)}</b></div>
           <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(total, lang)}</b></div>
         </aside>
       </div>
