@@ -7,8 +7,10 @@ export const bfit: StoreBrand = {
     heroTitle: { ar: "تمرّن أقوى. تعافَ أسرع.", en: "Train harder. Recover faster." },
     heroText: { ar: "أفضل ماركات المكملات العالمية في مكان واحد، شحن سريع وضمان الأصالة.", en: "Top global supplement brands in one place. Fast shipping and authenticity guaranteed." },
     palette: { 50: "#f6fee8", 100: "#e6fbc4", 500: "#5b9e12", 600: "#437a0a", 700: "#335f08", dark: "#0b0f06", darker: "#0b0f06", accent: "#b6f23a" },
-    // Separated from the owner's vector artboard, one shape per file, same letterforms and figure.
+    // Extracted from the owner's vector artboard, letterforms and figure exactly as drawn.
+    // The full mark is the only lockup: he kept the figure inside the B, so there is no wordmark-alone or figure-alone variant.
     // The header and footer sit on #0b0f06, so they use the white fill; the black fill sits beside it.
+    // Tab and home-screen icons are a lime tile with the black figure, so they stay visible on dark chrome and on iOS.
     logo: {
       mark: "/brands/bfit/full-mark-white.svg",
       lockup: "/brands/bfit/full-mark-white.svg",
