@@ -20,12 +20,14 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   if (!p) notFound();
   const [cats, rel, site] = await Promise.all([store.getCategories(), store.getRelated(p, 4), getSiteContent()]);
   const tr = makeTr(site.texts);
-  const cat = cats.find((c) => c.id === p.categoryId)!;
+  // المنتج ممكن يكون من غير قسم في قاعدة البراند (زي منتجات B-fit اللي لسه ما اتصنّفتش).
+  // بنعرض صفحته عادي، وبنشيل بس جزء القسم من المسار. مفيش قسم مخترع هنا.
+  const cat = cats.find((c) => c.id === p.categoryId) ?? null;
   // أكتر من صورة = جاليري. صورة واحدة (أو مفيش) = نفس الشكل القديم بالحرف.
   const gallery = p.images && p.images.length > 1 ? p.images : null;
   return (
     <div className="container-x py-6">
-      <p className="mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link> / {t(p.name, lang)}</p>
+      <p className="mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
       <div className="grid gap-8 md:grid-cols-2">
         {gallery ? <ProductGallery p={p} images={gallery} lang={lang} /> : (
           <div className="rv grid gap-3">

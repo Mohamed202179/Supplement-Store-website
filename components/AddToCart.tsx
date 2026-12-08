@@ -15,10 +15,12 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const { editMode } = useAdminMode();
   const ar = lang === "ar";
   const flavors = Array.from(new Map(p.variants.filter((v) => v.flavor).map((v) => [v.flavor!.en, v.flavor!])).values());
-  const sizes = Array.from(new Set(p.variants.map((v) => v.size)));
-  const first = p.variants.find((v) => v.stock > 0) ?? p.variants[0];
+  // المقاس ممكن يكون فاضي في الكتالوج، فمش بنعرضه كزر فاضي لو في مقاسات حقيقية.
+  const sizes = Array.from(new Set(p.variants.map((v) => v.size).filter((s) => s !== "")));
+  // منتج من غير أي نوع (بيانات ناقصة) لسه بيعرض الصفحة: السعر من المنتج نفسه والشراء مقفول.
+  const first = p.variants.find((v) => v.stock > 0) ?? p.variants[0] ?? { id: "", flavor: null, size: "", price: p.price, stock: 0 };
   const [flavor, setFlavor] = useState(first.flavor?.en ?? "");
-  const [size, setSize] = useState(first.size);
+  const [size, setSize] = useState(first.size ?? "");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [stuck, setStuck] = useState(false);
