@@ -26,6 +26,11 @@ async function rest<T>(path: string): Promise<T> {
 
 const tints = ["#e11d48", "#2563eb", "#ea580c", "#7c3aed", "#0d9488", "#ca8a04", "#dc2626", "#475569"];
 
+// قيم الكتالوج بترجع من قاعدة البراند وممكن تكون null أو مش رقم (منتج من غير سعر أو مخزون).
+// بنظّفها هنا مرة واحدة، فالصفحات بتشتغل على قيم مضمونة.
+const numOr = (v: number | string | null | undefined) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const textOr = (v: string | null | undefined) => v ?? "";
+
 async function load() {
   const [rows, cats, prices, imgs] = await Promise.all([
     rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000"),
@@ -51,22 +56,25 @@ async function load() {
     const first = rs[0];
     const variants: Variant[] = rs.map((r) => ({
       id: r.variant_id, flavor: r.flavor ? { ar: r.flavor, en: r.flavor } : null,
-      size: r.size ?? "", price: Number(priceOf.get(r.variant_id)?.site_price ?? r.price), stock: Number(r.stock),
+      size: textOr(r.size), price: numOr(priceOf.get(r.variant_id)?.site_price ?? r.price), stock: numOr(r.stock),
     }));
+    // القسم ممكن يكون فاضي في أول نوع وموجود في نوع تاني من نفس المنتج، فبناخد أول قسم
+    // حقيقي في المجموعة. لو المنتج مالوش قسم خالص بيفضل فاضي وبيتعرض من غير قسم.
+    const categoryId = rs.find((r) => r.category_id)?.category_id ?? "";
     // لو أي نوع عليه عرض، بنعرض السعر القديم مشطوب جنب سعر الموقع
     const onOffer = rs.some((r) => priceOf.get(r.variant_id)?.on_offer);
     // صور المنتج: الأساسية من الجاليري، ولو مفيش جاليري بترجع لصورة المنتج القديمة.
     const extra = imagesOf.get(key) ?? [];
     const mainImage = extra[0] ?? first.image_url ?? "";
-    const compareAt = onOffer ? Math.min(...rs.map((r) => Number(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
+    const compareAt = onOffer ? Math.min(...rs.map((r) => numOr(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
     products.push({
-      id: key, slug: key, name: { ar: first.product_name, en: first.product_name },
-      categoryId: first.category_id ?? "", brand: first.brand ?? "",
+      id: key, slug: key, name: { ar: textOr(first.product_name), en: textOr(first.product_name) },
+      categoryId, brand: textOr(first.brand),
       price: Math.min(...variants.map((v) => v.price)),
       ...(compareAt ? { compareAt } : {}),
       rating: 0, reviews: 0, goals: [],
       description: { ar: "", en: "" }, benefits: [], facts: { servings: "", serving: "" },
-      variants, createdAt: first.created_at, sold: 0,
+      variants, createdAt: textOr(first.created_at), sold: 0,
       // image_url is carried separately; see ProductImage change note in README
       ...(mainImage ? { image: mainImage } : {}),
       ...(extra.length ? { images: extra } : {}),

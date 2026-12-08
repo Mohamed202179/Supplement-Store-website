@@ -1,7 +1,10 @@
 import type { Lang, L10n } from "./types";
-export const t = (v: L10n | string, lang: Lang) => (typeof v === "string" ? v : v[lang]);
+// أي نص أو رقم جاي من كتالوج البراند ممكن يكون null (منتج من غير ماركة أو سعر في قاعدة البراند)،
+// فالعرض هنا بيتحمّل القيمة الناقصة بدل ما الصفحة تقع.
+export const t = (v: L10n | string | null | undefined, lang: Lang) => (typeof v === "string" ? v : (v?.[lang] ?? ""));
+const safe = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? n : 0);
 export function money(n: number, lang: Lang) {
-  const s = Math.round(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
+  const s = Math.round(safe(n)).toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
   return lang === "ar" ? `${s} ج.م` : `LE ${s}`;
 }
-export const num = (n: number, lang: Lang) => n.toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
+export const num = (n: number, lang: Lang) => safe(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
