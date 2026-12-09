@@ -4,6 +4,7 @@ import { Star, Truck, ShieldCheck, RotateCcw } from "lucide-react";
 import AddToCart from "@/components/AddToCart";
 import ProductImage from "@/components/ProductImage";
 import ProductGallery from "@/components/ProductGallery";
+import VariantPick from "@/components/VariantPick";
 import ProductCard from "@/components/ProductCard";
 import { store } from "@/lib/data";
 import { isLang, makeTr, goals as G } from "@/lib/i18n";
@@ -25,11 +26,17 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   const cat = cats.find((c) => c.id === p.categoryId) ?? null;
   // أكتر من صورة = جاليري. صورة واحدة (أو مفيش) = نفس الشكل القديم بالحرف.
   const gallery = p.images && p.images.length > 1 ? p.images : null;
+  // صور الأنواع: لو أي نوع ليه صور، بنعرض الجاليري حتى لو المنتج نفسه مالوش جاليري.
+  const variantImages = p.variantImages ?? {};
+  const hasVariantImages = Object.values(variantImages).some((a) => a.length > 0);
+  // اللي بيتعرض لما النوع المختار ملوش صور: جاليري المنتج، وإلا صورته الواحدة.
+  const fallback = gallery ?? (p.image ? [p.image] : []);
   return (
     <div className="container-x py-6">
       <p className="mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
+      <VariantPick p={p}>
       <div className="grid gap-8 md:grid-cols-2">
-        {gallery ? <ProductGallery p={p} images={gallery} lang={lang} /> : (
+        {gallery || hasVariantImages ? <ProductGallery p={p} images={fallback} variantImages={variantImages} lang={lang} /> : (
           <div className="rv grid gap-3">
             <ProductImage p={p} className="aspect-square w-full rounded-2xl" />
             <div className="grid grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <ProductImage key={i} p={p} className={`aspect-square rounded-lg [&>span]:hidden ${i === 0 ? "ring-2 ring-brand-600" : "opacity-70"}`} />)}</div>
@@ -51,6 +58,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
           <div className="flex flex-wrap gap-2">{p.goals.map((g) => <span key={g} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{G[g]?.[lang]}</span>)}</div>
         </div>
       </div>
+      </VariantPick>
       <div className="mt-10 grid gap-8 md:grid-cols-2">
         <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("benefits", lang)}</h2>
           <ul className="space-y-2">{p.benefits.map((b, i) => <li key={i} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-brand-600" />{t(b, lang)}</li>)}</ul></section>

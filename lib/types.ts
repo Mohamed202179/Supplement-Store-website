@@ -12,6 +12,9 @@ export interface Product {
   // صور زيادة للمنتج من شاشة الإدارة، مرتّبة، والأساسية هي الأولى.
   // منتج من غير صور هنا بيفضل بصورته الواحدة (image) زي ما كان.
   images?: string[];
+  // صور كل نوع على حدة (sql/22_web_variant_images.sql)، مفتاحها variant.id.
+  // النوع اللي ملوش صور مش بيبقى ليه مفتاح هنا، والصفحة بترجع لصور المنتج.
+  variantImages?: Record<string, string[]>;
   variants: Variant[]; createdAt: string; sold: number;
 }
 export interface ListQuery {
