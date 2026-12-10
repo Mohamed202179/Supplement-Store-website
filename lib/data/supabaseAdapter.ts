@@ -78,7 +78,7 @@ async function load() {
     // وبعدها لأول صورة في أول نوع ليه صور.
     const extra = imagesOf.get(key) ?? [];
     const variantFirst = rs.map((r) => vImagesOf.get(r.variant_id)?.[0]).find((u) => !!u) ?? "";
-    const mainImage = extra[0] ?? variantFirst ?? first.image_url ?? "";
+    const mainImage = extra[0] || variantFirst || first.image_url || "";
     // صور الأنواع اللي ليها صور بس، عشان الصفحة تعرف تبدّل الجاليري.
     const variantImages: Record<string, string[]> = {};
     for (const r of rs) { const list = vImagesOf.get(r.variant_id); if (list?.length) variantImages[r.variant_id] = list; }
