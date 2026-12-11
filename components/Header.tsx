@@ -40,9 +40,9 @@ export default function Header({ lang, brand, nav }: { lang: Lang; brand: StoreB
           <button className="lg:hidden" aria-label="menu" onClick={() => setMenu(true)}><Menu /></button>
           <Link href={`/${lang}`} className="flex items-center gap-2">
             {brand.header
-              ? <img src={brand.header.mark} alt={t(brand.name, lang)} width={44} height={26} className="h-[26px] w-auto" />
+              ? <img src={brand.header.mark} alt={t(brand.name, lang)} width={44} height={26} decoding="async" className="h-[26px] w-auto" />
               : brand.logo
-                ? <img src={brand.logo.mark} alt={t(brand.name, lang)} width={66} height={28} className="h-7 w-auto" />
+                ? <img src={brand.logo.mark} alt={t(brand.name, lang)} width={66} height={28} decoding="async" className="h-7 w-auto" />
                 : <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-accent text-lg font-black text-black">{brand.logoLetter}</span>}
             {brand.header
               ? <span className="text-lg font-black tracking-tight">{brand.header.word}</span>
