@@ -195,18 +195,32 @@ export async function adminRpc<T>(fn: string, body: unknown, token: string, ar =
   return (res.text ? JSON.parse(res.text) : null) as T;
 }
 
-// بنصغّر الصورة في المتصفح قبل الرفع (أقصى عرض 900px وJPEG) عشان بلاطة القسم
-// ما تنزّلش صورة 4 ميجا، وبعد كده بنرفعها على Supabase Storage ونرجّع اللينك العام.
+// بنحوّل الصورة لـWebP في المتصفح قبل الرفع (أقصى عرض 900px)، وبنرفع معاها
+// نسخة صغيرة 600px اسمها <الاسم>-card.webp للكارت في القوايم. الكارت بيشتق
+// الاسم ده من اللينك الكبير (lib/images.ts)، فمفيش عمود جديد في القاعدة.
+// متصفح قديم مش بيعرف يكتب WebP: بنرجع لـJPEG زي الأول، والكارت بياخد الأصل.
 export async function adminUploadImage(file: File, folder: string, token: string): Promise<string> {
-  const blob = await downscale(file, 900);
-  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const full = await encode(file, 900, 0.82);
+  const card = await encode(file, 600, 0.78);
+  const base = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const url = await putObject(`${base}.${full.ext}`, full, token);
+  // النسخة الصغيرة مكمّلة: لو رفعها فشل، الكارت بيرجع للصورة الكبيرة.
+  if (full.ext === "webp" && card.ext === "webp") {
+    try { await putObject(`${base}-card.webp`, card, token); } catch { /* الكارت بيرجع للأصل */ }
+  }
+  return url;
+}
+
+type Encoded = { blob: Blob; type: string; ext: string };
+
+async function putObject(path: string, data: Encoded, token: string): Promise<string> {
   const r = await fetch(`${URL_}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
     method: "POST",
     headers: {
       apikey: KEY!, Authorization: `Bearer ${token}`,
-      "Content-Type": "image/jpeg", "cache-control": "31536000", "x-upsert": "true",
+      "Content-Type": data.type, "cache-control": "31536000", "x-upsert": "true",
     },
-    body: blob,
+    body: data.blob,
   });
   if (!r.ok) {
     const body = await r.text();
@@ -218,8 +232,12 @@ export async function adminUploadImage(file: File, folder: string, token: string
   return `${URL_}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
 }
 
-async function downscale(file: File, maxWidth: number): Promise<Blob> {
-  if (typeof document === "undefined") return file;
+const EXT_BY_TYPE: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
+
+// صورة واحدة بمقاس أقصى وجودة، WebP لو المتصفح بيعرف، وإلا JPEG.
+async function encode(file: File, maxWidth: number, quality: number): Promise<Encoded> {
+  const fallback: Encoded = { blob: file, type: file.type || "application/octet-stream", ext: EXT_BY_TYPE[file.type] ?? "img" };
+  if (typeof document === "undefined") return fallback;
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, maxWidth / bitmap.width);
@@ -227,11 +245,18 @@ async function downscale(file: File, maxWidth: number): Promise<Blob> {
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
+    if (!ctx) return fallback;
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const out = await new Promise<Blob | null>((res) => canvas.toBlob((b) => res(b), "image/jpeg", 0.82));
-    return out ?? file;
+    const webp = await toBlob(canvas, "image/webp", quality);
+    if (webp && webp.type === "image/webp") return { blob: webp, type: "image/webp", ext: "webp" };
+    const jpeg = await toBlob(canvas, "image/jpeg", 0.82);
+    if (jpeg) return { blob: jpeg, type: "image/jpeg", ext: "jpg" };
+    return fallback;
   } catch {
-    return file; // صيغة المتصفح ما يقدرش يقراها: بنرفع الأصل
+    return fallback; // صيغة المتصفح ما يقدرش يقراها: بنرفع الأصل
   }
+}
+
+function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+  return new Promise((res) => canvas.toBlob((b) => res(b), type, quality));
 }
