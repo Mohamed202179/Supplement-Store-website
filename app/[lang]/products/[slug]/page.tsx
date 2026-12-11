@@ -38,7 +38,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
       <div className="grid gap-8 md:grid-cols-2">
         {gallery || hasVariantImages ? <ProductGallery p={p} images={fallback} variantImages={variantImages} lang={lang} /> : (
           <div className="rv grid gap-3">
-            <ProductImage p={p} size="hero" className="aspect-square w-full rounded-2xl" />
+            <ProductImage p={p} size="hero" priority className="aspect-square w-full rounded-2xl" />
             <div className="grid grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <ProductImage key={i} p={p} size="card" className={`aspect-square rounded-lg [&>span]:hidden ${i === 0 ? "ring-2 ring-brand-600" : "opacity-70"}`} />)}</div>
           </div>
         )}
