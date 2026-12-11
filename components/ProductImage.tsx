@@ -1,7 +1,8 @@
 "use client";
+import { useEffect, useState } from "react";
 import type { Product } from "@/lib/types";
 import { categories } from "@/lib/data/mock";
-import { variantSrc, type ImgSize } from "@/lib/images";
+import { variantCandidates, type ImgSize } from "@/lib/images";
 
 // Placeholder pack shot drawn in SVG, colored by category. Replace with real product images later.
 // لكل صورة نسختين WebP جنب الأصل (‎-w1200 و‎-w600). الكارت والقوايم بينزّلوا
@@ -16,7 +17,14 @@ export default function ProductImage({ p, className = "", size, priority = false
 }) {
   const tint = categories.find((c) => c.id === p.categoryId)?.tint ?? "#334155";
   const full = p.image;
-  const src = full && size ? variantSrc(full, size) : (full ?? "");
+  // webp، وبعدين jpg، وبعدين الأصل. الكارت بيفضل 600 وصفحة المنتج 1200 في
+  // كل الحالات، فالنسخة الصغيرة عمرها ما بتحل مكان الكبيرة.
+  const candidates = full ? (size ? variantCandidates(full, size) : [full]) : [];
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    setAttempt(0);
+  }, [full, size]);
+  const src = candidates[Math.min(attempt, candidates.length - 1)] ?? "";
   const acc = p.categoryId === "accessories";
   return (
     <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-neutral-100 to-neutral-200 ${className}`}>
@@ -25,8 +33,8 @@ export default function ProductImage({ p, className = "", size, priority = false
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         {...(priority ? ({ fetchpriority: "high" } as Record<string, string>) : {})}
-        // النسخة ناقصة (صورة لسه ما اتعالجتش): بنرجع للأصل بدل صورة مكسورة.
-        onError={(e) => { const img = e.currentTarget; if (full && img.getAttribute("src") !== full) img.setAttribute("src", full); }}
+        // النسخة ناقصة (صورة لسه ما اتعالجتش): بنجرب الصيغة التانية، وبعدين الأصل.
+        onError={() => { setAttempt((n) => (n < candidates.length - 1 ? n + 1 : n)); }}
         className="img-pop h-full w-full object-contain" /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
         {acc ? (
           <>
