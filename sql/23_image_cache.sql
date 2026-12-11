@@ -18,9 +18,18 @@
 -- وبيقلك عمل كام صف. آمن لو اتشغّل أكتر من مرة. مفيش مسح ولا تعديل في الصور نفسها.
 -- التراجع في آخر الملف.
 
+-- شكل القيمة، متأكد منه من كود Supabase Storage نفسه (مش تخمين):
+--   رفع الصورة بياخد الثواني ويخزّنها في metadata.cacheControl بصيغة max-age=<seconds>
+--   (src/storage/uploader.ts: cacheControl = cacheTime ? `max-age=${cacheTime}` : 'no-cache').
+--   واللي بيحدد الهيدر وقت التقديم هو metadata.cacheControl بتاع الملف نفسه
+--   (src/storage/renderer/renderer.ts: Cache-Control = metadata.cacheControl + public).
+--   يعني قيمة البكت مش بتُستخدم وقت التقديم. تحديث البكت هنا مجرد افتراضي لأي رفع
+--   مش بيبعت cacheControl، ولو العمود مش موجود في المشروع الملف بيتخطاه ويكمّل.
+-- عشان كده الصفوف تحت بتكتب 'max-age=2592000' بالظبط زي ما الـAPI بيكتب، مش رقم لوحده.
+
 begin;
 
--- 1) البكتات: الافتراضي اللي بيتحفظ مع أي صورة جديدة
+-- 1) البكتات: افتراضي لأي رفع مش بيبعت cacheControl (مش اللي بيحدد هيدر التقديم)
 do $$
 declare
   v_type text;
