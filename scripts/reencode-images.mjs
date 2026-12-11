@@ -5,6 +5,9 @@
  *   <الاسم>-w1200.webp   صفحة المنتج
  *   <الاسم>-w600.webp    الكارت في القوايم
  *
+ * بيشتغل على كل bucket في المشروع (صور المنتجات، صور البراندات... إلخ)،
+ * وأي bucket جديد بيتغطى لوحده. تحدد buckets بعينها بـ --buckets a,b.
+ *
  * النسخ بتتحط جنب الأصل بنفس الاسم، لأن الموقع بيشتق اسم النسخة من لينك الأصل
  * (lib/images.ts). لو الأصل WebP وعرضه 1200 أو أقل، الأصل نفسه هو نسخة الـ1200
  * فمفيش داعي نعمل نسخة زيادة، وبنعمل نسخة 600 بس.
@@ -40,7 +43,7 @@ const argOf = (f) => (args.indexOf(f) > -1 ? args[args.indexOf(f) + 1] : undefin
 const DRY = has("--dry-run") || has("-n");
 const UNDO = has("--undo");
 const ONLY = argOf("--only");
-const BUCKETS = (argOf("--buckets") || "product-images").split(",").map((s) => s.trim()).filter(Boolean);
+const BUCKETS_ARG = argOf("--buckets");
 const MIN_KB = Number(argOf("--min-kb") ?? 40);
 const CONCURRENCY = Number(argOf("--concurrency") ?? 3);
 const MAX_WIDTH = 1200;
@@ -100,6 +103,22 @@ const projects = KEYS.map(projectOf).filter(Boolean).filter((p) => !ONLY || p.re
 if (!projects.length) {
   console.error("مفيش مشروع صالح بعد الفلترة.");
   process.exit(1);
+}
+
+// كل الـbuckets اللي في المشروع، عشان أي براند جديد أو bucket جديد يتغطى لوحده
+// من غير تعديل في الكود. تقدر تحدد buckets بعينها بـ --buckets a,b.
+async function bucketsFor(p) {
+  if (BUCKETS_ARG) return BUCKETS_ARG.split(",").map((s) => s.trim()).filter(Boolean);
+  try {
+    const r = await fetch(`${p.url}/storage/v1/bucket`, { headers: { apikey: p.key, Authorization: `Bearer ${p.key}` } });
+    if (!r.ok) throw new Error(String(r.status));
+    const rows = await r.json();
+    const names = (Array.isArray(rows) ? rows : []).map((b) => b.name || b.id).filter(Boolean);
+    if (names.length) return names;
+  } catch (e) {
+    console.warn(`  ⚠ مقدرتش أجيب قايمة الـbuckets (${e.message})، هستخدم product-images.`);
+  }
+  return ["product-images"];
 }
 
 const variantPath = (p, w) => `${p.replace(/\.[^./]+$/, "")}-w${w}.webp`;
@@ -163,10 +182,11 @@ const grand = { done: 0, before: 0, after: 0, failed: 0, scanned: 0 };
 
 for (const p of projects) {
   console.log(`\n=== ${p.ref}`);
+  const buckets = await bucketsFor(p);
 
   if (UNDO) {
     let removed = 0, freed = 0;
-    for (const bucket of BUCKETS) {
+    for (const bucket of buckets) {
       const copies = (await listAll(p, bucket)).filter((o) => isVariant(o.path));
       if (!copies.length) { console.log(`  ${bucket}: مفيش نسخ`); continue; }
       console.log(`  ${bucket}: ${copies.length} نسخة (${mb(copies.reduce((a, o) => a + o.size, 0))})`);
@@ -181,7 +201,7 @@ for (const p of projects) {
   }
 
   const t = { scanned: 0, done: 0, skippedHave: 0, skippedSmall: 0, skippedOther: 0, failed: 0, before: 0, after: 0 };
-  for (const bucket of BUCKETS) {
+  for (const bucket of buckets) {
     const objects = await listAll(p, bucket);
     const have = new Set(objects.map((o) => o.path));
     t.scanned += objects.length;
