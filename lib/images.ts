@@ -1,17 +1,23 @@
-// صور الموقع بتترفع من الشاشة على bucket site-images بصيغة WebP، ومعاها نسخة
-// صغيرة اسمها <الاسم>-card.webp للكارت في القوايم.
-// اللينك اللي بيتسجل في القاعدة هو الصورة الكبيرة، والكارت بيشتق اسم النسخة
-// الصغيرة من نفس الاسم. صور تانية (اللي جاية من الـPOS أو لينك خارجي) مالهاش
-// نسخة صغيرة، فبترجع زي ما هي.
+// نسخ الصورة: الأصل بيفضل زي ما هو في مكانه، وجنبه نسختين WebP بنفس الاسم:
+//   <الاسم>-w1200.webp  لصفحة المنتج (وأي مكان كبير)
+//   <الاسم>-w600.webp   للكارت في القوايم والصور الصغيرة
+// اللينك اللي بيتسجل في القاعدة هو الأصل، فالنسخ بتتشتق من الاسم في أي وقت،
+// ولو نسخة مش موجودة الصورة بترجع للأصل (ProductImage بيتعامل مع ده).
+// نفس النظام بيشتغل على صور الـPOS وصور الشاشة، لأن الاتنين على نفس التخزين.
 
-// نفس bucket التخزين اللي في lib/admin.ts (STORAGE_BUCKET). مكتوب هنا كنص عشان
-// الكومبوننتس ما تسحبش كود الشاشة معاها.
-const UPLOAD_BUCKET_PATH = "/site-images/";
+export type ImgSize = "hero" | "card";
 
-export function cardSrc(url: string): string {
-  if (!url) return url;
-  if (!url.includes(UPLOAD_BUCKET_PATH)) return url;
-  if (!/\.webp$/i.test(url)) return url;
-  if (/-card\.webp$/i.test(url)) return url;
-  return url.replace(/\.webp$/i, "-card.webp");
+const WIDTH: Record<ImgSize, number> = { hero: 1200, card: 600 };
+
+// أي لينك على تخزين Supabase العام. اللينكات الخارجية بتفضل زي ما هي.
+const STORAGE = "/storage/v1/object/public/";
+
+export function variantSrc(url: string, size: ImgSize): string {
+  if (!url || !url.includes(STORAGE)) return url;
+  if (/-w(600|1200)\.webp$/i.test(url)) return url; // النسخة نفسها
+  const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
+  if (!m) return url;
+  return `${m[1]}-w${WIDTH[size]}.webp`;
 }
+
+export const VARIANT_WIDTHS = WIDTH;
