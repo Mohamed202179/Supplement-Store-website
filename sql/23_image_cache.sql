@@ -1,25 +1,31 @@
--- Daily Dose — كاش أطول لصور الموقع في Supabase Storage. sql/23
--- الصور بتتحمّل من storage، والرد الحالي على اللينك العام بيقول
---   cache-control: private, no-cache   و   cf-cache-status: DYNAMIC
--- يعني مفيش نسخة متخزّنة على الحافة، وكل زائر بينزّل الصور من أول وجديد
--- في كل زيارة. الكاش بيتحفظ مع الملف نفسه (metadata) مش مع البكت، فالمحتاج
--- تحديث حاجتين: البكت (للصور الجديدة) والصور الموجودة (للقديمة).
+-- Daily Dose / B-fit / Mr Supplement — كاش أطول لصور الموقع. sql/23
 --
--- البكتات: site-images صور الموقع اللي بترفع من شاشة المتجر،
--- وproduct-images صور المنتجات اللي بترفع من الـPOS (المتجر بيقراها زي ما هي).
--- آمن لو اتشغّل أكتر من مرة. التراجع في آخر الملف.
+-- اللي بيحصل دلوقتي، مقروء من رد اللينك العام نفسه (مش من الكود):
+--   cache-control: public, max-age=3600   و   cf-cache-status: HIT
+-- يعني الصورة بتفضل على حافة Cloudflare ساعة واحدة بس، وبعدها بتتراجع.
+-- (لو قست بـHEAD هتشوف private, no-cache — ده مسار HEAD في Supabase،
+--  مش اللي المتصفح بياخده. القياس الصح بـGET.)
 --
--- بعد التشغيل: افتح أي لينك صورة واتأكد إن الرد بقى
---   cache-control: public, max-age=31536000
--- لو لسه no-cache، المشروع نفسه (الخطة) بيمنع كاش الردود العامة، والكلام ده
--- بيتحل من إعدادات المشروع مش من SQL.
+-- الملف ده بيخليها 30 يوم = 2592000 ثانية.
+--
+-- المشاريع التلاتة — نفّذ الملف ده في كل مشروع لوحده من SQL Editor:
+--   Daily Dose      hmhgezhxmmsemgzopsbd    buckets: product-images, site-images
+--   B-fit           vstxbxelqhtvhjrehgmp    buckets: assets-bfit
+--   Mr Supplement   yxtimzpilewxfqjedpbe    buckets: assets-mr-supplement
+-- نفس الملف شغال في التلاتة: بيحدّث البكتات اللي موجودة في المشروع ويسيب غيرها.
+--
+-- في سطر واحد: بيحط 2592000 على كل بكت في المشروع وعلى metadata كل صورة موجودة،
+-- وبيقلك عمل كام صف. آمن لو اتشغّل أكتر من مرة. مفيش مسح ولا تعديل في الصور نفسها.
+-- التراجع في آخر الملف.
 
--- ---------- 1) البكت: الافتراضي اللي بيتحفظ مع كل صورة جديدة ----------
--- عمود cache_control مش موجود في كل نسخ Supabase، وبيبقى رقم (ثواني) في النسخ
--- الجديدة ونص (max-age=...) في غيرها، فبنتعامل مع الحالتين.
+begin;
+
+-- 1) البكتات: الافتراضي اللي بيتحفظ مع أي صورة جديدة
 do $$
 declare
   v_type text;
+  v_rows integer;
+  v_buckets text[] := array['product-images','site-images','assets-bfit','assets-mr-supplement'];
 begin
   select data_type into v_type
     from information_schema.columns
@@ -27,23 +33,37 @@ begin
 
   if v_type is null then
     raise notice 'storage.buckets.cache_control مش موجود في النسخة دي — بنكمل على metadata الصور بس';
-  elsif v_type in ('integer', 'bigint', 'smallint', 'numeric') then
-    execute 'update storage.buckets set cache_control = 31536000 where id in (''site-images'', ''product-images'')';
+  elsif v_type in ('integer','bigint','smallint','numeric') then
+    update storage.buckets set cache_control = 2592000 where id = any(v_buckets);
+    get diagnostics v_rows = row_count;
+    raise notice 'buckets updated: %', v_rows;
   else
-    execute 'update storage.buckets set cache_control = ''max-age=31536000'' where id in (''site-images'', ''product-images'')';
+    update storage.buckets set cache_control = 'max-age=2592000' where id = any(v_buckets);
+    get diagnostics v_rows = row_count;
+    raise notice 'buckets updated: %', v_rows;
   end if;
 end $$;
 
--- ---------- 2) الصور الموجودة ----------
--- الكاش بيتقرا من metadata بتاعة الملف، فبنكتبه هناك للصور اللي مش متظبطة.
--- (بيتغيّر للملفات بس، مفيش أي مسح أو تعديل في الصور نفسها.)
-update storage.objects
-   set metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{cacheControl}', '"max-age=31536000"')
- where bucket_id in ('site-images', 'product-images')
-   and coalesce(metadata ->> 'cacheControl', '') <> 'max-age=31536000';
+-- 2) الصور الموجودة: الكاش بيتقرا من metadata الملف
+with changed as (
+  update storage.objects
+     set metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{cacheControl}', '"max-age=2592000"')
+   where bucket_id in ('product-images','site-images','assets-bfit','assets-mr-supplement')
+     and coalesce(metadata ->> 'cacheControl', '') <> 'max-age=2592000'
+  returning 1
+)
+select count(*) as images_updated from changed;
 
+commit;
+
+-- بعد التشغيل: افتح أي لينك صورة (GET مش HEAD) واتأكد إن الرد بقى
+--   cache-control: public, max-age=2592000
+--
 -- ---------- التراجع ----------
+-- begin;
 -- update storage.objects
---    set metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{cacheControl}', '"no-cache"')
---  where bucket_id in ('site-images', 'product-images');
--- update storage.buckets set cache_control = null where id in ('site-images', 'product-images');
+--    set metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{cacheControl}', '"max-age=3600"')
+--  where bucket_id in ('product-images','site-images','assets-bfit','assets-mr-supplement');
+-- update storage.buckets set cache_control = 3600
+--  where id in ('product-images','site-images','assets-bfit','assets-mr-supplement');
+-- commit;

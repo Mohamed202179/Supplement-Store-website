@@ -54,7 +54,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
               <div key={o} className="grid grid-cols-2 gap-3">
                 {best.items.slice(o, o + 2).map((p, i) => (
                   <Link key={p.id} href={`/${lang}/products/${p.slug}`} className={`group block overflow-hidden rounded-2xl bg-white text-neutral-900 shadow-xl ${i === 1 ? "mt-8 float-b" : "float-a"}`}>
-                    <div className="aspect-[4/5] bg-neutral-100"><ProductCardImage p={p} /></div>
+                    <div className="aspect-[4/5] bg-neutral-100"><ProductCardImage p={p} priority={o === 0 && i === 0} /></div>
                     <p className="line-clamp-1 p-3 text-sm font-bold">{t(p.name, lang)}</p>
                   </Link>
                 ))}
@@ -152,7 +152,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
 
 import ProductImage from "@/components/ProductImage";
 import type { Lang, Product } from "@/lib/types";
-function ProductCardImage({ p }: { p: Product }) { return <ProductImage p={p} size="hero" className="h-full w-full" />; }
+function ProductCardImage({ p, priority = false }: { p: Product; priority?: boolean }) { return <ProductImage p={p} size="hero" priority={priority} className="h-full w-full" />; }
 function Rail({ title, viewAll, href, lang, texts, items }: { title: string; viewAll: string; href: string; lang: Lang; texts: TextOverrides; items: Product[] }) {
   return (
     <section className="container-x mt-14">
