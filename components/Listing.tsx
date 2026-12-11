@@ -18,7 +18,7 @@ export default function Listing({ lang, category }: { lang: Lang; category?: str
   return (
     <Filters lang={lang} brands={r.brands} maxPrice={r.maxPrice} total={r.total} all={r.all}>
       {r.items.length === 0 ? <p className="py-20 text-center text-neutral-500">{tr("noResults", lang)}</p> : (
-        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{r.items.map((p) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} />)}</div>
+        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{r.items.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i === 0} />)}</div>
       )}
     </Filters>
   );
