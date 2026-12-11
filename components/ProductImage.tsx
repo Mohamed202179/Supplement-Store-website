@@ -1,21 +1,22 @@
 "use client";
 import type { Product } from "@/lib/types";
 import { categories } from "@/lib/data/mock";
-import { cardSrc } from "@/lib/images";
+import { variantSrc, type ImgSize } from "@/lib/images";
 
 // Placeholder pack shot drawn in SVG, colored by category. Replace with real product images later.
-// الصورة اللي بترفع من الشاشة ليها نسخة صغيرة للكارت (-card.webp): الكارت بينزّل
-// الصغيرة، ولو مش موجودة بيرجع للأصل. أول صورة في القايمة بتاخد priority عشان
-// تتحمّل الأول، والباقي lazy.
-export default function ProductImage({ p, className = "", card = false, priority = false }: {
+// لكل صورة نسختين WebP جنب الأصل (‎-w1200 و‎-w600). الكارت والقوايم بينزّلوا
+// نسخة 600، وصفحة المنتج بتنزّل 1200. لو نسخة مش موجودة (صورة لسه ما اتعالجتش)
+// بترجع للأصل بدل صورة مكسورة. أول صورة في القايمة بتاخد priority عشان تتحمّل
+// الأول، والباقي lazy.
+export default function ProductImage({ p, className = "", size, priority = false }: {
   p: Pick<Product, "categoryId" | "name" | "brand"> & { image?: string };
   className?: string;
-  card?: boolean;
+  size?: ImgSize;
   priority?: boolean;
 }) {
   const tint = categories.find((c) => c.id === p.categoryId)?.tint ?? "#334155";
   const full = p.image;
-  const src = full ? (card ? cardSrc(full) : full) : "";
+  const src = full && size ? variantSrc(full, size) : (full ?? "");
   const acc = p.categoryId === "accessories";
   return (
     <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-neutral-100 to-neutral-200 ${className}`}>
@@ -24,7 +25,7 @@ export default function ProductImage({ p, className = "", card = false, priority
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         {...(priority ? ({ fetchpriority: "high" } as Record<string, string>) : {})}
-        // النسخة الصغيرة ناقصة (صورة قديمة أو رفعها فشل): بنرجع للأصل بدل صورة مكسورة.
+        // النسخة ناقصة (صورة لسه ما اتعالجتش): بنرجع للأصل بدل صورة مكسورة.
         onError={(e) => { const img = e.currentTarget; if (full && img.getAttribute("src") !== full) img.setAttribute("src", full); }}
         className="img-pop h-full w-full object-contain" /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
         {acc ? (
