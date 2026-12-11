@@ -152,7 +152,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
 
 import ProductImage from "@/components/ProductImage";
 import type { Lang, Product } from "@/lib/types";
-function ProductCardImage({ p }: { p: Product }) { return <ProductImage p={p} className="h-full w-full" />; }
+function ProductCardImage({ p }: { p: Product }) { return <ProductImage p={p} size="hero" className="h-full w-full" />; }
 function Rail({ title, viewAll, href, lang, texts, items }: { title: string; viewAll: string; href: string; lang: Lang; texts: TextOverrides; items: Product[] }) {
   return (
     <section className="container-x mt-14">

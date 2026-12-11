@@ -55,7 +55,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
               <ul className="space-y-2">
                 {res.products.map((p) => (
                   <li key={p.id}><Link onClick={() => setOpen(false)} href={`/${lang}/products/${p.slug}`} className="flex items-center gap-3 rounded-lg p-1 hover:bg-neutral-50">
-                    <ProductImage p={p} className="h-12 w-12 shrink-0 rounded [&>span]:hidden" />
+                    <ProductImage p={p} size="card" className="h-12 w-12 shrink-0 rounded [&>span]:hidden" />
                     <span className="flex-1 text-sm font-semibold">{t(p.name, lang)}</span><span className="text-sm font-bold">{money(p.price, lang)}</span>
                   </Link></li>
                 ))}

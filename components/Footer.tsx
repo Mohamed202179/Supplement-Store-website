@@ -28,7 +28,7 @@ export default function Footer({
       <div className="container-x grid gap-8 py-10 md:grid-cols-4">
         <div>
           {brand.logo
-            ? <img src={brand.logo.lockup} alt={t(brand.name, lang)} width={91} height={80} className="mb-3 h-20 w-auto" />
+            ? <img src={brand.logo.lockup} alt={t(brand.name, lang)} width={91} height={80} loading="lazy" decoding="async" className="mb-3 h-20 w-auto" />
             : <div className="mb-3 flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-accent font-black text-black">{brand.logoLetter}</span><b className="text-lg">{t(brand.name, lang)}</b></div>}
           <p className="text-sm text-white/70">{t(brand.tagline, lang)}</p>
           <div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل بيانات المتجر" : "Edit store details"} /></div>

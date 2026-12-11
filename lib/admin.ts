@@ -195,18 +195,36 @@ export async function adminRpc<T>(fn: string, body: unknown, token: string, ar =
   return (res.text ? JSON.parse(res.text) : null) as T;
 }
 
-// بنصغّر الصورة في المتصفح قبل الرفع (أقصى عرض 900px وJPEG) عشان بلاطة القسم
-// ما تنزّلش صورة 4 ميجا، وبعد كده بنرفعها على Supabase Storage ونرجّع اللينك العام.
+// بنرفع الصورة بثلاث نسخ: الأصل (JPEG بأقصى عرض 1200px، وهو اللينك اللي بيتسجل
+// في القاعدة)، وجنبه نسختين WebP بنفس الاسم: ‎-w1200 للكبيرة و‎-w600 للكارت.
+// النسخ بتتشتق من اسم الأصل (lib/images.ts)، فمفيش عمود جديد في القاعدة، والأصل
+// بيفضل في مكانه، فلو النسخ اتشالت الصفحة بترجع له.
+// متصفح قديم مش بيعرف يكتب WebP: بنرفع الأصل بس، والصفحة بترجع له.
 export async function adminUploadImage(file: File, folder: string, token: string): Promise<string> {
-  const blob = await downscale(file, 900);
-  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const original = await encode(file, 1200, 0.85, "jpeg");
+  const base = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const url = await putObject(`${base}.${original.ext}`, original, token);
+  if (original.ext === "jpg") {
+    // النسختين مكمّلين: لو واحدة فشلت، اللي بيطلبها بيرجع للأصل.
+    for (const [w, q] of [[1200, 0.82], [600, 0.78]] as const) {
+      const v = await encode(file, w, q);
+      if (v.ext !== "webp") continue;
+      try { await putObject(`${base}-w${w}.webp`, v, token); } catch { /* بيرجع للأصل */ }
+    }
+  }
+  return url;
+}
+
+type Encoded = { blob: Blob; type: string; ext: string };
+
+async function putObject(path: string, data: Encoded, token: string): Promise<string> {
   const r = await fetch(`${URL_}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
     method: "POST",
     headers: {
       apikey: KEY!, Authorization: `Bearer ${token}`,
-      "Content-Type": "image/jpeg", "cache-control": "31536000", "x-upsert": "true",
+      "Content-Type": data.type, "cache-control": "31536000", "x-upsert": "true",
     },
-    body: blob,
+    body: data.blob,
   });
   if (!r.ok) {
     const body = await r.text();
@@ -218,8 +236,13 @@ export async function adminUploadImage(file: File, folder: string, token: string
   return `${URL_}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
 }
 
-async function downscale(file: File, maxWidth: number): Promise<Blob> {
-  if (typeof document === "undefined") return file;
+const EXT_BY_TYPE: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
+
+// صورة واحدة بمقاس أقصى وجودة. prefer=webp بيرجع WebP لو المتصفح بيعرف يكتبه،
+// وإلا JPEG. prefer=jpeg بيرجع JPEG على طول (الأصل اللي بيتسجل في القاعدة).
+async function encode(file: File, maxWidth: number, quality: number, prefer: "webp" | "jpeg" = "webp"): Promise<Encoded> {
+  const fallback: Encoded = { blob: file, type: file.type || "application/octet-stream", ext: EXT_BY_TYPE[file.type] ?? "img" };
+  if (typeof document === "undefined") return fallback;
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, maxWidth / bitmap.width);
@@ -227,11 +250,20 @@ async function downscale(file: File, maxWidth: number): Promise<Blob> {
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
+    if (!ctx) return fallback;
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const out = await new Promise<Blob | null>((res) => canvas.toBlob((b) => res(b), "image/jpeg", 0.82));
-    return out ?? file;
+    if (prefer === "webp") {
+      const webp = await toBlob(canvas, "image/webp", quality);
+      if (webp && webp.type === "image/webp") return { blob: webp, type: "image/webp", ext: "webp" };
+    }
+    const jpeg = await toBlob(canvas, "image/jpeg", quality);
+    if (jpeg) return { blob: jpeg, type: "image/jpeg", ext: "jpg" };
+    return fallback;
   } catch {
-    return file; // صيغة المتصفح ما يقدرش يقراها: بنرفع الأصل
+    return fallback; // صيغة المتصفح ما يقدرش يقراها: بنرفع الأصل
   }
+}
+
+function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+  return new Promise((res) => canvas.toBlob((b) => res(b), type, quality));
 }

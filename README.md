@@ -8,6 +8,12 @@ Run: `npm install && npm run dev` (port 3100). Brand: `NEXT_PUBLIC_BRAND=daily_d
 - Pages: home, collections (+filters/sort in URL), product, search (+live suggestions), cart, checkout (stops at payment), about, contact, stores, FAQ, shipping.
 - Data: `lib/data/index.ts` picks the adapter. Default = mock. `supabaseAdapter.ts` is a documented stub (needs a public read-only view that hides cost columns, to be approved first).
 - Theme: `lib/brand.ts` (palette, texts, contact, stores). Everything uses --brand-* CSS variables.
+- Images: every photo gets two WebP copies next to the original, same name: `<name>-w1200.webp` for the product
+  page and `<name>-w600.webp` for cards. `variantSrc()` in `lib/images.ts` derives the copy name from the stored
+  URL, so the database keeps the original and no migration is needed; a missing copy falls back to the original.
+  The admin upload writes all three. Existing photos are backfilled once with `scripts/reencode-images.mjs`
+  (`--dry-run`, idempotent, `--undo` removes the copies and leaves the originals).
+  Cache headers for the storage buckets: `sql/23_image_cache.sql`.
 - Payment: not enabled. Checkout form data stays in the browser only.
 
 ## Deploy (Vercel)
