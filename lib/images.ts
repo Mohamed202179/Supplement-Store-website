@@ -9,6 +9,10 @@ export type ImgSize = "hero" | "card";
 
 const WIDTH: Record<ImgSize, number> = { hero: 1200, card: 600 };
 
+// رقم نسخة الكاش: لما نسخة موجودة بتتستبدل بنفس الاسم، الرقم ده بيتغير عشان
+// المتصفح والـCDN يجيبوا الجديدة فورًا بدل ما يفضلوا على القديمة ساعة.
+const VERSION = "2";
+
 // أي لينك على تخزين Supabase العام. اللينكات الخارجية بتفضل زي ما هي.
 const STORAGE = "/storage/v1/object/public/";
 
@@ -19,7 +23,7 @@ export function variantSrc(url: string, size: ImgSize): string {
   if (!m) return url;
   // الأصل WebP (زي اللي الـPOS بيرفعه 1200px) هو نفسه نسخة الكبير، فبياخده زي ما هو.
   if (size === "hero" && /\.webp$/i.test(url)) return url;
-  return `${m[1]}-w${WIDTH[size]}.webp`;
+  return `${m[1]}-w${WIDTH[size]}.webp?v=${VERSION}`;
 }
 
 export const VARIANT_WIDTHS = WIDTH;
