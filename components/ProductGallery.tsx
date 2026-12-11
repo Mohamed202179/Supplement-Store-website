@@ -33,7 +33,7 @@ export default function ProductGallery({ p, images, variantImages, lang }: { p: 
               aria-current={i === at ? "true" : undefined}
               className={`block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${i === at ? "ring-2 ring-brand-600" : "opacity-70 hover:opacity-100"}`}
             >
-              <ProductImage p={{ ...p, image: src }} className="aspect-square w-full rounded-lg [&>span]:hidden" />
+              <ProductImage p={{ ...p, image: src }} card className="aspect-square w-full rounded-lg [&>span]:hidden" />
             </button>
           ))}
         </div>
