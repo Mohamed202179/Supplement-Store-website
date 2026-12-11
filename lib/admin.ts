@@ -195,18 +195,22 @@ export async function adminRpc<T>(fn: string, body: unknown, token: string, ar =
   return (res.text ? JSON.parse(res.text) : null) as T;
 }
 
-// بنحوّل الصورة لـWebP في المتصفح قبل الرفع (أقصى عرض 900px)، وبنرفع معاها
-// نسخة صغيرة 600px اسمها <الاسم>-card.webp للكارت في القوايم. الكارت بيشتق
-// الاسم ده من اللينك الكبير (lib/images.ts)، فمفيش عمود جديد في القاعدة.
-// متصفح قديم مش بيعرف يكتب WebP: بنرجع لـJPEG زي الأول، والكارت بياخد الأصل.
+// بنرفع الصورة بثلاث نسخ: الأصل (JPEG بأقصى عرض 1200px، وهو اللينك اللي بيتسجل
+// في القاعدة)، وجنبه نسختين WebP بنفس الاسم: ‎-w1200 للكبيرة و‎-w600 للكارت.
+// النسخ بتتشتق من اسم الأصل (lib/images.ts)، فمفيش عمود جديد في القاعدة، والأصل
+// بيفضل في مكانه، فلو النسخ اتشالت الصفحة بترجع له.
+// متصفح قديم مش بيعرف يكتب WebP: بنرفع الأصل بس، والصفحة بترجع له.
 export async function adminUploadImage(file: File, folder: string, token: string): Promise<string> {
-  const full = await encode(file, 900, 0.82);
-  const card = await encode(file, 600, 0.78);
+  const original = await encode(file, 1200, 0.85, "jpeg");
   const base = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const url = await putObject(`${base}.${full.ext}`, full, token);
-  // النسخة الصغيرة مكمّلة: لو رفعها فشل، الكارت بيرجع للصورة الكبيرة.
-  if (full.ext === "webp" && card.ext === "webp") {
-    try { await putObject(`${base}-card.webp`, card, token); } catch { /* الكارت بيرجع للأصل */ }
+  const url = await putObject(`${base}.${original.ext}`, original, token);
+  if (original.ext === "jpg") {
+    // النسختين مكمّلين: لو واحدة فشلت، اللي بيطلبها بيرجع للأصل.
+    for (const [w, q] of [[1200, 0.82], [600, 0.78]] as const) {
+      const v = await encode(file, w, q);
+      if (v.ext !== "webp") continue;
+      try { await putObject(`${base}-w${w}.webp`, v, token); } catch { /* بيرجع للأصل */ }
+    }
   }
   return url;
 }
@@ -234,8 +238,9 @@ async function putObject(path: string, data: Encoded, token: string): Promise<st
 
 const EXT_BY_TYPE: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
-// صورة واحدة بمقاس أقصى وجودة، WebP لو المتصفح بيعرف، وإلا JPEG.
-async function encode(file: File, maxWidth: number, quality: number): Promise<Encoded> {
+// صورة واحدة بمقاس أقصى وجودة. prefer=webp بيرجع WebP لو المتصفح بيعرف يكتبه،
+// وإلا JPEG. prefer=jpeg بيرجع JPEG على طول (الأصل اللي بيتسجل في القاعدة).
+async function encode(file: File, maxWidth: number, quality: number, prefer: "webp" | "jpeg" = "webp"): Promise<Encoded> {
   const fallback: Encoded = { blob: file, type: file.type || "application/octet-stream", ext: EXT_BY_TYPE[file.type] ?? "img" };
   if (typeof document === "undefined") return fallback;
   try {
@@ -247,9 +252,11 @@ async function encode(file: File, maxWidth: number, quality: number): Promise<En
     const ctx = canvas.getContext("2d");
     if (!ctx) return fallback;
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const webp = await toBlob(canvas, "image/webp", quality);
-    if (webp && webp.type === "image/webp") return { blob: webp, type: "image/webp", ext: "webp" };
-    const jpeg = await toBlob(canvas, "image/jpeg", 0.82);
+    if (prefer === "webp") {
+      const webp = await toBlob(canvas, "image/webp", quality);
+      if (webp && webp.type === "image/webp") return { blob: webp, type: "image/webp", ext: "webp" };
+    }
+    const jpeg = await toBlob(canvas, "image/jpeg", quality);
     if (jpeg) return { blob: jpeg, type: "image/jpeg", ext: "jpg" };
     return fallback;
   } catch {
