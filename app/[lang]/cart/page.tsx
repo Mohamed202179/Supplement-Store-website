@@ -30,7 +30,7 @@ export default function CartPage() {
         <ul className="divide-y rounded-xl border">
           {c.lines.map((l) => (
             <li key={l.variantId} className="flex gap-4 p-4">
-              <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: l.image || products.find((p) => p.slug === l.slug)?.image }} className="h-24 w-24 shrink-0 rounded-lg [&>span]:hidden" />
+              <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: l.image || products.find((p) => p.slug === l.slug)?.image }} card className="h-24 w-24 shrink-0 rounded-lg [&>span]:hidden" />
               <div className="flex flex-1 flex-col justify-between">
                 <div><Link href={`/${lang}/products/${l.slug}`} className="font-bold hover:underline">{l.name}</Link><p className="text-sm text-neutral-500">{l.variant}</p></div>
                 <div className="flex items-center justify-between">
