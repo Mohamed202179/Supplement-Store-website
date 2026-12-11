@@ -13,7 +13,7 @@ export default function ProductCard({ p, lang, texts, priority = false }: { p: P
   return (
     <Link href={`/${lang}/products/${p.slug}`} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition lift hover:border-neutral-900">
       <div className="relative">
-        <ProductImage p={p} card priority={priority} className="aspect-square w-full transition group-hover:scale-[1.03]" />
+        <ProductImage p={p} size="card" priority={priority} className="aspect-square w-full transition group-hover:scale-[1.03]" />
         {badge && <span className={`absolute top-2 start-2 rounded px-2 py-0.5 text-[11px] font-extrabold ${out ? "bg-neutral-800 text-white" : p.badge === "sale" ? "bg-red-600 text-white" : "bg-brand-accent text-black"}`}>{badge}</span>}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
