@@ -7,23 +7,71 @@ const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const schema = brand.data.schema;
 
-export interface BundlePart { product_id: string; name: string; qty: number; image_url: string | null }
+export interface BundlePart { product_id: string; name: string; qty: number; price?: number | string; image_url: string | null }
+export interface BundleImage { image_url: string; is_main: boolean }
 export interface SiteBundle {
-  id: string; name_ar: string; name_en: string; image_url: string | null;
+  id: string; name_ar: string; name_en: string;
+  description_ar?: string | null; description_en?: string | null;
+  // الصورة الأساسية اللي الكروت وصفحة الباندل بتفتح بيها (الصورة اللي المالك علّمها أساسية).
+  image_url: string | null;
+  // كل صور الباندل بترتيبها (sql/24_web_bundles_pos.sql). الأولى أساسية لو مفيش تعليم.
+  images?: BundleImage[];
   price: number | string; items: BundlePart[];
+  // أقصى عدد باندلات متاح من مخزون المكوّنات. صفر = واحد من المنتجات مش متاح.
+  max_bundles?: number | string;
+}
+
+// كل صور الباندل بترتيبها، والأساسية الأول. بترجع الصورة الواحدة القديمة لو مفيش جدول صور.
+export function bundleImages(b: SiteBundle): string[] {
+  const list = (b.images ?? []).map((i) => i.image_url).filter(Boolean);
+  const main = b.image_url || "";
+  if (list.length === 0) return main ? [main] : [];
+  const ordered = main && list.includes(main) ? [main, ...list.filter((u) => u !== main)] : list;
+  return ordered;
+}
+
+export function bundlePartsValue(b: SiteBundle): number {
+  return b.items.reduce((s, i) => s + Number(i.price ?? 0) * Number(i.qty), 0);
+}
+
+export function bundleSaving(b: SiteBundle): number {
+  return Math.max(0, bundlePartsValue(b) - Number(b.price));
+}
+
+// عدد الباندلات المتاح من المخزون. لو القاعدة لسه ما اشتغلتش عليها sql/24
+// (مفيش عمود max_bundles) بنعتبره متاح وما بنمنعش البيع: قاعدة البيانات نفسها
+// بترفض الطلب لو أي منتج جواه مش متوفر، ودي الحماية الحقيقية.
+export function bundleAvailable(b: SiteBundle): number {
+  if (b.max_bundles === null || b.max_bundles === undefined) return Number.POSITIVE_INFINITY;
+  const n = Number(b.max_bundles);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
 export async function loadBundles(): Promise<SiteBundle[]> {
   if (!URL_ || !KEY) return [];
   try {
+    // مفيش كاش: أي تعديل من شاشة الإدارة (صورة، سعر، نشر) بيظهر على الموقع في نفس اللحظة.
     const r = await fetch(`${URL_}/rest/v1/storefront_bundles?select=*&order=price.asc`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
-      next: { revalidate: 60 },
+      cache: "no-store",
     });
     if (!r.ok) return [];
     const rows = (await r.json()) as SiteBundle[];
     return rows.filter((b) => Array.isArray(b.items) && b.items.length > 0);
   } catch { return []; }
+}
+
+export async function loadBundle(id: string): Promise<SiteBundle | null> {
+  if (!URL_ || !KEY || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  try {
+    const r = await fetch(`${URL_}/rest/v1/storefront_bundles?id=eq.${id}&select=*`, {
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
+      cache: "no-store",
+    });
+    if (!r.ok) return null;
+    const rows = (await r.json()) as SiteBundle[];
+    return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+  } catch { return null; }
 }
 
 // بيرجع الخصم، أو بيرمي رسالة الخطأ العربي اللي جاية من قاعدة البيانات.
@@ -37,4 +85,19 @@ export async function checkCoupon(code: string, subtotal: number): Promise<{ cod
   const j: any = await r.json().catch(() => null);
   if (!r.ok || !j) throw new Error(j?.message || "الكوبون غير صحيح");
   return { code: String(j.code ?? code), discount: Number(j.discount ?? 0) };
+}
+
+// هل فيه باكدجات منشورة؟ بيتسأل عنه الهيدر عشان لينك «الباكدجات» مايظهرش لصفحة فاضية.
+// كاش 5 دقايق كفاية لينك في القايمة؛ صفحات الباكدج نفسها بتقرا من غير كاش.
+export async function hasBundles(): Promise<boolean> {
+  if (!URL_ || !KEY) return false;
+  try {
+    const r = await fetch(`${URL_}/rest/v1/storefront_bundles?select=id&limit=1`, {
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
+      next: { revalidate: 300 },
+    });
+    if (!r.ok) return false;
+    const rows = (await r.json()) as unknown[];
+    return Array.isArray(rows) && rows.length > 0;
+  } catch { return false; }
 }

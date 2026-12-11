@@ -8,6 +8,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import { brand, brandCssVars, type StoreBrand } from "@/lib/brand";
 import { getSiteContent, getSiteLinks, SITE_FONTS } from "@/lib/site";
 import { resolveLinks } from "@/lib/links";
+import { hasBundles } from "@/lib/pricing";
 import { store } from "@/lib/data";
 import { CatalogProvider } from "@/components/CatalogProvider";
 import { AdminModeProvider } from "@/components/AdminModeProvider";
@@ -85,7 +86,11 @@ export default async function RootLayout({ children, params }: { children: React
   const colorVars = Object.entries(site.colors).map(([k, v]) => `--brand-${k}:${v};`).join("");
   const fontVar = SITE_FONTS.find((f) => f.id === site.fontFamily)?.cssVar ?? "--font-cairo";
   const cssVars = brandCssVars() + (colorVars ? `:root{${colorVars}}` : "") + `:root{--font-app:var(${fontVar});}`;
-  const headerNav = resolveLinks(links.header, lang, cats, site.texts);
+  // لينك الباكدجات في الهيدر بيظهر لما يكون فيه باكدجات منشورة بس (مفيش صف في web_links).
+  const headerNav = [
+    ...resolveLinks(links.header, lang, cats, site.texts),
+    ...(await hasBundles() ? [{ key: "bundles", href: `/${lang}/bundles`, label: lang === "ar" ? "الباكدجات" : "Bundles" }] : []),
+  ];
   const footerShop = resolveLinks(links.footer.filter((l) => l.grp !== "pages"), lang, cats, site.texts);
   const footerPages = resolveLinks(links.footer.filter((l) => l.grp === "pages"), lang, cats, site.texts);
   return (

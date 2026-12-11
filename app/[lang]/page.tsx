@@ -112,7 +112,10 @@ export default async function Home({ params }: { params: { lang: string } }) {
     ),
     bundles: bundles.length > 0 ? (
       <section key="bundles" className="container-x mt-14">
-        <h2 className="h-section rv mb-5">{tr("bundlesTitle", lang)}</h2>
+        <div className="mb-5 flex items-end justify-between gap-3">
+          <h2 className="h-section rv">{tr("bundlesTitle", lang)}</h2>
+          <Link href={`/${lang}/bundles`} className="rv shrink-0 text-sm font-bold text-brand-600 hover:underline">{tr("viewAll", lang)}</Link>
+        </div>
         <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b) => <BundleCard key={b.id} b={b} lang={lang} />)}</div>
       </section>
     ) : null,
