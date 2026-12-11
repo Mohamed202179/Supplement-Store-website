@@ -17,6 +17,8 @@ export function variantSrc(url: string, size: ImgSize): string {
   if (/-w(600|1200)\.webp$/i.test(url)) return url; // النسخة نفسها
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return url;
+  // الأصل WebP (زي اللي الـPOS بيرفعه 1200px) هو نفسه نسخة الكبير، فبياخده زي ما هو.
+  if (size === "hero" && /\.webp$/i.test(url)) return url;
   return `${m[1]}-w${WIDTH[size]}.webp`;
 }
 
