@@ -1,15 +1,32 @@
+"use client";
 import type { Product } from "@/lib/types";
 import { categories } from "@/lib/data/mock";
+import { cardSrc } from "@/lib/images";
 
 // Placeholder pack shot drawn in SVG, colored by category. Replace with real product images later.
-export default function ProductImage({ p, className = "" }: { p: Pick<Product, "categoryId" | "name" | "brand"> & { image?: string }; className?: string }) {
+// الصورة اللي بترفع من الشاشة ليها نسخة صغيرة للكارت (-card.webp): الكارت بينزّل
+// الصغيرة، ولو مش موجودة بيرجع للأصل. أول صورة في القايمة بتاخد priority عشان
+// تتحمّل الأول، والباقي lazy.
+export default function ProductImage({ p, className = "", card = false, priority = false }: {
+  p: Pick<Product, "categoryId" | "name" | "brand"> & { image?: string };
+  className?: string;
+  card?: boolean;
+  priority?: boolean;
+}) {
   const tint = categories.find((c) => c.id === p.categoryId)?.tint ?? "#334155";
-  const real = p.image;
+  const full = p.image;
+  const src = full ? (card ? cardSrc(full) : full) : "";
   const acc = p.categoryId === "accessories";
   return (
     <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-neutral-100 to-neutral-200 ${className}`}>
       <span className="img-skel" aria-hidden />
-      {real ? <img src={real} alt={p.name.ar} loading="lazy" className="img-pop h-full w-full object-contain" /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
+      {src ? <img src={src} alt={p.name.ar}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        {...(priority ? ({ fetchpriority: "high" } as Record<string, string>) : {})}
+        // النسخة الصغيرة ناقصة (صورة قديمة أو رفعها فشل): بنرجع للأصل بدل صورة مكسورة.
+        onError={(e) => { const img = e.currentTarget; if (full && img.getAttribute("src") !== full) img.setAttribute("src", full); }}
+        className="img-pop h-full w-full object-contain" /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
         {acc ? (
           <>
             <rect x="62" y="40" width="76" height="170" rx="14" fill={tint} />
