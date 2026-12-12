@@ -118,7 +118,8 @@ async function load(ttl = 60, contentId?: string) {
     // صور الأنواع: الأول صور النوع اللي المالك ضافها بنفسه (sql/22)، وبعدها
     // صورة النوع الواحدة اللي في الـ POS (products.image_url). النوع اللي ملهوش
     // أي صورة مش بيدخل هنا خالص، فبيرجع لصور المنتج/المجموعة زي الأول.
-    // المنتج اللي ليه نوع واحد مش داخل هنا عشان يفضل على شكله القديم بالحرف.
+    // لو المالك رفع صور للنوع، لازم تظهر حتى لو ده النوع المنشور الوحيد.
+    // النوع الوحيد اللي ملوش صور خاصة يفضل على الشكل القديم.
     const multiVariant = rs.length > 1;
     const variantImages: Record<string, string[]> = {};
     // صور المالك للنوع لوحدها (من غير صورة الـPOS). الجاليري بيستخدمها عشان يفرّق
@@ -129,7 +130,7 @@ async function load(ttl = 60, contentId?: string) {
       const own = variantPhotosOf.get(r.variant_id) ?? [];
       const list = own.length ? own : r.image_url ? [r.image_url] : [];
       if (own.length) variantOwn[r.variant_id] = own;
-      if (multiVariant && list.length) variantImages[r.variant_id] = list;
+      if ((multiVariant || own.length > 0) && list.length) variantImages[r.variant_id] = list;
     }
     const compareAt = onOffer ? Math.min(...rs.map((r) => numOr(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
     // محتوى المنتج (المجموعة) — واحد لكل الأنواع.
