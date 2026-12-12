@@ -10,8 +10,6 @@ type CatRow = { id: string; name: string; image_url: string | null };
 type PriceRow = { product_id: string; base_price: number | string; site_price: number | string; on_offer: boolean };
 // صور المنتجات الزيادة (sql/17_web_product_images.sql). الأساسية الأول وبعدها الترتيب.
 type ImgRow = { product_id: string; image_url: string; position: number | string; is_main: boolean };
-// صور كل نوع (sql/22_web_variant_images.sql).
-type VImgRow = { variant_id: string; image_url: string; position: number | string; is_main: boolean };
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -34,15 +32,13 @@ const numOr = (v: number | string | null | undefined) => { const n = Number(v); 
 const textOr = (v: string | null | undefined) => v ?? "";
 
 async function load() {
-  const [rows, cats, prices, imgs, vimgs] = await Promise.all([
+  const [rows, cats, prices, imgs] = await Promise.all([
     rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000"),
     rest<CatRow[]>("storefront_categories?select=*&order=name.asc"),
     // سعر الموقع بعد العروض. لو العرض متشال، الصف بيرجع نفس سعر القايمة.
     rest<PriceRow[]>("storefront_prices?select=product_id,base_price,site_price,on_offer").catch(() => [] as PriceRow[]),
     // صور المنتجات الزيادة. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل بالصورة الواحدة.
     rest<ImgRow[]>("storefront_product_images?select=product_id,image_url,position,is_main&limit=2000").catch(() => [] as ImgRow[]),
-    // صور الأنواع. نفس الكلام: لو الملف ما اتشغّلش، بترجع فاضية والموقع بيكمل عادي.
-    rest<VImgRow[]>("storefront_variant_images?select=variant_id,image_url,position,is_main&limit=4000").catch(() => [] as VImgRow[]),
   ]);
   const priceOf = new Map(prices.map((x) => [x.product_id, x]));
   // الأساسية الأول، وبعدها ترتيب المالك. الصور المكرّرة بتتشال.
@@ -51,13 +47,6 @@ async function load() {
     const list = imagesOf.get(r.product_id) ?? [];
     if (r.image_url && !list.includes(r.image_url)) list.push(r.image_url);
     imagesOf.set(r.product_id, list);
-  }
-  // نفس الترتيب لصور الأنواع، مفتاحها variant_id.
-  const vImagesOf = new Map<string, string[]>();
-  for (const r of [...vimgs].sort((a, b) => (Number(b.is_main) - Number(a.is_main)) || (Number(a.position) - Number(b.position)))) {
-    const list = vImagesOf.get(r.variant_id) ?? [];
-    if (r.image_url && !list.includes(r.image_url)) list.push(r.image_url);
-    vImagesOf.set(r.variant_id, list);
   }
   const categories: Category[] = cats.map((c, i) => ({ id: c.id, slug: c.id, name: { ar: c.name, en: c.name }, tint: tints[i % tints.length] }));
   const groups = new Map<string, Row[]>();
@@ -77,18 +66,16 @@ async function load() {
     // صور المنتج: الأساسية من الجاليري، ولو مفيش جاليري بترجع لصورة المنتج القديمة،
     // وبعدها لأول صورة في أول نوع ليه صور.
     const extra = imagesOf.get(key) ?? [];
-    const variantFirst = rs.map((r) => vImagesOf.get(r.variant_id)?.[0]).find((u) => !!u) ?? "";
+    const variantFirst = rs.map((r) => r.image_url).find((u) => !!u) ?? "";
     const mainImage = extra[0] || variantFirst || first.image_url || "";
-    // صور الأنواع: صور النوع الخاصة (sql/22) الأول، وبعدها صورة النوع نفسها
-    // اللي في الـ POS (products.image_url) — النكهة اللي ليها صورة في الـ POS
-    // بتظهر بصورتها لما العميل يختارها، واللي ملها صور بترجع لصور المنتج.
+    // صور الأنواع: صورة النوع نفسها اللي في الـ POS (products.image_url) —
+    // النكهة اللي ليها صورة بتظهر بصورتها لما العميل يختارها، واللي ملهاش صورة
+    // بترجع لصور المنتج. جاليري النكهات المنفصل اتشال خلاص (مش بنقرأ sql/22).
     // المنتج اللي ليه نوع واحد مش داخل هنا عشان يفضل على شكله القديم بالحرف.
     const multiVariant = rs.length > 1;
     const variantImages: Record<string, string[]> = {};
     for (const r of rs) {
-      const list = vImagesOf.get(r.variant_id);
-      if (list?.length) variantImages[r.variant_id] = list;
-      else if (multiVariant && r.image_url) variantImages[r.variant_id] = [r.image_url];
+      if (multiVariant && r.image_url) variantImages[r.variant_id] = [r.image_url];
     }
     const compareAt = onOffer ? Math.min(...rs.map((r) => numOr(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
     products.push({
