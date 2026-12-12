@@ -1,6 +1,6 @@
-// نسخ الصورة: الأصل بيفضل زي ما هو في مكانه، وجنبه نسختين WebP بنفس الاسم:
-//   <الاسم>-w1200.webp  لصفحة المنتج (وأي مكان كبير)
-//   <الاسم>-w600.webp   للكارت في القوايم والصور الصغيرة
+// نسخ الصورة: الأصل بيفضل زي ما هو في مكانه، وجنبه نسختين JPEG بنفس الاسم:
+//   <الاسم>-w1200.jpg  لصفحة المنتج (وأي مكان كبير)
+//   <الاسم>-w600.jpg   للكارت في القوايم والصور الصغيرة
 // اللينك اللي بيتسجل في القاعدة هو الأصل، فالنسخ بتتشتق من الاسم في أي وقت،
 // ولو نسخة مش موجودة الصورة بترجع للأصل (ProductImage بيتعامل مع ده).
 // نفس النظام بيشتغل على صور الـPOS وصور الشاشة، لأن الاتنين على نفس التخزين.
@@ -18,9 +18,10 @@ const STORAGE = "/storage/v1/object/public/";
 
 export type VariantFormat = "webp" | "jpg";
 
-// النسخ اللي بنجربها بالترتيب: WebP الأول (أصغر)، وبعدين JPEG (للمتصفحات اللي
-// مش بتعمل WebP زي سفاري على الآيفون)، وبعدين الأصل. الكارت بياخد 600 في كل
-// الحالات، وصفحة المنتج 1200، فالنسخة الصغيرة عمرها ما بتستخدم مكان الكبيرة.
+// النسخ اللي بنجربها بالترتيب: نسخة JPEG المصرّفة، وبعدين الأصل. الكارت بياخد
+// 600 في كل الحالات، وصفحة المنتج 1200، فالنسخة الصغيرة عمرها ما بتستخدم مكان
+// الكبيرة. مفيش نسخة WebP على التخزين لأي صورة اختبرناها (7 صور)، فطلبها كان
+// بيضيّع دورة كاملة فاشلة على كل صورة في الموقع قبل ما نوصل للـJPEG.
 export function variantCandidates(url: string, size: ImgSize): string[] {
   if (!url || !url.includes(STORAGE)) return [url];
   if (/-w(600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return [url]; // النسخة نفسها
@@ -29,10 +30,10 @@ export function variantCandidates(url: string, size: ImgSize): string[] {
   // الأصل WebP (زي اللي الـPOS بيرفعه 1200px) هو نفسه نسخة الكبير، فبياخده زي ما هو.
   if (size === "hero" && /\.webp$/i.test(url)) return [url];
   const base = `${m[1]}-w${WIDTH[size]}`;
-  return [`${base}.webp?v=${VERSION}`, `${base}.jpg?v=${VERSION}`, url];
+  return [`${base}.jpg?v=${VERSION}`, url];
 }
 
-export function variantSrc(url: string, size: ImgSize, format: VariantFormat = "webp"): string {
+export function variantSrc(url: string, size: ImgSize, format: VariantFormat = "jpg"): string {
   const candidates = variantCandidates(url, size);
   const wanted = candidates.find((c) => c.includes(`-w${WIDTH[size]}.${format}`));
   return wanted ?? candidates[0];

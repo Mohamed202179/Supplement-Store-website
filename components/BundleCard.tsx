@@ -56,7 +56,8 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
             loading="lazy"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
             onError={() => {
-              const next = variantCandidates(src, "card")[2];
+              const list = variantCandidates(src, "card");
+              const next = list[list.length - 1];
               if (next && next !== src) setSrc(next);
             }}
           />
