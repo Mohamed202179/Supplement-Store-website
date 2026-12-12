@@ -26,7 +26,8 @@ export default async function Home({ params }: { params: { lang: string } }) {
     store.listProducts({ sort: "best-selling" }),
     store.listProducts({ sort: "created-descending" }),
     store.listProducts({}),
-    loadBundles(),
+    // 60 ثانية كاش: الرئيسية تفضل ISR على الحافة، والباكدجات الجديدة تظهر في دقيقة.
+    loadBundles(60),
     getCategoryImages(),
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;

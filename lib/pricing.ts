@@ -47,13 +47,14 @@ export function bundleAvailable(b: SiteBundle): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
-export async function loadBundles(): Promise<SiteBundle[]> {
+// ttl بالثواني: 0 = من غير كاش (صفحات الباكدج، عشان السعر والمخزون قبل الشراء).
+// الرئيسية بتقرأ بـttl قصير عشان تفضل ISR على الحافة ومتتبنيش من الأول كل زيارة.
+export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
   if (!URL_ || !KEY) return [];
   try {
-    // مفيش كاش: أي تعديل من شاشة الإدارة (صورة، سعر، نشر) بيظهر على الموقع في نفس اللحظة.
     const r = await fetch(`${URL_}/rest/v1/storefront_bundles?select=*&order=price.asc`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
-      cache: "no-store",
+      ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }),
     });
     if (!r.ok) return [];
     const rows = (await r.json()) as SiteBundle[];
