@@ -14,14 +14,14 @@ type ImgRow = { product_id: string; image_url: string; position: number | string
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-// fresh = اقرأ من القاعدة من غير كاش. صفحات المنتج بتقرأ fresh عشان أي صورة
-// أو سعر بيتغيّر من الـPOS يظهر على المتجر في ثواني، من غير hard refresh
-// (كاش 60 ثانية كان بيخلي التغيير مستخبي دقيقة كاملة).
-async function rest<T>(path: string, fresh = false): Promise<T> {
+// مدة كاش القراءة بالثواني. القوايم 60 ثانية، وصفحة المنتج 5 ثواني عشان أي
+// صورة أو سعر بيتغيّر من الـPOS يظهر على المتجر في ثواني من غير hard refresh —
+// ومن غير ما نقرأ من القاعدة في كل زيارة (الصفحة نفسها بتتقدم من كاش ISR).
+async function rest<T>(path: string, ttl = 60): Promise<T> {
   if (!URL_ || !KEY) throw new Error("NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY missing");
   const r = await fetch(`${URL_}/rest/v1/${path}`, {
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": brand.data.schema },
-    ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
+    next: { revalidate: ttl },
   });
   if (!r.ok) throw new Error(`catalog read failed ${r.status}`);
   return r.json();
@@ -34,14 +34,14 @@ const tints = ["#e11d48", "#2563eb", "#ea580c", "#7c3aed", "#0d9488", "#ca8a04",
 const numOr = (v: number | string | null | undefined) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const textOr = (v: string | null | undefined) => v ?? "";
 
-async function load(fresh = false) {
+async function load(ttl = 60) {
   const [rows, cats, prices, imgs] = await Promise.all([
-    rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000", fresh),
-    rest<CatRow[]>("storefront_categories?select=*&order=name.asc", fresh),
+    rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000", ttl),
+    rest<CatRow[]>("storefront_categories?select=*&order=name.asc", ttl),
     // سعر الموقع بعد العروض. لو العرض متشال، الصف بيرجع نفس سعر القايمة.
-    rest<PriceRow[]>("storefront_prices?select=product_id,base_price,site_price,on_offer", fresh).catch(() => [] as PriceRow[]),
+    rest<PriceRow[]>("storefront_prices?select=product_id,base_price,site_price,on_offer", ttl).catch(() => [] as PriceRow[]),
     // صور المنتجات الزيادة. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل بالصورة الواحدة.
-    rest<ImgRow[]>("storefront_product_images?select=product_id,image_url,position,is_main&limit=2000", fresh).catch(() => [] as ImgRow[]),
+    rest<ImgRow[]>("storefront_product_images?select=product_id,image_url,position,is_main&limit=2000", ttl).catch(() => [] as ImgRow[]),
   ]);
   const priceOf = new Map(prices.map((x) => [x.product_id, x]));
   // الأساسية الأول، وبعدها ترتيب المالك. الصور المكرّرة بتتشال.
@@ -101,8 +101,8 @@ async function load(fresh = false) {
 export const supabaseAdapter: StoreAdapter = {
   async getCategories() { return (await load()).categories; },
   async listProducts(q: ListQuery) { const { categories, products } = await load(); return listFrom(products, categories, q); },
-  // صفحة المنتج: قراءة مباشرة من القاعدة (fresh) عشان صور/أسعار الـPOS تظهر فورًا.
-  async getProduct(slug) { return (await load(true)).products.find((p) => p.slug === slug) ?? null; },
+  // صفحة المنتج: كاش 5 ثواني بس (بدل 60) عشان صور/أسعار الـPOS تظهر بسرعة.
+  async getProduct(slug) { return (await load(5)).products.find((p) => p.slug === slug) ?? null; },
   async getRelated(p, limit = 4) {
     const { products } = await load();
     return products.filter((x) => x.id !== p.id && x.categoryId === p.categoryId).concat(products.filter((x) => x.categoryId !== p.categoryId)).slice(0, limit);
