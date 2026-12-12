@@ -22,9 +22,12 @@ import { t } from "@/lib/format";
 // الخطوط كلها بتتحمّل مع البناء وبتتقدم من نفس الموقع: مفيش أي طلب لجوجل من متصفح الزائر.
 // المالك بيختار واحد منهم من شاشة «الخط»، والاختيار بيتحوّل لمتغير --font-app.
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap" });
-const tajawal = Tajawal({ subsets: ["arabic"], weight: ["400", "500", "700", "800"], variable: "--font-tajawal", display: "swap" });
-const almarai = Almarai({ subsets: ["arabic"], weight: ["400", "700", "800"], variable: "--font-almarai", display: "swap" });
-const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["400", "500", "700"], variable: "--font-plex-arabic", display: "swap" });
+// الخطوط التلاتة التانية بتتحمّل بس لو المالك اختارها من شاشة «الخط»، فمش
+// بنعملها preload: كل ملف preload بيتحمّل في كل صفحة حتى لو الخط مش مستخدم.
+// Cairo هو الافتراضي وسايبينه preload.
+const tajawal = Tajawal({ subsets: ["arabic"], weight: ["400", "500", "700", "800"], variable: "--font-tajawal", display: "swap", preload: false });
+const almarai = Almarai({ subsets: ["arabic"], weight: ["400", "700", "800"], variable: "--font-almarai", display: "swap", preload: false });
+const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["400", "500", "700"], variable: "--font-plex-arabic", display: "swap", preload: false });
 const fontVars = `${cairo.variable} ${tajawal.variable} ${almarai.variable} ${plexArabic.variable}`;
 
 export function generateStaticParams() { return [{ lang: "ar" }, { lang: "en" }]; }

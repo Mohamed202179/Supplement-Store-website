@@ -161,7 +161,7 @@ async function getObject(p, bucket, path_) {
 async function putObject(p, bucket, path_, buf) {
   const r = await fetch(`${p.url}/storage/v1/object/${bucket}/${encodeURI(path_)}`, {
     method: "POST",
-    headers: { apikey: p.key, Authorization: `Bearer ${p.key}`, "Content-Type": "image/webp", "cache-control": "31536000", "x-upsert": "true" },
+    headers: { apikey: p.key, Authorization: `Bearer ${p.key}`, "Content-Type": "image/webp", "cache-control": "max-age=31536000", "x-upsert": "true" },
     body: buf,
   });
   if (!r.ok) throw new Error(`رفع ${path_} فشل (${r.status}): ${(await r.text()).slice(0, 200)}`);
