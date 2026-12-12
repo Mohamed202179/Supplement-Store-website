@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Star, Truck, ShieldCheck, RotateCcw } from "lucide-react";
+import ProductFacts from "@/components/ProductFacts";
 import AddToCart from "@/components/AddToCart";
 import ProductImage from "@/components/ProductImage";
 import ProductGallery from "@/components/ProductGallery";
@@ -36,6 +37,12 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   const hasVariantImages = Object.values(variantImages).some((a) => a.length > 0);
   // اللي بيتعرض لما النوع المختار ملوش صور: جاليري المنتج، وإلا صورته الواحدة.
   const fallback = gallery ?? (p.image ? [p.image] : []);
+  // الأهداف: مفاتيح القاموس الأول، وبعدها أهداف المحتوى المكتوبة من الـPOS.
+  const goalChips = [
+    ...p.goals.map((g) => ({ key: g, text: G[g]?.[lang] ?? g })),
+    ...(p.goalsText ?? []).map((g, i) => ({ key: `content-${i}`, text: g[lang] })),
+  ].filter((g) => g.text);
+  const benefits = p.benefits.map(b => b[lang]).filter(Boolean);
   return (
     <div className="container-x py-6">
       <p className="mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
@@ -53,27 +60,38 @@ export default async function ProductPage({ params }: { params: { lang: string; 
             <h1 className="mt-1 text-3xl font-black">{t(p.name, lang)}</h1>
             <div className="mt-2 flex items-center gap-2 text-sm text-neutral-600"><Star size={16} className="fill-amber-400 text-amber-400" /><b>{num(p.rating, lang)}</b> ({num(p.reviews, lang)} {tr("reviews", lang)})</div>
           </div>
-          <p className="text-neutral-700">{t(p.description, lang)}</p>
+          {t(p.description, lang) && <p className="whitespace-pre-line leading-7 text-neutral-700">{t(p.description, lang)}</p>}
           <AddToCart p={p} lang={lang} />
           <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
             <div className="rounded-lg bg-neutral-50 p-3"><ShieldCheck className="mx-auto mb-1 text-brand-600" />{tr("trust1", lang)}</div>
             <div className="rounded-lg bg-neutral-50 p-3"><Truck className="mx-auto mb-1 text-brand-600" />{tr("trust2", lang)}</div>
             <div className="rounded-lg bg-neutral-50 p-3"><RotateCcw className="mx-auto mb-1 text-brand-600" />{tr("trust3", lang)}</div>
           </div>
-          <div className="flex flex-wrap gap-2">{p.goals.map((g) => <span key={g} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{G[g]?.[lang]}</span>)}</div>
+          <div className="flex flex-wrap gap-2">{goalChips.map((g) => <span key={g.key} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{g.text}</span>)}</div>
         </div>
       </div>
-      </VariantPick>
       <div className="mt-10 grid gap-8 md:grid-cols-2">
-        <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("benefits", lang)}</h2>
-          <ul className="space-y-2">{p.benefits.map((b, i) => <li key={i} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-brand-600" />{t(b, lang)}</li>)}</ul></section>
-        <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("facts", lang)}</h2>
-          <dl className="divide-y rounded-xl border text-sm">
-            {[[tr("factServings", lang), p.facts.servings], [tr("factServing", lang), p.facts.serving], ...(p.facts.protein ? [[tr("factProtein", lang), p.facts.protein]] : []), [tr("factBrand", lang), p.brand]].map(([k, v]) => (
-              <div key={k} className="flex justify-between px-4 py-3"><dt className="text-neutral-500">{k}</dt><dd className="font-bold" dir="ltr">{v}</dd></div>
-            ))}
-          </dl></section>
+        {benefits.length > 0 && (
+          <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("benefits", lang)}</h2>
+            <ul className="space-y-2">{benefits.map((b, i) => <li key={i} className="flex items-start gap-2"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-600" />{b}</li>)}</ul></section>
+        )}
+        <ProductFacts p={p} labels={{ title: tr("facts", lang), servings: tr("factServings", lang),
+          serving: tr("factServing", lang), protein: tr("factProtein", lang), brand: tr("factBrand", lang) }} />
       </div>
+      </VariantPick>
+      {/* المكونات وطريقة الاستخدام: بيظهروا بس لو المالك كتبهم من الـPOS. */}
+      {(p.ingredients || p.usage) && (
+        <div className="mt-10 grid gap-8 md:grid-cols-2">
+          {p.ingredients && (
+            <section className="rv"><h2 className="h-section mb-3 !text-xl">{tr("ingredients", lang)}</h2>
+              <p className="whitespace-pre-line leading-7 text-neutral-700">{t(p.ingredients, lang)}</p></section>
+          )}
+          {p.usage && (
+            <section className="rv"><h2 className="h-section mb-3 !text-xl">{tr("usage", lang)}</h2>
+              <p className="whitespace-pre-line leading-7 text-neutral-700">{t(p.usage, lang)}</p></section>
+          )}
+        </div>
+      )}
       <section className="mt-12">
         <h2 className="h-section mb-5">{tr("related", lang)}</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{rel.map((r) => <ProductCard key={r.id} p={r} lang={lang} texts={site.texts} />)}</div>
