@@ -2,12 +2,17 @@ export type Lang = "ar" | "en";
 export type L10n = { ar: string; en: string };
 
 export interface Category { id: string; slug: string; name: L10n; tint: string }
-export interface Variant { id: string; flavor: L10n | null; size: string; price: number; stock: number }
+export interface Variant { id: string; flavor: L10n | null; size: string; price: number; stock: number; facts?: { servings: string; serving: string } }
 export interface Product {
   id: string; slug: string; name: L10n; categoryId: string; brand: string;
   price: number; compareAt?: number; rating: number; reviews: number;
   badge?: "new" | "best" | "sale"; goals: string[]; description: L10n; benefits: L10n[];
   facts: { servings: string; serving: string; protein?: string };
+  // محتوى المنتج اللي بيتكتب من الـ POS. فاضي = القسم ما يظهرش في الصفحة.
+  ingredients?: L10n;
+  usage?: L10n;
+  // أهداف مكتوبة كنص حر (مش مفاتيح goals اللي فوق)، بتتعرض زي ما هي.
+  goalsText?: L10n[];
   image?: string;
   // صور زيادة للمنتج من شاشة الإدارة، مرتّبة، والأساسية هي الأولى.
   // منتج من غير صور هنا بيفضل بصورته الواحدة (image) زي ما كان.

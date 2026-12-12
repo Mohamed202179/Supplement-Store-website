@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Minus, Plus, Check, Pencil } from "lucide-react";
 import { useCart } from "./CartProvider";
@@ -25,6 +26,12 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [stuck, setStuck] = useState(false);
+  // شريط الشراء الثابت بيتركّب في body عن طريق portal: جوه الصفحة هو بيقع جوه
+  // عنصر عليه animation فيها transform (page-in في app/[lang]/template.tsx)،
+  // والـposition: fixed بيتحسب بالنسبة للعنصر ده مش للشاشة — فكان بيطلع في نص
+  // الصفحة ويغطي عنوان «الفوائد». في body مفيش أب بيحسبه، فبيلزق في الآخر صح.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const main = useRef<HTMLDivElement>(null);
   const v = p.variants.find((x) => (x.flavor?.en ?? "") === flavor && x.size === size);
   const out = !v || v.stock <= 0;
@@ -87,13 +94,17 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         </div>
         {editMode && <p className="text-xs text-amber-800">{ar ? "أنت في وضع التعديل، الشراء مقفول. من الشريط اللي تحت تقدر تعاين الموقع كعميل." : "You are in edit mode, buying is off. Use the bar below to preview as a customer."}</p>}
       </div>
-      {/* Sticky buy bar on mobile, shown once the main buy box scrolls out of view */}
-      {!editMode && <div className={`fixed inset-x-0 bottom-0 z-30 border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "translate-y-full"}`}>
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}</p></div>
-          <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
-        </div>
-      </div>}
+      {/* Sticky buy bar on mobile, shown once the main buy box scrolls out of view.
+          In a portal on body so a transformed ancestor cannot capture the fixed position. */}
+      {mounted && !editMode && createPortal(
+        <div aria-hidden={!stuck} className={`fixed inset-x-0 bottom-0 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "translate-y-full"}`}>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}</p></div>
+            <button tabIndex={stuck ? 0 : -1} disabled={out} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   );
 }

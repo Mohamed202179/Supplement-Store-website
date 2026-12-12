@@ -27,6 +27,7 @@ const D = {
   viewAll: { ar: "عرض الكل", en: "View all" }, related: { ar: "منتجات مشابهة", en: "You may also like" },
   qty: { ar: "الكمية", en: "Quantity" }, flavor: { ar: "النكهة", en: "Flavor" }, size: { ar: "الحجم", en: "Size" },
   description: { ar: "الوصف", en: "Description" }, benefits: { ar: "الفوائد", en: "Benefits" }, facts: { ar: "معلومات المنتج", en: "Product facts" },
+  ingredients: { ar: "المكونات", en: "Ingredients" }, usage: { ar: "طريقة الاستخدام", en: "How to use" },
   reviews: { ar: "تقييم", en: "reviews" },
   subtotal: { ar: "المجموع الفرعي", en: "Subtotal" }, shippingL: { ar: "الشحن", en: "Shipping" }, total: { ar: "الإجمالي", en: "Total" },
   free: { ar: "مجاني", en: "Free" }, shipAtCheckout: { ar: "يُحسب عند الدفع", en: "Calculated at checkout" }, checkout: { ar: "إتمام الطلب", en: "Checkout" }, continue: { ar: "كمّل التسوق", en: "Continue shopping" },

@@ -1,7 +1,7 @@
 // Read-only catalog from the brand's POS schema through the two anon-safe views (see sql/01_storefront_read_views.sql).
 // No supabase-js: plain PostgREST over fetch, server side only. Anon key is public by design; it can only read the views.
 import type { StoreAdapter } from "./adapter";
-import type { Category, ListQuery, Product, Variant } from "../types";
+import type { Category, L10n, ListQuery, Product, Variant } from "../types";
 import { brand } from "../brand";
 import { listFrom, suggestFrom } from "./query";
 
@@ -12,6 +12,17 @@ type PriceRow = { product_id: string; base_price: number | string; site_price: n
 type ImgRow = { product_id: string; image_url: string; position: number | string; is_main: boolean };
 // صور كل نوع على حدة (sql/22_web_variant_images.sql). مفتاحها variant_id.
 type VImgRow = { variant_id: string; image_url: string; position: number | string; is_main: boolean };
+// محتوى المنتج (supabase/migrations/0003_web_product_content.sql في ريبو الـPOS).
+// مفتاحه نفس مفتاح المنتج: المجموعة لو المنتج جوه مجموعة. لو الملف لسه ما
+// اتشغّلش على البراند، القراءة بتفشل بهدوء والصفحة بتكمل زي دلوقتي.
+type ContentRow = {
+  product_id: string;
+  description_ar: string | null; description_en: string | null;
+  benefits_ar: string | null; benefits_en: string | null;
+  ingredients_ar: string | null; ingredients_en: string | null;
+  usage_ar: string | null; usage_en: string | null;
+  goals_ar: string | null; goals_en: string | null;
+};
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -35,9 +46,23 @@ const tints = ["#e11d48", "#2563eb", "#ea580c", "#7c3aed", "#0d9488", "#ca8a04",
 // بنظّفها هنا مرة واحدة، فالصفحات بتشتغل على قيم مضمونة.
 const numOr = (v: number | string | null | undefined) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const textOr = (v: string | null | undefined) => v ?? "";
+const clean = (v: string | null | undefined) => (v ?? "").trim();
+// نص بلغتين: اللي مكتوب، ولو التانية فاضية بيتعرض نفس النص — بدل قسم فاضي
+// على الزائر اللي لغة واجهته هي التانية (الترجمة بتحصل وقت الحفظ في الـPOS).
+const l10n = (ar: string | null | undefined, en: string | null | undefined): L10n => {
+  const a = clean(ar), e = clean(en);
+  return { ar: a || e, en: e || a };
+};
+// قايمة سطور (الفوائد/الأهداف): سطر لكل عنصر في اللغتين، وبيتقابلوا بالترتيب.
+const lines = (ar: string | null | undefined, en: string | null | undefined): L10n[] => {
+  const a = clean(ar).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const e = clean(en).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const left = a.length ? a : e, right = e.length ? e : a;
+  return Array.from({ length: Math.max(left.length, right.length) }, (_, i) => ({ ar: left[i] ?? "", en: right[i] ?? "" }));
+};
 
-async function load(ttl = 60) {
-  const [rows, cats, prices, imgs, vimgs] = await Promise.all([
+async function load(ttl = 60, contentId?: string) {
+  const [rows, cats, prices, imgs, vimgs, content] = await Promise.all([
     rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000", ttl),
     rest<CatRow[]>("storefront_categories?select=*&order=name.asc", ttl),
     // سعر الموقع بعد العروض. لو العرض متشال، الصف بيرجع نفس سعر القايمة.
@@ -46,7 +71,15 @@ async function load(ttl = 60) {
     rest<ImgRow[]>("storefront_product_images?select=product_id,image_url,position,is_main&limit=2000", ttl).catch(() => [] as ImgRow[]),
     // صور كل نوع على حدة. لو الجدول لسه فاضي أو الـ view مش موجود، بنكمل بصور المنتج.
     rest<VImgRow[]>("storefront_variant_images?select=variant_id,image_url,position,is_main&limit=5000", ttl).catch(() => [] as VImgRow[]),
+    // محتوى المنتجات. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل من غير محتوى.
+    contentId ? rest<ContentRow[]>(`storefront_product_content?select=*&product_id=eq.${encodeURIComponent(contentId)}&limit=1`, ttl).catch(() => [] as ContentRow[]) : [],
   ]);
+  const selectedIds = contentId ? rows.filter(r => (r.group_id ?? r.variant_id) === contentId).map(r => r.variant_id) : [];
+  const variantFacts = selectedIds.length ? await rest<{ variant_id: string; servings: string; serving_size: string }[]>(
+    `storefront_product_variant_facts?select=variant_id,servings,serving_size&variant_id=in.(${selectedIds.map(encodeURIComponent).join(",")})`, ttl
+  ).catch(() => []) : [];
+  const factsOf = new Map(variantFacts.map(f => [f.variant_id, { servings: clean(f.servings), serving: clean(f.serving_size) }]));
+  const contentOf = new Map(content.map((c) => [c.product_id, c]));
   const priceOf = new Map(prices.map((x) => [x.product_id, x]));
   // الأساسية الأول، وبعدها ترتيب المالك. الصور المكرّرة بتتشال.
   const imagesOf = new Map<string, string[]>();
@@ -69,7 +102,7 @@ async function load(ttl = 60) {
   groups.forEach((rs, key) => {
     const first = rs[0];
     const variants: Variant[] = rs.map((r) => ({
-      id: r.variant_id, flavor: r.flavor ? { ar: r.flavor, en: r.flavor } : null,
+      id: r.variant_id, facts: factsOf.get(r.variant_id), flavor: r.flavor ? { ar: r.flavor, en: r.flavor } : null,
       size: textOr(r.size), price: numOr(priceOf.get(r.variant_id)?.site_price ?? r.price), stock: numOr(r.stock),
     }));
     // القسم ممكن يكون فاضي في أول نوع وموجود في نوع تاني من نفس المنتج، فبناخد أول قسم
@@ -99,13 +132,22 @@ async function load(ttl = 60) {
       if (multiVariant && list.length) variantImages[r.variant_id] = list;
     }
     const compareAt = onOffer ? Math.min(...rs.map((r) => numOr(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
+    // محتوى المنتج (المجموعة) — واحد لكل الأنواع.
+    const c = contentOf.get(key);
     products.push({
       id: key, slug: key, name: { ar: textOr(first.product_name), en: textOr(first.product_name) },
       categoryId, brand: textOr(first.brand),
       price: Math.min(...variants.map((v) => v.price)),
       ...(compareAt ? { compareAt } : {}),
       rating: 0, reviews: 0, goals: [],
-      description: { ar: "", en: "" }, benefits: [], facts: { servings: "", serving: "" },
+      // المحتوى اللي المالك كتبه من الـPOS. منتج من غير محتوى بيفضل زي دلوقتي:
+      // وصف فاضي، مفيش فوائد، ومعلومات المنتج فيها الماركة بس.
+      description: l10n(c?.description_ar, c?.description_en),
+      benefits: lines(c?.benefits_ar, c?.benefits_en),
+      facts: { servings: "", serving: "" },
+      ...(clean(c?.ingredients_ar) || clean(c?.ingredients_en) ? { ingredients: l10n(c?.ingredients_ar, c?.ingredients_en) } : {}),
+      ...(clean(c?.usage_ar) || clean(c?.usage_en) ? { usage: l10n(c?.usage_ar, c?.usage_en) } : {}),
+      ...(lines(c?.goals_ar, c?.goals_en).length ? { goalsText: lines(c?.goals_ar, c?.goals_en) } : {}),
       variants, createdAt: textOr(first.created_at), sold: 0,
       // image_url is carried separately; see ProductImage change note in README
       ...(mainImage ? { image: mainImage } : {}),
@@ -121,7 +163,7 @@ export const supabaseAdapter: StoreAdapter = {
   async getCategories() { return (await load()).categories; },
   async listProducts(q: ListQuery) { const { categories, products } = await load(); return listFrom(products, categories, q); },
   // صفحة المنتج: كاش 5 ثواني بس (بدل 60) عشان صور/أسعار الـPOS تظهر بسرعة.
-  async getProduct(slug) { return (await load(5)).products.find((p) => p.slug === slug) ?? null; },
+  async getProduct(slug) { return (await load(5, slug)).products.find((p) => p.slug === slug) ?? null; },
   async getRelated(p, limit = 4) {
     const { products } = await load();
     return products.filter((x) => x.id !== p.id && x.categoryId === p.categoryId).concat(products.filter((x) => x.categoryId !== p.categoryId)).slice(0, limit);
