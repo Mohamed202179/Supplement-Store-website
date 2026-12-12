@@ -14,9 +14,10 @@ import type { Lang, Product } from "@/lib/types";
 export default function ProductGallery({ p, images, variantImages, lang }: { p: Product; images: string[]; variantImages?: Record<string, string[]>; lang: Lang }) {
   const { id } = useVariantPick();
   const variantImage = (variantImages ?? {})[id]?.[0] ?? "";
+  // صور المالك للنوع لوحده (variantOwn). النوع اللي ملهوش صور بيفضل على جاليري المنتج.
+  const ownPhotos = ((p as Product & { variantOwn?: Record<string, string[]> }).variantOwn ?? {})[id] ?? [];
   // الأولوية: صور النوع المختار، وبعدها جاليري المنتج، وبعدها صورة النوع، وبعدها صورة المنتج.
-  const variantPhotos = (variantImages ?? {})[id] ?? [];
-  const list = variantPhotos.length ? variantPhotos : images.length ? images : variantImage ? [variantImage] : [];
+  const list = ownPhotos.length ? ownPhotos : images.length ? images : variantImage ? [variantImage] : [];
   // رقم الصورة اللي العميل داس عليها بنفسه (null = ماشي على صورة النوع).
   const [pick, setPick] = useState<number | null>(null);
   // تغيير النوع بيرجّع الصورة الكبيرة لصورة النوع الجديد.
