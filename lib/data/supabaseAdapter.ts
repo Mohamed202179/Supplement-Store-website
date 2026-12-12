@@ -88,9 +88,14 @@ async function load(ttl = 60) {
     // المنتج اللي ليه نوع واحد مش داخل هنا عشان يفضل على شكله القديم بالحرف.
     const multiVariant = rs.length > 1;
     const variantImages: Record<string, string[]> = {};
+    // صور المالك للنوع لوحدها (من غير صورة الـPOS). الجاليري بيستخدمها عشان يفرّق
+    // بين "صور المالك للنوع" و"صورة النوع الواحدة": صور المالك بتبقى الشريط،
+    // والنوع اللي ملهوش صور بيفضل على جاليري المنتج/المجموعة زي الأول.
+    const variantOwn: Record<string, string[]> = {};
     for (const r of rs) {
       const own = variantPhotosOf.get(r.variant_id) ?? [];
       const list = own.length ? own : r.image_url ? [r.image_url] : [];
+      if (own.length) variantOwn[r.variant_id] = own;
       if (multiVariant && list.length) variantImages[r.variant_id] = list;
     }
     const compareAt = onOffer ? Math.min(...rs.map((r) => numOr(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
@@ -106,6 +111,7 @@ async function load(ttl = 60) {
       ...(mainImage ? { image: mainImage } : {}),
       ...(extra.length ? { images: extra } : {}),
       ...(Object.keys(variantImages).length ? { variantImages } : {}),
+      ...(Object.keys(variantOwn).length ? { variantOwn } : {}),
     } as Product);
   });
   return { categories, products };
