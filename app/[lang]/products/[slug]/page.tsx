@@ -13,6 +13,11 @@ import { t, num } from "@/lib/format";
 
 export async function generateStaticParams() { const { items } = await store.listProducts({}); return ["ar", "en"].flatMap((lang) => items.map((p) => ({ lang, slug: p.slug }))); }
 export const dynamicParams = true;
+// صفحة المنتج بتتجدّد كل 5 ثواني: أي صورة أو سعر بيتغيّر من الـPOS بيظهر على
+// المتجر في ثواني من غير hard refresh (كانت 60 ثانية فاللي بيغيّر صورة يفتكرها
+// مش شغالة). القراءة نفسها fresh (getProduct) فالنسخة الجديدة بتتبني من الداتا
+// الحالية مش من كاش أقدم.
+export const revalidate = 5;
 
 export default async function ProductPage({ params }: { params: { lang: string; slug: string } }) {
   if (!isLang(params.lang)) notFound();
