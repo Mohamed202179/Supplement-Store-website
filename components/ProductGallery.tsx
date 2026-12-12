@@ -2,9 +2,9 @@
 // جاليري صفحة المنتج: الصورة المختارة كبيرة، وصور المنتج مصغّرات تحتها.
 // بيستخدم نفس ProductImage بتاع باقي الموقع، فالمنظر ما بيتغيّرش.
 // - صور المنتج (images) هي الجاليري اللي بيتعرض: كلها مصغّرات، وأول صورة كبيرة.
-// - صورة النوع المختار (variantImages من products.image_url) بتاخد الصورة
-//   الكبيرة أول ما العميل يختار نكهة، وترجع لأول صورة في الجاليري لو النوع
-//   ملهوش صورة. الضغط على مصغّرة بيوريك صورتها لحد ما يغيّر النوع تاني.
+// - صور النوع المختار (variantImages): صور المالك للنوع (sql/22) الأول، ولو مفيش
+//   صور للنوع بنستخدم صورة النوع الواحدة، ولو مفيش خالص بنرجع لصور المنتج/المجموعة.
+//   صور النوع بتبقى هي الشريط والصورة الكبيرة، عشان ما تتغلّبش عليها صور المجموعة.
 // - صورة واحدة بس = نفس الشكل القديم بالحرف، من غير أي مصغّرات.
 import { useEffect, useState } from "react";
 import ProductImage from "./ProductImage";
@@ -14,8 +14,9 @@ import type { Lang, Product } from "@/lib/types";
 export default function ProductGallery({ p, images, variantImages, lang }: { p: Product; images: string[]; variantImages?: Record<string, string[]>; lang: Lang }) {
   const { id } = useVariantPick();
   const variantImage = (variantImages ?? {})[id]?.[0] ?? "";
-  // الجاليري هو صور المنتج. لو مفيش، بنعرض صورة النوع (أو صورة المنتج) لوحدها.
-  const list = images.length ? images : variantImage ? [variantImage] : [];
+  // الأولوية: صور النوع المختار، وبعدها جاليري المنتج، وبعدها صورة النوع، وبعدها صورة المنتج.
+  const variantPhotos = (variantImages ?? {})[id] ?? [];
+  const list = variantPhotos.length ? variantPhotos : images.length ? images : variantImage ? [variantImage] : [];
   // رقم الصورة اللي العميل داس عليها بنفسه (null = ماشي على صورة النوع).
   const [pick, setPick] = useState<number | null>(null);
   // تغيير النوع بيرجّع الصورة الكبيرة لصورة النوع الجديد.
