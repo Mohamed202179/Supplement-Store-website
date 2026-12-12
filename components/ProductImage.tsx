@@ -21,8 +21,13 @@ export default function ProductImage({ p, className = "", size, priority = false
   // كل الحالات، فالنسخة الصغيرة عمرها ما بتحل مكان الكبيرة.
   const candidates = full ? (size ? variantCandidates(full, size) : [full]) : [];
   const [attempt, setAttempt] = useState(0);
+  // الصورة ما بتظهرش غير لما تتحمّل فعلاً. لو النسخة الصغيرة مش موجودة، بنجرّب
+  // اللي بعدها في صمت — من غير أي أيقونة صورة مكسورة، الهيكل الرمادي هو اللي
+  // ظاهر لحد ما نسخة تتحمّل.
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     setAttempt(0);
+    setLoaded(false);
   }, [full, size]);
   const src = candidates[Math.min(attempt, candidates.length - 1)] ?? "";
   const acc = p.categoryId === "accessories";
@@ -33,9 +38,11 @@ export default function ProductImage({ p, className = "", size, priority = false
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         {...(priority ? ({ fetchpriority: "high" } as Record<string, string>) : {})}
+        onLoad={() => setLoaded(true)}
         // النسخة ناقصة (صورة لسه ما اتعالجتش): بنجرب الصيغة التانية، وبعدين الأصل.
+        // الصورة مش ظاهرة قبل كده، فمفيش أي لحظة صورة مكسورة.
         onError={() => { setAttempt((n) => (n < candidates.length - 1 ? n + 1 : n)); }}
-        className="img-pop h-full w-full object-contain" /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
+        className={`img-pop h-full w-full object-contain transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`} /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
         {acc ? (
           <>
             <rect x="62" y="40" width="76" height="170" rx="14" fill={tint} />
