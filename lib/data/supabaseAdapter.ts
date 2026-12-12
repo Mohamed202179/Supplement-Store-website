@@ -79,9 +79,17 @@ async function load() {
     const extra = imagesOf.get(key) ?? [];
     const variantFirst = rs.map((r) => vImagesOf.get(r.variant_id)?.[0]).find((u) => !!u) ?? "";
     const mainImage = extra[0] || variantFirst || first.image_url || "";
-    // صور الأنواع اللي ليها صور بس، عشان الصفحة تعرف تبدّل الجاليري.
+    // صور الأنواع: صور النوع الخاصة (sql/22) الأول، وبعدها صورة النوع نفسها
+    // اللي في الـ POS (products.image_url) — النكهة اللي ليها صورة في الـ POS
+    // بتظهر بصورتها لما العميل يختارها، واللي ملها صور بترجع لصور المنتج.
+    // المنتج اللي ليه نوع واحد مش داخل هنا عشان يفضل على شكله القديم بالحرف.
+    const multiVariant = rs.length > 1;
     const variantImages: Record<string, string[]> = {};
-    for (const r of rs) { const list = vImagesOf.get(r.variant_id); if (list?.length) variantImages[r.variant_id] = list; }
+    for (const r of rs) {
+      const list = vImagesOf.get(r.variant_id);
+      if (list?.length) variantImages[r.variant_id] = list;
+      else if (multiVariant && r.image_url) variantImages[r.variant_id] = [r.image_url];
+    }
     const compareAt = onOffer ? Math.min(...rs.map((r) => numOr(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
     products.push({
       id: key, slug: key, name: { ar: textOr(first.product_name), en: textOr(first.product_name) },
