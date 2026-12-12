@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
 import { categories } from "@/lib/data/mock";
 import { variantCandidates, type ImgSize } from "@/lib/images";
@@ -25,16 +25,26 @@ export default function ProductImage({ p, className = "", size, priority = false
   // اللي بعدها في صمت — من غير أي أيقونة صورة مكسورة، الهيكل الرمادي هو اللي
   // ظاهر لحد ما نسخة تتحمّل.
   const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   useEffect(() => {
     setAttempt(0);
     setLoaded(false);
   }, [full, size]);
   const src = candidates[Math.min(attempt, candidates.length - 1)] ?? "";
+  // الصورة الافتراضية بتتحمّل مع أول HTML، يعني ممكن تكون فشلت (النسخة مش
+  // موجودة) قبل ما React يركّب onError — والحدث وقتها بيضيع والصورة تفضل
+  // فاضية للأبد. بنقرأ حالة الصورة بنفسنا كل ما الـsrc يتغيّر ونكمّل السلسلة.
+  useEffect(() => {
+    const el = imgRef.current;
+    if (!el || !el.complete) return;
+    if (el.naturalWidth > 0) setLoaded(true);
+    else setAttempt((n) => (n < candidates.length - 1 ? n + 1 : n));
+  }, [src, candidates.length]);
   const acc = p.categoryId === "accessories";
   return (
     <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-neutral-100 to-neutral-200 ${className}`}>
       <span className="img-skel" aria-hidden />
-      {src ? <img src={src} alt={p.name.ar}
+      {src ? <img ref={imgRef} src={src} alt={p.name.ar}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         {...(priority ? ({ fetchpriority: "high" } as Record<string, string>) : {})}
