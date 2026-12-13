@@ -44,7 +44,7 @@ export default function ProductImage({ p, className = "", size, priority = false
   }, [src, candidates.length]);
   const acc = p.categoryId === "accessories";
   return (
-    <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-neutral-100 to-neutral-200 ${className}`}>
+    <div className={`relative flex items-center justify-center overflow-hidden bg-white ${className}`}>
       <span className="img-skel" aria-hidden />
       {src ? <img ref={imgRef} src={src} alt={p.name.ar} {...(srcSet ? { srcSet, sizes: "(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw" } : {})}
         loading={priority ? "eager" : "lazy"}

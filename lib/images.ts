@@ -17,6 +17,8 @@ export const CARD_WIDTHS = [400, 600] as const;
 // رقم نسخة الكاش: لما نسخة موجودة بتتستبدل بنفس الاسم، الرقم ده بيتغير عشان
 // المتصفح والـCDN يجيبوا الجديدة فورًا بدل ما يفضلوا على القديمة ساعة.
 const VERSION = "2";
+// رقم نسخة الـWebP: ملفات جديدة تماماً، فمش محتاجة تدوير كاش زي الـJPEG.
+const WEBP_VERSION = "1";
 
 // أي لينك على تخزين Supabase العام. اللينكات الخارجية بتفضل زي ما هي.
 const STORAGE = "/storage/v1/object/public/";
@@ -34,17 +36,27 @@ export function variantCandidates(url: string, size: ImgSize): string[] {
   if (!m) return [url];
   // الأصل WebP (زي اللي الـPOS بيرفعه 1200px) هو نفسه نسخة الكبير، فبياخده زي ما هو.
   if (size === "hero" && /\.webp$/i.test(url)) return [url];
+  if (size === "hero") {
+    // الـWebP الأول لأنه بيحفظ الشفافية، والـJPEG احتياطي.
+    return [`${m[1]}-w1200.webp?v=${WEBP_VERSION}`, `${m[1]}-w1200.jpg?v=${VERSION}`, url];
+  }
   const base = `${m[1]}-w${WIDTH[size]}`;
   return [`${base}.jpg?v=${VERSION}`, url];
 }
 
-// سلسلة الكارت: 400، وبعدين 600، وبعدين الأصل.
+// سلسلة الكارت: WebP (بيحفظ الشفافية) 400 و600، وبعدين JPEG لو النسخة مش موجودة،
+// وبعدين الأصل. الـJPEG بيلزق الشفافية على أسود، فالـWebP هو اللي بيتعرض الأول.
 export function cardCandidates(url: string): string[] {
   if (!url || !url.includes(STORAGE)) return [url];
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return [url];
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return [url];
-  return [`${m[1]}-w400.jpg?v=${VERSION}`, `${m[1]}-w600.jpg?v=${VERSION}`, url];
+  return [
+    `${m[1]}-w400.webp?v=${WEBP_VERSION}`,
+    `${m[1]}-w600.webp?v=${WEBP_VERSION}`,
+    `${m[1]}-w400.jpg?v=${VERSION}`,
+    url,
+  ];
 }
 
 // نفس النسختين في srcset، عشان المتصفح يختار اللي يكفي الشاشة بدل ما ينزّل الأكبر.
@@ -53,7 +65,7 @@ export function cardSrcSet(url: string): string | undefined {
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return undefined;
-  return `${m[1]}-w400.jpg?v=${VERSION} 400w, ${m[1]}-w600.jpg?v=${VERSION} 600w`;
+  return `${m[1]}-w400.webp?v=${WEBP_VERSION} 400w, ${m[1]}-w600.webp?v=${WEBP_VERSION} 600w`;
 }
 
 export function variantSrc(url: string, size: ImgSize, format: VariantFormat = "jpg"): string {
