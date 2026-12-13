@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
 import { categories } from "@/lib/data/mock";
-import { variantCandidates, type ImgSize } from "@/lib/images";
+import { variantCandidates, cardCandidates, cardSrcSet, type ImgSize } from "@/lib/images";
 
 // Placeholder pack shot drawn in SVG, colored by category. Replace with real product images later.
 // لكل صورة نسختين WebP جنب الأصل (‎-w1200 و‎-w600). الكارت والقوايم بينزّلوا
@@ -19,8 +19,10 @@ export default function ProductImage({ p, className = "", size, priority = false
   const full = p.image;
   // webp، وبعدين jpg، وبعدين الأصل. الكارت بيفضل 600 وصفحة المنتج 1200 في
   // كل الحالات، فالنسخة الصغيرة عمرها ما بتحل مكان الكبيرة.
-  const candidates = full ? (size ? variantCandidates(full, size) : [full]) : [];
+  const candidates = full ? (size === "card" ? cardCandidates(full) : size ? variantCandidates(full, size) : [full]) : [];
   const [attempt, setAttempt] = useState(0);
+  // أول محاولة للكارت بتاخد النسختين مع بعض، والمتصفح يختار على حسب عرض الشاشة.
+  const srcSet = attempt === 0 && size === "card" && full ? cardSrcSet(full) : undefined;
   // الصورة ما بتظهرش غير لما تتحمّل فعلاً. لو النسخة الصغيرة مش موجودة، بنجرّب
   // اللي بعدها في صمت — من غير أي أيقونة صورة مكسورة، الهيكل الرمادي هو اللي
   // ظاهر لحد ما نسخة تتحمّل.
@@ -44,7 +46,7 @@ export default function ProductImage({ p, className = "", size, priority = false
   return (
     <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-neutral-100 to-neutral-200 ${className}`}>
       <span className="img-skel" aria-hidden />
-      {src ? <img ref={imgRef} src={src} alt={p.name.ar}
+      {src ? <img ref={imgRef} src={src} alt={p.name.ar} {...(srcSet ? { srcSet, sizes: "(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw" } : {})}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         {...(priority ? ({ fetchpriority: "high" } as Record<string, string>) : {})}

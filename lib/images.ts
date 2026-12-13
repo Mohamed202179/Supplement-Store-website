@@ -9,6 +9,11 @@ export type ImgSize = "hero" | "card";
 
 const WIDTH: Record<ImgSize, number> = { hero: 1200, card: 600 };
 
+// الكارت بيتعرض على الموبايل في عمودين (حوالي 171 بكسل) وعلى الديسكتوب لحد 280،
+// فنسخة 600 كانت أكبر من اللازم بـ1.75 مرة. بنبعت 400 للموبايل و600 للشاشات
+// الكبيرة عن طريق srcset، ونفس سلسلة الرجوع للأصل لو النسخة مش موجودة.
+export const CARD_WIDTHS = [400, 600] as const;
+
 // رقم نسخة الكاش: لما نسخة موجودة بتتستبدل بنفس الاسم، الرقم ده بيتغير عشان
 // المتصفح والـCDN يجيبوا الجديدة فورًا بدل ما يفضلوا على القديمة ساعة.
 const VERSION = "2";
@@ -31,6 +36,24 @@ export function variantCandidates(url: string, size: ImgSize): string[] {
   if (size === "hero" && /\.webp$/i.test(url)) return [url];
   const base = `${m[1]}-w${WIDTH[size]}`;
   return [`${base}.jpg?v=${VERSION}`, url];
+}
+
+// سلسلة الكارت: 400، وبعدين 600، وبعدين الأصل.
+export function cardCandidates(url: string): string[] {
+  if (!url || !url.includes(STORAGE)) return [url];
+  if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return [url];
+  const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
+  if (!m) return [url];
+  return [`${m[1]}-w400.jpg?v=${VERSION}`, `${m[1]}-w600.jpg?v=${VERSION}`, url];
+}
+
+// نفس النسختين في srcset، عشان المتصفح يختار اللي يكفي الشاشة بدل ما ينزّل الأكبر.
+export function cardSrcSet(url: string): string | undefined {
+  if (!url || !url.includes(STORAGE)) return undefined;
+  if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
+  const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
+  if (!m) return undefined;
+  return `${m[1]}-w400.jpg?v=${VERSION} 400w, ${m[1]}-w600.jpg?v=${VERSION} 600w`;
 }
 
 export function variantSrc(url: string, size: ImgSize, format: VariantFormat = "jpg"): string {
