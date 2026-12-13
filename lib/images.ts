@@ -38,7 +38,9 @@ export function variantCandidates(url: string, size: ImgSize): string[] {
   if (size === "hero" && /\.webp$/i.test(url)) return [url];
   if (size === "hero") {
     // الـWebP الأول لأنه بيحفظ الشفافية، والـJPEG احتياطي.
-    return [`${m[1]}-w1200.webp?v=${WEBP_VERSION}`, `${m[1]}-w1200.jpg?v=${VERSION}`, url];
+    // 1200 WebP لو موجودة، وبعدها 600 WebP (شفافة دايماً وموجودة لكل صورة)،
+    // وبعدها 1200 JPEG، وأخيراً الأصل. الـ600 قبل الـJPEG عشان الأسود ما يظهرش.
+    return [`${m[1]}-w1200.webp?v=${WEBP_VERSION}`, `${m[1]}-w600.webp?v=${WEBP_VERSION}`, `${m[1]}-w1200.jpg?v=${VERSION}`, url];
   }
   const base = `${m[1]}-w${WIDTH[size]}`;
   return [`${base}.jpg?v=${VERSION}`, url];

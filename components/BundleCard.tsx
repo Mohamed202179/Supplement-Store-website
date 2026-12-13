@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Plus, Check } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { money } from "@/lib/format";
-import { variantCandidates } from "@/lib/images";
+import { cardCandidates, cardSrcSet } from "@/lib/images";
 import type { Lang } from "@/lib/types";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
 
@@ -47,16 +47,17 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
 
   return (
     <div className="lift group flex flex-col overflow-hidden rounded-2xl border-2 border-neutral-200 bg-white transition hover:border-brand-600">
-      <Link href={href} className="relative block aspect-[4/3] overflow-hidden bg-neutral-100">
+      <Link href={href} className="relative block aspect-[4/3] overflow-hidden bg-white">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={src}
             alt={name}
             loading="lazy"
+            {...(cardSrcSet(src) ? { srcSet: cardSrcSet(src)!, sizes: "(min-width: 1024px) 25vw, 50vw" } : {})}
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
             onError={() => {
-              const list = variantCandidates(src, "card");
+              const list = cardCandidates(src);
               const next = list[list.length - 1];
               if (next && next !== src) setSrc(next);
             }}
