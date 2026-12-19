@@ -56,6 +56,9 @@
 /* ===== كارت الباكدج ===== */
 [data-brand="daily_dose"] .dd-bc {
   display: flex; flex-direction: column; position: relative; width: 100%; height: 100%;
+  /* نفس ارتفاع كارت القالب: 380x555 على الديسكتوب و328x527 على الموبايل.
+     الباكدج اللي منتجاته أقل من غيره بيفضل بنفس الحجم، والسعر وزرار السلة تحت خالص. */
+  min-height: 555px;
   background: #fff; border: 1px solid rgba(20, 18, 58, .07); border-radius: 24px;
   box-shadow: 0 16px 38px rgba(20, 18, 58, .09); overflow: hidden;
   transition: transform .25s, box-shadow .25s;
@@ -77,18 +80,18 @@
   position: absolute; top: 14px; inset-inline-start: 14px; z-index: 2;
   padding: 6px 13px; border-radius: 999px;
   background: var(--brand-500); color: #fff;
-  font-size: 12.16px; font-weight: 800; line-height: 1;
+  font-size: 12.16px; font-weight: 800; line-height: 25.6px;
   box-shadow: 0 10px 22px rgba(42, 40, 160, .28);
 }
 [data-brand="daily_dose"] .dd-bc-packs {
   display: flex; align-items: flex-end; justify-content: center; width: 100%;
 }
 [data-brand="daily_dose"] .dd-bc-pack {
-  flex: 0 1 124px; min-width: 0; margin-inline: -13px;
+  flex: 0 1 148px; min-width: 0; margin-inline: -20px;
   display: grid; place-items: end center;
 }
 /* صور المنتجات الحقيقية: الخلفية البيضا بتدوب في التدرّج */
-[data-brand="daily_dose"] .dd-bc-packimg { width: 100%; height: 150px; object-fit: contain; mix-blend-mode: multiply; }
+[data-brand="daily_dose"] .dd-bc-packimg { width: 100%; height: 172px; object-fit: contain; mix-blend-mode: multiply; }
 [data-brand="daily_dose"] .dd-bc-packph {
   display: grid; place-items: center; width: 74px; height: 118px; border-radius: 10px;
   background: var(--brand-100); color: var(--brand-700); font-size: 22px; font-weight: 900;
@@ -148,11 +151,11 @@
   [data-brand="daily_dose"] .dd-btitle { font-size: 24.64px; line-height: 33.0176px; gap: 10px; }
   [data-brand="daily_dose"] .dd-btitle::before { width: 6px; }
   [data-brand="daily_dose"] .dd-bsub { font-size: 14.08px; line-height: 22.528px; }
-  [data-brand="daily_dose"] .dd-bc { border-radius: 22px; }
+  [data-brand="daily_dose"] .dd-bc { border-radius: 22px; min-height: 527px; }
   [data-brand="daily_dose"] .dd-bc-visual { height: 178px; padding-bottom: 10px; }
   [data-brand="daily_dose"] .dd-bc-badge { top: 12px; inset-inline-start: 12px; }
-  [data-brand="daily_dose"] .dd-bc-pack { flex: 0 1 110px; margin-inline: -10px; }
-  [data-brand="daily_dose"] .dd-bc-packimg { height: 132px; }
+  [data-brand="daily_dose"] .dd-bc-pack { flex: 0 1 132px; margin-inline: -16px; }
+  [data-brand="daily_dose"] .dd-bc-packimg { height: 156px; }
   [data-brand="daily_dose"] .dd-bc-body { padding: 12px 15px 15px; gap: 5px; }
   [data-brand="daily_dose"] .dd-bc-title { font-size: 18.24px; line-height: 24.624px; }
   [data-brand="daily_dose"] .dd-bc-cart { width: 50px; height: 50px; }
