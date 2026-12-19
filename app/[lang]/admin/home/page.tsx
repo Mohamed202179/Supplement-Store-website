@@ -105,6 +105,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       "stat_2_value", "stat_2_suffix_ar", "stat_2_suffix_en", "stat_2_label_ar", "stat_2_label_en",
       "stat_3_value", "stat_3_suffix_ar", "stat_3_suffix_en", "stat_3_label_ar", "stat_3_label_en",
       "logo_url", "color_50", "color_100", "color_500", "color_600", "color_700", "color_dark", "color_darker", "color_accent",
+      "ui_offer_code", "ui_offer_percent",
     ]) base[k] = values[k] ?? "";
     // النص بيتخزن برمزه ({free} / {flat}) مش بالرقم اللي ظهر للعميل، فالحفظ
     // عمره ما بيجمّد الرقم جوه النص لو حد كتبه بين قوسين.
@@ -343,6 +344,28 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             <input className="input w-40 font-mono text-xs" dir="ltr" value={values[c.key] ?? ""} placeholder="#3532c7" onChange={(e) => set(c.key, e.target.value)} />
           </div>
         ))}
+      </Card>
+
+      <Card title={ar ? "نافذة عرض الترحيب (الخصم)" : "Welcome offer popup"}>
+        <p className="text-xs text-neutral-600">
+          {ar
+            ? "النافذة ما بتفتحش خالص لو الكود فاضي أو لو الكود مش موجود في «الكوبونات» وشغال. يعني الوعد اللي العميل بيشوفه هو خصم حقيقي بيتطبق في صفحة الدفع."
+            : "The popup never opens while the code is empty, or while the code is not an active coupon. So the promise a visitor sees is a real discount that applies at checkout."}
+        </p>
+        <Field
+          label={ar ? "كود الكوبون" : "Coupon code"}
+          dir="ltr"
+          value={values.ui_offer_code ?? ""}
+          onChange={(v) => set("ui_offer_code", v.toUpperCase())}
+          hint={ar ? "لازم يكون نفس الكود اللي عملته في «الكوبونات». سيبه فاضي لو مش عايز النافذة." : "Must match a coupon you created under Coupons. Leave empty to keep the popup off."}
+        />
+        <Field
+          label={ar ? "نسبة الخصم اللي تظهر" : "Percentage shown"}
+          dir="ltr"
+          value={values.ui_offer_percent ?? ""}
+          onChange={(v) => set("ui_offer_percent", v)}
+          hint={ar ? "النسبة الحقيقية بتتجاب من الكوبون نفسه؛ الخانة دي للنص لو الكوبون مبلغ ثابت." : "The real percentage comes from the coupon itself; this field is the wording fallback for a fixed-amount coupon."}
+        />
       </Card>
 
       {needsSql.length > 0 && (

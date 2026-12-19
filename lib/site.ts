@@ -11,6 +11,7 @@ import { isSiteFont, type SiteFont } from "./fonts";
 import type { TextOverrides } from "./i18n";
 import type { L10n } from "./types";
 import { parseReviews, REVIEWS_KEY, type SiteReview } from "./reviews";
+import { parseOffer, type SiteOffer } from "./offer";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -48,6 +49,8 @@ export interface SiteContent {
   brandLogos: Record<string, string>;
   // آراء العملاء اللي المالك بيضيفها من الأدمن. فاضية = القسم ما يظهرش.
   reviews: SiteReview[];
+  // عرض الترحيب: كود الخصم ونسبته. من غير كود شغال، النافذة ما بتفتحش.
+  offer: SiteOffer;
   logoUrl: string;
   colors: Record<string, string>;
   shippingFlat: number;
@@ -141,6 +144,7 @@ export async function getSiteContent(): Promise<SiteContent> {
       return out;
     })(),
     reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),
+    offer: parseOffer(m),
     logoUrl: /^https?:\/\/\S+$/i.test(logoUrl) || logoUrl.startsWith("/") ? logoUrl : "",
     colors,
     // صفر = المتجر لسه ما حفظش الرقم. مش بنخترع رقم من عندنا، والشاشات بتقول «يتحسب عند الدفع».

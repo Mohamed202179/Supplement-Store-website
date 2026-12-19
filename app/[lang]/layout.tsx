@@ -5,6 +5,8 @@ import "../dd-bundles.css";
 import "../dd-home.css";
 import "../dd-dock.css";
 import "../dd-reviews.css";
+import "../dd-accordion.css";
+import "../dd-offer.css";
 import type { Metadata } from "next";
 import { Cairo, Tajawal, Almarai, IBM_Plex_Sans_Arabic, Poppins } from "next/font/google";
 import { notFound } from "next/navigation";

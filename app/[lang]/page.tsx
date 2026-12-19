@@ -17,6 +17,12 @@ import BundleCarousel from "@/components/BundleCarousel";
 import DdBrands from "@/components/DdBrands";
 import DdStats from "@/components/DdStats";
 import DdReviews from "@/components/DdReviews";
+import DdAccordion from "@/components/DdAccordion";
+import DdOffer from "@/components/DdOffer";
+import { getSitePage } from "@/lib/site";
+import { parseQa } from "@/lib/qa";
+import { checkCoupon } from "@/lib/pricing";
+import { ShieldCheck as ShieldIco, Truck as TruckIco, RotateCcw as RotateIco, MessageCircle as ChatIco } from "lucide-react";
 import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
 import { isLang, makeTr, goals as G, type TextOverrides } from "@/lib/i18n";
@@ -54,6 +60,23 @@ export default async function Home({ params }: { params: { lang: string } }) {
     ? { name: t(ddSpotlightItem.name, lang), price: money(ddSpotlightItem.price, lang), href: `/${lang}/products/${ddSpotlightItem.slug}` }
     : null;
   const brands = all.brands;
+  // أسئلة الصفحة الشائعة نفسها: القسم بيقرا منها، مفيش سؤال بيتألف.
+  const faqPage = await getSitePage("faq");
+  const faqItems = parseQa(faqPage ? t(faqPage.body, lang) : "").slice(0, 4);
+
+  // نافذة عرض الترحيب: بتفتح بس لو فيه كود خصم شغال فعلاً في الكوبونات.
+  // النسبة اللي تظهر هي اللي هتتطبق عند الدفع.
+  let offer = { code: site.offer.code, percent: site.offer.percent };
+  if (offer.code) {
+    try {
+      const c = await checkCoupon(offer.code, 1000);
+      const pct = Math.round((c.discount / 1000) * 100);
+      offer = { code: c.code, percent: pct > 0 && pct < 100 ? pct : site.offer.percent };
+    } catch {
+      offer = { code: "", percent: 0 };
+    }
+  }
+
 
   // كل قسم جاهز لوحده، والترتيب والظهور بيجوا من إعدادات المالك.
   const sections: Record<HomeSectionId, React.ReactNode> = {
@@ -230,6 +253,38 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </div>
       </section>
     ),
+    // «لماذا نحن»: أربع نقاط، كل واحدة حقيقة من بيانات الموقع نفسه.
+    whyus: brand.slug === "daily_dose" ? (
+      <section key="whyus" className="dd-rev">
+        <div className="dd-rev-in">
+          <div className="dd-rev-head">
+            <div><h2>{lang === "ar" ? "لماذا نحن" : "Why us"}</h2></div>
+            <Link className="dd-rev-link" href={`/${lang}/about`}>{lang === "ar" ? "اعرفنا أكتر" : "About us"} <Arrow size={16} aria-hidden="true" /></Link>
+          </div>
+          <DdAccordion
+            lang={lang}
+            items={[
+              { q: lang === "ar" ? "منتجات أصلية" : "Authentic products", a: lang === "ar" ? "كل منتج عندنا من موزع معتمد وبتاريخ صلاحية واضح." : "Everything comes from an authorized distributor with a clear expiry date.", icon: <ShieldIco size={24} strokeWidth={1.8} /> },
+              { q: lang === "ar" ? "توصيل لكل المحافظات" : "Delivery nationwide", a: site.shippingFlat > 0 && site.freeFrom > 0 ? (lang === "ar" ? `الشحن ${money(site.shippingFlat, lang)}، ومجاني للطلبات فوق ${money(site.freeFrom, lang)}.` : `Shipping ${money(site.shippingFlat, lang)}, free over ${money(site.freeFrom, lang)}.`) : (lang === "ar" ? "بنوصّل لكل المحافظات." : "We deliver nationwide."), icon: <TruckIco size={24} strokeWidth={1.8} /> },
+              { q: lang === "ar" ? "استرجاع سهل" : "Easy returns", a: lang === "ar" ? "استرجاع خلال ١٤ يوم للمنتج المقفول وبحالته الأصلية." : "Returns within 14 days for a sealed product in its original condition.", icon: <RotateIco size={24} strokeWidth={1.8} /> },
+              { q: lang === "ar" ? "استشارة على واتساب" : "Advice on WhatsApp", a: lang === "ar" ? "قولنا هدفك وميزانيتك على واتساب، ونرشحلك اللي ينفعك." : "Tell us your goal and budget on WhatsApp and we recommend what fits.", icon: <ChatIco size={24} strokeWidth={1.8} /> },
+            ]}
+          />
+        </div>
+      </section>
+    ) : null,
+    // «أسئلة بتتكرر»: أول أربع أسئلة من صفحة الأسئلة نفسها، بنفس الأكورديون.
+    faq: brand.slug === "daily_dose" && faqItems.length > 0 ? (
+      <section key="faq" className="dd-rev">
+        <div className="dd-rev-in">
+          <div className="dd-rev-head">
+            <div><h2>{lang === "ar" ? "أسئلة بتتكرر" : "Common questions"}</h2></div>
+            <Link className="dd-rev-link" href={`/${lang}/faq`}>{lang === "ar" ? "كل الأسئلة" : "All questions"} <Arrow size={16} aria-hidden="true" /></Link>
+          </div>
+          <DdAccordion lang={lang} items={faqItems.map((f) => ({ q: f.q, a: f.a }))} />
+        </div>
+      </section>
+    ) : null,
     new: <Rail key="new" title={tr("newArrivals", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=created-descending`} lang={lang} texts={site.texts} items={fresh.items.slice(0, 4)} />,
     cta: (
       <section key="cta" className="container-x mt-14">
@@ -257,7 +312,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
     const at = rest.findIndex((s) => s.id === "brands");
     ordered = at >= 0 ? [...rest.slice(0, at + 1), { id: "reviews" as HomeSectionId, visible: true }, ...rest.slice(at + 1)] : rest;
   }
-  return <>{ordered.map((s) => sections[s.id])}</>;
+  return <>{ordered.map((s) => sections[s.id])}{brand.slug === "daily_dose" && offer.code ? <DdOffer lang={lang} code={offer.code} percent={offer.percent} image={ddSpotlight ? undefined : undefined} /> : null}</>;
 }
 
 import ProductImage from "@/components/ProductImage";
