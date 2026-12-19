@@ -1,32 +1,34 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Plus, Check } from "lucide-react";
+import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
-import { money } from "@/lib/format";
-import { cardCandidates, cardSrcSet } from "@/lib/images";
+import { money, num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
 
-// كارت الباندل: صورة أساسية، اسم، السعر القديم مشطوب، والتوفير.
-// الضغط على الكارت يفتح صفحة الباندل، وزرار «ضيف السلة» بيضيفه من غير ما يفتح الصفحة.
+// كارت الباكدج بتصميم القالب الجديد (dailydose-storefront):
+// صورة المنتجات اللي جواه، شارة الخصم بالنسبة، اسم الباكدج، صف لكل منتج بسعره،
+// والإجمالي جنب السعر القديم المشطوب، وزرار سلة دايرة على الشمال.
+// الضغط على الصورة أو الاسم يفتح صفحة الباكدج، وزرار السلة بيضيفه من غير ما يفتح حاجة.
 export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
   const cart = useCart();
-  const name = lang === "ar" ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
+  const ar = lang === "ar";
+  const name = ar ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
   const price = Number(b.price);
   const parts = bundlePartsValue(b);
   const saving = bundleSaving(b);
+  const pct = parts > 0 ? Math.round((saving / parts) * 100) : 0;
   const left = bundleAvailable(b);
+  const out = left <= 0;
   const images = bundleImages(b);
-  const [src, setSrc] = useState(images[0] ?? "");
+  const packs = b.items.slice(0, 3);
   const [added, setAdded] = useState(false);
 
   const href = `/${lang}/bundles/${b.id}`;
 
-  function add(e: React.MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (left <= 0) return;
+  function add() {
+    if (out) return;
     cart.add(
       {
         variantId: `bundle:${b.id}`,
@@ -42,66 +44,63 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
       1,
     );
     setAdded(true);
-    setTimeout(() => setAdded(false), 1200);
+    setTimeout(() => setAdded(false), 1400);
   }
 
   return (
-    <div className="lift group flex flex-col overflow-hidden rounded-2xl border-2 border-neutral-200 bg-white transition hover:border-brand-600">
-      <Link href={href} className="relative block aspect-[4/3] overflow-hidden bg-white">
-        {src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={src}
-            alt={name}
-            loading="lazy"
-            {...(cardSrcSet(src) ? { srcSet: cardSrcSet(src)!, sizes: "(min-width: 1024px) 25vw, 50vw" } : {})}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-            onError={() => {
-              const list = cardCandidates(src);
-              const next = list[list.length - 1];
-              if (next && next !== src) setSrc(next);
-            }}
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center text-3xl font-black text-neutral-300">{name.slice(0, 1)}</span>
+    <article className="dd-bc">
+      <Link href={href} className="dd-bc-visual" aria-label={name}>
+        {saving > 0 && pct > 0 && (
+          <span className="dd-bc-badge">{ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>
         )}
-        {saving > 0 && (
-          <span className="absolute end-2 top-2 rounded-full bg-brand-accent px-2.5 py-1 text-[11px] font-black text-black shadow">
-            {lang === "ar" ? `توفير ${money(saving, lang)}` : `Save ${money(saving, lang)}`}
-          </span>
-        )}
-        {left <= 0 && (
-          <span className="absolute inset-0 flex items-center justify-center bg-white/75 text-sm font-black text-neutral-700">
-            {lang === "ar" ? "نفد المخزون" : "Sold out"}
-          </span>
-        )}
+        <span className="dd-bc-packs">
+          {packs.map((it) => (
+            <span key={it.product_id} className="dd-bc-pack">
+              {it.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={it.image_url} alt="" loading="lazy" className="dd-bc-packimg" />
+              ) : (
+                <span className="dd-bc-packph">{it.name.slice(0, 1)}</span>
+              )}
+            </span>
+          ))}
+        </span>
+        {out && <span className="dd-bc-out">{ar ? "نفد المخزون" : "Sold out"}</span>}
       </Link>
 
-      <div className="flex flex-1 flex-col p-3">
-        <Link href={href} className="text-sm font-extrabold leading-snug hover:text-brand-600">{name}</Link>
-        <ul className="mt-1.5 mb-2 space-y-0.5 text-[11px] text-neutral-500">
-          {b.items.slice(0, 3).map((it) => (
-            <li key={it.product_id} className="truncate">• {it.name} <span className="text-neutral-400">× {it.qty}</span></li>
+      <div className="dd-bc-body">
+        {/* القالب بيعرض هنا وسم الهدف، وكتالوجنا مفيهوش هدف للباكدج، فالسطر بياخد
+            عدد المنتجات اللي جواه — رقم من البيانات نفسها، مش نص جديد. */}
+        <small className="dd-bc-goal">
+          {ar
+            ? `${num(b.items.length, lang)} ${b.items.length === 1 ? "منتج" : "منتجات"}`
+            : `${b.items.length} ${b.items.length === 1 ? "product" : "products"}`}
+        </small>
+        <h3 className="dd-bc-title"><Link href={href}>{name}</Link></h3>
+        <ul className="dd-bc-items">
+          {b.items.map((it) => (
+            <li key={it.product_id}>
+              <span className="dd-bc-itemname">{it.name}</span>
+              <span className="dd-bc-itemprice">{Number(it.price ?? 0) > 0 ? money(Number(it.price) * Number(it.qty), lang) : ""}</span>
+            </li>
           ))}
-          {b.items.length > 3 && (
-            <li className="text-neutral-400">{lang === "ar" ? `+ ${b.items.length - 3} منتجات` : `+ ${b.items.length - 3} more`}</li>
-          )}
         </ul>
-        <div className="mt-auto space-y-2">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0">
-            <b className="text-lg leading-tight">{money(price, lang)}</b>
-            {parts > price && <span className="text-xs text-neutral-400 line-through">{money(parts, lang)}</span>}
+        <div className="dd-bc-buy">
+          <div className="dd-bc-price">
+            <strong>{money(price, lang)}</strong>
+            {parts > price && <del>{money(parts, lang)}</del>}
           </div>
           <button
             type="button"
-            className="btn btn-primary w-full !px-2 !py-2 text-xs disabled:opacity-40"
-            disabled={left <= 0}
+            className="dd-bc-cart"
             onClick={add}
+            disabled={out}
+            aria-label={ar ? "ضيف الباكدج للسلة" : "Add bundle to cart"}
           >
-            {added ? <Check size={14} /> : <Plus size={14} />} {lang === "ar" ? "ضيف السلة" : "Add"}
+            {added ? <Check size={21} /> : <ShoppingBag size={21} />}
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

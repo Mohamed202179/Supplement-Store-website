@@ -2,12 +2,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Boxes } from "lucide-react";
 import BundleCard from "@/components/BundleCard";
+import BundleCarousel from "@/components/BundleCarousel";
 import { getSiteContent } from "@/lib/site";
 import { loadBundles } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
 
 // صفحة الباكدجات: كل الباكدجات المنشورة على الموقع في مكان واحد.
 // الباكدج المسودة (is_active = false) مش بتظهر هنا، والـview بيرجّع المنشور بس.
+// التصميم من القالب الجديد: عنوان الصفحة، وكاروسيل الكروت اللي بيتحرك بالكارت الكامل.
 export const dynamic = "force-dynamic";
 
 export default async function BundlesPage({ params }: { params: { lang: string } }) {
@@ -23,13 +25,13 @@ export default async function BundlesPage({ params }: { params: { lang: string }
         <Link href={`/${lang}`}>{tr("home", lang)}</Link> / {ar ? "الباكدجات" : "Bundles"}
       </p>
 
-      <div className="mb-6 flex items-center gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+      <div className="dd-bhead">
+        <span className="dd-bhead-icon">
           <Boxes size={22} />
         </span>
-        <div>
-          <h1 className="text-2xl font-black">{ar ? "الباكدجات" : "Bundles"}</h1>
-          <p className="text-sm text-neutral-500">
+        <div className="dd-bhead-text">
+          <h1 className="dd-btitle">{ar ? "الباكدجات" : "Bundles"}</h1>
+          <p className="dd-bsub">
             {ar ? "منتجات مع بعض بسعر أقل — بتوصل زي أي طلب." : "Products together for less — delivered like any order."}
           </p>
         </div>
@@ -40,11 +42,11 @@ export default async function BundlesPage({ params }: { params: { lang: string }
           {ar ? "مفيش باكدجات متاحة دلوقتي." : "No bundles available right now."}
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+        <BundleCarousel count={bundles.length} lang={lang}>
           {bundles.map((b) => (
             <BundleCard key={b.id} b={b} lang={lang} />
           ))}
-        </div>
+        </BundleCarousel>
       )}
     </div>
   );
