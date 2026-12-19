@@ -10,6 +10,7 @@ import { Banner, Select } from "@/components/AdminUI";
 import { LINKABLE_PAGES } from "@/lib/links";
 import { ACCESSORIES_CATEGORY, DEFAULT_HERO_CTA } from "@/lib/heroCta";
 import { fillShippingNumbers, retokenizeShipping, type ShippingNumbers } from "@/lib/shipping";
+import { DD_SLIDE_IMAGES, DD_SLIDES_KEY, parseDdSlides, serializeDdSlides, type DdSlideText } from "@/lib/ddSlides";
 import type { Lang } from "@/lib/types";
 
 type Values = Record<string, string>;
@@ -70,6 +71,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [imgBusy, setImgBusy] = useState("");
   const [imgError, setImgError] = useState("");
   const [imgSaved, setImgSaved] = useState("");
+  // صور بانرات الهيرو التلاتة: نفس الرفع بتاع صور الأقسام.
+  const [slideBusy, setSlideBusy] = useState(-1);
+  const [slideError, setSlideError] = useState("");
   // لسه ملف الـ SQL الجديد ما اتشغّلش: الزرار بيتعرض صح لكن حفظه محتاج الملف.
   const [needsSql, setNeedsSql] = useState<string[]>([]);
 
@@ -96,6 +100,23 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     setValues((v) => ({ ...(v || {}), [key]: value }));
   }
 
+  // بانرات الهيرو: قراءة/كتابة مفتاح واحد، وكل خانة فاضية = النص الحالي زي ما هو.
+  const slides = parseDdSlides(values?.ui_dd_slides_json);
+  function setSlide(i: number, key: keyof DdSlideText, value: string) {
+    const next = slides.map((sl, k) => (k === i ? { ...sl, [key]: value } : sl));
+    set(DD_SLIDES_KEY, serializeDdSlides(next));
+  }
+  async function uploadSlideImage(i: number, file: File | undefined) {
+    if (!file) return;
+    setSlideBusy(i); setSlideError("");
+    try {
+      const url = await adminUploadImage(file, "hero", session.token);
+      setSlide(i, "img", url);
+    } catch (e: any) {
+      setSlideError(e?.message || "error");
+    } finally { setSlideBusy(-1); }
+  }
+
   async function save() {
     if (!values) return;
     setBusy(true); setError("");
@@ -106,7 +127,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       "stat_2_value", "stat_2_suffix_ar", "stat_2_suffix_en", "stat_2_label_ar", "stat_2_label_en",
       "stat_3_value", "stat_3_suffix_ar", "stat_3_suffix_en", "stat_3_label_ar", "stat_3_label_en",
       "logo_url", "color_50", "color_100", "color_500", "color_600", "color_700", "color_dark", "color_darker", "color_accent",
-      "ui_offer_code", "ui_offer_percent",
+      "ui_offer_code", "ui_offer_percent", "ui_dd_slides_json",
     ]) base[k] = values[k] ?? "";
     // النص بيتخزن برمزه ({free} / {flat}) مش بالرقم اللي ظهر للعميل، فالحفظ
     // عمره ما بيجمّد الرقم جوه النص لو حد كتبه بين قوسين.
@@ -250,6 +271,71 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               options={LINKABLE_PAGES.map((p) => ({ value: p.slug, label: ar ? p.ar : p.en }))} />
           )}
         </div>
+      </Card>
+
+      <Card title={ar ? "بانرات الهيرو (٣ شرائح)" : "Hero banners (3 slides)"}>
+        <p className="text-xs text-neutral-500">
+          {ar
+            ? "لكل شريحة: صورتها والكلام اللي عليها (الشارة الصغيرة، العنوان، الوصف، واسم الزرار واللينك اللي يروح له). أي خانة تسيبها فاضية بتفضل زي ما هي دلوقتي بالحرف — يعني مفيش حاجة بتتغير لحد ما تكتب بنفسك. صور الشرائح اللي مش هترفعها بتفضل زي ما هي."
+            : "For each slide: its photo and the words on it (the small badge, the headline, the subline, and the button label and where it goes). Anything you leave empty stays exactly as it is now, so nothing changes until you type. Slides you do not upload a photo for keep their current one."}
+        </p>
+        {[0, 1, 2].map((i) => {
+          const sl = slides[i];
+          const names = ar
+            ? ["الشريحة ١ — الهيرو", "الشريحة ٢ — عرض الأسبوع", "الشريحة ٣ — استشارة واتساب"]
+            : ["Slide 1 — Hero", "Slide 2 — Deal of the week", "Slide 3 — Free consultation"];
+          const img = sl.img || DD_SLIDE_IMAGES[i];
+          const busy = slideBusy === i;
+          return (
+            <div key={i} className="space-y-2 rounded-lg border p-3">
+              <div className="flex items-center gap-3">
+                <div className="h-16 w-24 shrink-0 overflow-hidden rounded bg-neutral-100"
+                  style={{ backgroundImage: `url("${img}")`, backgroundSize: "cover", backgroundPosition: "center" }} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-black">{names[i]}</p>
+                  <p className="truncate text-[11px] text-neutral-500" dir="ltr">
+                    {sl.img || (ar ? "الصورة الحالية" : "Current photo")}
+                  </p>
+                </div>
+                <label className={`btn btn-outline cursor-pointer py-1 text-xs ${busy ? "opacity-50" : ""}`}>
+                  {busy ? "…" : (ar ? "ارفع صورة" : "Upload")}
+                  <input type="file" accept="image/*" className="hidden" disabled={busy}
+                    onChange={(e) => uploadSlideImage(i, e.target.files?.[0])} />
+                </label>
+                {sl.img && (
+                  <button type="button" className="text-xs text-red-700" disabled={busy}
+                    onClick={() => setSlide(i, "img", "")}>{ar ? "شيل" : "Remove"}</button>
+                )}
+              </div>
+              <Field label={ar ? "لينك الصورة" : "Image URL"} dir="ltr" value={sl.img}
+                onChange={(v) => setSlide(i, "img", v)}
+                hint={ar ? "سيبه فاضي والصورة الحالية تفضل زي ما هي." : "Leave empty to keep the current photo."} />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Field label={ar ? "الشارة — عربي" : "Badge — Arabic"} value={sl.badge_ar} onChange={(v) => setSlide(i, "badge_ar", v)} />
+                <Field label={ar ? "الشارة — إنجليزي" : "Badge — English"} dir="ltr" value={sl.badge_en} onChange={(v) => setSlide(i, "badge_en", v)} />
+                <Field label={ar ? "العنوان — عربي" : "Headline — Arabic"} area value={sl.title_ar} onChange={(v) => setSlide(i, "title_ar", v)} />
+                <Field label={ar ? "العنوان — إنجليزي" : "Headline — English"} area value={sl.title_en} onChange={(v) => setSlide(i, "title_en", v)} />
+                <Field label={ar ? "الوصف — عربي" : "Subline — Arabic"} area value={sl.text_ar} onChange={(v) => setSlide(i, "text_ar", v)} />
+                <Field label={ar ? "الوصف — إنجليزي" : "Subline — English"} area value={sl.text_en} onChange={(v) => setSlide(i, "text_en", v)} />
+                <Field label={ar ? "اسم الزرار — عربي" : "Button label — Arabic"} value={sl.btn_ar} onChange={(v) => setSlide(i, "btn_ar", v)} />
+                <Field label={ar ? "اسم الزرار — إنجليزي" : "Button label — English"} dir="ltr" value={sl.btn_en} onChange={(v) => setSlide(i, "btn_en", v)} />
+              </div>
+              <Field label={ar ? "الزرار يودّي على" : "Button goes to"} dir="ltr" value={sl.href}
+                onChange={(v) => setSlide(i, "href", v)}
+                hint={ar
+                  ? (i === 1 ? "سيبه فاضي ويروح على كل المنتجات. الصفحة بتقبل لينك كامل أو مسار زي /ar/collections/all" : i === 2 ? "سيبه فاضي ويروح على واتساب المتجر." : "سيبه فاضي ويروح على كل المنتجات.")
+                  : (i === 1 ? "Leave empty to go to all products. Full URLs or a path like /ar/collections/all." : i === 2 ? "Leave empty to open the store's WhatsApp." : "Leave empty to go to all products.")} />
+              {i === 1 && (
+                <p className="text-[11px] text-neutral-500">
+                  {ar
+                    ? "لو سبت العنوان والوصف فاضيين، نسبة الخصم والعدّاد بيتحسبوا لوحدهم من الكتالوج. أول ما تكتب نص من عندك، النص بتاعك هو اللي يظهر."
+                    : "While the headline and subline stay empty, the discount percentage and the countdown are worked out from the catalog. As soon as you type your own text, yours is what shows."}
+                </p>
+              )}
+            </div>
+          );
+        })}
+        {slideError && <p className="text-xs text-red-700">{slideError}</p>}
       </Card>
 
       <Card title={ar ? "صور الأقسام (تسوّق حسب القسم)" : "Category tile images"}>

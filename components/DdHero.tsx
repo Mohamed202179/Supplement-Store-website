@@ -4,11 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { num } from "@/lib/format";
 import { useTr } from "./TextProvider";
 import type { Lang } from "@/lib/types";
+import { DD_SLIDE_IMAGES, type DdSlideText } from "@/lib/ddSlides";
 
-// صور الهيرو نفس صور القالب الجديد (مستضافة عند نفس مصدرها في النسخة الجديدة).
-const HERO_IMG = "https://images.pexels.com/photos/3838389/pexels-photo-3838389.jpeg?auto=compress&cs=tinysrgb&w=1600";
-const DEAL_IMG = "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=1600&q=80&auto=format&fit=crop";
-const CONSULT_IMG = "https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=1600&q=80&auto=format&fit=crop";
+// صور الهيرو الافتراضية: نفس صور القالب. أي شريحة المالك رفع لها صورة بتاخد صورته.
+const [HERO_IMG, DEAL_IMG, CONSULT_IMG] = DD_SLIDE_IMAGES;
 
 type Props = {
   lang: Lang;
@@ -23,12 +22,14 @@ type Props = {
   // منتج حقيقي بيظهر في شريحة الوسط لما مفيش أي خصم في الكتالوج:
   // سعره الحقيقي بس، من غير نسبة خصم ولا سعر مشطوب.
   spotlight: { name: string; price: string; href: string } | null;
+  // اللي المالك كتبه في الأدمن لكل شريحة (صورة/شارة/عنوان/وصف/زرار). الفاضي = الافتراضي.
+  slides: DdSlideText[];
 };
 
 // هيرو ديلي دوز: نفس تصميم القالب الجديد — سلايدر ٣ شرائح (الهيرو، عرض الأسبوع،
 // استشارة واتساب) — بمحتوى الموقع نفسه: العنوان والوصف من إعدادات المالك،
 // وأكبر خصم محسوب من الكتالوج الحقيقي، ورقم واتساب من الإعدادات.
-export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel, dealMaxDiscount, dealHref, whatsapp, spotlight }: Props) {
+export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel, dealMaxDiscount, dealHref, whatsapp, spotlight, slides: slidesText }: Props) {
   const tr = useTr();
   const ar = lang === "ar";
   const slides = 3;
@@ -63,6 +64,45 @@ export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel,
   const dealIndex = 1;
   const consultIndex = slides - 1;
 
+  // كل شريحة: اللي المالك كتبه، وإلا النص الافتراضي زي ما كان بالحرف.
+  const [s0, s1, s2] = slidesText ?? [];
+  const fill = (v: string | undefined, d: string) => (v ?? "").trim() || d;
+
+  // ١) الهيرو
+  const img0 = fill(s0?.img, HERO_IMG);
+  const badge0 = fill(ar ? s0?.badge_ar : s0?.badge_en, ar ? "منتج أصلي ١٠٠٪ · سعر منافس" : "100% authentic · Fair price");
+  const title0 = fill(ar ? s0?.title_ar : s0?.title_en, title);
+  const text0 = fill(ar ? s0?.text_ar : s0?.text_en, text);
+  const btn0 = fill(ar ? s0?.btn_ar : s0?.btn_en, tr("shop", lang));
+  const href0 = fill(s0?.href, shopHref);
+
+  // ٢) عرض الأسبوع — نسبة الخصم والعدّاد بيتحسبوا من الكتالوج لو المالك ما كتبش نص.
+  const img1 = fill(s1?.img, DEAL_IMG);
+  const badge1 = fill(ar ? s1?.badge_ar : s1?.badge_en,
+    dealMaxDiscount !== null ? (ar ? "عرض الأسبوع" : "Deal of the week") : (ar ? "اختيار الأسبوع" : "Pick of the week"));
+  const defTitle1 = dealMaxDiscount !== null
+    ? (ar ? `خصم لحد ${num(dealMaxDiscount, lang)}٪ على منتجات مختارة` : `Up to ${dealMaxDiscount}% off selected products`)
+    : (spotlight ? spotlight.name : (ar ? "تسوّق كل المنتجات" : "Shop all products"));
+  const title1 = fill(ar ? s1?.title_ar : s1?.title_en, defTitle1);
+  const ownText1 = (ar ? s1?.text_ar : s1?.text_en) ?? "";
+  const defText1 = dealMaxDiscount !== null
+    ? (ar ? "أكبر الخصومات المتاحة على الكتالوج دلوقتي، والعرض بيتجدد كل أسبوع. باقي على نهاية الأسبوع:" : "The biggest discounts in the catalog right now, renewed every week. Time left this week:")
+    : (spotlight ? (ar ? `بسعر ${spotlight.price} — من غير خصومات ولا عروض وهمية.` : `${spotlight.price} — no discounts, no invented offers.`) : (ar ? "كل المنتجات بأسعارها الحقيقية." : "Every product at its real price."));
+  const text1 = fill(ownText1, defText1);
+  // العدّاد بيفضل ظاهر طول ما النص الافتراضي هو اللي بيتعرض.
+  const showCountdown = dealMaxDiscount !== null && !ownText1.trim();
+  const btn1 = fill(ar ? s1?.btn_ar : s1?.btn_en, dealMaxDiscount !== null ? (ar ? "تسوق العرض" : "Shop the deal") : (ar ? "شوف المنتج" : "See the product"));
+  const href1 = fill(s1?.href, dealMaxDiscount !== null ? dealHref : (spotlight ? spotlight.href : dealHref));
+
+  // ٣) استشارة واتساب — الزرار بيفضل أخضر واتساب طول ما اللينك واتساب.
+  const img2 = fill(s2?.img, CONSULT_IMG);
+  const badge2 = fill(ar ? s2?.badge_ar : s2?.badge_en, ar ? "محتار تبدأ منين؟" : "Not sure where to start?");
+  const title2 = fill(ar ? s2?.title_ar : s2?.title_en, ar ? "استشارة مجانية حسب هدفك وميزانيتك" : "Free consultation by goal and budget");
+  const text2 = fill(ar ? s2?.text_ar : s2?.text_en, ar ? "قولنا هدفك وميزانيتك، وهنرشح لك اللي ينفعك بس." : "Tell us your goal and budget, and we recommend only what helps you.");
+  const btn2 = fill(ar ? s2?.btn_ar : s2?.btn_en, ar ? "كلمنا واتساب" : "Chat on WhatsApp");
+  const href2 = fill(s2?.href, waHref);
+  const wa2 = /wa\.me|whatsapp/i.test(href2);
+
   return (
     <section
       className="dd-hero"
@@ -82,13 +122,13 @@ export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel,
           }}
         >
           <article className="dd-slide" aria-hidden={i !== 0} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
-            <img className="dd-slide-img" src={HERO_IMG} alt="" fetchPriority="high" />
+            <img className="dd-slide-img" src={img0} alt="" fetchPriority="high" />
             <div className="dd-slide-body">
-              <p className="dd-eyebrow">{ar ? "منتج أصلي ١٠٠٪ · سعر منافس" : "100% authentic · Fair price"}</p>
-              <h1 className="dd-title">{title}</h1>
-              <p className="dd-sub">{text}</p>
+              <p className="dd-eyebrow">{badge0}</p>
+              <h1 className="dd-title">{title0}</h1>
+              <p className="dd-sub">{text0}</p>
               <div className="dd-ctas">
-                <Link href={shopHref} className="dd-btn">{tr("shop", lang)}</Link>
+                <Link href={href0} className="dd-btn">{btn0}</Link>
                 <Link href={ctaHref} className="dd-btn dd-btn-ghost">{ctaLabel}</Link>
               </div>
               <p className="dd-proof">
@@ -100,35 +140,24 @@ export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel,
           </article>
 
           <article className="dd-slide dd-slide-banner" aria-hidden={i !== dealIndex} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
-            <img className="dd-slide-img" src={DEAL_IMG} alt="" loading="lazy" />
+            <img className="dd-slide-img" src={img1} alt="" loading="lazy" />
             <div className="dd-slide-body">
-              {dealMaxDiscount !== null ? (
-                <>
-                  <p className="dd-eyebrow dd-eyebrow-light">{ar ? "عرض الأسبوع" : "Deal of the week"}</p>
-                  <h2 className="dd-title">{ar ? `خصم لحد ${num(dealMaxDiscount, lang)}٪ على منتجات مختارة` : `Up to ${dealMaxDiscount}% off selected products`}</h2>
-                  <p className="dd-sub">{ar ? "أكبر الخصومات المتاحة على الكتالوج دلوقتي، والعرض بيتجدد كل أسبوع. باقي على نهاية الأسبوع:" : "The biggest discounts in the catalog right now, renewed every week. Time left this week:"} <strong>{countdown || "…"}</strong></p>
-                  <div className="dd-ctas"><Link href={dealHref} className="dd-btn">{ar ? "تسوق العرض" : "Shop the deal"}</Link></div>
-                </>
-              ) : (
-                <>
-                  <p className="dd-eyebrow dd-eyebrow-light">{ar ? "اختيار الأسبوع" : "Pick of the week"}</p>
-                  <h2 className="dd-title">{spotlight ? spotlight.name : (ar ? "تسوّق كل المنتجات" : "Shop all products")}</h2>
-                  <p className="dd-sub">{spotlight ? (ar ? `بسعر ${spotlight.price} — من غير خصومات ولا عروض وهمية.` : `${spotlight.price} — no discounts, no invented offers.`) : (ar ? "كل المنتجات بأسعارها الحقيقية." : "Every product at its real price.")}</p>
-                  <div className="dd-ctas"><Link href={spotlight ? spotlight.href : dealHref} className="dd-btn">{ar ? "شوف المنتج" : "See the product"}</Link></div>
-                </>
-              )}
+              <p className="dd-eyebrow dd-eyebrow-light">{badge1}</p>
+              <h2 className="dd-title">{title1}</h2>
+              <p className="dd-sub">{text1}{showCountdown && <> <strong>{countdown || "…"}</strong></>}</p>
+              <div className="dd-ctas"><Link href={href1} className="dd-btn">{btn1}</Link></div>
             </div>
           </article>
 
           <article className="dd-slide dd-slide-banner" aria-hidden={i !== consultIndex} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية` : `${slides} of ${slides}: Free consultation`}>
-            <img className="dd-slide-img" src={CONSULT_IMG} alt="" loading="lazy" />
+            <img className="dd-slide-img" src={img2} alt="" loading="lazy" />
             <div className="dd-slide-body">
-              <p className="dd-eyebrow dd-eyebrow-light">{ar ? "محتار تبدأ منين؟" : "Not sure where to start?"}</p>
-              <h2 className="dd-title">{ar ? "استشارة مجانية حسب هدفك وميزانيتك" : "Free consultation by goal and budget"}</h2>
-              <p className="dd-sub">{ar ? "قولنا هدفك وميزانيتك، وهنرشح لك اللي ينفعك بس." : "Tell us your goal and budget, and we recommend only what helps you."}</p>
-              {waHref && (
+              <p className="dd-eyebrow dd-eyebrow-light">{badge2}</p>
+              <h2 className="dd-title">{title2}</h2>
+              <p className="dd-sub">{text2}</p>
+              {href2 && (
                 <div className="dd-ctas">
-                  <a href={waHref} target="_blank" rel="noreferrer" className="dd-btn dd-wa-btn">{ar ? "كلمنا واتساب" : "Chat on WhatsApp"}</a>
+                  <a href={href2} target="_blank" rel="noreferrer" className={`dd-btn${wa2 ? " dd-wa-btn" : ""}`}>{btn2}</a>
                 </div>
               )}
             </div>

@@ -94,6 +94,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
         dealHref={`/${lang}/collections/all`}
         whatsapp={site.whatsapp}
         spotlight={ddSpotlight}
+        slides={site.ddSlides}
       />
     ) : (
       <section key="hero" className="relative overflow-hidden bg-brand-darker text-white">
