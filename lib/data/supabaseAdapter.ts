@@ -157,16 +157,6 @@ async function load(ttl = 60, contentId?: string) {
       ...(Object.keys(variantOwn).length ? { variantOwn } : {}),
     } as Product);
   });
-  // ⚠️ معاينة مؤقتة (بتتشال بعد التصوير): خصم ١٠٪ على منتج واحد بس عشان نشوف
-  // شكل السعر القديم المشطوب + السعر الجديد + شارة النسبة قبل ما الخانة تتبني.
-  const PREVIEW_OFF: Record<string, number> = { "70fde2ff-52c3-4fb7-885e-a3a31fce5c72": 10 };
-  for (const p of products) {
-    const pct = PREVIEW_OFF[p.id];
-    if (!pct) continue;
-    p.compareAt = p.price;
-    p.price = Math.round(p.price * (1 - pct / 100));
-    p.variants = p.variants.map((v) => ({ ...v, price: Math.round(v.price * (1 - pct / 100)) }));
-  }
   return { categories, products };
 }
 
