@@ -1,0 +1,197 @@
+/* ===== Daily Dose skin (header + hero) =====
+   تصميم القالب الجديد، مقتصر على براند daily_dose: كل الكلاسات بتبدأ بـ dd-
+   فمفيش أي احتمال إنها تأثر على b-fit أو Mr Supplement أو على أي كلاس تاني في الموقع. */
+
+/* شريط العروض */
+.dd-announce {
+  background: #ffffff; color: var(--brand-700);
+  border-bottom: 1px solid rgba(9, 8, 32, .08);
+  overflow: hidden; padding: 7px 0; font-size: 12.5px; font-weight: 700;
+}
+.dd-announce-track { display: flex; width: max-content; animation: ddmarq 40s linear infinite; will-change: transform; }
+[dir="rtl"] .dd-announce-track { animation-name: ddmarqr; }
+.dd-announce:hover .dd-announce-track, .dd-announce:focus-within .dd-announce-track { animation-play-state: paused; }
+.dd-announce-item { display: inline-flex; align-items: center; gap: 16px; padding: 0 18px; white-space: nowrap; }
+.dd-announce-item i { font-style: normal; font-size: 10px; opacity: .45; }
+@keyframes ddmarq { to { transform: translateX(-50%); } }
+@keyframes ddmarqr { to { transform: translateX(50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .dd-announce { overflow-x: auto; scrollbar-width: none; }
+  .dd-announce::-webkit-scrollbar { display: none; }
+  .dd-announce-track { animation: none; }
+}
+
+/* الهيدر العائم */
+.dd-header {
+  position: sticky; top: 0; z-index: 40;
+  background: #ffffff; padding: 8px 10px 10px;
+  transition: padding .25s ease, box-shadow .25s ease;
+}
+.dd-header-in {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--brand-darker); color: #fff;
+  border-radius: 14px; padding: 8px 14px;
+  box-shadow: 0 10px 26px -14px rgba(9, 8, 32, .55);
+  transition: box-shadow .25s ease;
+}
+.dd-header.is-scrolled .dd-header-in { box-shadow: 0 14px 34px -12px rgba(9, 8, 32, .6); }
+.dd-menu-btn { display: inline-flex; }
+@media (min-width: 1024px) { .dd-menu-btn { display: none; } }
+
+.dd-logo { display: inline-flex; align-items: center; gap: 9px; font-weight: 900; color: #fff; white-space: nowrap; }
+.dd-logo-mark { height: 26px; width: auto; display: block; }
+.dd-logo-name { font-size: 17px; font-weight: 900; letter-spacing: -.01em; }
+.dd-logo-letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 9px;
+  background: var(--brand-accent); color: #0b0a1f; font-size: 17px; font-weight: 900;
+}
+
+.dd-nav { display: none; }
+@media (min-width: 1024px) { .dd-nav { display: flex; align-items: center; gap: 18px; font-size: 13.5px; font-weight: 700; } }
+.dd-nav a {
+  position: relative; padding: 6px 2px; white-space: nowrap;
+  color: rgba(255, 255, 255, .8); transition: color .2s ease;
+}
+.dd-nav a::after {
+  content: ""; position: absolute; inset-inline: 0; bottom: -2px; height: 2px;
+  background: var(--brand-accent); transform: scaleX(0); transform-origin: center;
+  transition: transform .25s ease;
+}
+.dd-nav a:hover, .dd-nav a.active { color: #fff; }
+.dd-nav a:hover::after, .dd-nav a.active::after { transform: scaleX(1); }
+
+.dd-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+.dd-icon {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07);
+  color: #fff; transition: background .2s ease, border-color .2s ease, transform .15s ease;
+}
+.dd-icon:hover { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); }
+.dd-icon:active { transform: scale(.94); }
+.dd-lang {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 30px; padding: 0 9px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .3); color: #fff;
+  font-size: 11px; font-weight: 800; line-height: 1;
+}
+.dd-lang:hover { background: rgba(255, 255, 255, .12); }
+.dd-cart-badge {
+  position: absolute; inset-inline-end: -5px; top: -5px;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--brand-accent); color: #0b0a1f;
+  font-size: 11px; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+.dd-search-panel { padding: 10px 4px 2px; }
+
+/* قائمة الموقع المنسدلة (موبايل) */
+.dd-menu {
+  position: absolute; inset-inline: 10px; top: calc(100% - 2px); z-index: 50;
+  display: grid; gap: 2px; padding: 10px;
+  background: #fff; color: var(--brand-darker);
+  border-radius: 14px; box-shadow: 0 26px 50px -18px rgba(9, 8, 32, .45);
+  animation: ddpopin .22s ease both;
+}
+.dd-menu a, .dd-menu-cart, .dd-menu-lang {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 46px; padding: 10px 8px; width: 100%;
+  font-weight: 800; font-size: 14.5px; text-align: start;
+  color: var(--brand-darker); background: none; border: 0;
+  border-bottom: 1px solid rgba(9, 8, 32, .08);
+}
+.dd-menu a:last-child, .dd-menu-lang { border-bottom: 0; }
+.dd-menu a:hover, .dd-menu a.active, .dd-menu-cart:hover { color: var(--brand-600); }
+.dd-menu-lang { color: var(--brand-600); }
+.dd-menu-lang span:first-child {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 34px; height: 24px; padding: 0 6px; border-radius: 6px;
+  border: 1px solid rgba(9, 8, 32, .18); font-size: 11px; font-weight: 900;
+}
+@keyframes ddpopin { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* الهيرو */
+.dd-hero { background: #fff; padding: 14px 10px 0; }
+.dd-hero-viewport { overflow: hidden; border-radius: 22px; }
+.dd-hero-track { display: flex; transition: transform .7s cubic-bezier(.22, .8, .24, 1); will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .dd-hero-track { transition: none; } }
+.dd-slide {
+  position: relative; flex: 0 0 100%; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center;
+  min-height: clamp(380px, 46vw, 540px);
+}
+.dd-slide-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.dd-slide::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .72) 46%, rgba(255, 255, 255, .95) 72%);
+}
+[dir="rtl"] .dd-slide::after {
+  background: linear-gradient(270deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .72) 46%, rgba(255, 255, 255, .95) 72%);
+}
+.dd-slide-body { position: relative; padding: clamp(22px, 4vw, 52px); max-width: 640px; color: #14123a; }
+[dir="rtl"] .dd-slide-body { margin-inline-start: auto; }
+.dd-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px;
+  padding: 5px 12px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brand-600) 42%, transparent);
+  background: color-mix(in srgb, var(--brand-600) 9%, #fff);
+  color: var(--brand-600); font-size: 12.5px; font-weight: 800;
+}
+.dd-eyebrow-light { border-color: rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .16); color: #fff; }
+.dd-title { margin: 0 0 14px; font-size: clamp(1.9rem, 4vw, 3.4rem); line-height: 1.2; font-weight: 900; }
+.dd-sub { margin: 0 0 20px; max-width: 34rem; font-size: clamp(.95rem, 1.2vw, 1.05rem); line-height: 1.9; color: #464766; }
+.dd-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+.dd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 12px 26px; border-radius: 12px;
+  background: var(--brand-600); color: #fff; border: 1px solid var(--brand-600);
+  font-weight: 800; font-size: 15px;
+  transition: transform .15s ease, filter .2s ease;
+}
+.dd-btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.dd-btn:active { transform: scale(.98); }
+.dd-btn-ghost { background: #fff; color: #14123a; border-color: rgba(20, 18, 58, .18); }
+.dd-btn-ghost:hover { border-color: var(--brand-600); color: var(--brand-600); }
+.dd-proof {
+  display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding-top: 12px;
+  border-top: 1px solid rgba(20, 18, 58, .14);
+  color: #4a4b6a; font-size: 13px; font-weight: 700;
+}
+.dd-slide-banner .dd-slide-body { color: #fff; }
+.dd-slide-banner .dd-sub { color: rgba(255, 255, 255, .88); }
+.dd-slide-banner .dd-sub strong { color: #fff; }
+.dd-slide-banner::after {
+  background: linear-gradient(90deg, rgba(9, 8, 32, .35) 0%, rgba(9, 8, 32, .72) 55%, rgba(9, 8, 32, .9) 100%);
+}
+[dir="rtl"] .dd-slide-banner::after {
+  background: linear-gradient(270deg, rgba(9, 8, 32, .35) 0%, rgba(9, 8, 32, .72) 55%, rgba(9, 8, 32, .9) 100%);
+}
+.dd-dots { display: flex; justify-content: center; gap: 8px; padding: 14px 0 18px; }
+.dd-dot {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px;
+  background: rgba(20, 18, 58, .25); transition: width .3s ease, background .3s ease;
+}
+.dd-dot.on { width: 26px; background: var(--brand-600); }
+
+@media (max-width: 767px) {
+  .dd-header { padding: 6px 8px 8px; }
+  .dd-header-in { gap: 8px; padding: 7px 10px; border-radius: 12px; }
+  .dd-logo-name { font-size: 15px; }
+  .dd-icon { width: 34px; height: 34px; border-radius: 9px; }
+  .dd-hero { padding: 10px 8px 0; }
+  .dd-hero-viewport { border-radius: 18px; }
+  .dd-slide { min-height: 430px; align-items: flex-end; }
+  .dd-slide::after, [dir="rtl"] .dd-slide::after {
+    background: linear-gradient(0deg, rgba(255, 255, 255, .97) 34%, rgba(255, 255, 255, .82) 56%, rgba(255, 255, 255, .25) 82%);
+  }
+  .dd-slide-banner::after, [dir="rtl"] .dd-slide-banner::after {
+    background: linear-gradient(0deg, rgba(9, 8, 32, .92) 34%, rgba(9, 8, 32, .72) 58%, rgba(9, 8, 32, .3) 84%);
+  }
+  .dd-slide-body { padding: 18px 16px 22px; max-width: none; width: 100%; }
+  .dd-title { font-size: 1.9rem; }
+  .dd-ctas { gap: 8px; }
+  .dd-btn { flex: 1 1 100%; min-height: 46px; padding: 11px 18px; }
+  .dd-proof { font-size: 12px; gap: 4px 12px; }
+}
