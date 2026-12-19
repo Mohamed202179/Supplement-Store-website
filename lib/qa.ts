@@ -4,7 +4,8 @@
 export type Qa = { q: string; a: string };
 
 export function parseQa(body: string): Qa[] {
-  const text = (body ?? "").replace(/\r/g, "");
+  // أول سؤال في النص بيبدأ بـ ## من غير سطر قبله، فبنشيلها قبل التقسيم.
+  const text = (body ?? "").replace(/\r/g, "").replace(/^\s*##\s*/, "");
   const out: Qa[] = [];
   for (const chunk of text.split(/\n\s*##\s*/)) {
     const c = chunk.trim();
