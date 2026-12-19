@@ -1,20 +1,97 @@
 "use client";
 import Link from "next/link";
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 
 export type DdCategoryCard = { href: string; label: string; count: number; img?: string };
 
-// الأقسام بتصميم القالب الجديد: كارت أبيض، صورة القسم جوه دايرة منقّطة،
-// اسم القسم وعدد المنتجات تحته، وزرار دايروي في الكورة.
-// البيانت كلها من المتجر نفسه (أقسامه وأعداد منتجاته وصوره)، والتصميم بس هو اللي جاي من القالب.
+// أقسام المتجر بتصميم القالب الجديد، بنفس قياسات نسخة التصميم:
+// كارت ٢٥٢×٣٦٦ على الديسكتوب و٥ كروت في الصف، صورة القسم ١٩٦×٢٥٨ فوق دايرة منقّطة
+// ٢٠٥، وظل أرضي ١٤٥×٢٢ تحت الصورة، وسطر الاسم والعدد، وزرار دايروي ٤٤.
+// الحركة: الشريط بيتقدّم كارت كل ٥ ثواني، بيقف مع الماوس ويرجع بعد ٧ ثواني،
+// وبيحترم تقليل الحركة، وبيتسنّب على الكروت، وشريط تقدّم ٣px بيتحرك مع التمرير الحقيقي.
 export default function DdCategories({ lang, title, linkHref, linkLabel, cards }: {
   lang: Lang; title: string; linkHref: string; linkLabel: string; cards: DdCategoryCard[];
 }) {
   const ar = lang === "ar";
   const rail = useRef<HTMLDivElement>(null);
+  const resume = useRef<number | undefined>(undefined);
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const [progress, setProgress] = useState({ thumb: 100, offset: 0 });
+
+  const step = useCallback(() => {
+    const track = rail.current;
+    const card = track?.firstElementChild as HTMLElement | null;
+    if (!track || !card) return 266;
+    const gap = parseFloat(getComputedStyle(track).columnGap || "14") || 14;
+    return card.offsetWidth + gap;
+  }, []);
+
+  const maxIndex = useCallback(() => {
+    const track = rail.current;
+    if (!track) return Math.max(0, cards.length - 1);
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    return Math.max(0, Math.min(cards.length - 1, Math.ceil(maxScroll / step())));
+  }, [step, cards.length]);
+
+  useEffect(() => {
+    const track = rail.current;
+    if (!track || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.1 });
+    io.observe(track);
+    return () => io.disconnect();
+  }, []);
+
+  // تقدّم واحد كل ٥ ثواني، بيقف مع الماوس/اللمس وبرّه الشاشة
+  useEffect(() => {
+    if (paused || !visible) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const sign = ar ? -1 : 1;
+    const t = window.setInterval(() => {
+      const track = rail.current;
+      if (!track) return;
+      const current = Math.round(Math.abs(track.scrollLeft) / step());
+      const next = current >= maxIndex() ? 0 : current + 1;
+      track.scrollTo({ left: sign * next * step(), behavior: "smooth" });
+    }, 5000);
+    return () => window.clearInterval(t);
+  }, [paused, visible, step, maxIndex, ar]);
+
+  // شريط التقدّم بيتحسب من نسبة التمرير الفعلية
+  useEffect(() => {
+    const track = rail.current;
+    if (!track) return;
+    let raf = 0;
+    const update = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const maxScroll = track.scrollWidth - track.clientWidth;
+        const fraction = maxScroll > 0 ? Math.min(1, Math.abs(track.scrollLeft) / maxScroll) : 0;
+        const thumb = track.scrollWidth > 0 ? Math.min(100, (track.clientWidth / track.scrollWidth) * 100) : 100;
+        setProgress({ thumb, offset: fraction * (100 - thumb) });
+      });
+    };
+    update();
+    track.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      track.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      cancelAnimationFrame(raf);
+    };
+  }, [cards.length, step]);
+
+  const pause = () => { window.clearTimeout(resume.current); setPaused(true); };
+  const resumeSoon = () => {
+    window.clearTimeout(resume.current);
+    resume.current = window.setTimeout(() => setPaused(false), 7000);
+  };
+
   if (!cards.length) return null;
+  const sign = ar ? -1 : 1;
+
   return (
     <section className="dd-cats">
       <div className="dd-cats-head">
@@ -23,7 +100,17 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
           {linkLabel} <span aria-hidden="true">{ar ? "←" : "→"}</span>
         </Link>
       </div>
-      <div className="dd-cat-rail" ref={rail} aria-label={ar ? "أقسام قابلة للسحب" : "Swipeable categories"}>
+      <div
+        className="dd-cat-rail"
+        ref={rail}
+        aria-label={ar ? "أقسام قابلة للسحب" : "Swipeable categories"}
+        onMouseEnter={pause}
+        onMouseLeave={resumeSoon}
+        onTouchStart={pause}
+        onTouchEnd={resumeSoon}
+        onFocus={pause}
+        onBlur={resumeSoon}
+      >
         {cards.map((c) => (
           <Link key={c.href} href={c.href} className="dd-cat-card">
             <span className="dd-cat-stage" aria-hidden="true">
@@ -33,6 +120,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
               ) : (
                 <span className="dd-cat-letter">{c.label.trim().charAt(0)}</span>
               )}
+              <span className="dd-cat-ground" />
             </span>
             <span className="dd-cat-foot">
               <span className="dd-cat-text">
@@ -48,6 +136,15 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
             </span>
           </Link>
         ))}
+      </div>
+      <div className="dd-cat-progress" aria-hidden="true">
+        <span
+          className="dd-cat-progress-thumb"
+          style={{
+            width: `${progress.thumb}%`,
+            transform: `translateX(${sign * (progress.thumb > 0 ? (progress.offset / progress.thumb) * 100 : 0)}%)`,
+          }}
+        />
       </div>
     </section>
   );
