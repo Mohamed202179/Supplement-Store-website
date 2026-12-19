@@ -6,7 +6,6 @@ import type { Lang } from "@/lib/types";
 import type { SiteReview } from "@/lib/reviews";
 
 export default function DdReviews({ lang, reviews }: { lang: Lang; reviews: SiteReview[] }) {
-  if (!reviews.length) return null;
   const ar = lang === "ar";
   const Arrow = ar ? "←" : "→";
   return (
@@ -16,6 +15,10 @@ export default function DdReviews({ lang, reviews }: { lang: Lang; reviews: Site
           <div><h2>{ar ? "آراء حقيقية" : "Real reviews"}</h2></div>
           <Link className="dd-rev-link" href={`/${lang}/reviews`}>{ar ? "كل الآراء" : "All reviews"} <span aria-hidden="true">{Arrow}</span></Link>
         </div>
+        {reviews.length === 0 ? (
+          // مفيش آراء: القسم بيفضل ظاهر بعنوانه ولينكه، وبسطر واحد مكان الكروت.
+          <p className="dd-rev-empty">{ar ? "لسه مفيش آراء متسجلة." : "No reviews recorded yet."}</p>
+        ) : (
         <div className="dd-rev-grid">
           {reviews.slice(0, 2).map((r) => (
             <article key={r.id} className="dd-rev-card">
@@ -37,6 +40,7 @@ export default function DdReviews({ lang, reviews }: { lang: Lang; reviews: Site
             </article>
           ))}
         </div>
+        )}
         <div className="dd-rev-more">
           <Link className="dd-rev-btn" href={`/${lang}/reviews`}>{ar ? "المزيد من آراء العملاء" : "More customer reviews"}</Link>
         </div>

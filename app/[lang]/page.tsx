@@ -213,7 +213,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
       </section>
     ),
     // آراء العملاء: مفيش آراء = مفيش قسم خالص (مش قسم فاضي).
-    reviews: brand.slug === "daily_dose" && site.reviews.length > 0 ? (
+    reviews: brand.slug === "daily_dose" ? (
       <DdReviews key="reviews" lang={lang} reviews={site.reviews} />
     ) : null,
     stats: brand.slug === "daily_dose" ? (

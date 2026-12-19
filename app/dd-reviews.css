@@ -36,6 +36,7 @@
 .dd-rev-card footer strong { font-weight: 700; font-size: 16px; }
 .dd-rev-muted { color: rgb(90, 91, 120); font-size: 13.3333px; }
 
+.dd-rev-empty { margin: 0; color: rgb(90, 91, 120); font-size: 16px; line-height: 1.9; }
 .dd-rev-more { display: flex; justify-content: center; margin-top: 34px; }
 .dd-rev-btn {
   display: inline-flex; align-items: center; gap: 8px;
