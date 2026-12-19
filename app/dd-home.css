@@ -41,7 +41,7 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
   display: grid; place-items: center; height: 72px; min-width: 140px;
   padding: 8px 16px; border-radius: 10px;
 }
-[data-brand="daily_dose"] .dd-bl-plate img { max-height: 54px; max-width: 86px; width: auto; height: auto; object-fit: contain; display: block; }
+[data-brand="daily_dose"] .dd-bl-plate img { width: 86px; height: 54px; object-fit: contain; display: block; }
 [data-brand="daily_dose"] .dd-bl-word { font-size: 17.92px; font-weight: 800; letter-spacing: 1.0752px; color: rgb(20, 18, 58); }
 [data-brand="daily_dose"] .dd-bl small { margin-top: 2px; font-size: 13.12px; font-weight: 700; color: rgb(90, 91, 120); }
 
@@ -61,7 +61,7 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
   [data-brand="daily_dose"] .dd-bm-set { gap: 38px; padding-inline-end: 38px; }
   [data-brand="daily_dose"] .dd-bl { gap: 8px; }
   [data-brand="daily_dose"] .dd-bl-plate { height: 60px; min-width: 116px; padding: 6px 10px; }
-  [data-brand="daily_dose"] .dd-bl-plate img { max-height: 46px; max-width: 73px; }
+  [data-brand="daily_dose"] .dd-bl-plate img { width: 73px; height: 46px; }
   [data-brand="daily_dose"] .dd-bl-word { font-size: 15.68px; letter-spacing: .94px; }
   [data-brand="daily_dose"] .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   [data-brand="daily_dose"] .dd-stat { padding: 24px 10px; }

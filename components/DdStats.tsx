@@ -26,9 +26,13 @@ export default function DdStats({ stats, lang }: { stats: SiteStat[]; lang: "ar"
         {list.map((c, i) => (
           <div key={i} className="dd-stat">
             <strong>
-              {c.value > 0
-                ? `${c.value.toLocaleString(ar ? "ar-EG" : "en-US", { minimumFractionDigits: c.decimals, maximumFractionDigits: c.decimals })}${c.suffix}`
-                : "—"}
+              {/* bdi + dir=ltr: الأرقام العربية بتترتب من الشمال لليمين زي ما هي مكتوبة،
+                  فـ «٥٠٬٠٠٠+» بتطلع صح مش «+٠٬٠٠٠» */}
+              <bdi dir="ltr">
+                {c.value > 0
+                  ? `${c.value.toLocaleString(ar ? "ar-EG" : "en-US", { minimumFractionDigits: c.decimals, maximumFractionDigits: c.decimals })}${c.suffix}`
+                  : "—"}
+              </bdi>
             </strong>
             <span>{c.label}</span>
           </div>

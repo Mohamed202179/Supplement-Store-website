@@ -28,7 +28,7 @@ export default function DdBrands({ brands, lang }: { brands: string[]; lang: "ar
           <span className="dd-bl-plate">
             {c.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={c.logo} alt={`${c.name} logo`} loading="lazy" decoding="async" />
+              <img src={c.logo} alt={`${c.name} logo`} loading="eager" decoding="async" referrerPolicy="no-referrer" />
             ) : (
               <span className="dd-bl-word" style={c.color ? { color: c.color } : undefined}>{c.name}</span>
             )}
