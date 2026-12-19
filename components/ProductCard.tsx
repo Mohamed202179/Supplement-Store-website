@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { Star } from "lucide-react";
 import ProductImage from "./ProductImage";
+import DdProductCard from "./DdProductCard";
+import { brand } from "@/lib/brand";
 import { money, t, num } from "@/lib/format";
 import { tr, type TextOverrides } from "@/lib/i18n";
 import type { Lang, Product } from "@/lib/types";
 
 // الكارت بيترسم من السيرفر ومن المتصفح، فبياخد نصوص المتجر كخاصية بدل ما يستخدم hook.
 export default function ProductCard({ p, lang, texts, priority = false, prefetch = false }: { p: Product; lang: Lang; texts?: TextOverrides; priority?: boolean; prefetch?: boolean }) {
+  // ديلي دوز: كل كروت المنتجات بقت بشكل كارت القالب الجديد (زي قسم الأكثر مبيعًا).
+  // باقي البراندات على الكارت القديم زي ما هو.
+  if (brand.slug === "daily_dose") return <DdProductCard p={p} lang={lang} texts={texts} priority={priority} />;
   const out = !p.variants.some((v) => v.stock > 0);
   const multi = p.variants.length > 1;
   const badge = out ? tr("outOfStock", lang, texts) : p.badge === "sale" ? tr("sale", lang, texts) : p.badge === "new" ? tr("newB", lang, texts) : p.badge === "best" ? tr("best", lang, texts) : null;
