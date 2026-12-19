@@ -1,11 +1,11 @@
-import { notFound } from "next/navigation";
-import { store } from "@/lib/data";
-import { isLang } from "@/lib/i18n";
+"use client";
+// صور الماركات: ليستة الماركات بتيجي من كتالوج الموقع نفسه (نفس ترتيب شريط الرئيسية)،
+// وكل ماركة ليها صورة واحدة يرفعها المالك من هنا.
+import { useParams } from "next/navigation";
+import type { Lang } from "@/lib/types";
 import BrandsAdmin from "./BrandsAdmin";
 
-// صور الماركات: ليستة الماركات بتيجي من نفس كتالوج الموقع، فكل ماركة عنده بتظهر هنا.
-export default async function Page({ params }: { params: { lang: string } }) {
-  if (!isLang(params.lang)) notFound();
-  const res = await store.listProducts({});
-  return <BrandsAdmin lang={params.lang} brands={res.brands} />;
+export default function Page() {
+  const lang = ((useParams().lang as Lang) || "ar");
+  return <BrandsAdmin lang={lang} />;
 }

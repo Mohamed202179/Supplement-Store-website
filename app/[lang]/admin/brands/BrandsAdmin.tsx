@@ -25,8 +25,9 @@ function parse(raw: string | undefined): Logos {
   }
 }
 
-function Screen({ lang, brands, session }: { lang: Lang; brands: string[]; session: AdminSession }) {
+function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
+  const [brands, setBrands] = useState<string[] | null>(null);
   const [logos, setLogos] = useState<Logos | null>(null);
   const [busy, setBusy] = useState<string>("");
   const [error, setError] = useState("");
@@ -34,6 +35,14 @@ function Screen({ lang, brands, session }: { lang: Lang; brands: string[]; sessi
 
   useEffect(() => {
     let live = true;
+    // نفس مصدر الماركات في الموقع: أسماء المنتجات نفسها، مرتبة أبجديًا زي الشريط.
+    adminRpc<{ brand?: string }[]>("web_admin_products", { p_search: null, p_limit: 500 }, session.token, ar)
+      .then((rows) => {
+        if (!live) return;
+        const names = Array.from(new Set((Array.isArray(rows) ? rows : []).map((r) => (r?.brand ?? "").trim()).filter(Boolean))).sort();
+        setBrands(names);
+      })
+      .catch(() => { if (live) setBrands([]); });
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setLogos(parse(v?.brand_logos)); })
       .catch((e) => { if (live) { setLogos({}); setError(e?.message || "error"); } });
@@ -68,7 +77,7 @@ function Screen({ lang, brands, session }: { lang: Lang; brands: string[]; sessi
     } finally { setBusy(""); }
   }
 
-  if (logos === null) return <Loading />;
+  if (logos === null || brands === null) return <Loading />;
 
   return (
     <div className="space-y-4">
@@ -114,11 +123,11 @@ function Screen({ lang, brands, session }: { lang: Lang; brands: string[]; sessi
   );
 }
 
-export default function BrandsAdmin({ lang, brands }: { lang: Lang; brands: string[] }) {
+export default function BrandsAdmin({ lang }: { lang: Lang }) {
   const ar = lang === "ar";
   return (
     <AdminShell lang={lang} title={ar ? "صور الماركات" : "Brand images"}>
-      {(s) => <Screen lang={lang} brands={brands} session={s} />}
+      {(s) => <Screen lang={lang} session={s} />}
     </AdminShell>
   );
 }
