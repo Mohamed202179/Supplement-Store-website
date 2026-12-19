@@ -460,3 +460,51 @@
   .dd-goal-text { font-size: 12.64px; max-width: 88%; }
   .dd-goal-arrow { width: 36px; height: 36px; font-size: 17px; }
 }
+
+/* كارت «الأكثر مبيعًا» بشكل القالب الجديد (مقاسات القالب بالبكسل) */
+.dd-pc {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border: 1px solid rgba(20, 18, 58, .07); border-radius: 24px;
+  box-shadow: 0 16px 38px rgba(20, 18, 58, .09);
+  transition: transform .25s, box-shadow .25s;
+}
+.dd-pc:hover { transform: translateY(-3px); box-shadow: 0 22px 46px rgba(20, 18, 58, .14); }
+.dd-pc-media { display: block; position: relative; }
+.dd-pc-visual {
+  display: grid; place-items: center; overflow: hidden; aspect-ratio: 314 / 270;
+  background: radial-gradient(72% 58% at 50% 38%, rgba(42, 40, 160, .13), transparent 68%), linear-gradient(#fff, #f4f1e8);
+}
+.dd-pc-img { max-width: 92%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .6)); }
+.dd-pc-badge {
+  position: absolute; top: 12px; inset-inline-start: 12px;
+  padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
+  background: rgb(213, 216, 253); color: rgb(25, 23, 94);
+}
+.dd-pc-badge.is-out { background: rgba(20, 18, 58, .85); color: #fff; }
+.dd-pc-body { display: flex; flex-direction: column; gap: 9px; padding: 18px; }
+.dd-pc-brand { font-size: 12.8px; letter-spacing: .04em; text-transform: uppercase; color: rgb(74, 75, 106); }
+.dd-pc-title { font-size: 17.28px; font-weight: 700; line-height: 1.5; color: rgb(20, 18, 58); overflow-wrap: anywhere; }
+.dd-pc-price { display: flex; align-items: baseline; gap: 8px; margin-block: 3px 1px; }
+.dd-pc-price strong { font-size: 21.12px; font-weight: 800; line-height: 1.45; color: rgb(25, 23, 94); }
+.dd-pc-price del { font-size: 14px; color: rgb(90, 91, 120); }
+.dd-pc-meta { font-size: 14.08px; line-height: 1.75; color: rgb(74, 75, 106); overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.dd-pc-meta .dd-pc-seg { white-space: nowrap; }
+.dd-pc-rating { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; white-space: nowrap; }
+.dd-pc-star { fill: #f59e0b; color: #f59e0b; }
+.dd-pc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 14px; min-height: 48px; padding: 13px 26px; border-radius: 999px;
+  font-size: 16px; font-weight: 800; color: #fff;
+  background: linear-gradient(165deg, #3532c7, #2a28a0 60%, #19175e);
+  box-shadow: 0 10px 24px rgba(42, 40, 160, .22);
+}
+.dd-pc-btn.is-out { background: #e6e8fd; color: rgb(90, 91, 120); box-shadow: none; }
+@media (max-width: 767px) {
+  .dd-pc { border-radius: 22px; }
+  .dd-pc-visual { aspect-ratio: 175 / 215; }
+  .dd-pc-body { padding: 15px; gap: 8px; }
+  .dd-pc-title { font-size: 16px; }
+  .dd-pc-price strong { font-size: 17.6px; }
+  .dd-pc-meta { font-size: 12.8px; }
+  .dd-pc-btn { font-size: 14.72px; padding: 13px 8px; gap: 8px; white-space: nowrap; }
+}

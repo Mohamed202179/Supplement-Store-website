@@ -17,6 +17,7 @@ import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
 import { isLang, makeTr, goals as G, type TextOverrides } from "@/lib/i18n";
 import DdGoals from "@/components/DdGoals";
+import DdProductCard from "@/components/DdProductCard";
 import { t, money } from "@/lib/format";
 import type { HomeSectionId } from "@/lib/homeSections";
 
@@ -159,7 +160,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </div>
       </section>
     ),
-    best: <Rail key="best" title={tr("bestSellers", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=best-selling`} lang={lang} texts={site.texts} items={best.items.slice(0, 8)} />,
+    best: <Rail key="best" title={tr("bestSellers", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=best-selling`} lang={lang} texts={site.texts} dd={brand.slug === "daily_dose"} items={best.items.slice(0, brand.slug === "daily_dose" ? 4 : 8)} />,
     // ديلي دوز: قسم «حسب هدفك» بقى نسخة القالب (بانر + ستة كروت). باقي البراندات زي ما هي.
     goals: brand.slug === "daily_dose" ? (
       <DdGoals key="goals" lang={lang} />
@@ -227,11 +228,11 @@ export default async function Home({ params }: { params: { lang: string } }) {
 import ProductImage from "@/components/ProductImage";
 import type { Lang, Product } from "@/lib/types";
 function ProductCardImage({ p, priority = false }: { p: Product; priority?: boolean }) { return <ProductImage p={p} size="hero" priority={priority} className="h-full w-full" />; }
-function Rail({ title, viewAll, href, lang, texts, items }: { title: string; viewAll: string; href: string; lang: Lang; texts: TextOverrides; items: Product[] }) {
+function Rail({ title, viewAll, href, lang, texts, items, dd = false }: { title: string; viewAll: string; href: string; lang: Lang; texts: TextOverrides; items: Product[]; dd?: boolean }) {
   return (
     <section className="container-x mt-14">
       <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link href={href} className="text-sm font-bold text-brand-600 underline">{viewAll}</Link></div>
-      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">{items.map((p) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} />)}</div>
+      <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">{items.map((p) => dd ? <DdProductCard key={p.id} p={p} lang={lang} texts={texts} /> : <ProductCard key={p.id} p={p} lang={lang} texts={texts} />)}</div>
     </section>
   );
 }
