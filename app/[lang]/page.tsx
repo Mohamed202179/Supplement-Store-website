@@ -159,7 +159,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </div>
       </section>
     ),
-    best: <Rail key="best" title={tr("bestSellers", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=best-selling`} lang={lang} texts={site.texts} items={best.items.slice(0, 8)} />,
+    best: <Rail key="best" title={tr("bestSellers", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=best-selling`} lang={lang} texts={site.texts} items={best.items.slice(0, brand.slug === "daily_dose" ? 4 : 8)} />,
     // ديلي دوز: قسم «حسب هدفك» بقى نسخة القالب (بانر + ستة كروت). باقي البراندات زي ما هي.
     goals: brand.slug === "daily_dose" ? (
       <DdGoals key="goals" lang={lang} />
