@@ -73,3 +73,36 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
 @media (prefers-reduced-motion: reduce) {
   [data-brand="daily_dose"] .dd-bm-track { animation: none !important; }
 }
+
+/* ===== صف «الأكثر مبيعًا»: صف واحد بيسحب أفقيًا =====
+   نفس مقاسات الكارت اللي كانت في الجريد (٢ على الموبايل / ٤ على الديسكتوب)،
+   بس في صف واحد بس. على الموبايل الكارت أعرض شوية أقل من النص عشان يبان
+   طرف الكارت اللي بعده — ده اللي بيقول للمستخدم إن الصف بيتسحب.
+   باقي البراندات لسه على الجريد، فمفيش أي تأثير عليهم. */
+[data-brand="daily_dose"] .dd-pc-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 4px;
+  padding: 6px 4px 14px;
+  margin: 0 -4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+[data-brand="daily_dose"] .dd-pc-row::-webkit-scrollbar { display: none; }
+[data-brand="daily_dose"] .dd-pc-row > .dd-pc {
+  flex: 0 0 44%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+@media (min-width: 640px) {
+  [data-brand="daily_dose"] .dd-pc-row { gap: 16px; }
+  [data-brand="daily_dose"] .dd-pc-row > .dd-pc { flex-basis: calc(50% - 8px); }
+}
+@media (min-width: 768px) {
+  [data-brand="daily_dose"] .dd-pc-row > .dd-pc { flex-basis: calc(25% - 12px); }
+}
