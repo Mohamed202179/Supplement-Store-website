@@ -45,7 +45,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   const benefits = p.benefits.map(b => b[lang]).filter(Boolean);
   return (
     <div className="container-x py-6">
-      <p className="mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
+      <p className="dd-crumb mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
       <VariantPick p={p}>
       <div className="grid gap-8 md:grid-cols-2">
         {gallery || hasVariantImages ? <ProductGallery p={p} images={fallback} variantImages={variantImages} lang={lang} /> : (

@@ -9,9 +9,9 @@
 [data-brand="daily_dose"] .font-black { font-weight: 800; }
 
 /* ===== الهيدر ===== */
-[data-brand="daily_dose"] .dd-logo-name { font-size: 18.4px; font-weight: 800; letter-spacing: 0; }
+[data-brand="daily_dose"] .dd-logo-name { font-size: 18.4px; font-weight: 800; line-height: 1.2; letter-spacing: 0; }
 [data-brand="daily_dose"] .dd-nav { font-size: 16px; }
-[data-brand="daily_dose"] .dd-nav a { font-size: 16px; font-weight: 700; }
+[data-brand="daily_dose"] .dd-nav a { font-size: 16px; font-weight: 700; line-height: 1.3; }
 [data-brand="daily_dose"] .dd-announce { font-size: 13.6px; font-weight: 600; line-height: 23.12px; }
 [data-brand="daily_dose"] .dd-lang { font-size: 11.52px; font-weight: 800; }
 [data-brand="daily_dose"] .dd-menu a,
@@ -46,7 +46,7 @@
 /* ===== شريط أسماء البراندات: Poppins زي القالب ===== */
 [data-brand="daily_dose"] .dd-brands a {
   font-family: var(--font-poppins), var(--font-cairo), sans-serif;
-  font-size: 17.92px; font-weight: 800; letter-spacing: 1.0752px;
+  font-size: 17.92px; font-weight: 800; line-height: 1.2; letter-spacing: 1.0752px;
 }
 
 /* ===== عناوين الصفحات ===== */
@@ -59,6 +59,7 @@
 [data-brand="daily_dose"] .dd-price { font-size: 32.8px; font-weight: 800; line-height: 47.56px; }
 [data-brand="daily_dose"] .dd-price-old { font-size: 15.2px; font-weight: 400; line-height: 22.04px; }
 [data-brand="daily_dose"] .leading-7 { font-size: 16px; line-height: 28.8px; }
+[data-brand="daily_dose"] .dd-crumb { font-size: 16px; font-weight: 400; line-height: 28.8px; }
 
 /* ===== النصوص والأزرار والحقول ===== */
 [data-brand="daily_dose"] .text-sm { font-size: 14.08px; line-height: 1.6; }
@@ -92,5 +93,6 @@
   [data-brand="daily_dose"] h1.dd-ptitle { font-size: 24.57px; line-height: 32.9238px; }
   [data-brand="daily_dose"] h1[class*="text-2xl"] { font-size: 24px; line-height: 34.8px; }
   [data-brand="daily_dose"] .dd-price { font-size: 27.2px; line-height: 39.44px; }
+  [data-brand="daily_dose"] .dd-crumb { font-size: 14.72px; line-height: 25.024px; }
   [data-brand="daily_dose"] .btn { font-size: 14.08px; line-height: 20.416px; }
 }
