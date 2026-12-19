@@ -537,3 +537,25 @@
 [data-brand="daily_dose"] .dd-wa-ico { color: #25D366; }
 [data-brand="daily_dose"] a.dd-wa-link { color: #128C7E; }
 [data-brand="daily_dose"] a.dd-wa-link:hover { color: #1DA851; }
+
+/* تبديل اللغة بقى أيقونة في أول القائمة الجانبية بدل الشريط العلوي.
+   نفس مقاس وشكل أيقونات الهيدر (38×38/10 على الديسكتوب، 34×34/9 على الموبايل)،
+   بس بألوان تناسب خلفية القائمة البيضا. */
+.dd-menu-top {
+  display: flex; align-items: center; gap: 8px;
+  padding: 2px 4px 8px; margin-bottom: 4px;
+  border-bottom: 1px solid rgba(9, 8, 32, .08);
+}
+.dd-menu-langicon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--brand-600) 34%, transparent);
+  background: color-mix(in srgb, var(--brand-600) 9%, #fff);
+  color: var(--brand-600);
+  transition: background .2s ease, border-color .2s ease, transform .15s ease;
+}
+.dd-menu-langicon:hover { background: color-mix(in srgb, var(--brand-600) 16%, #fff); border-color: var(--brand-600); }
+.dd-menu-langicon:active { transform: scale(.94); }
+@media (max-width: 767px) {
+  .dd-menu-langicon { width: 34px; height: 34px; border-radius: 9px; }
+}

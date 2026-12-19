@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ShoppingBag, Search, User } from "lucide-react";
+import { Menu, X, ShoppingBag, Search, User, Languages } from "lucide-react";
 import SearchBox from "./SearchBox";
 import { useCart } from "./CartProvider";
 import { useTr } from "./TextProvider";
@@ -93,9 +93,6 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
             >
               {s ? <X size={19} /> : <Search size={19} />}
             </button>
-            <Link href={switchHref} className="dd-lang" aria-label={other === "en" ? "Switch to English" : "التبديل للعربية"}>
-              {other === "en" ? "EN" : "عربي"}
-            </Link>
             <Link href={`/${lang}/account`} className="dd-icon" aria-label={accountLabel} title={accountLabel}><User size={19} /></Link>
             <button className="dd-icon dd-cart" aria-label={tr("cart", lang)} onClick={() => cart.setOpen(true)}>
               <ShoppingBag size={20} />
@@ -106,16 +103,24 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
         {s && <div className="dd-search-panel" id="dd-search"><SearchBox lang={lang} autoFocus /></div>}
         {menu && (
           <nav className="dd-menu" id="dd-menu" aria-label={lang === "ar" ? "قائمة الموقع" : "Site menu"}>
+            {/* تبديل اللغة: أيقونة في أول القائمة، بنفس مقاس وشكل أيقونات الهيدر */}
+            <div className="dd-menu-top">
+              <Link
+                href={switchHref}
+                className="dd-menu-langicon"
+                onClick={() => setMenu(false)}
+                aria-label={other === "en" ? "Switch to English" : "التبديل للعربية"}
+                title={other === "en" ? "English" : "العربية"}
+              >
+                <Languages size={19} />
+              </Link>
+            </div>
             {nav.map((n) => (
               <Link key={n.key} href={n.href} className={path === n.href ? "active" : ""} onClick={() => setMenu(false)}>{n.label}</Link>
             ))}
             <button className="dd-menu-cart" onClick={() => { setMenu(false); cart.setOpen(true); }}>
               {tr("cart", lang)}{cart.count > 0 ? ` (${cart.count})` : ""}
             </button>
-            <Link className="dd-menu-lang" href={switchHref} onClick={() => setMenu(false)}>
-              <span aria-hidden="true">{other === "en" ? "EN" : "عربي"}</span>
-              <span>{other === "en" ? "English" : "العربية"}</span>
-            </Link>
           </nav>
         )}
       </header>
