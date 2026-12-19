@@ -62,6 +62,20 @@
 }
 .dd-offer-later { margin: 2px 0 6px; border: 0; background: transparent; color: #5a5b78; font: inherit; cursor: pointer; padding: 8px; }
 .dd-offer-later:hover { color: rgb(20, 18, 58); }
+.dd-offer-error { margin: 2px 0 0; color: #b42318; font-weight: 700; font-size: .92rem; text-align: start; }
+.dd-offer-ok { margin: 6px 0 0; color: #027a48; font-weight: 700; font-size: .92rem; }
+/* حالة «أكّد إيميلك»: نفس صندوق صفحة الحساب (أصفر فاتح بحد) جوه النافذة. */
+.dd-offer-confirm {
+  margin: 18px 0 4px; padding: 14px 16px; border: 2px solid #fcd34d; border-radius: 12px;
+  background: #fffbeb; color: #78350f; font-size: .95rem; line-height: 1.7; text-align: start;
+}
+.dd-offer-confirm-title { margin: 0 0 6px; font-weight: 800; }
+.dd-offer-resend {
+  margin-top: 10px; border: 1px solid rgba(20, 18, 58, .25); background: transparent;
+  color: var(--dd-ink, #14123a); border-radius: 999px; padding: 8px 14px; font: inherit;
+  font-size: .85rem; font-weight: 700; cursor: pointer;
+}
+.dd-offer-resend:disabled { opacity: .5; }
 .dd-offer-coupon {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin: 20px 0 14px; padding: 14px 16px; border: 1px dashed rgba(42, 40, 160, .65);
