@@ -20,15 +20,18 @@ type Props = {
   dealMaxDiscount: number | null;
   dealHref: string;
   whatsapp: string;
+  // منتج حقيقي بيظهر في شريحة الوسط لما مفيش أي خصم في الكتالوج:
+  // سعره الحقيقي بس، من غير نسبة خصم ولا سعر مشطوب.
+  spotlight: { name: string; price: string; href: string } | null;
 };
 
 // هيرو ديلي دوز: نفس تصميم القالب الجديد — سلايدر ٣ شرائح (الهيرو، عرض الأسبوع،
 // استشارة واتساب) — بمحتوى الموقع نفسه: العنوان والوصف من إعدادات المالك،
 // وأكبر خصم محسوب من الكتالوج الحقيقي، ورقم واتساب من الإعدادات.
-export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel, dealMaxDiscount, dealHref, whatsapp }: Props) {
+export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel, dealMaxDiscount, dealHref, whatsapp, spotlight }: Props) {
   const tr = useTr();
   const ar = lang === "ar";
-  const slides = dealMaxDiscount !== null ? 3 : 2;
+  const slides = 3;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [countdown, setCountdown] = useState("");
@@ -57,7 +60,7 @@ export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel,
   }, [lang, ar]);
 
   const waHref = whatsapp ? `https://wa.me/${String(whatsapp).replace(/\D/g, "")}` : "";
-  const dealIndex = dealMaxDiscount !== null ? 1 : -1;
+  const dealIndex = 1;
   const consultIndex = slides - 1;
 
   return (
@@ -96,17 +99,26 @@ export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel,
             </div>
           </article>
 
-          {dealMaxDiscount !== null && (
-            <article className="dd-slide dd-slide-banner" aria-hidden={i !== dealIndex} aria-label={ar ? `٢ من ${num(slides, lang)}: عرض الأسبوع` : `2 of ${slides}: Deal of the week`}>
-              <img className="dd-slide-img" src={DEAL_IMG} alt="" loading="lazy" />
-              <div className="dd-slide-body">
-                <p className="dd-eyebrow dd-eyebrow-light">{ar ? "عرض الأسبوع" : "Deal of the week"}</p>
-                <h2 className="dd-title">{ar ? `خصم لحد ${num(dealMaxDiscount, lang)}٪ على منتجات مختارة` : `Up to ${dealMaxDiscount}% off selected products`}</h2>
-                <p className="dd-sub">{ar ? "أكبر الخصومات المتاحة على الكتالوج دلوقتي، والعرض بيتجدد كل أسبوع. باقي على نهاية الأسبوع:" : "The biggest discounts in the catalog right now, renewed every week. Time left this week:"} <strong>{countdown || "…"}</strong></p>
-                <div className="dd-ctas"><Link href={dealHref} className="dd-btn">{ar ? "تسوق العرض" : "Shop the deal"}</Link></div>
-              </div>
-            </article>
-          )}
+          <article className="dd-slide dd-slide-banner" aria-hidden={i !== dealIndex} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
+            <img className="dd-slide-img" src={DEAL_IMG} alt="" loading="lazy" />
+            <div className="dd-slide-body">
+              {dealMaxDiscount !== null ? (
+                <>
+                  <p className="dd-eyebrow dd-eyebrow-light">{ar ? "عرض الأسبوع" : "Deal of the week"}</p>
+                  <h2 className="dd-title">{ar ? `خصم لحد ${num(dealMaxDiscount, lang)}٪ على منتجات مختارة` : `Up to ${dealMaxDiscount}% off selected products`}</h2>
+                  <p className="dd-sub">{ar ? "أكبر الخصومات المتاحة على الكتالوج دلوقتي، والعرض بيتجدد كل أسبوع. باقي على نهاية الأسبوع:" : "The biggest discounts in the catalog right now, renewed every week. Time left this week:"} <strong>{countdown || "…"}</strong></p>
+                  <div className="dd-ctas"><Link href={dealHref} className="dd-btn">{ar ? "تسوق العرض" : "Shop the deal"}</Link></div>
+                </>
+              ) : (
+                <>
+                  <p className="dd-eyebrow dd-eyebrow-light">{ar ? "اختيار الأسبوع" : "Pick of the week"}</p>
+                  <h2 className="dd-title">{spotlight ? spotlight.name : (ar ? "تسوّق كل المنتجات" : "Shop all products")}</h2>
+                  <p className="dd-sub">{spotlight ? (ar ? `بسعر ${spotlight.price} — من غير خصومات ولا عروض وهمية.` : `${spotlight.price} — no discounts, no invented offers.`) : (ar ? "كل المنتجات بأسعارها الحقيقية." : "Every product at its real price.")}</p>
+                  <div className="dd-ctas"><Link href={spotlight ? spotlight.href : dealHref} className="dd-btn">{ar ? "شوف المنتج" : "See the product"}</Link></div>
+                </>
+              )}
+            </div>
+          </article>
 
           <article className="dd-slide dd-slide-banner" aria-hidden={i !== consultIndex} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية` : `${slides} of ${slides}: Free consultation`}>
             <img className="dd-slide-img" src={CONSULT_IMG} alt="" loading="lazy" />

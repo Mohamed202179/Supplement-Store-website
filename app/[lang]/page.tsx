@@ -15,7 +15,7 @@ import BundleCard from "@/components/BundleCard";
 import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
 import { isLang, makeTr, goals as G, type TextOverrides } from "@/lib/i18n";
-import { t } from "@/lib/format";
+import { t, money } from "@/lib/format";
 import type { HomeSectionId } from "@/lib/homeSections";
 
 export default async function Home({ params }: { params: { lang: string } }) {
@@ -41,6 +41,11 @@ export default async function Home({ params }: { params: { lang: string } }) {
       .filter((d) => d > 0);
     return ds.length ? Math.max(...ds) : null;
   })();
+  // منتج حقيقي لشريحة وسط الهيرو لو الكتالوج مفيهوش أي خصم (الأكثر مبيعًا والمتوفّر).
+  const ddSpotlightItem = best.items.find((p) => p.price > 0) ?? all.items.find((p) => p.price > 0) ?? null;
+  const ddSpotlight = ddSpotlightItem
+    ? { name: t(ddSpotlightItem.name, lang), price: money(ddSpotlightItem.price, lang), href: `/${lang}/products/${ddSpotlightItem.slug}` }
+    : null;
   const brands = all.brands;
 
   // كل قسم جاهز لوحده، والترتيب والظهور بيجوا من إعدادات المالك.
@@ -58,6 +63,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
         dealMaxDiscount={ddDealMax}
         dealHref={`/${lang}/collections/all`}
         whatsapp={site.whatsapp}
+        spotlight={ddSpotlight}
       />
     ) : (
       <section key="hero" className="relative overflow-hidden bg-brand-darker text-white">
