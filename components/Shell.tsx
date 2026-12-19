@@ -19,7 +19,9 @@ export default function Shell({ lang, brand, nav, footer, children }: { lang: La
       {footer}
       {brand.slug === "daily_dose" && <DdDock lang={lang} whatsapp={brand.whatsapp} />}
       <CartDrawer lang={lang} />
-      <Popup lang={lang} />
+      {/* نافذة الاشتراك القديمة اتقفلت على ديلي دوز بس: عندها نافذة عرض الترحيب الجديدة،
+          ومش منطقي الزائر يشوف نافذتين. باقي البراندات زي ما هي. */}
+      {brand.slug !== "daily_dose" && <Popup lang={lang} />}
       <MotionInit />
     </CartProvider>
   );
