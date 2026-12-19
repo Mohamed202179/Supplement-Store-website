@@ -163,3 +163,31 @@
   [data-brand="daily_dose"] .dd-bc-title { font-size: 18.24px; line-height: 24.624px; }
   [data-brand="daily_dose"] .dd-bc-cart { width: 50px; height: 50px; }
 }
+
+/* ===== قسم الباكدجات في الرئيسية (نفس أرقام قسم القالب في الرئيسية) =====
+   رأس القسم: 28.8px/800 مع الشريط البنفسجي، ولينك 16px/800 بسهم — على الموبايل 19.89 و13.44.
+   الكروت جوه نفس كاروسيل صفحة الباكدجات، فمقاسها ثابت 380×555 / 328×527. */
+[data-brand="daily_dose"] .dd-hb-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px 18px; margin-bottom: 20px;
+}
+[data-brand="daily_dose"] .dd-hb-title {
+  display: flex; align-items: center; gap: 11px; margin: 0;
+  font-size: 28.8px; font-weight: 800; line-height: 37.44px; color: rgb(20, 18, 58);
+}
+[data-brand="daily_dose"] .dd-hb-title::before {
+  content: ""; flex: 0 0 auto; width: 7px; height: 1.12em; border-radius: 999px;
+  background: linear-gradient(rgb(53, 50, 199), rgb(25, 23, 94));
+}
+[data-brand="daily_dose"] .dd-hb-link {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  font-size: 16px; font-weight: 800; color: rgb(25, 23, 94);
+}
+[data-brand="daily_dose"] .dd-hb-link:hover { color: var(--brand-600); }
+
+@media (max-width: 767px) {
+  [data-brand="daily_dose"] .dd-hb-head { gap: 8px 12px; margin-bottom: 14px; }
+  [data-brand="daily_dose"] .dd-hb-title { font-size: 19.89px; line-height: 26px; gap: 9px; }
+  [data-brand="daily_dose"] .dd-hb-title::before { width: 5px; }
+  [data-brand="daily_dose"] .dd-hb-link { font-size: 13.44px; gap: 4px; }
+}

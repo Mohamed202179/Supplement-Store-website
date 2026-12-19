@@ -13,6 +13,7 @@ import { resolveHeroCta } from "@/lib/heroCta";
 import { waLink } from "@/lib/whatsapp";
 import { loadBundles } from "@/lib/pricing";
 import BundleCard from "@/components/BundleCard";
+import BundleCarousel from "@/components/BundleCarousel";
 import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
 import { isLang, makeTr, goals as G, type TextOverrides } from "@/lib/i18n";
@@ -172,14 +173,30 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </div>
       </section>
     ),
+    // ديلي دوز: نفس كاروسيل صفحة الباكدجات (كارت 380 على الديسكتوب و328 على الموبايل، ٣ ظاهرين
+    // على 1440 وواحد على 390) عشان الكارت ما يتعصرش وصفوف المنتجات تفضل سطر واحد. باقي البراندات زي ما هي.
     bundles: bundles.length > 0 ? (
-      <section key="bundles" className="container-x mt-14">
-        <div className="mb-5 flex items-end justify-between gap-3">
-          <h2 className="h-section rv">{tr("bundlesTitle", lang)}</h2>
-          <Link href={`/${lang}/bundles`} className="rv shrink-0 text-sm font-bold text-brand-600 hover:underline">{tr("viewAll", lang)}</Link>
-        </div>
-        <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b) => <BundleCard key={b.id} b={b} lang={lang} />)}</div>
-      </section>
+      brand.slug === "daily_dose" ? (
+        <section key="bundles" className="container-x mt-14">
+          <div className="dd-hb-head">
+            <h2 className="dd-hb-title">{tr("bundlesTitle", lang)}</h2>
+            <Link href={`/${lang}/bundles`} className="dd-hb-link">
+              {tr("viewAll", lang)}<span aria-hidden="true">←</span>
+            </Link>
+          </div>
+          <BundleCarousel count={bundles.length} lang={lang}>
+            {bundles.map((b) => <BundleCard key={b.id} b={b} lang={lang} />)}
+          </BundleCarousel>
+        </section>
+      ) : (
+        <section key="bundles" className="container-x mt-14">
+          <div className="mb-5 flex items-end justify-between gap-3">
+            <h2 className="h-section rv">{tr("bundlesTitle", lang)}</h2>
+            <Link href={`/${lang}/bundles`} className="rv shrink-0 text-sm font-bold text-brand-600 hover:underline">{tr("viewAll", lang)}</Link>
+          </div>
+          <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b) => <BundleCard key={b.id} b={b} lang={lang} />)}</div>
+        </section>
+      )
     ) : null,
     brands: (
       <section key="brands" className="mt-14 bg-brand-darker py-10 text-white">
