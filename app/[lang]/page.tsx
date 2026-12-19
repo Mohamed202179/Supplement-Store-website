@@ -315,7 +315,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
     const at = rest.findIndex((s) => s.id === "brands");
     ordered = at >= 0 ? [...rest.slice(0, at + 1), { id: "reviews" as HomeSectionId, visible: true }, ...rest.slice(at + 1)] : rest;
   }
-  return <>{ordered.map((s) => sections[s.id])}{brand.slug === "daily_dose" && offer.code ? <DdOffer lang={lang} code={offer.code} percent={offer.percent} image={ddSpotlight ? undefined : undefined} /> : null}</>;
+  return <>{ordered.map((s) => sections[s.id])}{brand.slug === "daily_dose" && offer.code ? <DdOffer lang={lang} code={offer.code} percent={offer.percent} image={site.offer.image || undefined} /> : null}</>;
 }
 
 import ProductImage from "@/components/ProductImage";

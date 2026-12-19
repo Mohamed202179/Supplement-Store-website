@@ -48,8 +48,9 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
         <button className="dd-offer-close" aria-label={ar ? "إغلاق" : "Close"} onClick={close}>×</button>
         <div className="dd-offer-stage" aria-hidden="true">
           {image ? (
+            // صورة المالك: بتغطي البلوك بالكامل بتقص (cover) من غير تشويه.
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="dd-offer-pack" src={image} alt="" />
+            <img className="dd-offer-photo" src={image} alt="" />
           ) : null}
         </div>
         <div className="dd-offer-body">

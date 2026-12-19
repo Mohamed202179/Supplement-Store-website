@@ -74,6 +74,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // صور بانرات الهيرو التلاتة: نفس الرفع بتاع صور الأقسام.
   const [slideBusy, setSlideBusy] = useState(-1);
   const [slideError, setSlideError] = useState("");
+  // صورة نافذة عرض الترحيب: نفس صندوق الصور وحدود المقاس بتاعة بانرات الهيرو.
+  const [offerImgBusy, setOfferImgBusy] = useState(false);
+  const [offerImgError, setOfferImgError] = useState("");
   // لسه ملف الـ SQL الجديد ما اتشغّلش: الزرار بيتعرض صح لكن حفظه محتاج الملف.
   const [needsSql, setNeedsSql] = useState<string[]>([]);
 
@@ -117,6 +120,17 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     } finally { setSlideBusy(-1); }
   }
 
+  async function uploadOfferImage(file: File | undefined) {
+    if (!file) return;
+    setOfferImgBusy(true); setOfferImgError("");
+    try {
+      const url = await adminUploadImage(file, "hero", session.token);
+      set("ui_offer_image", url);
+    } catch (e: any) {
+      setOfferImgError(e?.message || "error");
+    } finally { setOfferImgBusy(false); }
+  }
+
   async function save() {
     if (!values) return;
     setBusy(true); setError("");
@@ -127,7 +141,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       "stat_2_value", "stat_2_suffix_ar", "stat_2_suffix_en", "stat_2_label_ar", "stat_2_label_en",
       "stat_3_value", "stat_3_suffix_ar", "stat_3_suffix_en", "stat_3_label_ar", "stat_3_label_en",
       "logo_url", "color_50", "color_100", "color_500", "color_600", "color_700", "color_dark", "color_darker", "color_accent",
-      "ui_offer_code", "ui_offer_percent", "ui_dd_slides_json",
+      "ui_offer_code", "ui_offer_percent", "ui_offer_image", "ui_dd_slides_json",
     ]) base[k] = values[k] ?? "";
     // النص بيتخزن برمزه ({free} / {flat}) مش بالرقم اللي ظهر للعميل، فالحفظ
     // عمره ما بيجمّد الرقم جوه النص لو حد كتبه بين قوسين.
@@ -475,6 +489,33 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           onChange={(v) => set("ui_offer_percent", v)}
           hint={ar ? "الرقم ده هو الخصم نفسه: لما تحفظ، كوبون العرض بياخد نفس النسبة (ولو مش موجود بيتعمل). مكان واحد بس تعدّل منه." : "This number is the discount itself: on save, the offer coupon takes the same percentage (and is created if missing). One place to edit."}
         />
+        <div className="space-y-2 border-t pt-3">
+          <p className="text-xs font-black">{ar ? "صورة النافذة (البلوك اللي فوق)" : "Popup image (the block at the top)"}</p>
+          <div className="flex items-center gap-3">
+            <div className="h-16 w-24 shrink-0 overflow-hidden rounded border bg-neutral-100"
+              style={(values.ui_offer_image ?? "")
+                ? { backgroundImage: `url("${values.ui_offer_image}")`, backgroundSize: "cover", backgroundPosition: "center" }
+                : undefined} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] text-neutral-500" dir="ltr">
+                {(values.ui_offer_image ?? "") || (ar ? "مفيش صورة — البلوك الحالي زي ما هو" : "No image — the current block stays as it is")}
+              </p>
+            </div>
+            <label className={`btn btn-outline cursor-pointer py-1 text-xs ${offerImgBusy ? "opacity-50" : ""}`}>
+              {offerImgBusy ? "…" : (ar ? "ارفع صورة" : "Upload")}
+              <input type="file" accept="image/*" className="hidden" disabled={offerImgBusy}
+                onChange={(e) => uploadOfferImage(e.target.files?.[0])} />
+            </label>
+            {(values.ui_offer_image ?? "") && (
+              <button type="button" className="text-xs text-red-700" disabled={offerImgBusy}
+                onClick={() => set("ui_offer_image", "")}>{ar ? "شيل" : "Remove"}</button>
+            )}
+          </div>
+          <Field label={ar ? "لينك الصورة" : "Image URL"} dir="ltr" value={values.ui_offer_image ?? ""}
+            onChange={(v) => set("ui_offer_image", v)}
+            hint={ar ? "نفس صندوق صور الهيرو. سيبه فاضي والبلوك يفضل زي ما هو." : "Same storage as the hero banners. Leave empty to keep the current block."} />
+          {offerImgError && <p className="text-xs text-red-700">{offerImgError}</p>}
+        </div>
       </Card>
 
       {needsSql.length > 0 && (
