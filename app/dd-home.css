@@ -1,0 +1,73 @@
+/* ===== Daily Dose: بلوكات الرئيسية من القالب (الماركات + كروت الأرقام) =====
+   كل رقم هنا من computed styles القالب نفسه (dailydose-storefront) على 1440 و390.
+   محصورة في براند daily_dose، فـ b-fit وMr Supplement مش بيتأثروا. */
+
+/* ===== تسوق حسب الماركة ===== */
+[data-brand="daily_dose"] .dd-bs-head {
+  display: flex; align-items: center; gap: 11px; margin: 0 0 20px;
+  font-size: 28.8px; font-weight: 800; line-height: 37.44px; color: rgb(20, 18, 58);
+}
+[data-brand="daily_dose"] .dd-bs-head::before {
+  content: ""; flex: 0 0 auto; width: 7px; height: 1.12em; border-radius: 999px;
+  background: linear-gradient(rgb(53, 50, 199), rgb(25, 23, 94));
+}
+[data-brand="daily_dose"] .dd-bm {
+  background: #fff; border: 1px solid rgba(20, 18, 58, .06); border-radius: 24px;
+  padding: 26px 10px 20px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(270deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(270deg, transparent, #000 8%, #000 92%, transparent);
+}
+[data-brand="daily_dose"] .dd-bm-track {
+  display: flex; width: max-content;
+  animation: dd-brand-scroll-ltr 32s linear infinite;
+}
+[dir="rtl"] [data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand-scroll; }
+[data-brand="daily_dose"] .dd-bm:hover .dd-bm-track { animation-play-state: paused; }
+@keyframes dd-brand-scroll { from { transform: translateX(0); } to { transform: translateX(50%); } }
+@keyframes dd-brand-scroll-ltr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+[data-brand="daily_dose"] .dd-bm-set {
+  display: flex; align-items: center;
+  gap: clamp(38px, 7vw, 84px); padding-inline-end: clamp(38px, 7vw, 84px);
+}
+[data-brand="daily_dose"] .dd-bl {
+  display: grid; justify-items: center; gap: 8px; white-space: nowrap;
+  color: rgb(74, 75, 106); opacity: .78; transition: opacity .25s, color .25s;
+}
+[data-brand="daily_dose"] .dd-bl:hover { opacity: 1; color: rgb(25, 23, 94); }
+[data-brand="daily_dose"] .dd-bl-plate {
+  display: grid; place-items: center; height: 72px; min-width: 132px;
+  padding: 8px 16px; border-radius: 10px;
+}
+[data-brand="daily_dose"] .dd-bl-plate img { max-height: 54px; max-width: 86px; width: auto; height: auto; object-fit: contain; display: block; }
+[data-brand="daily_dose"] .dd-bl-word { font-size: 17.92px; font-weight: 800; letter-spacing: 1.0752px; color: rgb(20, 18, 58); }
+[data-brand="daily_dose"] .dd-bl small { margin-top: 2px; font-size: 13.12px; font-weight: 700; color: rgb(90, 91, 120); }
+
+/* ===== كروت الأرقام ===== */
+[data-brand="daily_dose"] .dd-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+[data-brand="daily_dose"] .dd-stat {
+  display: grid; gap: 4px; padding: 34px 16px;
+  background: #fff; border: 1px solid rgba(20, 18, 58, .07); border-radius: 22px;
+}
+[data-brand="daily_dose"] .dd-stat strong { font-size: 37.6px; font-weight: 800; color: rgb(25, 23, 94); line-height: normal; }
+[data-brand="daily_dose"] .dd-stat span { font-size: 14.72px; font-weight: 400; color: rgb(90, 91, 120); line-height: normal; }
+
+@media (max-width: 767px) {
+  [data-brand="daily_dose"] .dd-bs-head { font-size: 19.89px; line-height: 25.857px; gap: 9px; margin-bottom: 14px; }
+  [data-brand="daily_dose"] .dd-bs-head::before { width: 5px; }
+  [data-brand="daily_dose"] .dd-bm { border-radius: 20px; padding: 20px 4px 16px; }
+  [data-brand="daily_dose"] .dd-bm-set { gap: 38px; padding-inline-end: 38px; }
+  [data-brand="daily_dose"] .dd-bl { gap: 8px; }
+  [data-brand="daily_dose"] .dd-bl-plate { height: 60px; min-width: 96px; padding: 6px 10px; }
+  [data-brand="daily_dose"] .dd-bl-plate img { max-height: 46px; max-width: 73px; }
+  [data-brand="daily_dose"] .dd-bl-word { font-size: 15.68px; letter-spacing: .94px; }
+  [data-brand="daily_dose"] .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  [data-brand="daily_dose"] .dd-stat { padding: 24px 10px; }
+  [data-brand="daily_dose"] .dd-stat:nth-child(3) { grid-column: 1 / -1; }
+  [data-brand="daily_dose"] .dd-stat strong { font-size: 22.72px; }
+  [data-brand="daily_dose"] .dd-stat span { font-size: 13.76px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-brand="daily_dose"] .dd-bm-track { animation: none !important; }
+}

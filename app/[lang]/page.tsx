@@ -14,6 +14,8 @@ import { waLink } from "@/lib/whatsapp";
 import { loadBundles } from "@/lib/pricing";
 import BundleCard from "@/components/BundleCard";
 import BundleCarousel from "@/components/BundleCarousel";
+import DdBrands from "@/components/DdBrands";
+import DdStats from "@/components/DdStats";
 import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
 import { isLang, makeTr, goals as G, type TextOverrides } from "@/lib/i18n";
@@ -198,7 +200,10 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </section>
       )
     ) : null,
-    brands: (
+    // ديلي دوز: شريط الماركات وكروت الأرقام بنسخة القالب (الباقي زي ما هو).
+    brands: brand.slug === "daily_dose" ? (
+      <DdBrands key="brands" brands={brands} lang={lang} />
+    ) : (
       <section key="brands" className="mt-14 bg-brand-darker py-10 text-white">
         <div>
           <p className="rv mb-5 text-center text-sm font-bold text-white/60">{tr("brandL", lang)}</p>
@@ -206,7 +211,9 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </div>
       </section>
     ),
-    stats: (
+    stats: brand.slug === "daily_dose" ? (
+      <DdStats key="stats" stats={site.stats} lang={lang} />
+    ) : (
       <section key="stats" className="container-x mt-14">
         <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
           {site.stats.map((st, i) => (
