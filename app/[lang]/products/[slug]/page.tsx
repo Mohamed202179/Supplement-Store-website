@@ -57,7 +57,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
         <div className="rv space-y-5">
           <div>
             <p className="text-sm font-bold text-brand-600">{p.brand}</p>
-            <h1 className="mt-1 text-3xl font-black">{t(p.name, lang)}</h1>
+            <h1 className="dd-ptitle mt-1 text-3xl font-black">{t(p.name, lang)}</h1>
             <div className="mt-2 flex items-center gap-2 text-sm text-neutral-600"><Star size={16} className="fill-amber-400 text-amber-400" /><b>{num(p.rating, lang)}</b> ({num(p.reviews, lang)} {tr("reviews", lang)})</div>
           </div>
           {t(p.description, lang) && <p className="whitespace-pre-line leading-7 text-neutral-700">{t(p.description, lang)}</p>}

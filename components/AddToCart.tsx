@@ -58,8 +58,8 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
     <>
       <div className="space-y-5">
         <div className="flex items-baseline gap-3">
-          <span className="text-3xl font-black">{money(v?.price ?? p.price, lang)}</span>
-          {p.compareAt && <span className="text-lg text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
+          <span className="dd-price text-3xl font-black">{money(v?.price ?? p.price, lang)}</span>
+          {p.compareAt && <span className="dd-price-old text-lg text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
         </div>
         {flavors.length > 0 && (
           <div>

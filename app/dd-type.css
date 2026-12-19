@@ -1,0 +1,96 @@
+/* ===== Daily Dose: الخطوط وطريقة الكتابة من القالب الجديد =====
+   القالب بيستخدم Cairo لكل النصوص، وPoppins لأسماء البراندات اللاتينية بس.
+   كل رقم هنا مأخوذ من computed styles القالب نفسه على 1280px و390px، مش تقدير.
+   كل القواعد محصورة في براند daily_dose، فـ b-fit وMr Supplement مش بيتأثروا. */
+
+/* الأساس: 16px، سطر 1.8 زي نصوص القالب */
+[data-brand="daily_dose"] body { font-size: 16px; line-height: 1.8; }
+/* القالب بيستخدم وزن 800 للعناوين، مش 900 */
+[data-brand="daily_dose"] .font-black { font-weight: 800; }
+
+/* ===== الهيدر ===== */
+[data-brand="daily_dose"] .dd-logo-name { font-size: 18.4px; font-weight: 800; letter-spacing: 0; }
+[data-brand="daily_dose"] .dd-nav { font-size: 16px; }
+[data-brand="daily_dose"] .dd-nav a { font-size: 16px; font-weight: 700; }
+[data-brand="daily_dose"] .dd-announce { font-size: 13.6px; font-weight: 600; line-height: 23.12px; }
+[data-brand="daily_dose"] .dd-lang { font-size: 11.52px; font-weight: 800; }
+[data-brand="daily_dose"] .dd-menu a,
+[data-brand="daily_dose"] .dd-menu-cart,
+[data-brand="daily_dose"] .dd-menu-lang { font-size: 16px; font-weight: 700; }
+[data-brand="daily_dose"] .dd-cart-badge { font-size: 11.52px; font-weight: 900; }
+
+/* ===== الهيرو ===== */
+[data-brand="daily_dose"] .dd-title { font-size: 56.32px; font-weight: 800; line-height: 64.2048px; }
+[data-brand="daily_dose"] .dd-sub { font-size: 16.8px; font-weight: 600; line-height: 29.4px; }
+[data-brand="daily_dose"] .dd-eyebrow { font-size: 15.2px; font-weight: 700; line-height: 22.04px; }
+[data-brand="daily_dose"] .dd-btn { font-size: 16.32px; font-weight: 800; line-height: 23.664px; }
+[data-brand="daily_dose"] .dd-proof { font-size: 14.08px; font-weight: 600; line-height: 20.42px; }
+
+/* ===== عناوين الأقسام ===== */
+[data-brand="daily_dose"] .h-section { font-size: 28.8px; font-weight: 800; line-height: 37.44px; letter-spacing: 0; }
+[data-brand="daily_dose"] .dd-cats-head h2 { font-size: 28.8px; font-weight: 800; line-height: 37.44px; }
+[data-brand="daily_dose"] .dd-cats-link { font-size: 16px; font-weight: 800; line-height: 20.8px; }
+[data-brand="daily_dose"] .dd-trust-item { font-size: 17.92px; font-weight: 700; line-height: 25.984px; }
+
+/* ===== قسم «حسب هدفك» ===== */
+[data-brand="daily_dose"] .dd-goal-eyebrow { font-size: 15.68px; font-weight: 700; }
+[data-brand="daily_dose"] .dd-goal-card strong { line-height: 44.368px; }
+[data-brand="daily_dose"] .dd-goal-copy p { font-size: 15.68px; line-height: 1.8; }
+
+/* ===== كارت المنتج ===== */
+[data-brand="daily_dose"] .dd-pc-brand { font-size: 12.8px; font-weight: 700; line-height: 16.64px; }
+[data-brand="daily_dose"] .dd-pc-meta { font-weight: 600; }
+[data-brand="daily_dose"] .dd-pc-btn { font-size: 16px; font-weight: 800; line-height: 23.2px; }
+[data-brand="daily_dose"] .dd-pc-price del { font-size: 15.2px; font-weight: 400; line-height: 22.04px; }
+
+/* ===== شريط أسماء البراندات: Poppins زي القالب ===== */
+[data-brand="daily_dose"] .dd-brands a {
+  font-family: var(--font-poppins), var(--font-cairo), sans-serif;
+  font-size: 17.92px; font-weight: 800; letter-spacing: 1.0752px;
+}
+
+/* ===== عناوين الصفحات ===== */
+[data-brand="daily_dose"] h1 { font-size: 43.2px; font-weight: 800; line-height: 55.296px; letter-spacing: 0; }
+[data-brand="daily_dose"] h1.dd-ptitle { font-size: 40.8px; line-height: 52.224px; }
+[data-brand="daily_dose"] h1[class*="text-2xl"] { font-size: 24px; line-height: 34.8px; }
+[data-brand="daily_dose"] h2[class*="text-2xl"] { font-size: 24px; font-weight: 800; line-height: 34.8px; }
+
+/* ===== صفحة المنتج ===== */
+[data-brand="daily_dose"] .dd-price { font-size: 32.8px; font-weight: 800; line-height: 47.56px; }
+[data-brand="daily_dose"] .dd-price-old { font-size: 15.2px; font-weight: 400; line-height: 22.04px; }
+[data-brand="daily_dose"] .leading-7 { font-size: 16px; line-height: 28.8px; }
+
+/* ===== النصوص والأزرار والحقول ===== */
+[data-brand="daily_dose"] .text-sm { font-size: 14.08px; line-height: 1.6; }
+[data-brand="daily_dose"] .text-xs { font-size: 12.8px; line-height: 1.5; }
+[data-brand="daily_dose"] .text-lg { font-size: 17.6px; line-height: 1.5; }
+[data-brand="daily_dose"] .btn { font-size: 16px; font-weight: 800; line-height: 23.2px; }
+[data-brand="daily_dose"] .input { font-size: 16px; line-height: 1.5; }
+
+/* ===== الفوتر ===== */
+[data-brand="daily_dose"] footer h4 { font-size: 14.72px; font-weight: 800; line-height: 21.344px; }
+[data-brand="daily_dose"] footer .text-sm { font-size: 16px; line-height: 28.8px; }
+[data-brand="daily_dose"] footer .text-xs { font-size: 14.4px; line-height: 25.92px; }
+
+/* ===== الموبايل (390) ===== */
+@media (max-width: 767px) {
+  [data-brand="daily_dose"] .dd-logo-name { font-size: 18.4px; }
+  [data-brand="daily_dose"] .dd-title { font-size: 35.1px; line-height: 41.418px; }
+  [data-brand="daily_dose"] .dd-sub { font-size: 15.68px; line-height: 25.872px; }
+  [data-brand="daily_dose"] .dd-eyebrow { font-size: 12.8px; line-height: 20.48px; }
+  [data-brand="daily_dose"] .dd-btn { font-size: 14.08px; line-height: 20.416px; }
+  [data-brand="daily_dose"] .dd-proof { font-size: 12.8px; line-height: 18.56px; }
+  [data-brand="daily_dose"] .h-section { font-size: 19.89px; line-height: 25.857px; }
+  [data-brand="daily_dose"] .dd-cats-head h2 { font-size: 19.89px; line-height: 25.857px; }
+  [data-brand="daily_dose"] .dd-cats-link { font-size: 13.44px; line-height: 17.472px; }
+  [data-brand="daily_dose"] .dd-trust-item { font-size: 16px; line-height: 23.2px; }
+  [data-brand="daily_dose"] .dd-goal-arrow { font-size: 13.76px; }
+  [data-brand="daily_dose"] .dd-pc-title { font-size: 17.28px; font-weight: 700; line-height: 25.92px; }
+  [data-brand="daily_dose"] .dd-pc-btn { font-size: 14.08px; line-height: 20.416px; }
+  [data-brand="daily_dose"] .dd-brands a { font-size: 15.68px; letter-spacing: 0.9408px; }
+  [data-brand="daily_dose"] h1 { font-size: 24.64px; line-height: 33.0176px; }
+  [data-brand="daily_dose"] h1.dd-ptitle { font-size: 24.57px; line-height: 32.9238px; }
+  [data-brand="daily_dose"] h1[class*="text-2xl"] { font-size: 24px; line-height: 34.8px; }
+  [data-brand="daily_dose"] .dd-price { font-size: 27.2px; line-height: 39.44px; }
+  [data-brand="daily_dose"] .btn { font-size: 14.08px; line-height: 20.416px; }
+}

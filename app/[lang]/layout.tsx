@@ -1,7 +1,8 @@
 import "../globals.css";
 import "../dd-skin.css";
+import "../dd-type.css";
 import type { Metadata } from "next";
-import { Cairo, Tajawal, Almarai, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Cairo, Tajawal, Almarai, IBM_Plex_Sans_Arabic, Poppins } from "next/font/google";
 import { notFound } from "next/navigation";
 import Shell from "@/components/Shell";
 import Footer from "@/components/Footer";
@@ -25,14 +26,16 @@ import { t } from "@/lib/format";
 // كل ملف preload بيتحمّل في كل صفحة حتى لو الخط مش مستخدم، فبنعمل preload
 // للخط المستخدم بس. Cairo لسه متاح كاختيار في شاشة «الخط» (وهو الافتراضي لو
 // مفيش اختيار)، فبنسيبه بيتبني مع الموقع لكن من غير تحميل مسبق.
-const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap", preload: false });
+const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap" });
+// Poppins: القالب بيستخدمه لأسماء البراندات اللاتينية بس (شريط البراندات).
+const poppins = Poppins({ subsets: ["latin"], weight: ["800"], variable: "--font-poppins", display: "swap", preload: false });
 // باقي الخطوط بتتحمّل بس لو المالك اختارها من شاشة «الخط»، فمش بنعملها preload.
 const tajawal = Tajawal({ subsets: ["arabic"], weight: ["400", "500", "700", "800"], variable: "--font-tajawal", display: "swap", preload: false });
 const almarai = Almarai({ subsets: ["arabic"], weight: ["400", "700", "800"], variable: "--font-almarai", display: "swap", preload: false });
 // IBM Plex Sans Arabic هو الخط المستخدم فعلاً على المتجر دلوقتي، فبنجمّع عليه
 // الـpreload: ملفين بس (عربي + لاتيني) بيتحموا بدري.
 const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["400", "500", "700"], variable: "--font-plex-arabic", display: "swap" });
-const fontVars = `${cairo.variable} ${tajawal.variable} ${almarai.variable} ${plexArabic.variable}`;
+const fontVars = `${cairo.variable} ${tajawal.variable} ${almarai.variable} ${plexArabic.variable} ${poppins.variable}`;
 
 export function generateStaticParams() { return [{ lang: "ar" }, { lang: "en" }]; }
 // Brand artwork for the tab and the home screen. Brands without logo files keep the browser default.
@@ -91,7 +94,10 @@ export default async function RootLayout({ children, params }: { children: React
       : brand.logo,
   };
   const colorVars = Object.entries(site.colors).map(([k, v]) => `--brand-${k}:${v};`).join("");
-  const fontVar = SITE_FONTS.find((f) => f.id === site.fontFamily)?.cssVar ?? "--font-cairo";
+  // براند ديلي دوز بيستخدم خطوط القالب الجديد (Cairo)، باقي البراندات زي ما هي.
+  const fontVar = brand.slug === "daily_dose"
+    ? "--font-cairo"
+    : (SITE_FONTS.find((f) => f.id === site.fontFamily)?.cssVar ?? "--font-cairo");
   const cssVars = brandCssVars() + (colorVars ? `:root{${colorVars}}` : "") + `:root{--font-app:var(${fontVar});}`;
   // لينك الباكدجات في الهيدر بيظهر لما يكون فيه باكدجات منشورة بس (مفيش صف في web_links).
   const headerNav = [
@@ -101,7 +107,7 @@ export default async function RootLayout({ children, params }: { children: React
   const footerShop = resolveLinks(links.footer.filter((l) => l.grp !== "pages"), lang, cats, site.texts);
   const footerPages = resolveLinks(links.footer.filter((l) => l.grp === "pages"), lang, cats, site.texts);
   return (
-    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={fontVars}>
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} data-brand={brand.slug} className={fontVars}>
       <head><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
       <body className="font-sans">
         <CatalogProvider products={items} categories={cats}>

@@ -185,7 +185,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
       <section key="brands" className="mt-14 bg-brand-darker py-10 text-white">
         <div>
           <p className="rv mb-5 text-center text-sm font-bold text-white/60">{tr("brandL", lang)}</p>
-          <div className="marquee"><div className="marquee-track" style={{ animationDuration: "26s" }}>{[0, 1, 2, 3].map((k) => <div key={k} aria-hidden={k > 0} className="flex shrink-0 items-center gap-10 pe-10 text-2xl font-black text-white/80">{brands.map((b) => <Link key={b} href={`/${lang}/collections/all?brand=${encodeURIComponent(b)}`} className="whitespace-nowrap transition hover:text-brand-accent">{b}</Link>)}</div>)}</div></div>
+          <div className="marquee"><div className="marquee-track" style={{ animationDuration: "26s" }}>{[0, 1, 2, 3].map((k) => <div key={k} aria-hidden={k > 0} className="dd-brands flex shrink-0 items-center gap-10 pe-10 text-2xl font-black text-white/80">{brands.map((b) => <Link key={b} href={`/${lang}/collections/all?brand=${encodeURIComponent(b)}`} className="whitespace-nowrap transition hover:text-brand-accent">{b}</Link>)}</div>)}</div></div>
         </div>
       </section>
     ),
