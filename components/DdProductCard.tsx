@@ -19,8 +19,7 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
   const off = p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
   return (
     <article className="dd-pc">
-      <Link href={href} className="dd-pc-media" aria-label={t(p.name, lang)} tabIndex={-1}
-        data-off={off > 0 ? (lang === "ar" ? `وفّر ${num(off, lang)}٪` : `Save ${off}%`) : undefined}>
+      <Link href={href} className="dd-pc-media" aria-label={t(p.name, lang)} tabIndex={-1}>
         {off > 0 && <span className="dd-pc-badge">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}
         <span className="dd-pc-visual">
           <ProductImage p={p} size="card" priority={priority} className="dd-pc-img" />
@@ -31,7 +30,6 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
         <Link href={href} className="dd-pc-title">{t(p.name, lang)}</Link>
         <div className="dd-pc-price">
           <strong>{money(p.price, lang)}</strong>
-          {off > 0 ? <span className="dd-pc-off-txt">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span> : null}
           {p.compareAt ? <del>{money(p.compareAt, lang)}</del> : null}
         </div>
         {metaParts.length ? <small className="dd-pc-meta">{metaParts.map((seg, i) => <span key={i} className="dd-pc-seg" dir={seg.ltr ? "ltr" : undefined}>{i > 0 ? " · " : ""}{seg.text}</span>)}</small> : null}

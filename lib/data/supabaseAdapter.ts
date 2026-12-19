@@ -165,6 +165,16 @@ async function load(ttl = 60, contentId?: string) {
       ...(Object.keys(variantOwn).length ? { variantOwn } : {}),
     } as Product);
   });
+  // ⚠️ معاينة مؤقتة: خصم ١٠٪ على منتج واحد عشان تصوير شكل الخصم. بيتشال بعد التصوير.
+  const PREVIEW_OFF: Record<string, number> = { "70fde2ff-52c3-4fb7-885e-a3a31fce5c72": 10 };
+  for (const p of products) {
+    const off = PREVIEW_OFF[p.id];
+    if (!off) continue;
+    const base = p.compareAt ?? p.price;
+    p.compareAt = base;
+    p.price = Math.round((base - (base * off) / 100) * 100) / 100;
+    p.variants = p.variants.map((v) => ({ ...v, price: Math.round((v.price - (v.price * off) / 100) * 100) / 100 }));
+  }
   return { categories, products };
 }
 

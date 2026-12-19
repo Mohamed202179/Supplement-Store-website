@@ -57,8 +57,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   return (
     <>
       <div className="space-y-5">
-        <div className="dd-price-row flex items-baseline gap-3"
-          data-off={p.compareAt && p.compareAt > (v?.price ?? p.price) ? (lang === "ar" ? `وفّر ${num(Math.round((1 - (v?.price ?? p.price) / p.compareAt) * 100), lang)}٪` : `Save ${Math.round((1 - (v?.price ?? p.price) / p.compareAt) * 100)}%`) : undefined}>
+        <div className="flex items-baseline gap-3">
           <span className="dd-price text-3xl font-black">{money(v?.price ?? p.price, lang)}</span>
           {p.compareAt && <span className="dd-price-old text-lg text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
           {p.compareAt && p.compareAt > (v?.price ?? p.price) && (

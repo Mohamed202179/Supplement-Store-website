@@ -26,7 +26,6 @@ import AdminBar from "@/components/AdminBar";
 import { isLang, tr } from "@/lib/i18n";
 import { fillShippingNumbers } from "@/lib/shipping";
 import { t } from "@/lib/format";
-import DdPreviewFlag from "@/components/DdPreviewFlag";
 
 // الخطوط كلها بتتحمّل مع البناء وبتتقدم من نفس الموقع: مفيش أي طلب لجوجل من متصفح الزائر.
 // المالك بيختار واحد منهم من شاشة «الخط»، والاختيار بيتحوّل لمتغير --font-app.
@@ -128,7 +127,6 @@ export default async function RootLayout({ children, params }: { children: React
           footer={<Footer lang={lang} brand={brandView} note={site.footerNote} texts={site.texts} trust={site.footerTrust} shop={footerShop} pages={footerPages} />}
         >{children}</Shell>
         </SettingsProvider>
-        <DdPreviewFlag />
         <AdminBar />
         </AdminModeProvider>
         </TextProvider>
