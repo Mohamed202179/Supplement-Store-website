@@ -23,6 +23,8 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
   const out = left <= 0;
   const images = bundleImages(b);
   const packs = b.items.slice(0, 3);
+  // وسم الهدف من الباكدج نفسه؛ لو المالك ماكتبهوش، السطر بيرجع لعدد المنتجات.
+  const goal = String((ar ? (b.goal_ar || b.goal_en) : (b.goal_en || b.goal_ar)) || "").trim();
   const [added, setAdded] = useState(false);
 
   const href = `/${lang}/bundles/${b.id}`;
@@ -72,9 +74,11 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
         {/* القالب بيعرض هنا وسم الهدف، وكتالوجنا مفيهوش هدف للباكدج، فالسطر بياخد
             عدد المنتجات اللي جواه — رقم من البيانات نفسها، مش نص جديد. */}
         <small className="dd-bc-goal">
-          {ar
-            ? `${num(b.items.length, lang)} ${b.items.length === 1 ? "منتج" : "منتجات"}`
-            : `${b.items.length} ${b.items.length === 1 ? "product" : "products"}`}
+          {goal
+            ? goal
+            : ar
+              ? `${num(b.items.length, lang)} ${b.items.length === 1 ? "منتج" : "منتجات"}`
+              : `${b.items.length} ${b.items.length === 1 ? "product" : "products"}`}
         </small>
         <h3 className="dd-bc-title"><Link href={href}>{name}</Link></h3>
         <ul className="dd-bc-items">

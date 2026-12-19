@@ -12,6 +12,8 @@ export interface BundleImage { image_url: string; is_main: boolean }
 export interface SiteBundle {
   id: string; name_ar: string; name_en: string;
   description_ar?: string | null; description_en?: string | null;
+  // وسم الهدف اللي بيظهر فوق اسم الباكدج (زي «بناء عضلي» في القالب). فاضي = مش متظبط.
+  goal_ar?: string | null; goal_en?: string | null;
   // الصورة الأساسية اللي الكروت وصفحة الباندل بتفتح بيها (الصورة اللي المالك علّمها أساسية).
   image_url: string | null;
   // كل صور الباندل بترتيبها (sql/24_web_bundles_pos.sql). الأولى أساسية لو مفيش تعليم.
