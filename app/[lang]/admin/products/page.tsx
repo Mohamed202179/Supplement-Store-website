@@ -42,6 +42,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // الخصومات: variant_id ← عروضه. ومسودة خانة الخصم لكل نوع قبل الحفظ.
   const [offers, setOffers] = useState<Record<string, Offer[]> | null>(null);
   const [disc, setDisc] = useState<Record<string, string>>({});
+  const [dmode, setDmode] = useState<Record<string, "percent" | "amount">>({});
 
   useEffect(() => {
     let live = true;
@@ -130,19 +131,42 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   function amountOf(vid: string) {
     return (offers?.[vid] ?? []).find((o) => o.kind === "amount" && o.is_active) ?? null;
   }
-  // اللي في خانة الخصم: المسودة لو المستخدم كتب، وإلا النسبة المحفوظة.
+  // الخصم الشغّال على النوع: نسبة لو موجودة، وإلا مبلغ ثابت (من صفحة العروض).
+  function offerOf(vid: string) {
+    return pctOf(vid) ?? amountOf(vid) ?? null;
+  }
+  // نوع الخصم اللي في الخانة: المسودة، وإلا المحفوظ، وإلا نسبة.
+  function discKind(v: Variant): "percent" | "amount" {
+    return dmode[v.id] ?? offerOf(v.id)?.kind ?? "percent";
+  }
+  // الرقم اللي في الخانة: المسودة لو المستخدم كتب، وإلا المحفوظ.
   function discVal(v: Variant) {
     const d = disc[v.id];
     if (d !== undefined) return d;
-    const p = pctOf(v.id);
-    return p ? String(Number(p.value)) : "";
+    const o = offerOf(v.id);
+    return o ? String(Number(o.value)) : "";
   }
-  // السعر بعد الخصم اللي هيظهر للعميل، جنب الخانة.
-  function discPreview(v: Variant) {
+  // السعر بعد الخصم، والنسبة اللي هتظهر في الشارة (بتتقرب لأقرب رقم صحيح).
+  // الشارة والفلوس بيعتمدوا على نفس الأرقام: الخصم بالجنيه هو اللي بيتخصم فعلًا،
+  // والنسبة اللي على الشارة هي اللي بتطلع منه.
+  function discCalc(v: Variant) {
     const n = Number(discVal(v));
-    if (!n || n <= 0) return "";
-    const now = Math.max(0, Number(v.price) - (Number(v.price) * n) / 100);
-    return ar ? `${now.toFixed(0)} ج.م بدل ${Number(v.price).toFixed(0)}` : `${now.toFixed(0)} EGP instead of ${Number(v.price).toFixed(0)}`;
+    const base = Number(v.price);
+    if (!n || n <= 0 || base <= 0) return null;
+    const cut = discKind(v) === "amount" ? Math.min(n, base) : Math.round(base * n) / 100;
+    const now = Math.max(0, base - cut);
+    const pct = Math.round((cut / base) * 100);
+    return { base, cut, now, pct, over: discKind(v) === "amount" && n > base };
+  }
+  // السطر اللي تحت الخانة: بيوريه النسبة والمبلغ والتقريب قبل ما يحفظ.
+  function discPreview(v: Variant) {
+    const c = discCalc(v);
+    if (!c) return "";
+    if (c.over) return ar ? "الخصم أكبر من سعر المنتج" : "Discount is more than the price";
+    const money0 = (x: number) => `${x.toFixed(0)} ${ar ? "ج.م" : "EGP"}`;
+    return ar
+      ? `${money0(c.now)} بدل ${money0(c.base)} · الخصم ${money0(c.cut)} · الشارة ${c.pct}٪ (مقرّبة لأقرب رقم صحيح)`
+      : `${money0(c.now)} instead of ${money0(c.base)} · ${money0(c.cut)} off · badge ${c.pct}% (rounded to the nearest whole percent)`;
   }
 
   function patch(p: Partial<Product>) {
@@ -198,19 +222,26 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       for (const v of open.variants) {
         const raw = discVal(v).trim();
         const want = raw === "" ? 0 : Number(raw);
-        if (!Number.isFinite(want) || want < 0 || want > 100) {
-          throw new Error(ar ? "الخصم لازم يكون نسبة بين 0 و100" : "Discount must be a percentage between 0 and 100");
+        const kind = discKind(v);
+        const base = Number(v.price);
+        if (!Number.isFinite(want) || want < 0) {
+          throw new Error(ar ? "الخصم لازم يكون رقم أكبر من صفر" : "Discount must be a number above zero");
         }
-        const cur = pctOf(v.id);
-        const curVal = cur ? Number(cur.value) : 0;
-        if (Math.abs(want - curVal) < 0.001) continue;
+        if (kind === "percent" && want > 100) {
+          throw new Error(ar ? "النسبة لازم تكون 100 أو أقل" : "The percentage must be 100 or less");
+        }
+        if (kind === "amount" && want > base) {
+          throw new Error(ar ? "الخصم أكبر من سعر المنتج" : "The discount is more than the product price");
+        }
+        const cur = offerOf(v.id);
+        if (cur && cur.kind === kind && Math.abs(want - Number(cur.value)) < 0.001) continue;
         if (want > 0) {
           await adminRpc("web_admin_offer_save", {
-            p_id: cur?.id ?? null, p_product_id: v.id, p_kind: "percent", p_value: want,
+            p_id: cur?.id ?? null, p_product_id: v.id, p_kind: kind, p_value: want,
             p_starts_at: cur?.starts_at ?? null, p_ends_at: cur?.ends_at ?? null, p_is_active: true,
           }, session.token, ar);
         } else {
-          for (const o of (offers?.[v.id] ?? []).filter((x) => x.kind === "percent")) {
+          for (const o of (offers?.[v.id] ?? [])) {
             await adminRpc("web_admin_offer_delete", { p_id: o.id }, session.token, ar);
           }
         }
@@ -219,6 +250,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       const fresh = await adminRpc<Offer[]>("web_admin_offers", {}, session.token, ar).catch(() => null);
       if (Array.isArray(fresh)) setOffers(groupOffers(fresh));
       setDisc({});
+      setDmode({});
       setSaved(true);
       setItems((list) => (list || []).map((p) => (p.id === open.id ? open : p)));
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
@@ -289,8 +321,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             <p className="text-xs font-black text-brand-700">{ar ? "الأنواع والأسعار" : "Variants and prices"}</p>
             <p className="text-[11px] text-neutral-500">
               {ar
-                ? "خانة «الخصم %» جوه كل نوع: اكتب النسبة (مثلاً 10) وسيبها فاضية أو صفر لو مفيش خصم. الخصم بيتحفظ كعرض على المنتج، والسعر اللي بيتحسب في السلة والأوردر ورسالة الواتساب هو السعر بعد الخصم، وعلى الموقع بيظهر السعر القديم مشطوب وجنبه السعر الجديد وشارة بالنسبة."
-                : 'The "Discount %" field on each variant: type the percentage (e.g. 10), leave it empty or zero for no discount. It is saved as an offer on the product, and the price charged in the cart, the order and the WhatsApp message is the discounted price; on the site the old price is struck with the new price and a percentage badge.'}
+                ? "خانة «الخصم» جوه كل نوع: اختار نسبة % أو مبلغ بالجنيه، واكتب الرقم — والتاني بيتحسب ويتعرض لك على طول، مع السعر بعد الخصم والنسبة اللي هتظهر في الشارة (بتتقرب لأقرب رقم صحيح). سيبها فاضية أو صفر لو مفيش خصم. المبلغ أكبر من السعر بيترفض. الخصم بيتحفظ كعرض على المنتج، والسعر اللي بيتحسب في السلة والأوردر ورسالة الواتساب هو السعر بعد الخصم."
+                : 'The "Discount" field on each variant: pick a percentage or an amount in EGP and type the number — the other one is worked out and shown to you straight away, with the price after the discount and the percentage the badge will carry (rounded to the nearest whole percent). Leave it empty or zero for no discount. An amount larger than the price is refused. It is saved as an offer on the product, and the price charged in the cart, the order and the WhatsApp message is the discounted price.'}
             </p>
             <p className="text-[11px] text-neutral-500">
               {ar
@@ -301,7 +333,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               <Banner>{ar ? "صور الأنواع محتاجة ملف sql/22_web_variant_images.sql يتشغّل مرة واحدة في Supabase. لحد ما يتشغّل، صور المنتج فوق شغالة زي دلوقتي." : "Variant photos need sql/22_web_variant_images.sql run once in Supabase. Until then the product photos above work as now."}</Banner>
             )}
             {open.variants.map((v) => (
-              <div key={v.id} className="grid items-end gap-2 rounded-lg bg-neutral-50 p-3 sm:grid-cols-[1fr_1fr_110px_110px_80px]">
+              <div key={v.id} className="grid items-end gap-2 rounded-lg bg-neutral-50 p-3 sm:grid-cols-[1fr_1fr_110px_150px_70px]">
                 <label className="block"><span className="text-[11px] font-bold">{ar ? "النكهة" : "Flavour"}</span>
                   <input className="input mt-1 w-full" value={v.flavor} onChange={(e) => patchVariant(v.id, { flavor: e.target.value })} /></label>
                 <label className="block"><span className="text-[11px] font-bold">{ar ? "الحجم" : "Size"}</span>
@@ -309,10 +341,17 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                 <label className="block"><span className="text-[11px] font-bold">{ar ? "السعر" : "Price"}</span>
                   <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={String(v.price)}
                     onChange={(e) => patchVariant(v.id, { price: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0 })} /></label>
-                <label className="block"><span className="text-[11px] font-bold">{ar ? "الخصم %" : "Discount %"}</span>
-                  <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" placeholder={ar ? "بدون" : "none"}
-                    value={discVal(v)}
-                    onChange={(e) => { setSaved(false); const val = e.target.value.replace(/[^0-9.]/g, ""); setDisc((d) => ({ ...d, [v.id]: val })); }} />
+                <label className="block"><span className="text-[11px] font-bold">{ar ? "الخصم" : "Discount"}</span>
+                  <div className="mt-1 flex gap-1">
+                    <select className="input w-[74px] px-1" value={discKind(v)}
+                      onChange={(e) => { setSaved(false); setDmode((m) => ({ ...m, [v.id]: e.target.value as "percent" | "amount" })); }}>
+                      <option value="percent">%</option>
+                      <option value="amount">{ar ? "ج.م" : "EGP"}</option>
+                    </select>
+                    <input className="input w-full" dir="ltr" inputMode="decimal" placeholder={ar ? "بدون" : "none"}
+                      value={discVal(v)}
+                      onChange={(e) => { setSaved(false); const val = e.target.value.replace(/[^0-9.]/g, ""); setDisc((d) => ({ ...d, [v.id]: val })); }} />
+                  </div>
                 </label>
                 <label className="flex items-center gap-2 pb-2 text-xs font-bold">
                   <input type="checkbox" checked={v.active} onChange={(e) => patchVariant(v.id, { active: e.target.checked })} />
@@ -323,9 +362,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                     {ar ? "المخزون" : "Stock"}: {v.stock}
                   </p>
                   {discPreview(v) && (
-                    <p className="mt-1 text-[11px] font-bold text-brand-700">
-                      {ar ? "هيظهر على الموقع:" : "On the site:"} {discPreview(v)}
-                      {ar ? " (السعر القديم مشطوب + شارة النسبة)" : " (old price struck + percent badge)"}
+                    <p className={`mt-1 text-[11px] font-bold ${discCalc(v)?.over ? "text-red-700" : "text-brand-700"}`}>
+                      {discPreview(v)}
                     </p>
                   )}
                   {amountOf(v.id) && (

@@ -562,3 +562,54 @@
   background: rgb(213, 216, 253); color: rgb(25, 23, 94);
   font-size: 12px; font-weight: 800; line-height: 1.6;
 }
+
+/* ===== أشكال عرض الخصم (معاينة): html[data-ddpv=1..4] من ?ddpv=N في اللينك.
+   1 = الحالي، 2 = شريط «وفّر» على حرف الصورة والسعر القديم صغير مشطوب تحت الجديد،
+   3 = القديم صغير مشطوب فوق والجديد كبير تحته والنسبة نص عادي،
+   4 = شارة دايرة على الصورة والكارت بالسعر الجديد بس. ===== */
+.dd-pc-off-txt { display: none; }
+
+/* 2 */
+html[data-ddpv="2"] .dd-pc-badge { display: none; }
+html[data-ddpv="2"] .dd-pc-media::after {
+  content: attr(data-off);
+  position: absolute; inset-inline: 0; bottom: 0;
+  padding: 5px 0; text-align: center;
+  background: rgb(213, 216, 253); color: rgb(25, 23, 94);
+  font-size: 12px; font-weight: 800; letter-spacing: .01em;
+}
+html[data-ddpv="2"] .dd-pc-price { flex-direction: column; align-items: flex-start; gap: 0; }
+html[data-ddpv="2"] .dd-pc-price strong { font-size: 24px; }
+html[data-ddpv="2"] .dd-pc-price del { font-size: 12.5px; }
+
+/* 3 */
+html[data-ddpv="3"] .dd-pc-badge { display: none; }
+html[data-ddpv="3"] .dd-pc-price { flex-direction: column; align-items: flex-start; gap: 0; }
+html[data-ddpv="3"] .dd-pc-price del { order: -1; font-size: 12.5px; }
+html[data-ddpv="3"] .dd-pc-price strong { font-size: 24px; }
+html[data-ddpv="3"] .dd-pc-off-txt {
+  display: inline; order: 1; font-size: 13px; font-weight: 800; color: rgb(74, 75, 106);
+}
+
+/* 4 */
+html[data-ddpv="4"] .dd-pc-badge {
+  border-radius: 50%; width: 42px; height: 42px; padding: 0;
+  display: grid; place-items: center; font-size: 11.5px;
+}
+html[data-ddpv="4"] .dd-pc-price del { display: none; }
+
+/* صفحة المنتج */
+html[data-ddpv="2"] .dd-price-row { flex-direction: column; align-items: flex-start; gap: 0; }
+html[data-ddpv="2"] .dd-price-row .dd-price { font-size: 34px; line-height: 1.15; }
+html[data-ddpv="2"] .dd-price-row .dd-price-old { font-size: 14px; }
+html[data-ddpv="2"] .dd-price-row .dd-save-chip { display: none; }
+html[data-ddpv="3"] .dd-price-row { flex-direction: column; align-items: flex-start; gap: 0; }
+html[data-ddpv="3"] .dd-price-row .dd-price-old { order: -1; font-size: 14px; }
+html[data-ddpv="3"] .dd-price-row .dd-save-chip {
+  background: none; color: rgb(74, 75, 106); padding: 0; border-radius: 0;
+  font-size: 15px; font-weight: 800;
+}
+html[data-ddpv="4"] .dd-price-row .dd-save-chip {
+  border-radius: 50%; width: 44px; height: 44px; padding: 0;
+  display: inline-grid; place-items: center; align-self: center;
+}
