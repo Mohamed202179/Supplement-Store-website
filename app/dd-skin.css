@@ -220,6 +220,7 @@
 }
 .dd-cat-rail::-webkit-scrollbar { display: none; }
 .dd-cat-card {
+  position: relative; isolation: isolate;
   flex: 0 0 calc(20% - 11.2px); min-height: 348px; scroll-snap-align: start;
   display: flex; flex-direction: column; gap: 8px;
   padding: 20px 18px 18px; border-radius: 24px;
@@ -230,11 +231,23 @@
   box-shadow: 0 16px 36px rgba(20, 18, 58, .09);
   transition: transform .38s cubic-bezier(.22, .61, .36, 1), border-color .38s, box-shadow .38s;
 }
-.dd-cat-card:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--brand-600) 45%, transparent);
-  box-shadow: 0 22px 44px rgba(20, 18, 58, .18);
+/* وهج بنفسجي بيظهر تحت المحتوى مع الهوفر */
+.dd-cat-card::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  border-radius: inherit; opacity: 0;
+  background: radial-gradient(76% 56% at 50% 40%, rgba(53, 50, 199, .28), rgba(42, 40, 160, .1) 56%, transparent 78%);
+  transition: opacity .38s;
 }
+.dd-cat-card:hover,
+.dd-cat-card:active,
+.dd-cat-card:focus-visible {
+  transform: translateY(-14px);
+  border-color: rgba(53, 50, 199, .72);
+  box-shadow: 0 28px 48px rgba(20, 18, 58, .2);
+}
+.dd-cat-card:hover::before,
+.dd-cat-card:active::before,
+.dd-cat-card:focus-visible::before { opacity: 1; }
 .dd-cat-stage {
   position: relative; display: grid; place-items: center;
   height: 260px; padding-top: 2px;
@@ -243,8 +256,20 @@
   position: absolute; top: 50%; left: 50%; width: 205px; height: 205px;
   transform: translate(-50%, -56%); border-radius: 50%;
   border: 1px dashed rgba(42, 40, 160, .42);
+  transition: border-color .38s, opacity .38s;
 }
-.dd-cat-img { position: relative; width: 196px; height: 258px; object-fit: contain; }
+.dd-cat-card:hover .dd-cat-ring,
+.dd-cat-card:active .dd-cat-ring,
+.dd-cat-card:focus-visible .dd-cat-ring { border-color: rgba(42, 40, 160, .72); }
+/* الصور بقت بتدوب في الكارت بدل ما تبقى مستطيل أبيض */
+.dd-cat-img {
+  position: relative; width: 196px; height: 258px; object-fit: contain;
+  mix-blend-mode: multiply; transform-origin: 50% 88%; will-change: transform;
+  transition: transform .48s cubic-bezier(.22, .61, .36, 1);
+}
+.dd-cat-card:hover .dd-cat-img,
+.dd-cat-card:active .dd-cat-img,
+.dd-cat-card:focus-visible .dd-cat-img { transform: translateY(-5px) scale(1.07) rotate(-2.5deg); }
 .dd-cat-letter {
   position: relative; display: grid; place-items: center;
   width: 150px; height: 150px; border-radius: 999px;
@@ -255,6 +280,12 @@
   width: 145px; height: 22px; border-radius: 50%;
   background: radial-gradient(rgba(20, 18, 58, .3), rgba(20, 18, 58, 0) 70%);
   filter: blur(3px);
+  transition: opacity .38s, transform .38s;
+}
+.dd-cat-card:hover .dd-cat-ground,
+.dd-cat-card:active .dd-cat-ground,
+.dd-cat-card:focus-visible .dd-cat-ground {
+  opacity: .72; transform: translateX(-50%) scaleX(.9);
 }
 .dd-cat-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; }
 .dd-cat-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
@@ -267,10 +298,24 @@
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; border-radius: 50%;
   background: #19175e; color: #fff; border: 1px solid rgba(25, 23, 94, .2);
-  transition: background .38s ease;
+  box-shadow: 0 10px 22px rgba(20, 18, 58, .22);
+  transition: background-color .32s, box-shadow .32s;
 }
-.dd-cat-arrow svg { width: 18px; height: 18px; }
-.dd-cat-card:hover .dd-cat-arrow { background: var(--brand-600); }
+.dd-cat-arrow svg {
+  width: 18px; height: 18px;
+  transition: transform .38s cubic-bezier(.22, .61, .36, 1);
+}
+.dd-cat-card:hover .dd-cat-arrow,
+.dd-cat-card:active .dd-cat-arrow,
+.dd-cat-card:focus-visible .dd-cat-arrow {
+  background: #3532c7; box-shadow: 0 14px 28px rgba(42, 40, 160, .3);
+}
+.dd-cat-card:hover .dd-cat-arrow svg,
+.dd-cat-card:active .dd-cat-arrow svg,
+.dd-cat-card:focus-visible .dd-cat-arrow svg { transform: rotate(45deg); }
+[dir="ltr"] .dd-cat-card:hover .dd-cat-arrow svg,
+[dir="ltr"] .dd-cat-card:active .dd-cat-arrow svg,
+[dir="ltr"] .dd-cat-card:focus-visible .dd-cat-arrow svg { transform: rotate(-45deg); }
 .dd-cat-progress {
   position: relative; height: 3px; margin: 16px 4px 0;
   border-radius: 999px; background: rgba(20, 18, 58, .12); overflow: hidden;
@@ -281,6 +326,15 @@
   transition: transform .45s cubic-bezier(.22, .61, .36, 1), width .45s cubic-bezier(.22, .61, .36, 1);
 }
 [dir="rtl"] .dd-cat-progress-thumb { left: auto; right: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-cat-card, .dd-cat-card::before, .dd-cat-img, .dd-cat-ring,
+  .dd-cat-ground, .dd-cat-arrow, .dd-cat-arrow svg,
+  .dd-cat-progress-thumb { transition: none; }
+  .dd-cat-card:hover, .dd-cat-card:active, .dd-cat-card:focus-visible,
+  .dd-cat-card:hover .dd-cat-img, .dd-cat-card:active .dd-cat-img, .dd-cat-card:focus-visible .dd-cat-img,
+  .dd-cat-card:hover .dd-cat-arrow svg, .dd-cat-card:active .dd-cat-arrow svg, .dd-cat-card:focus-visible .dd-cat-arrow svg { transform: none; }
+}
 
 @media (max-width: 1023px) {
   .dd-cat-card { flex: 0 0 calc(33.333% - 9.33px); }
