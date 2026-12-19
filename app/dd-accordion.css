@@ -1,0 +1,36 @@
+/* ===== أكورديون «لماذا نحن» و«أسئلة بتتكرر» (من القالب) =====
+   1440: القايمة max-width 880، الصف أبيض radius 22 بحدود ناعمة وظل، الزر padding 18/0،
+   السؤال 16/800، السهم دايرة 34 بلون فاتح، والجواب 16/30.4 برمادي.
+   390: القايمة بعرض الشاشة، الصف padding 0 16، الزر 16/0، السؤال 15.68. */
+.dd-acc { display: grid; gap: 12px; max-width: 880px; }
+.dd-acc-item {
+  background: #fff; border: 1px solid rgba(20, 18, 58, .07); border-radius: 22px;
+  padding: 0 20px; box-shadow: rgba(20, 18, 58, .08) 0 14px 34px;
+}
+.dd-acc-btn {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 18px 0; background: none; border: 0; cursor: pointer; text-align: start;
+  font: inherit; font-size: 16px; font-weight: 800; color: var(--dd-ink, #14123a);
+}
+.dd-acc-q { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.dd-acc-icon {
+  flex: 0 0 auto; width: 46px; height: 46px; display: grid; place-items: center;
+  border: 1px solid rgba(42, 40, 160, .4); border-radius: 50%; color: rgb(42, 40, 160);
+}
+.dd-acc-chev {
+  flex: 0 0 auto; width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 50%; background: rgb(230, 232, 253); color: rgb(25, 23, 94);
+  transition: transform .25s, background .25s, color .25s;
+}
+.dd-acc-item.is-open .dd-acc-chev { transform: rotate(180deg); background: rgb(25, 23, 94); color: #fff; }
+.dd-acc-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease; }
+.dd-acc-item.is-open .dd-acc-panel { grid-template-rows: 1fr; }
+.dd-acc-inner { overflow: hidden; }
+.dd-acc-inner p { margin: 0; padding: 0 0 20px; font-size: 16px; line-height: 30.4px; color: rgb(90, 91, 120); }
+
+@media (max-width: 680px) {
+  .dd-acc { max-width: none; }
+  .dd-acc-item { padding: 0 16px; }
+  .dd-acc-btn { padding: 16px 0; font-size: 15.68px; }
+  .dd-acc-q { gap: 14px; }
+}
