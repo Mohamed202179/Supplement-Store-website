@@ -16,13 +16,12 @@ type Part = { product_id: string; name: string; qty: number; price: number };
 type Bundle = {
   id: string; name_ar: string; name_en: string;
   description_ar: string; description_en: string;
-  goal_ar: string; goal_en: string;
   image_url: string; price: number; is_active: boolean; parts_value: number; items: Part[];
 };
 type Product = { kind: string; id: string; name: string; variants: { id: string; label: string; price: number }[] };
 
 const blank = (): Bundle => ({
-  id: "", name_ar: "", name_en: "", description_ar: "", description_en: "", goal_ar: "", goal_en: "",
+  id: "", name_ar: "", name_en: "", description_ar: "", description_en: "",
   image_url: "", price: 0, is_active: true, parts_value: 0, items: [],
 });
 
@@ -90,21 +89,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_items: open.items.map((i) => ({ product_id: i.product_id, qty: Number(i.qty) })),
       };
       let r: { id?: string } | null = null;
-      const withDesc = { ...args, p_description_ar: open.description_ar, p_description_en: open.description_en };
       try {
         r = await adminRpc<{ id?: string }>("web_admin_bundle_save", {
-          ...withDesc, p_goal_ar: open.goal_ar, p_goal_en: open.goal_en,
+          ...args,
+          p_description_ar: open.description_ar, p_description_en: open.description_en,
         }, session.token, ar);
       } catch (e: any) {
-        // القاعدة لسه على نسخة الدالة الأقدم (من غير الهدف، أو من غير الوصف كمان):
-        // بنحفظ باللي موجود وبنقول له إن الملف محتاج يتشغّل، بدل ما الحفظ يفشل.
+        // القاعدة لسه على نسخة الدالة القديمة (من غير الوصف): بنحفظ من غير الوصف
+        // وبنقول له إن الملف محتاج يتشغّل، بدل ما الحفظ يفشل.
         if (!isMissingFn(e)) throw e;
-        try {
-          r = await adminRpc<{ id?: string }>("web_admin_bundle_save", withDesc, session.token, ar);
-        } catch (e2: any) {
-          if (!isMissingFn(e2)) throw e2;
-          r = await adminRpc<{ id?: string }>("web_admin_bundle_save", args, session.token, ar);
-        }
+        r = await adminRpc<{ id?: string }>("web_admin_bundle_save", args, session.token, ar);
         setNeedsSql(true);
       }
       setOk(true);
@@ -168,15 +162,6 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               <input type="checkbox" className="h-5 w-5" checked={open.is_active}
                 onChange={(e) => setOpen({ ...open, is_active: e.target.checked })} />
             </label>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block"><span className="text-xs font-bold">{ar ? "الهدف بالعربي (فوق اسم الباكدج)" : "Goal (Arabic, above the bundle name)"}</span>
-              <input className="input mt-1 w-full" placeholder={ar ? "مثال: بناء عضلي" : "e.g. بناء عضلي"} value={open.goal_ar}
-                onChange={(e) => setOpen({ ...open, goal_ar: e.target.value })} /></label>
-            <label className="block"><span className="text-xs font-bold">{ar ? "الهدف بالإنجليزي" : "Goal (English)"}</span>
-              <input className="input mt-1 w-full" dir="ltr" placeholder="e.g. Muscle building" value={open.goal_en}
-                onChange={(e) => setOpen({ ...open, goal_en: e.target.value })} /></label>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
