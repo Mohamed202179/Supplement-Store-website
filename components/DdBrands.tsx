@@ -42,7 +42,8 @@ export default function DdBrands({ brands, lang }: { brands: string[]; lang: "ar
     <section className="container-x mt-14">
       <h2 className="dd-bs-head">{ar ? "تسوق حسب الماركة" : "Shop by brand"}</h2>
       <div className="dd-bm">
-        <div className="dd-bm-track">
+        {/* مدة اللف على نفس سرعة القالب (~29px في الثانية): بتزيد مع عدد الماركات */}
+        <div className="dd-bm-track" style={{ animationDuration: `${Math.round(cards.length * 7.5)}s` }}>
           {set(false)}
           {set(true)}
         </div>
