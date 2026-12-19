@@ -94,9 +94,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
             <div className="dd-offer-confirm">
               <p className="dd-offer-confirm-title">{ar ? "فاضل خطوة: أكّد إيميلك" : "One step left: confirm your email"}</p>
               <p>
-                {ar
-                  ? `بعتنالك رسالة على ${confirmEmail}. افتحها ودوس على رابط التأكيد، والكود تحت جاهز تستخدمه في أول طلب بعد ما تأكّد. لو مش لاقيها بص في الـ Spam أو الـ Promotions.`
-                  : `We sent a message to ${confirmEmail}. Open it and click the confirm link; the code below is ready for your first order once you confirm. Check spam or promotions if you cannot find it.`}
+                {ar ? `بعتنالك رسالة على ${confirmEmail}. افتحها ودوس على رابط التأكيد.` : `We sent a message to ${confirmEmail}. Open it and click the confirm link.`}
               </p>
               <button type="button" className="dd-offer-resend" disabled={busy} onClick={resend}>
                 {ar ? "ابعت الرسالة تاني" : "Resend the email"}
@@ -109,7 +107,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
             <>
               <h2 id="dd-offer-title" className="dd-offer-title">{ar ? "الكود جاهز" : "Your code is ready"}</h2>
               <p className="dd-offer-text">
-                {ar ? "اكتب الكود في خانة كود الخصم في صفحة الدفع، والخصم بيتحسب على أول طلب ليك." : "Type the code in the coupon field at checkout and the discount applies to your first order."}
+                {ar ? "استخدم الكود في أول طلب." : "Use the code on your first order."}
               </p>
               <div className="dd-offer-coupon">
                 <bdi dir="ltr">{code}</bdi>
@@ -122,7 +120,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
                 {percent > 0 ? (ar ? `خصم ${percent}٪ على أول طلب` : `${percent}% off your first order`) : (ar ? "خصم على أول طلب" : "A discount on your first order")}
               </h2>
               <p className="dd-offer-text">
-                {ar ? "اعمل حساب بسرعة، أكّد إيميلك، والكود هيظهرلك هنا على طول تقدر تنسخه وتستخدمه في أول طلب." : "Create your account, confirm your email, and the code appears right here to copy and use on your first order."}
+                {ar ? `سجّل بإيميلك وخد ${percent}٪ على أول طلب.` : `Sign up with your email and get ${percent}% off your first order.`}
               </p>
               <form className="dd-offer-form" onSubmit={createAccount}>
                 <label className="dd-offer-label" htmlFor="dd-offer-name">{ar ? "الاسم بالكامل" : "Full name"}</label>
