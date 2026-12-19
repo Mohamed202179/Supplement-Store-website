@@ -250,10 +250,10 @@
 .dd-cat-card:focus-visible::before { opacity: 1; }
 .dd-cat-stage {
   position: relative; display: grid; place-items: center;
-  height: 260px; padding-top: 2px;
+  height: 260px; padding-top: 2px; margin-inline: -14px;
 }
 .dd-cat-ring {
-  position: absolute; top: 50%; left: 50%; width: 205px; height: 205px;
+  position: absolute; top: 50%; left: 50%; width: min(205px, 100%); aspect-ratio: 1;
   transform: translate(-50%, -56%); border-radius: 50%;
   border: 1px dashed rgba(42, 40, 160, .42);
   transition: border-color .38s, opacity .38s;
@@ -263,7 +263,7 @@
 .dd-cat-card:focus-visible .dd-cat-ring { border-color: rgba(42, 40, 160, .72); }
 /* الصور بقت بتدوب في الكارت بدل ما تبقى مستطيل أبيض */
 .dd-cat-img {
-  position: relative; width: 196px; height: 258px; object-fit: contain;
+  position: relative; width: 248px; height: 258px; object-fit: contain;
   mix-blend-mode: multiply; transform-origin: 50% 88%; will-change: transform;
   transition: transform .48s cubic-bezier(.22, .61, .36, 1);
 }
@@ -345,9 +345,9 @@
     flex: 0 0 46%; min-height: 0; gap: 8px;
     padding: 16px 14px 14px; border-radius: 22px;
   }
-  .dd-cat-stage { height: 200px; }
-  .dd-cat-ring { width: 150px; height: 150px; transform: translate(-50%, -54%); }
-  .dd-cat-img { width: 125px; height: 190px; }
+  .dd-cat-stage { height: 200px; margin-inline: -6px; }
+  .dd-cat-ring { width: min(150px, 100%); aspect-ratio: 1; transform: translate(-50%, -54%); }
+  .dd-cat-img { width: 158px; height: 190px; }
   .dd-cat-ground { width: 96px; height: 16px; }
   .dd-cat-text strong { font-size: 16px; line-height: 21px; }
   .dd-cat-text small { font-size: 12.48px; line-height: 18px; }
