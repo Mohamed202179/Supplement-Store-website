@@ -554,3 +554,11 @@
 }
 .dd-menu a.dd-lang-v1:hover { border-color: var(--brand-600); color: var(--brand-600); background: #faf9ff; }
 .dd-menu a.dd-lang-v1 svg { color: var(--brand-600); }
+
+/* شارة نسبة الخصم جنب السعر في صفحة المنتج — نفس ألوان شارة الكارت */
+[data-brand="daily_dose"] .dd-save-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 9px; border-radius: 999px;
+  background: rgb(213, 216, 253); color: rgb(25, 23, 94);
+  font-size: 12px; font-weight: 800; line-height: 1.6;
+}

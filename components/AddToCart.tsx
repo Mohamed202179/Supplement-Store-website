@@ -6,7 +6,7 @@ import { Minus, Plus, Check, Pencil } from "lucide-react";
 import { useCart } from "./CartProvider";
 import { useAdminMode } from "./AdminModeProvider";
 import { useVariantPick } from "./VariantPick";
-import { money, t } from "@/lib/format";
+import { money, num, t } from "@/lib/format";
 import { useTr } from "./TextProvider";
 import { flyToCart } from "@/lib/fly";
 import type { Lang, Product } from "@/lib/types";
@@ -60,6 +60,9 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         <div className="flex items-baseline gap-3">
           <span className="dd-price text-3xl font-black">{money(v?.price ?? p.price, lang)}</span>
           {p.compareAt && <span className="dd-price-old text-lg text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
+          {p.compareAt && p.compareAt > (v?.price ?? p.price) && (
+            <span className="dd-save-chip">−{num(Math.round((1 - (v?.price ?? p.price) / p.compareAt) * 100), lang)}{lang === "ar" ? "٪" : "%"}</span>
+          )}
         </div>
         {flavors.length > 0 && (
           <div>

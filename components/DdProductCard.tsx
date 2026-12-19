@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ProductImage from "./ProductImage";
-import { money, t } from "@/lib/format";
+import { money, num, t } from "@/lib/format";
 import { tr, type TextOverrides } from "@/lib/i18n";
 import type { Lang, Product } from "@/lib/types";
 
@@ -14,9 +14,13 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
   const sizeText = (p.variants[0]?.size ?? "").trim();
   const metaParts = [sizeText ? { text: sizeText, ltr: true } : null, flavorText ? { text: flavorText, ltr: false } : null].filter(Boolean) as { text: string; ltr: boolean }[];
   const href = `/${lang}/products/${p.slug}`;
+  // نسبة الخصم: من السعر القديم وسعر البيع. بتظهر شارة صغيرة على الصورة بنفس
+  // شكل شارات الموقع (dd-pc-badge)، والسعر القديم مشطوب جنب الجديد.
+  const off = p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
   return (
     <article className="dd-pc">
       <Link href={href} className="dd-pc-media" aria-label={t(p.name, lang)} tabIndex={-1}>
+        {off > 0 && <span className="dd-pc-badge">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}
         <span className="dd-pc-visual">
           <ProductImage p={p} size="card" priority={priority} className="dd-pc-img" />
         </span>
