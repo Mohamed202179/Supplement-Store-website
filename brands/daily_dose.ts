@@ -4,7 +4,7 @@ export const dailyDose: StoreBrand = {
     slug: "daily_dose",
     name: { ar: "ديلي دوز", en: "Daily Dose" },
     tagline: { ar: "مكملات أصلية لأهدافك اليومية", en: "Authentic supplements for your daily goals" },
-    heroTitle: { ar: "جرعتك اليومية من القوة", en: "Your daily dose of strength" },
+    heroTitle: { ar: "جرعتك اليومية من القوة", en: "Your Daily Dose Of Strength" },
     heroText: { ar: "بروتين وكرياتين وفيتامينات أصلية 100% بأسعار واضحة وتوصيل لكل المحافظات.", en: "100% authentic protein, creatine and vitamins with clear prices and nationwide delivery." },
     // Sampled from the Daily Dose logo (white mark on a navy-to-royal gradient).
     palette: { 50: "#eef1fe", 100: "#dee3fd", 500: "#3532c7", 600: "#2a28a0", 700: "#19175e", dark: "#14123a", darker: "#090820", accent: "#7e8cff" },

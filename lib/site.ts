@@ -83,6 +83,11 @@ export interface SiteContent {
 
 const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
 
+// الجملة اللي المالك طلب كتابتها كده بالحرف. بتتظبط هي بس، ومقارنة من غير حساسية
+// لحالة الحروف، فلو كتب عنوان تاني في الأدمن بيظهر زي ما كتبه.
+const HERO_EN_CAPS = "Your Daily Dose Of Strength";
+const heroEn = (s: string) => (s.trim().toLowerCase() === HERO_EN_CAPS.toLowerCase() ? HERO_EN_CAPS : s);
+
 function num(v: string | undefined, d: number) {
   const n = Number(v);
   return Number.isFinite(n) ? n : d;
@@ -131,7 +136,10 @@ export async function getSiteContent(): Promise<SiteContent> {
   const fontFamily: SiteFont = isSiteFont(font) ? font : "cairo";
 
   return {
-    heroTitle: { ar: pick("hero_title_ar", brand.heroTitle.ar), en: pick("hero_title_en", brand.heroTitle.en) },
+    // جملة الهيرو الإنجليزي: المالك طلب تتكتب بالحرف كده (كل كلمة بحرف كبير).
+    // النص المحفوظ في إعداداته لسه بالشكل القديم، فبنظبط الجملة دي بس عند القراءة.
+    // أي عنوان تاني يكتبه من الأدمن بيفضل زي ما هو حرفيًا.
+    heroTitle: { ar: pick("hero_title_ar", brand.heroTitle.ar), en: heroEn(pick("hero_title_en", brand.heroTitle.en)) },
     heroText: { ar: pick("hero_text_ar", brand.heroText.ar), en: pick("hero_text_en", brand.heroText.en) },
     heroCta: parseHeroCta(m),
     announce: { ar: pick("announce_ar", ""), en: pick("announce_en", "") },
