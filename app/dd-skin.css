@@ -369,16 +369,18 @@
 .dd-trust-band {
   /* الشريط بياخد عرض الصفحة كله (مش عرض الكونتينر) وبيسيب مسافة تحت الأقسام */
   margin-top: 44px; width: 100%;
-  background: linear-gradient(180deg, #f8f8ff, #eceffd);
-  border-color: rgba(20, 18, 58, .08);
+  padding: 16px 0;
+  background: linear-gradient(180deg, #3a3499, #241f63);
+  border-color: rgba(255, 255, 255, .12);
 }
 .dd-trust-group { display: flex; align-items: center; }
 .dd-trust-item {
   display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto;
-  padding: 14px 26px; font-size: 14px; font-weight: 700; color: #23224a; white-space: nowrap;
+  padding: 16px 28px; font-size: 15px; font-weight: 700; color: #ffffff; white-space: nowrap;
 }
-.dd-trust-sep { color: rgba(53, 50, 199, .4); font-size: 11px; line-height: 1; margin-inline-start: 6px; }
+.dd-trust-band .dd-trust-item svg { color: #e6e3ff; }
+.dd-trust-sep { color: rgba(255, 255, 255, .45); font-size: 11px; line-height: 1; margin-inline-start: 6px; }
 @media (max-width: 767px) {
-  .dd-trust-item { padding: 12px 18px; font-size: 13px; }
-  .dd-trust-band { margin-top: 28px; }
+  .dd-trust-item { padding: 14px 20px; font-size: 13px; }
+  .dd-trust-band { margin-top: 28px; padding: 14px 0; }
 }
