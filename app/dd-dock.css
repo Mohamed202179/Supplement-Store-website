@@ -1,0 +1,51 @@
+/* ===== شريط الموبايل العايم (من القالب) =====
+   نفس المقاسات: fixed تحت 14px، عرض الشاشة ناقص clamp(28px,9vw,44px) من الناحيتين،
+   ارتفاع 64، radius 999، حدود بيضا شفافة، تدرّج غامق شفاف + blur(24) saturate(1.65).
+   بيظهر تحت 860px بس. */
+.dd-dock { display: none; }
+
+@media (max-width: 860px) {
+  .dd-dock {
+    position: fixed;
+    inset-inline: clamp(28px, 9vw, 44px);
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 55;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    min-height: 64px;
+    padding: 7px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .38);
+    background: linear-gradient(135deg, rgba(9, 8, 32, .46), rgba(11, 10, 34, .4));
+    backdrop-filter: blur(24px) saturate(1.65);
+    -webkit-backdrop-filter: blur(24px) saturate(1.65);
+    box-shadow:
+      rgba(11, 10, 34, .26) 0 16px 38px,
+      rgba(11, 10, 34, .14) 0 4px 14px,
+      rgba(255, 255, 255, .42) 0 1px 0 inset,
+      rgba(0, 0, 0, .12) 0 -1px 0 inset;
+  }
+  .dd-dock-item {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-width: 0; min-height: 50px; padding: 0; border: 0; border-radius: 999px;
+    background: none; color: #fff; font: inherit; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color .2s, transform .15s, background .2s;
+  }
+  .dd-dock-item:active { transform: scale(.92); }
+  .dd-dock-item:focus-visible { outline: 2px solid rgba(185, 182, 247, .95); outline-offset: -3px; }
+  .dd-dock-icon { position: relative; display: inline-flex; line-height: 0; }
+  .dd-dock-icon svg { stroke-width: 2; filter: drop-shadow(rgba(11, 10, 34, .35) 0 1px 3px); }
+  .dd-dock-badge {
+    position: absolute; top: -9px; right: -13px;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px;
+    background: rgb(201, 199, 251); color: rgb(11, 10, 34);
+    box-shadow: rgba(53, 50, 199, .35) 0 3px 9px;
+    font-size: .72rem; font-weight: 900; line-height: 1;
+  }
+  /* الشريط بياخد مكان زر واتساب العايم، والفوتر بيسيب مساحة تحته */
+  body:has(.dd-dock) .wa-pulse { display: none; }
+  body:has(.dd-dock) footer { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+}

@@ -30,6 +30,12 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
   }, []);
   // أي تنقل بين الصفحات بيقفل القائمة والبحث
   useEffect(() => { setMenu(false); setS(false); }, [path]);
+  // الشريط العايم تحت على الموبايل بيفتح نفس قايمة الهيدر
+  useEffect(() => {
+    const f = () => setMenu((m) => !m);
+    window.addEventListener("dd:menu", f);
+    return () => window.removeEventListener("dd:menu", f);
+  }, []);
   useEffect(() => {
     if (!menu) return;
     const prev = document.body.style.overflow;

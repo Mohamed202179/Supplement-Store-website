@@ -3,6 +3,7 @@ import { CartProvider } from "./CartProvider";
 import CartDrawer from "./CartDrawer";
 import Header from "./Header";
 import DdHeader from "./DdHeader";
+import DdDock from "./DdDock";
 import Popup from "./Popup";
 import MotionInit from "./MotionInit";
 import type { Lang } from "@/lib/types";
@@ -16,6 +17,7 @@ export default function Shell({ lang, brand, nav, footer, children }: { lang: La
       {brand.slug === "daily_dose" ? <DdHeader lang={lang} brand={brand} nav={nav} /> : <Header lang={lang} brand={brand} nav={nav} />}
       <main className="min-h-[60vh]">{children}</main>
       {footer}
+      {brand.slug === "daily_dose" && <DdDock lang={lang} whatsapp={brand.whatsapp} />}
       <CartDrawer lang={lang} />
       <Popup lang={lang} />
       <MotionInit />
