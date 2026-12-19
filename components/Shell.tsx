@@ -2,6 +2,7 @@
 import { CartProvider } from "./CartProvider";
 import CartDrawer from "./CartDrawer";
 import Header from "./Header";
+import DdHeader from "./DdHeader";
 import Popup from "./Popup";
 import MotionInit from "./MotionInit";
 import type { Lang } from "@/lib/types";
@@ -11,7 +12,8 @@ import type { ResolvedLink } from "@/lib/links";
 export default function Shell({ lang, brand, nav, footer, children }: { lang: Lang; brand: StoreBrand; nav: ResolvedLink[]; footer: React.ReactNode; children: React.ReactNode }) {
   return (
     <CartProvider>
-      <Header lang={lang} brand={brand} nav={nav} />
+      {/* براند ديلي دوز بيركب هيدر التصميم الجديد؛ باقي البراندات على الهيدر القديم زي ما هو */}
+      {brand.slug === "daily_dose" ? <DdHeader lang={lang} brand={brand} nav={nav} /> : <Header lang={lang} brand={brand} nav={nav} />}
       <main className="min-h-[60vh]">{children}</main>
       {footer}
       <CartDrawer lang={lang} />

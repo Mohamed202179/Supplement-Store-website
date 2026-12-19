@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ShieldCheck, Truck, RotateCcw, MessageCircle } f
 import ProductCard from "@/components/ProductCard";
 import CategoryTile from "@/components/CategoryTile";
 import HeroShowcase from "@/components/HeroShowcase";
+import DdHero from "@/components/DdHero";
 import Counter from "@/components/Counter";
 import { store } from "@/lib/data";
 import { getSiteContent, getCategoryImages } from "@/lib/site";
@@ -33,11 +34,32 @@ export default async function Home({ params }: { params: { lang: string } }) {
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const heroCta = resolveHeroCta(site.heroCta, lang, cats, site.texts);
+  // أكبر خصم حقيقي في الكتالوج لشريحة «عرض الأسبوع»: مفيش خصم = الشريحة ما تظهرش.
+  const ddDealMax = (() => {
+    const ds = all.items
+      .map((p) => (p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0))
+      .filter((d) => d > 0);
+    return ds.length ? Math.max(...ds) : null;
+  })();
   const brands = all.brands;
 
   // كل قسم جاهز لوحده، والترتيب والظهور بيجوا من إعدادات المالك.
   const sections: Record<HomeSectionId, React.ReactNode> = {
-    hero: (
+    // براند ديلي دوز بيركب هيرو التصميم الجديد (سلايدر بصور)؛ باقي البراندات زي ما هي.
+    hero: brand.slug === "daily_dose" ? (
+      <DdHero
+        key="hero"
+        lang={lang}
+        title={t(site.heroTitle, lang)}
+        text={t(site.heroText, lang)}
+        shopHref={`/${lang}/collections/all`}
+        ctaHref={heroCta.href}
+        ctaLabel={heroCta.label}
+        dealMaxDiscount={ddDealMax}
+        dealHref={`/${lang}/collections/all`}
+        whatsapp={site.whatsapp}
+      />
+    ) : (
       <section key="hero" className="relative overflow-hidden bg-brand-darker text-white">
         <div className="blob absolute -end-20 -top-20 h-96 w-96 rounded-full bg-brand-600/40 blur-3xl" />
         <div className="blob blob-2 absolute -start-24 bottom-0 h-72 w-72 rounded-full bg-brand-accent/20 blur-3xl" />
