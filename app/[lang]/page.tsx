@@ -267,7 +267,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
               { q: lang === "ar" ? "منتجات أصلية" : "Authentic products", a: lang === "ar" ? "كل منتج عندنا من موزع معتمد وبتاريخ صلاحية واضح." : "Everything comes from an authorized distributor with a clear expiry date.", icon: <ShieldIco size={24} strokeWidth={1.8} /> },
               { q: lang === "ar" ? "توصيل لكل المحافظات" : "Delivery nationwide", a: site.shippingFlat > 0 && site.freeFrom > 0 ? (lang === "ar" ? `الشحن ${money(site.shippingFlat, lang)}، ومجاني للطلبات فوق ${money(site.freeFrom, lang)}.` : `Shipping ${money(site.shippingFlat, lang)}, free over ${money(site.freeFrom, lang)}.`) : (lang === "ar" ? "بنوصّل لكل المحافظات." : "We deliver nationwide."), icon: <TruckIco size={24} strokeWidth={1.8} /> },
               { q: lang === "ar" ? "استرجاع سهل" : "Easy returns", a: lang === "ar" ? "استرجاع خلال ١٤ يوم للمنتج المقفول وبحالته الأصلية." : "Returns within 14 days for a sealed product in its original condition.", icon: <RotateIco size={24} strokeWidth={1.8} /> },
-              { q: lang === "ar" ? "استشارة على واتساب" : "Advice on WhatsApp", a: lang === "ar" ? "قولنا هدفك وميزانيتك على واتساب، ونرشحلك اللي ينفعك." : "Tell us your goal and budget on WhatsApp and we recommend what fits.", icon: <ChatIco size={24} strokeWidth={1.8} /> },
+              { q: lang === "ar" ? "استشارة على واتساب" : "Advice on WhatsApp", a: lang === "ar" ? "قولنا هدفك وميزانيتك على واتساب، ونرشحلك اللي ينفعك." : "Tell us your goal and budget on WhatsApp and we recommend what fits.", icon: <ChatIco size={24} strokeWidth={1.8} />, tone: "wa" as const },
             ]}
           />
         </div>
@@ -292,7 +292,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
       <section key="cta" className="container-x mt-14">
         <div className="rv grid items-center gap-6 rounded-2xl bg-brand-600 p-8 text-white md:grid-cols-[1fr_auto]">
           <div><h2 className="text-2xl font-black">{t(site.ctaTitle, lang) || (lang === "ar" ? "مش عارف تبدأ منين؟" : "Not sure where to start?")}</h2><p className="mt-1 text-white/80">{t(site.ctaText, lang) || (lang === "ar" ? "كلمنا على واتساب ونرشحلك المنتج المناسب لهدفك." : "Message us on WhatsApp and we'll recommend what fits your goal.")}</p><div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل البلوك ده" : "Edit this block"} /></div></div>
-          <a href={waLink(site.whatsapp)} className="btn btn-accent">{tr("whatsappCta", lang)}</a>
+          <a href={waLink(site.whatsapp)} className="btn btn-accent dd-wa-btn">{tr("whatsappCta", lang)}</a>
         </div>
       </section>
     ),

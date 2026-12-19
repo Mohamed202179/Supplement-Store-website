@@ -128,7 +128,7 @@ export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel,
               <p className="dd-sub">{ar ? "قولنا هدفك وميزانيتك، وهنرشح لك اللي ينفعك بس." : "Tell us your goal and budget, and we recommend only what helps you."}</p>
               {waHref && (
                 <div className="dd-ctas">
-                  <a href={waHref} target="_blank" rel="noreferrer" className="dd-btn">{ar ? "كلمنا واتساب" : "Chat on WhatsApp"}</a>
+                  <a href={waHref} target="_blank" rel="noreferrer" className="dd-btn dd-wa-btn">{ar ? "كلمنا واتساب" : "Chat on WhatsApp"}</a>
                 </div>
               )}
             </div>

@@ -513,3 +513,27 @@
   .dd-pc-meta { font-size: 12.8px; }
   .dd-pc-btn { font-size: 14.72px; padding: 13px 8px; gap: 8px; white-space: nowrap; }
 }
+
+/* ===== كل حاجة واتساب بلون واتساب (ديلي دوز بس) =====
+   الأخضر #25D366، والهوفر/الضغط أخضر أغمق #1DA851 و#128C7E، والنص أبيض.
+   المقاسات والشكل ما اتلمسوش — اللون بس. أيقونة الواتساب في الشريط السفلي
+   (dd-dock) مستثناة زي ما طلب المالك. */
+[data-brand="daily_dose"] a.dd-wa-btn {
+  background: #25D366; background-image: none; border-color: #25D366; color: #fff;
+  box-shadow: 0 10px 24px rgba(37, 211, 102, .28);
+}
+[data-brand="daily_dose"] a.dd-wa-btn:hover { background: #1DA851; border-color: #1DA851; color: #fff; filter: none; }
+[data-brand="daily_dose"] a.dd-wa-btn:active { background: #128C7E; border-color: #128C7E; }
+[data-brand="daily_dose"] a.dd-wa-btn:focus-visible { outline-color: #1DA851; }
+
+/* أيقونة واتساب في الفوتر */
+[data-brand="daily_dose"] footer a.dd-wa-social { background: #25D366; color: #fff; }
+[data-brand="daily_dose"] footer a.dd-wa-social:hover { background: #1DA851; color: #fff; }
+
+/* أيقونة صف «استشارة على واتساب» في «لماذا نحن» — نفس الشكل، لون أخضر */
+[data-brand="daily_dose"] .dd-acc-icon.is-wa { border-color: #25D366; color: #25D366; }
+
+/* صفحة التواصل: أيقونة ولينك واتساب */
+[data-brand="daily_dose"] .dd-wa-ico { color: #25D366; }
+[data-brand="daily_dose"] a.dd-wa-link { color: #128C7E; }
+[data-brand="daily_dose"] a.dd-wa-link:hover { color: #1DA851; }

@@ -4,7 +4,7 @@
 // المقاسات من computed styles القالب (1440 و390). النصوص كلها من بيانات الموقع نفسه.
 import { useState } from "react";
 
-export type AccItem = { q: string; a: string; icon?: React.ReactNode };
+export type AccItem = { q: string; a: string; icon?: React.ReactNode; tone?: "wa" };
 
 export default function DdAccordion({ items, lang }: { items: AccItem[]; lang: "ar" | "en" }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -17,7 +17,7 @@ export default function DdAccordion({ items, lang }: { items: AccItem[]; lang: "
           <div key={i} className={`dd-acc-item${isOpen ? " is-open" : ""}`}>
             <button type="button" className="dd-acc-btn" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : i)}>
               <span className="dd-acc-q">
-                {it.icon ? <span className="dd-acc-icon">{it.icon}</span> : null}
+                {it.icon ? <span className={`dd-acc-icon${it.tone === "wa" ? " is-wa" : ""}`}>{it.icon}</span> : null}
                 <span>{it.q}</span>
               </span>
               <span className="dd-acc-chev" aria-hidden="true">

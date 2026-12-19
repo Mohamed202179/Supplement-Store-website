@@ -121,7 +121,7 @@ export default function Checkout() {
               {ar ? " وابعت صورة التحويل على واتساب عشان نأكد الطلب." : " and send the receipt on WhatsApp to confirm."}
             </div>
           )}
-          {wa && <a href={wa} target="_blank" rel="noopener" className="btn btn-primary mb-3 inline-flex">{ar ? "ابعت التحويل على واتساب" : "Send receipt on WhatsApp"}</a>}
+          {wa && <a href={wa} target="_blank" rel="noopener" className="btn btn-primary dd-wa-btn mb-3 inline-flex">{ar ? "ابعت التحويل على واتساب" : "Send receipt on WhatsApp"}</a>}
           <div><Link href={`/${lang}`} className="btn btn-outline">{ar ? "كمّل التسوق" : "Continue shopping"}</Link></div>
         </div>
       </div>

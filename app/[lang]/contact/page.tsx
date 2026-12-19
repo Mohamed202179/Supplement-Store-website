@@ -14,7 +14,7 @@ export default async function Contact({ params }: { params: { lang: string } }) 
   const lang = params.lang;
   const site = await getSiteContent();
   const rows = [
-    [MessageCircle, "WhatsApp", waLink(site.whatsapp)],
+    [MessageCircle, "WhatsApp", waLink(site.whatsapp), true],
     [Phone, site.phone, telLink(site.phone)],
     [Mail, site.email, `mailto:${site.email}`],
     [Clock, t(site.hours, lang), ""],
@@ -22,7 +22,7 @@ export default async function Contact({ params }: { params: { lang: string } }) 
   return (
     <SitePage lang={lang} slug="contact">
       <div className="mt-8 grid gap-10 md:grid-cols-2">
-        <ul className="space-y-4">{rows.map(([I, label, href], i) => <li key={i} className="flex items-center gap-3 rounded-xl border p-4"><I className="text-brand-600" />{href ? <a href={href} dir="ltr" className="font-bold hover:underline">{label}</a> : <span className="font-bold">{label}</span>}</li>)}</ul>
+        <ul className="space-y-4">{rows.map(([I, label, href, wa], i) => <li key={i} className="flex items-center gap-3 rounded-xl border p-4"><I className={wa ? "dd-wa-ico" : "text-brand-600"} />{href ? <a href={href} dir="ltr" className={`font-bold hover:underline${wa ? " dd-wa-link" : ""}`}>{label}</a> : <span className="font-bold">{label}</span>}</li>)}</ul>
         <ContactForm lang={lang} />
       </div>
     </SitePage>

@@ -38,7 +38,7 @@ export default function Footer({
           <div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل بيانات المتجر" : "Edit store details"} /></div>
           <div className="mt-4 flex gap-3">
             <a aria-label="instagram" href={`https://instagram.com/${brand.instagram}`} className="rounded-full bg-white/10 p-2 hover:bg-white/20"><Instagram size={18} /></a>
-            <a aria-label="whatsapp" href={waLink(brand.whatsapp)} className="rounded-full bg-white/10 p-2 hover:bg-white/20"><MessageCircle size={18} /></a>
+            <a aria-label="whatsapp" href={waLink(brand.whatsapp)} className="dd-wa-social rounded-full bg-white/10 p-2 hover:bg-white/20"><MessageCircle size={18} /></a>
           </div>
         </div>
         <div><h4 className="mb-3 font-extrabold">{tr("shop", lang)}</h4><ul className={col}>
