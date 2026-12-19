@@ -16,6 +16,7 @@ import BundleCard from "@/components/BundleCard";
 import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
 import { isLang, makeTr, goals as G, type TextOverrides } from "@/lib/i18n";
+import DdGoals from "@/components/DdGoals";
 import { t, money } from "@/lib/format";
 import type { HomeSectionId } from "@/lib/homeSections";
 
@@ -159,7 +160,10 @@ export default async function Home({ params }: { params: { lang: string } }) {
       </section>
     ),
     best: <Rail key="best" title={tr("bestSellers", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=best-selling`} lang={lang} texts={site.texts} items={best.items.slice(0, 8)} />,
-    goals: (
+    // ديلي دوز: قسم «حسب هدفك» بقى نسخة القالب (بانر + ستة كروت). باقي البراندات زي ما هي.
+    goals: brand.slug === "daily_dose" ? (
+      <DdGoals key="goals" lang={lang} />
+    ) : (
       <section key="goals" className="container-x mt-14">
         <h2 className="h-section rv mb-5">{tr("shopByGoal", lang)}</h2>
         <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-5">
