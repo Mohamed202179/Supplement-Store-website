@@ -475,6 +475,8 @@
   background: radial-gradient(72% 58% at 50% 38%, rgba(42, 40, 160, .13), transparent 68%), linear-gradient(#fff, #f4f1e8);
 }
 .dd-pc-img { max-width: 92%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .6)); }
+.dd-pc-visual .dd-pc-img { background: transparent; width: 100%; height: 100%; max-width: 92%; max-height: 100%; }
+.dd-pc-visual .dd-pc-img img { width: 100%; height: 100%; object-fit: contain; }
 .dd-pc-badge {
   position: absolute; top: 12px; inset-inline-start: 12px;
   padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800;
