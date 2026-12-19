@@ -10,6 +10,7 @@ import { parseHeroCta, type HeroCta } from "./heroCta";
 import { isSiteFont, type SiteFont } from "./fonts";
 import type { TextOverrides } from "./i18n";
 import type { L10n } from "./types";
+import { parseReviews, REVIEWS_KEY, type SiteReview } from "./reviews";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -45,6 +46,8 @@ export interface SiteContent {
   stats: SiteStat[];
   // صور الماركات اللي المالك رفعها من الأدمن: اسم الماركة → لينك الصورة.
   brandLogos: Record<string, string>;
+  // آراء العملاء اللي المالك بيضيفها من الأدمن. فاضية = القسم ما يظهرش.
+  reviews: SiteReview[];
   logoUrl: string;
   colors: Record<string, string>;
   shippingFlat: number;
@@ -130,13 +133,14 @@ export async function getSiteContent(): Promise<SiteContent> {
     brandLogos: (() => {
       const out: Record<string, string> = {};
       try {
-        const raw = JSON.parse(m.brand_logos ?? "{}");
+        const raw = JSON.parse(m.ui_brand_logos ?? m.brand_logos ?? "{}");
         if (raw && typeof raw === "object") {
           for (const [k, v] of Object.entries(raw)) if (typeof v === "string" && v) out[k] = v;
         }
       } catch { /* قيمة قديمة أو مش JSON: مفيش صور */ }
       return out;
     })(),
+    reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),
     logoUrl: /^https?:\/\/\S+$/i.test(logoUrl) || logoUrl.startsWith("/") ? logoUrl : "",
     colors,
     // صفر = المتجر لسه ما حفظش الرقم. مش بنخترع رقم من عندنا، والشاشات بتقول «يتحسب عند الدفع».

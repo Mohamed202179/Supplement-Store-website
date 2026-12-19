@@ -1,0 +1,57 @@
+/* ===== قسم «آراء حقيقية» (من القالب) =====
+   كل الأرقام من computed styles القالب: 1440 → padding 52/43.2، margin 0 15px،
+   العنوان 28.8/37.44 وزن 800 مع شرطة 7px، الكارت 22px radius و24px padding،
+   النجوم 13.6px بمسافة 4px، النص 16.64/33.28، الزر 13/26 وradius 999.
+   390 → padding 26/12، العنوان 19.89، الكارت 20px، النص 16/31.2. */
+.dd-rev { padding: 52px 43.2px; margin: 0 15px; }
+
+.dd-rev-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-bottom: 20px; }
+.dd-rev-head > div { min-width: 0; }
+.dd-rev-head h2 {
+  display: flex; align-items: center; gap: 11px; margin: 0;
+  font-size: 28.8px; line-height: 37.44px; font-weight: 800; color: var(--dd-ink, #14123a);
+}
+.dd-rev-head h2::before {
+  content: ""; flex: 0 0 auto; width: 7px; height: 1.12em; border-radius: 999px;
+  background: linear-gradient(rgb(53, 50, 199), rgb(25, 23, 94));
+}
+.dd-rev-link {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  min-height: 40px; padding: 6px 0; font-size: 16px; line-height: 20.8px; font-weight: 800;
+  color: rgb(25, 23, 94); text-decoration: none; white-space: nowrap;
+}
+.dd-rev-link:hover { color: rgb(53, 50, 199); }
+
+.dd-rev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 40px; }
+.dd-rev-card {
+  display: grid; gap: 10px; align-content: start; height: 100%;
+  background: #fff; border: 1px solid rgba(20, 18, 58, .07); border-radius: 22px; padding: 24px;
+  box-shadow: rgba(20, 18, 58, .08) 0 14px 34px;
+  transition: transform .25s, border-color .25s;
+}
+.dd-rev-card:hover { transform: translateY(-3px); border-color: rgba(42, 40, 160, .4); }
+.dd-rev-stars { color: rgb(42, 40, 160); font-size: 13.6px; letter-spacing: 4px; }
+.dd-rev-card p { margin: 0; font-size: 16.64px; line-height: 33.28px; color: var(--dd-ink, #14123a); }
+.dd-rev-card footer { margin-top: auto; color: var(--dd-ink, #14123a); }
+.dd-rev-card footer strong { font-weight: 700; font-size: 16px; }
+.dd-rev-muted { color: rgb(90, 91, 120); font-size: 13.3333px; }
+
+.dd-rev-more { display: flex; justify-content: center; margin-top: 34px; }
+.dd-rev-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: #fff; color: rgb(20, 18, 58); border: 1px solid rgba(20, 18, 58, .5);
+  border-radius: 999px; padding: 13px 26px;
+  font-size: 16px; line-height: 23.2px; font-weight: 800; text-decoration: none;
+}
+.dd-rev-btn:hover { border-color: rgb(25, 23, 94); background: rgb(230, 232, 253); }
+
+@media (max-width: 680px) {
+  .dd-rev { padding: 26px 12px; margin: 0; }
+  .dd-rev-head { gap: 8px 12px; margin-bottom: 16px; }
+  .dd-rev-head h2 { font-size: 19.89px; line-height: 25.857px; gap: 9px; }
+  .dd-rev-link { font-size: 13.44px; line-height: 17.472px; }
+  .dd-rev-grid { gap: 20px; }
+  .dd-rev-card { padding: 20px; }
+  .dd-rev-card p { font-size: 16px; line-height: 31.2px; }
+  .dd-rev-more { margin-top: 34px; }
+}

@@ -1,7 +1,7 @@
 // قايمة واحدة لكل حاجة قابلة للتعديل: نفس القايمة بترسم تابات الشاشات وكروت الصفحة الرئيسية،
 // فالمالك بيلاقي كل حاجة في مكان واحد مش بيدوّر على شاشة.
 import {
-  BadgePercent, Boxes, FileText, Home, LayoutList, MapPin, Package, Palette, Settings, Tags,
+  BadgePercent, Boxes, FileText, Home, LayoutList, MapPin, Package, Palette, Settings, Star, Tags,
   ShoppingBag, Ticket, Type, Link2, ListOrdered,
 } from "lucide-react";
 
@@ -21,6 +21,7 @@ export const ADMIN_AREAS: AdminArea[] = [
   { href: "coupons", icon: Ticket, ar: "الكوبونات", en: "Coupons", dAr: "أكواد خصم للعملاء.", dEn: "Discount codes for customers." },
   { href: "bundles", icon: Boxes, ar: "الباكدجات", en: "Bundles", dAr: "منتجات مع بعض بسعر واحد.", dEn: "Products together at one price." },
   { href: "brands", icon: Tags, ar: "صور الماركات", en: "Brand images", dAr: "صورة لكل ماركة تظهر في شريط الماركات.", dEn: "One image per brand for the brands strip." },
+  { href: "reviews", icon: Star, ar: "آراء العملاء", en: "Customer reviews", dAr: "الآراء اللي تظهر في قسم «آراء حقيقية».", dEn: "The reviews shown in the «real reviews» section." },
   { href: "home", icon: Home, ar: "محتوى الرئيسية", en: "Home content", dAr: "العنوان، الشريط، الأرقام، اللوجو، الألوان.", dEn: "Headline, announcement, figures, logo, colours." },
   { href: "sections", icon: ListOrdered, ar: "ترتيب أقسام الرئيسية", en: "Home sections", dAr: "طلع ونزّل الأقسام أو خبّي اللي مش عايزه.", dEn: "Reorder the home sections or hide one." },
   { href: "template", icon: Palette, ar: "بيانات المتجر", en: "Store details", dAr: "اسم المتجر، التليفون، العنوان، جمل الفوتر.", dEn: "Store name, phone, address, footer lines." },

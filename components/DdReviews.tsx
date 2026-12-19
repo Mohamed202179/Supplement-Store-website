@@ -1,0 +1,46 @@
+// قسم «آراء حقيقية» من القالب: عنوان، كروت فيها نجوم والرأي والاسم والمدينة
+// وسطر «اشترى: … · عملية شراء موثقة»، ولينك «كل الآراء».
+// المقاسات من computed styles القالب (1440 و390). القسم ما يظهرش خالص لو مفيش آراء.
+import Link from "next/link";
+import type { Lang } from "@/lib/types";
+import type { SiteReview } from "@/lib/reviews";
+
+export default function DdReviews({ lang, reviews }: { lang: Lang; reviews: SiteReview[] }) {
+  if (!reviews.length) return null;
+  const ar = lang === "ar";
+  const Arrow = ar ? "←" : "→";
+  return (
+    <section className="dd-rev">
+      <div className="dd-rev-in">
+        <div className="dd-rev-head">
+          <div><h2>{ar ? "آراء حقيقية" : "Real reviews"}</h2></div>
+          <Link className="dd-rev-link" href={`/${lang}/reviews`}>{ar ? "كل الآراء" : "All reviews"} <span aria-hidden="true">{Arrow}</span></Link>
+        </div>
+        <div className="dd-rev-grid">
+          {reviews.slice(0, 2).map((r) => (
+            <article key={r.id} className="dd-rev-card">
+              <span className="dd-rev-stars" aria-label={ar ? `${r.rating} من 5` : `${r.rating} out of 5`}>{"★".repeat(r.rating)}</span>
+              <p>{r.text}</p>
+              <footer>
+                <strong>{r.name}</strong>{r.city ? <> · {r.city}</> : null}
+                {r.product || r.verified ? (
+                  <>
+                    <br />
+                    <small className="dd-rev-muted">
+                      {r.product ? <>{ar ? "اشترى: " : "Bought: "}{r.product}</> : null}
+                      {r.product && r.verified ? " · " : null}
+                      {r.verified ? (ar ? "عملية شراء موثقة" : "Verified purchase") : null}
+                    </small>
+                  </>
+                ) : null}
+              </footer>
+            </article>
+          ))}
+        </div>
+        <div className="dd-rev-more">
+          <Link className="dd-rev-btn" href={`/${lang}/reviews`}>{ar ? "المزيد من آراء العملاء" : "More customer reviews"}</Link>
+        </div>
+      </div>
+    </section>
+  );
+}

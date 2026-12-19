@@ -1,0 +1,52 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { getSiteContent } from "@/lib/site";
+import { isLang } from "@/lib/i18n";
+import type { Lang } from "@/lib/types";
+
+// صفحة «كل الآراء»: نفس كروت قسم «آراء حقيقية» بس كلها.
+// بتقرأ من نفس مصدر القسم (آراء المالك). فاضية = رسالة قصيرة، مفيش كروت متألفة.
+export const dynamic = "force-dynamic";
+
+export default async function ReviewsPage({ params }: { params: { lang: string } }) {
+  if (!isLang(params.lang)) notFound();
+  const lang = params.lang as Lang;
+  const ar = lang === "ar";
+  const site = await getSiteContent();
+  const reviews = site.reviews;
+  return (
+    <section className="dd-rev">
+      <div className="dd-rev-in">
+        <div className="dd-rev-head">
+          <div><h2>{ar ? "آراء حقيقية" : "Real reviews"}</h2></div>
+          <Link className="dd-rev-link" href={`/${lang}`}>{ar ? "الرئيسية" : "Home"} <span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
+        </div>
+        {reviews.length === 0 ? (
+          <p style={{ color: "rgb(90,91,120)" }}>{ar ? "لسه مفيش آراء متسجلة." : "No reviews recorded yet."}</p>
+        ) : (
+          <div className="dd-rev-grid">
+            {reviews.map((r) => (
+              <article key={r.id} className="dd-rev-card">
+                <span className="dd-rev-stars" aria-label={ar ? `${r.rating} من 5` : `${r.rating} out of 5`}>{"★".repeat(r.rating)}</span>
+                <p>{r.text}</p>
+                <footer>
+                  <strong>{r.name}</strong>{r.city ? <> · {r.city}</> : null}
+                  {r.product || r.verified ? (
+                    <>
+                      <br />
+                      <small className="dd-rev-muted">
+                        {r.product ? <>{ar ? "اشترى: " : "Bought: "}{r.product}</> : null}
+                        {r.product && r.verified ? " · " : null}
+                        {r.verified ? (ar ? "عملية شراء موثقة" : "Verified purchase") : null}
+                      </small>
+                    </>
+                  ) : null}
+                </footer>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

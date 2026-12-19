@@ -44,13 +44,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       })
       .catch(() => { if (live) setBrands([]); });
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
-      .then((v) => { if (live) setLogos(parse(v?.brand_logos)); })
+      .then((v) => { if (live) setLogos(parse(v?.ui_brand_logos ?? v?.brand_logos)); })
       .catch((e) => { if (live) { setLogos({}); setError(e?.message || "error"); } });
     return () => { live = false; };
   }, [session.token, ar]);
 
   async function save(next: Logos) {
-    await adminRpc("web_admin_settings_save", { p_values: { brand_logos: JSON.stringify(next) } }, session.token, ar);
+    await adminRpc("web_admin_settings_save", { p_values: { ui_brand_logos: JSON.stringify(next) } }, session.token, ar);
     setLogos(next);
     setSaved(true);
   }

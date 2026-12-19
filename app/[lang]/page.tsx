@@ -16,6 +16,7 @@ import BundleCard from "@/components/BundleCard";
 import BundleCarousel from "@/components/BundleCarousel";
 import DdBrands from "@/components/DdBrands";
 import DdStats from "@/components/DdStats";
+import DdReviews from "@/components/DdReviews";
 import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
 import { isLang, makeTr, goals as G, type TextOverrides } from "@/lib/i18n";
@@ -211,6 +212,10 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </div>
       </section>
     ),
+    // آراء العملاء: مفيش آراء = مفيش قسم خالص (مش قسم فاضي).
+    reviews: brand.slug === "daily_dose" && site.reviews.length > 0 ? (
+      <DdReviews key="reviews" lang={lang} reviews={site.reviews} />
+    ) : null,
     stats: brand.slug === "daily_dose" ? (
       <DdStats key="stats" stats={site.stats} lang={lang} />
     ) : (
@@ -245,6 +250,12 @@ export default async function Home({ params }: { params: { lang: string } }) {
     const trust = visible.filter((s) => s.id === "trust");
     const at = rest.findIndex((s) => s.id === "categories");
     ordered = at >= 0 ? [...rest.slice(0, at + 1), ...trust, ...rest.slice(at + 1)] : [...rest, ...trust];
+  }
+  // ديلي دوز: قسم الآراء بييجي بعد شريط الماركات على طول زي القالب.
+  if (brand.slug === "daily_dose" && sections.reviews && ordered.some((s) => s.id === "brands")) {
+    const rest = ordered.filter((s) => s.id !== "reviews");
+    const at = rest.findIndex((s) => s.id === "brands");
+    ordered = at >= 0 ? [...rest.slice(0, at + 1), { id: "reviews" as HomeSectionId, visible: true }, ...rest.slice(at + 1)] : rest;
   }
   return <>{ordered.map((s) => sections[s.id])}</>;
 }

@@ -1,6 +1,6 @@
 // أقسام الصفحة الرئيسية: الترتيب والظهور بيتحفظوا في مفتاح home_sections،
 // والقيمة الافتراضية هنا هي نفس ترتيب الموقع الحالي بالظبط.
-export type HomeSectionId = "hero" | "trust" | "categories" | "best" | "goals" | "bundles" | "brands" | "stats" | "new" | "cta";
+export type HomeSectionId = "hero" | "trust" | "categories" | "best" | "goals" | "bundles" | "brands" | "reviews" | "stats" | "new" | "cta";
 
 export const HOME_SECTIONS: { id: HomeSectionId; ar: string; en: string }[] = [
   { id: "hero", ar: "الهيرو (العنوان والصورة)", en: "Hero" },
@@ -10,6 +10,7 @@ export const HOME_SECTIONS: { id: HomeSectionId; ar: string; en: string }[] = [
   { id: "goals", ar: "تسوّق حسب الهدف", en: "Goals" },
   { id: "bundles", ar: "الباكدجات", en: "Bundles" },
   { id: "brands", ar: "شريط الماركات", en: "Brands marquee" },
+  { id: "reviews", ar: "آراء العملاء", en: "Customer reviews" },
   { id: "stats", ar: "الأرقام الثلاثة", en: "The three figures" },
   { id: "new", ar: "شريط وصل حديثًا", en: "New arrivals rail" },
   { id: "cta", ar: "بلوك «مش عارف تبدأ منين؟»", en: "WhatsApp CTA block" },
