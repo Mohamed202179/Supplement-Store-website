@@ -366,7 +366,12 @@
 }
 
 /* شريط المزايا المتحرك تحت قسم الأقسام (ديلي دوز) */
-.dd-trust-band { background: linear-gradient(180deg, #fbfbfe, #f4f5fd); border-color: rgba(20, 18, 58, .08); }
+.dd-trust-band {
+  /* الشريط بياخد عرض الصفحة كله (مش عرض الكونتينر) وبيسيب مسافة تحت الأقسام */
+  margin-top: 44px; width: 100%;
+  background: linear-gradient(180deg, #f8f8ff, #eceffd);
+  border-color: rgba(20, 18, 58, .08);
+}
 .dd-trust-group { display: flex; align-items: center; }
 .dd-trust-item {
   display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto;
@@ -375,4 +380,5 @@
 .dd-trust-sep { color: rgba(53, 50, 199, .4); font-size: 11px; line-height: 1; margin-inline-start: 6px; }
 @media (max-width: 767px) {
   .dd-trust-item { padding: 12px 18px; font-size: 13px; }
+  .dd-trust-band { margin-top: 28px; }
 }
