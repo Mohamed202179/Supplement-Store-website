@@ -8,11 +8,11 @@ const KNOWN: Record<string, { ar: string; logo?: string; color?: string }> = {
   "optimum nutrition": { ar: "أوبتيموم نيوترشن", logo: "https://1000logos.net/wp-content/uploads/2020/09/Optimum-Nutrition-Logo-500x313.png" },
   dymatize: { ar: "دايماتايز", logo: "https://www.google.com/s2/favicons?domain=dymatize.com&sz=256" },
   "red rex": { ar: "ريد ريكس", logo: "https://www.google.com/s2/favicons?domain=eg.bigramylabs.com&sz=256" },
-  "crea power": { ar: "كريا باور" },
+  "crea power": { ar: "كريا باور", color: "#19175e" },
   "yava labs": { ar: "يافا لابس", color: "#1d6fb8" },
   now: { ar: "ناو", logo: "https://www.google.com/s2/favicons?domain=nowfoods.com&sz=256" },
-  "farah secrets": { ar: "فرح سيكريتس" },
-  evolve: { ar: "إيفولف" },
+  "farah secrets": { ar: "فرح سيكريتس", color: "#9a7420" },
+  evolve: { ar: "إيفولف", color: "#14123a" },
 };
 
 export default function DdBrands({ brands, lang }: { brands: string[]; lang: "ar" | "en" }) {
