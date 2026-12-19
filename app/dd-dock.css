@@ -34,7 +34,10 @@
     -webkit-tap-highlight-color: transparent;
     transition: color .2s, transform .15s, background .2s;
   }
+  .dd-dock.has-filter { grid-template-columns: repeat(5, minmax(0, 1fr)); inset-inline: clamp(16px, 5vw, 36px); }
   .dd-dock-item:active { transform: scale(.92); }
+  .dd-dock-item.active { color: #fff; background: rgba(255, 255, 255, .3); box-shadow: rgba(255, 255, 255, .25) 0 1px 0 inset; }
+  .dd-dock-item.active::after { content: ""; position: absolute; bottom: 3px; width: 5px; height: 5px; border-radius: 999px; background: rgb(185, 182, 247); box-shadow: rgba(185, 182, 247, .8) 0 0 10px; }
   .dd-dock-item:focus-visible { outline: 2px solid rgba(185, 182, 247, .95); outline-offset: -3px; }
   .dd-dock-icon { position: relative; display: inline-flex; line-height: 0; }
   .dd-dock-icon svg { stroke-width: 2; filter: drop-shadow(rgba(11, 10, 34, .65) 0 1px 4px); }

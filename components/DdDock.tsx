@@ -1,20 +1,34 @@
 "use client";
 // الشريط العايم الشفاف تحت على الموبايل — الأيقونات والمقاسات منقولة حرفيًا من القالب.
 // بيظهر تحت 860px بس.
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCart } from "./CartProvider";
 import { waLink } from "@/lib/whatsapp";
 import type { Lang } from "@/lib/types";
 
 export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: string }) {
   const cart = useCart();
+  const path = usePathname() || "";
   const ar = lang === "ar";
   const openMenu = () => window.dispatchEvent(new Event("dd:menu"));
+  // عنصر الفلتر بيظهر بس في الصفحات اللي فيها لوحة الفلتر (نفس زر «الفلتر والترتيب»)
+  const [hasFilter, setHasFilter] = useState(false);
+  useEffect(() => {
+    const on = () => setHasFilter(true);
+    const off = () => setHasFilter(false);
+    setHasFilter(document.documentElement.dataset.ddFilter === "1");
+    window.addEventListener("dd:filter-available", on);
+    window.addEventListener("dd:filter-unavailable", off);
+    return () => { window.removeEventListener("dd:filter-available", on); window.removeEventListener("dd:filter-unavailable", off); };
+  }, []);
+  const inStore = [`/${lang}/collections`, `/${lang}/products`, `/${lang}/search`].some((p) => path === p || path.startsWith(p + "/"));
   const cartLabel = cart.count > 0
     ? (ar ? `فتح السلة، عدد المنتجات ${cart.count.toLocaleString("ar-EG")}` : `Open cart, ${cart.count} items`)
     : (ar ? "فتح السلة" : "Open cart");
   return (
-    <nav className="dd-dock" dir="ltr" aria-label={ar ? "التنقل السفلي" : "Bottom navigation"}>
+    <nav className={`dd-dock${hasFilter ? " has-filter" : ""}`} dir="ltr" aria-label={ar ? "التنقل السفلي" : "Bottom navigation"}>
       <button type="button" className="dd-dock-item" aria-label={ar ? "فتح القائمة" : "Open menu"} title={ar ? "فتح القائمة" : "Open menu"} aria-expanded="false" aria-controls="site-menu" onClick={openMenu}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -22,7 +36,7 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
           </svg>
         </span>
       </button>
-      <Link className="dd-dock-item" href={`/${lang}/collections/all`} aria-label={ar ? "المتجر والأقسام" : "Shop and categories"} title={ar ? "المتجر والأقسام" : "Shop and categories"}>
+      <Link className={`dd-dock-item${inStore ? " active" : ""}`} href={`/${lang}/collections/all`} aria-label={ar ? "المتجر والأقسام" : "Shop and categories"} title={ar ? "المتجر والأقسام" : "Shop and categories"}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6.7 4.6h10.6a1.8 1.8 0 0 1 1.7 1.3l1.1 4.1H3.9L5 5.9a1.8 1.8 0 0 1 1.7-1.3Z" />
@@ -31,6 +45,15 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
           </svg>
         </span>
       </Link>
+      {hasFilter && (
+        <button type="button" className="dd-dock-item" aria-label={ar ? "فتح الفلاتر" : "Open filters"} title={ar ? "فتح الفلاتر" : "Open filters"} onClick={() => window.dispatchEvent(new Event("dd:filter"))}>
+          <span className="dd-dock-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4.5 5h15l-5.8 6.8v5.4l-3.4 1.9v-7.3L4.5 5Z" />
+            </svg>
+          </span>
+        </button>
+      )}
       <a className="dd-dock-item" href={waLink(whatsapp)} target="_blank" rel="noopener noreferrer" aria-label={ar ? "استشارة واتساب" : "WhatsApp consultation"} title={ar ? "استشارة واتساب" : "WhatsApp consultation"}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

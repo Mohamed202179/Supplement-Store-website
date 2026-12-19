@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { goals as G } from "@/lib/i18n";
@@ -15,6 +15,18 @@ export default function Filters({ lang, brands, maxPrice, total, all, children }
   const tr = useTr();
   const sp = useSearchParams(); const router = useRouter(); const path = usePathname();
   const [open, setOpen] = useState(false);
+  // الشريط العايم تحت بيظهر فيه زر الفلتر في الصفحات دي، وبيفتح نفس اللوحة دي
+  useEffect(() => {
+    document.documentElement.dataset.ddFilter = "1";
+    window.dispatchEvent(new Event("dd:filter-available"));
+    const openSheet = () => setOpen(true);
+    window.addEventListener("dd:filter", openSheet);
+    return () => {
+      delete document.documentElement.dataset.ddFilter;
+      window.dispatchEvent(new Event("dd:filter-unavailable"));
+      window.removeEventListener("dd:filter", openSheet);
+    };
+  }, []);
   const get = (k: string) => sp.getAll(k);
   const push = (mut: (p: URLSearchParams) => void) => { const p = new URLSearchParams(sp.toString()); mut(p); router.push(`${path}?${p.toString()}`, { scroll: false }); };
   const toggle = (k: string, v: string) => push((p) => { const cur = p.getAll(k); p.delete(k); (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]).forEach((x) => p.append(k, x)); });
