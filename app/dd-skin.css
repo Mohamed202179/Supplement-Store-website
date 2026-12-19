@@ -376,11 +376,11 @@
 .dd-trust-group { display: flex; align-items: center; }
 .dd-trust-item {
   display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto;
-  padding: 16px 28px; font-size: 15px; font-weight: 700; color: #ffffff; white-space: nowrap;
+  padding: 16px 44px; gap: 14px; font-size: 17px; font-weight: 700; color: #ffffff; white-space: nowrap;
 }
 .dd-trust-band .dd-trust-item svg { color: #e6e3ff; }
-.dd-trust-sep { color: rgba(255, 255, 255, .45); font-size: 11px; line-height: 1; margin-inline-start: 6px; }
+.dd-trust-sep { color: rgba(255, 255, 255, .45); font-size: 12px; line-height: 1; margin-inline-start: 12px; }
 @media (max-width: 767px) {
-  .dd-trust-item { padding: 14px 20px; font-size: 13px; }
+  .dd-trust-item { padding: 14px 30px; gap: 12px; font-size: 15px; }
   .dd-trust-band { margin-top: 28px; padding: 14px 0; }
 }

@@ -109,7 +109,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
                     const Icon = I as typeof ShieldCheck;
                     return (
                       <span key={`${rep}-${k}`} className="dd-trust-item group" aria-hidden={rep > 0}>
-                        <Icon size={20} className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />
+                        <Icon size={24} className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />
                         <span>{t(site.trust[idx], lang) || tr(k as "trust1", lang)}</span>
                         <span className="dd-trust-sep" aria-hidden="true">✦</span>
                       </span>
