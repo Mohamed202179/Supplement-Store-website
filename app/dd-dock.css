@@ -1,7 +1,7 @@
-/* ===== شريط الموبايل العايم (من القالب) =====
-   نفس المقاسات: fixed تحت 14px، عرض الشاشة ناقص clamp(28px,9vw,44px) من الناحيتين،
-   ارتفاع 64، radius 999، حدود بيضا شفافة، تدرّج غامق شفاف + blur(24) saturate(1.65).
-   بيظهر تحت 860px بس. */
+/* ===== شريط الموبايل العايم (منسوخ حرفيًا من القالب) =====
+   نفس قيم القالب بالظبط: fixed تحت 14px، inset-inline clamp(28px,9vw,44px)،
+   ارتفاع 64، radius 999، حدود بيضا .5، تدرّج rgba(9,8,32,.68) → rgba(11,10,34,.62)
+   + blur(24) saturate(1.65)، وأربع ظلال. بيظهر تحت 860px بس. */
 .dd-dock { display: none; }
 
 @media (max-width: 860px) {
@@ -11,15 +11,14 @@
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     z-index: 55;
     display: grid;
-    /* ترتيب الأيقونات زي القالب بالظبط: قائمة، متجر، واتساب، سلة من الشمال لليمين */
     direction: ltr;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
     min-height: 64px;
     padding: 7px 10px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .38);
-    background: linear-gradient(135deg, rgba(9, 8, 32, .46), rgba(11, 10, 34, .4));
+    border: 1px solid rgba(255, 255, 255, .5);
+    background: linear-gradient(135deg, rgba(9, 8, 32, .68), rgba(11, 10, 34, .62));
     backdrop-filter: blur(24px) saturate(1.65);
     -webkit-backdrop-filter: blur(24px) saturate(1.65);
     box-shadow:
@@ -38,11 +37,11 @@
   .dd-dock-item:active { transform: scale(.92); }
   .dd-dock-item:focus-visible { outline: 2px solid rgba(185, 182, 247, .95); outline-offset: -3px; }
   .dd-dock-icon { position: relative; display: inline-flex; line-height: 0; }
-  .dd-dock-icon svg { stroke-width: 2; filter: drop-shadow(rgba(11, 10, 34, .35) 0 1px 3px); }
+  .dd-dock-icon svg { stroke-width: 2; filter: drop-shadow(rgba(11, 10, 34, .65) 0 1px 4px); }
   .dd-dock-badge {
     position: absolute; top: -9px; right: -13px;
     display: inline-flex; align-items: center; justify-content: center;
-    min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px;
+    min-width: 21px; height: 21px; padding: 0 5px; border: 0; border-radius: 999px;
     background: rgb(201, 199, 251); color: rgb(11, 10, 34);
     box-shadow: rgba(53, 50, 199, .35) 0 3px 9px;
     font-size: .72rem; font-weight: 900; line-height: 1;
@@ -50,4 +49,13 @@
   /* الشريط بياخد مكان زر واتساب العايم، والفوتر بيسيب مساحة تحته */
   body:has(.dd-dock) .wa-pulse { display: none; }
   body:has(.dd-dock) footer { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 380px) {
+  .dd-dock { inset-inline: 24px; min-height: 60px; padding-inline: 6px; }
+  .dd-dock-item { min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-dock-item { transition: none; }
 }
