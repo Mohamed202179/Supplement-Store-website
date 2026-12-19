@@ -61,6 +61,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [couponSynced, setCouponSynced] = useState(false);
   // أقسام المتجر الحقيقية عشان الزرار التاني يختار منها، مش لينك مكتوب بإيده.
   const [cats, setCats] = useState<{ slug: string; name: string }[]>([]);
   // صور بلاطات «تسوّق حسب القسم»: القسم ← لينك الصورة.
@@ -128,6 +129,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       { values: { ...withoutPalette, ...cta }, missing: "sql/21_brand_palette_keys.sql" },
       { values: { ...withoutPalette }, missing: "sql/14_web_hero_button.sql" },
     ];
+    // النسبة اللي بيكتبها هنا هي نفسها اللي بتتخصم: بنحدّث كوبون بنفس الكود
+    // على نفس النسبة، ولو الكوبون مش موجود بنعمله. مكان واحد بس يعدّل منه.
+    const offerCode = (values.ui_offer_code ?? "").trim().toUpperCase();
+    const offerPercent = Number((values.ui_offer_percent ?? "").trim());
     let failure: any = null;
     try {
       for (const a of attempts) {
@@ -143,6 +148,24 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         }
       }
       if (failure) throw failure;
+
+      // مزامنة كوبون العرض مع النسبة المكتوبة
+      if (offerCode && offerPercent > 0 && offerPercent < 100) {
+        const args = {
+          p_code: offerCode, p_kind: "percent", p_value: offerPercent,
+          p_min_total: 0, p_max_uses: null, p_starts_at: null, p_ends_at: null,
+          p_is_active: true,
+        };
+        try {
+          await adminRpc("web_admin_coupon_save", { ...args, p_original_code: offerCode }, session.token, ar);
+        } catch {
+          // الكوبون لسه مش موجود: بنعمله بنفس الكود والنسبة
+          await adminRpc("web_admin_coupon_save", { ...args, p_original_code: null }, session.token, ar);
+        }
+        setCouponSynced(true);
+      } else {
+        setCouponSynced(false);
+      }
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
   }
 
@@ -364,7 +387,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           dir="ltr"
           value={values.ui_offer_percent ?? ""}
           onChange={(v) => set("ui_offer_percent", v)}
-          hint={ar ? "النسبة الحقيقية بتتجاب من الكوبون نفسه؛ الخانة دي للنص لو الكوبون مبلغ ثابت." : "The real percentage comes from the coupon itself; this field is the wording fallback for a fixed-amount coupon."}
+          hint={ar ? "الرقم ده هو الخصم نفسه: لما تحفظ، كوبون العرض بياخد نفس النسبة (ولو مش موجود بيتعمل). مكان واحد بس تعدّل منه." : "This number is the discount itself: on save, the offer coupon takes the same percentage (and is created if missing). One place to edit."}
         />
       </Card>
 
@@ -379,6 +402,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       <div className="flex items-center gap-3">
         <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
         {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
+        {saved && couponSynced && <span className="text-xs font-bold text-green-700">{ar ? "وكوبون الخصم بقى بنفس النسبة" : "and the coupon now carries the same percentage"}</span>}
       </div>
     </div>
   );
