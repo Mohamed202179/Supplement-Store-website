@@ -11,6 +11,8 @@
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     z-index: 55;
     display: grid;
+    /* ترتيب الأيقونات زي القالب بالظبط: قائمة، متجر، واتساب، سلة من الشمال لليمين */
+    direction: ltr;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
     min-height: 64px;
