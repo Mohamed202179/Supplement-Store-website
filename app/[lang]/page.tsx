@@ -95,7 +95,34 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </div>
       </section>
     ),
-    trust: (
+    trust: brand.slug === "daily_dose" ? (
+      // ديلي دوز: الجمل الأربعة بقت شريط متحرك عريض. نفس الأربع جمل بنفس الأيقونات
+      // وبنفس الترتيب، ومكررينها جوّه الشريط عشان اللفة تلف بلا أي قطع.
+      // مكانها بقى بعد قسم الأقسام (بيتظبط في آخر الصفحة تحت).
+      <section key="trust" className="dd-trust-band border-y">
+        <div className="marquee">
+          <div className="marquee-track" style={{ animationDuration: "36s" }}>
+            {[0, 1].map((copy) => (
+              <div key={copy} className="dd-trust-group" aria-hidden={copy > 0}>
+                {[0, 1, 2].map((rep) =>
+                  ([[ShieldCheck, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]] as const).map(([I, k], idx) => {
+                    const Icon = I as typeof ShieldCheck;
+                    return (
+                      <span key={`${rep}-${k}`} className="dd-trust-item group" aria-hidden={rep > 0}>
+                        <Icon size={20} className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />
+                        <span>{t(site.trust[idx], lang) || tr(k as "trust1", lang)}</span>
+                        <span className="dd-trust-sep" aria-hidden="true">✦</span>
+                      </span>
+                    );
+                  })
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="container-x pb-2"><EditChip to="template" label={lang === "ar" ? "تعديل الجمل دي" : "Edit these"} /></div>
+      </section>
+    ) : (
       <section key="trust" className="border-b bg-neutral-50">
         <div className="stagger container-x grid grid-cols-2 gap-4 py-5 md:grid-cols-4">
           {[[ShieldCheck, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]].map(([I, k], idx) => {
@@ -180,7 +207,17 @@ export default async function Home({ params }: { params: { lang: string } }) {
     ),
   };
 
-  return <>{site.homeSections.filter((s) => s.visible).map((s) => sections[s.id])}</>;
+  const visible = site.homeSections.filter((s) => s.visible);
+  // ديلي دوز بس: شريط المزايا بيتعرض بعد قسم الأقسام على طول، مهما كان ترتيبه
+  // في الإعدادات — من غير ما نلمس ترتيب باقي البراندات.
+  let ordered = visible;
+  if (brand.slug === "daily_dose" && visible.some((s) => s.id === "trust")) {
+    const rest = visible.filter((s) => s.id !== "trust");
+    const trust = visible.filter((s) => s.id === "trust");
+    const at = rest.findIndex((s) => s.id === "categories");
+    ordered = at >= 0 ? [...rest.slice(0, at + 1), ...trust, ...rest.slice(at + 1)] : [...rest, ...trust];
+  }
+  return <>{ordered.map((s) => sections[s.id])}</>;
 }
 
 import ProductImage from "@/components/ProductImage";

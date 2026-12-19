@@ -364,3 +364,15 @@
   .dd-cats-head h2 { font-size: 1.25rem; }
   .dd-cats-link { font-size: .9rem; }
 }
+
+/* شريط المزايا المتحرك تحت قسم الأقسام (ديلي دوز) */
+.dd-trust-band { background: linear-gradient(180deg, #fbfbfe, #f4f5fd); border-color: rgba(20, 18, 58, .08); }
+.dd-trust-group { display: flex; align-items: center; }
+.dd-trust-item {
+  display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto;
+  padding: 14px 26px; font-size: 14px; font-weight: 700; color: #23224a; white-space: nowrap;
+}
+.dd-trust-sep { color: rgba(53, 50, 199, .4); font-size: 11px; line-height: 1; margin-inline-start: 6px; }
+@media (max-width: 767px) {
+  .dd-trust-item { padding: 12px 18px; font-size: 13px; }
+}
