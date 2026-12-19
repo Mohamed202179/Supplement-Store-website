@@ -108,8 +108,16 @@ async function load(ttl = 60, contentId?: string) {
     // القسم ممكن يكون فاضي في أول نوع وموجود في نوع تاني من نفس المنتج، فبناخد أول قسم
     // حقيقي في المجموعة. لو المنتج مالوش قسم خالص بيفضل فاضي وبيتعرض من غير قسم.
     const categoryId = rs.find((r) => r.category_id)?.category_id ?? "";
-    // لو أي نوع عليه عرض، بنعرض السعر القديم مشطوب جنب سعر الموقع
-    const onOffer = rs.some((r) => priceOf.get(r.variant_id)?.on_offer);
+    // السعر القديم المشطوب بيتاخد من النوع اللي سعره هو المعروض (أرخص نوع بعد الخصم)،
+    // عشان الشارة والخصم يطابقوا السعر اللي العميل بيدفعه فعلًا. نوع أرخص من غير
+    // عرض معناها مفيش خصم على الكارت، حتى لو نوع تاني عليه عرض.
+    const cheapestRow = rs.reduce((a, r) => {
+      const pa = numOr(priceOf.get(a.variant_id)?.site_price ?? a.price);
+      const pr = numOr(priceOf.get(r.variant_id)?.site_price ?? r.price);
+      return pr < pa ? r : a;
+    });
+    const cheapestPrice = priceOf.get(cheapestRow.variant_id);
+    const onOffer = !!cheapestPrice?.on_offer;
     // صور المنتج: الأساسية من الجاليري، ولو مفيش جاليري بترجع لصورة المنتج القديمة،
     // وبعدها لأول صورة في أول نوع ليه صور.
     const extra = imagesOf.get(key) ?? [];
@@ -132,7 +140,7 @@ async function load(ttl = 60, contentId?: string) {
       if (own.length) variantOwn[r.variant_id] = own;
       if ((multiVariant || own.length > 0) && list.length) variantImages[r.variant_id] = list;
     }
-    const compareAt = onOffer ? Math.min(...rs.map((r) => numOr(priceOf.get(r.variant_id)?.base_price ?? r.price))) : undefined;
+    const compareAt = onOffer ? numOr(cheapestPrice?.base_price ?? cheapestRow.price) : undefined;
     // محتوى المنتج (المجموعة) — واحد لكل الأنواع.
     const c = contentOf.get(key);
     products.push({

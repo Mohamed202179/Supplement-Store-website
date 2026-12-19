@@ -14,6 +14,13 @@ import type { Lang } from "@/lib/types";
 type Variant = { id: string; label: string; flavor: string; size: string; price: number; stock: number; active: boolean };
 type Product = { kind: "group" | "single"; id: string; name: string; image_url: string; category_id: string | null; brand: string; variants: Variant[] };
 type Cat = { id: string; name: string };
+// عرض على النوع (نفس جدول web_offers اللي السعر بيتحسب منه في السلة والأوردر).
+type Offer = { id: string; product_id: string; kind: "percent" | "amount"; value: number; starts_at: string | null; ends_at: string | null; is_active: boolean };
+function groupOffers(list: Offer[]) {
+  const m: Record<string, Offer[]> = {};
+  for (const o of list) (m[o.product_id] ||= []).push(o);
+  return m;
+}
 // صور المنتج الزيادة: نفس الشكل اللي دالة الحفظ بترجّعه (sql/17_web_product_images.sql).
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
@@ -32,6 +39,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // صور الأنواع: variant_id ← صوره مرتّبة (sql/22_web_variant_images.sql).
   const [vImgs, setVImgs] = useState<Record<string, Img[]> | null>(null);
   const [vNeedsSql, setVNeedsSql] = useState(false);
+  // الخصومات: variant_id ← عروضه. ومسودة خانة الخصم لكل نوع قبل الحفظ.
+  const [offers, setOffers] = useState<Record<string, Offer[]> | null>(null);
+  const [disc, setDisc] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let live = true;
@@ -102,6 +112,39 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     return () => { live = false; clearTimeout(t); };
   }, [session.token, ar, q]);
 
+  // عروض المنتجات كلها مرة واحدة، زي الصور.
+  useEffect(() => {
+    let live = true;
+    adminRpc<Offer[]>("web_admin_offers", {}, session.token, ar)
+      .then((rows) => { if (live) setOffers(groupOffers(Array.isArray(rows) ? rows : [])); })
+      .catch(() => { if (live) setOffers({}); });
+    return () => { live = false; };
+  }, [session.token, ar]);
+
+  // العرض النسبة الشغّال على النوع (لو فيه أكتر من واحد بناخد الأكبر، وهو اللي السعر بيتحسب بيه).
+  function pctOf(vid: string) {
+    const list = (offers?.[vid] ?? []).filter((o) => o.kind === "percent" && o.is_active);
+    return list.length ? list.reduce((a, b) => (Number(b.value) > Number(a.value) ? b : a)) : null;
+  }
+  // عرض بمبلغ ثابت (من صفحة العروض) — الخانة هنا مش بتلمسه.
+  function amountOf(vid: string) {
+    return (offers?.[vid] ?? []).find((o) => o.kind === "amount" && o.is_active) ?? null;
+  }
+  // اللي في خانة الخصم: المسودة لو المستخدم كتب، وإلا النسبة المحفوظة.
+  function discVal(v: Variant) {
+    const d = disc[v.id];
+    if (d !== undefined) return d;
+    const p = pctOf(v.id);
+    return p ? String(Number(p.value)) : "";
+  }
+  // السعر بعد الخصم اللي هيظهر للعميل، جنب الخانة.
+  function discPreview(v: Variant) {
+    const n = Number(discVal(v));
+    if (!n || n <= 0) return "";
+    const now = Math.max(0, Number(v.price) - (Number(v.price) * n) / 100);
+    return ar ? `${now.toFixed(0)} ج.م بدل ${Number(v.price).toFixed(0)}` : `${now.toFixed(0)} EGP instead of ${Number(v.price).toFixed(0)}`;
+  }
+
   function patch(p: Partial<Product>) {
     setSaved(false);
     setOpen((o) => (o ? { ...o, ...p } : o));
@@ -148,6 +191,34 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_category_id: open.category_id || null,
         p_variants: open.variants.map((v) => ({ id: v.id, price: Number(v.price), active: v.active, flavor: v.flavor, size: v.size })),
       }, session.token, ar);
+
+      // الخصم بيتحفظ كعرض على النوع في web_offers — نفس الجدول اللي سعر الموقع
+      // والطلب بيتحسبوا منه، فالخصم بيغيّر السعر المدفوع مش العرض بس.
+      // فاضي أو صفر = مفيش خصم (بيتشال العرض).
+      for (const v of open.variants) {
+        const raw = discVal(v).trim();
+        const want = raw === "" ? 0 : Number(raw);
+        if (!Number.isFinite(want) || want < 0 || want > 100) {
+          throw new Error(ar ? "الخصم لازم يكون نسبة بين 0 و100" : "Discount must be a percentage between 0 and 100");
+        }
+        const cur = pctOf(v.id);
+        const curVal = cur ? Number(cur.value) : 0;
+        if (Math.abs(want - curVal) < 0.001) continue;
+        if (want > 0) {
+          await adminRpc("web_admin_offer_save", {
+            p_id: cur?.id ?? null, p_product_id: v.id, p_kind: "percent", p_value: want,
+            p_starts_at: cur?.starts_at ?? null, p_ends_at: cur?.ends_at ?? null, p_is_active: true,
+          }, session.token, ar);
+        } else {
+          for (const o of (offers?.[v.id] ?? []).filter((x) => x.kind === "percent")) {
+            await adminRpc("web_admin_offer_delete", { p_id: o.id }, session.token, ar);
+          }
+        }
+      }
+      // نقرا العروض تاني عشان الخانات تعكس اللي اتسجل فعلًا.
+      const fresh = await adminRpc<Offer[]>("web_admin_offers", {}, session.token, ar).catch(() => null);
+      if (Array.isArray(fresh)) setOffers(groupOffers(fresh));
+      setDisc({});
       setSaved(true);
       setItems((list) => (list || []).map((p) => (p.id === open.id ? open : p)));
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
@@ -165,7 +236,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <div className="py-12 text-center text-neutral-400"><Loader2 className="mx-auto animate-spin" /></div>
       ) : open ? (
         <div className="space-y-4 rounded-xl border p-5">
-          <button className="flex items-center gap-1 text-sm text-neutral-600" onClick={() => { setOpen(null); setSaved(false); setError(""); }}>
+          <button className="flex items-center gap-1 text-sm text-neutral-600" onClick={() => { setOpen(null); setSaved(false); setError(""); setDisc({}); }}>
             <ChevronLeft size={16} className={ar ? "rotate-180" : ""} />{ar ? "رجوع للقايمة" : "Back to the list"}
           </button>
 
@@ -218,6 +289,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             <p className="text-xs font-black text-brand-700">{ar ? "الأنواع والأسعار" : "Variants and prices"}</p>
             <p className="text-[11px] text-neutral-500">
               {ar
+                ? "خانة «الخصم %» جوه كل نوع: اكتب النسبة (مثلاً 10) وسيبها فاضية أو صفر لو مفيش خصم. الخصم بيتحفظ كعرض على المنتج، والسعر اللي بيتحسب في السلة والأوردر ورسالة الواتساب هو السعر بعد الخصم، وعلى الموقع بيظهر السعر القديم مشطوب وجنبه السعر الجديد وشارة بالنسبة."
+                : 'The "Discount %" field on each variant: type the percentage (e.g. 10), leave it empty or zero for no discount. It is saved as an offer on the product, and the price charged in the cart, the order and the WhatsApp message is the discounted price; on the site the old price is struck with the new price and a percentage badge.'}
+            </p>
+            <p className="text-[11px] text-neutral-500">
+              {ar
                 ? "تحت كل نوع صوره لوحده: العميل لما يختار النوع ده في صفحة المنتج بيشوف صوره. النوع اللي من غير صور بيفضل على صور المنتج فوق."
                 : "Each variant has its own photos: when a customer picks that variant on the product page they see its photos. A variant with no photos keeps the product photos above."}
             </p>
@@ -225,7 +301,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               <Banner>{ar ? "صور الأنواع محتاجة ملف sql/22_web_variant_images.sql يتشغّل مرة واحدة في Supabase. لحد ما يتشغّل، صور المنتج فوق شغالة زي دلوقتي." : "Variant photos need sql/22_web_variant_images.sql run once in Supabase. Until then the product photos above work as now."}</Banner>
             )}
             {open.variants.map((v) => (
-              <div key={v.id} className="grid items-end gap-2 rounded-lg bg-neutral-50 p-3 sm:grid-cols-[1fr_1fr_120px_90px]">
+              <div key={v.id} className="grid items-end gap-2 rounded-lg bg-neutral-50 p-3 sm:grid-cols-[1fr_1fr_110px_110px_80px]">
                 <label className="block"><span className="text-[11px] font-bold">{ar ? "النكهة" : "Flavour"}</span>
                   <input className="input mt-1 w-full" value={v.flavor} onChange={(e) => patchVariant(v.id, { flavor: e.target.value })} /></label>
                 <label className="block"><span className="text-[11px] font-bold">{ar ? "الحجم" : "Size"}</span>
@@ -233,14 +309,30 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                 <label className="block"><span className="text-[11px] font-bold">{ar ? "السعر" : "Price"}</span>
                   <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={String(v.price)}
                     onChange={(e) => patchVariant(v.id, { price: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0 })} /></label>
+                <label className="block"><span className="text-[11px] font-bold">{ar ? "الخصم %" : "Discount %"}</span>
+                  <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" placeholder={ar ? "بدون" : "none"}
+                    value={discVal(v)}
+                    onChange={(e) => { setSaved(false); const val = e.target.value.replace(/[^0-9.]/g, ""); setDisc((d) => ({ ...d, [v.id]: val })); }} />
+                </label>
                 <label className="flex items-center gap-2 pb-2 text-xs font-bold">
                   <input type="checkbox" checked={v.active} onChange={(e) => patchVariant(v.id, { active: e.target.checked })} />
                   {ar ? "ظاهر" : "Live"}
                 </label>
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-5">
                   <p className="text-[11px] text-neutral-500">
                     {ar ? "المخزون" : "Stock"}: {v.stock}
                   </p>
+                  {discPreview(v) && (
+                    <p className="mt-1 text-[11px] font-bold text-brand-700">
+                      {ar ? "هيظهر على الموقع:" : "On the site:"} {discPreview(v)}
+                      {ar ? " (السعر القديم مشطوب + شارة النسبة)" : " (old price struck + percent badge)"}
+                    </p>
+                  )}
+                  {amountOf(v.id) && (
+                    <p className="mt-1 text-[11px] text-neutral-500">
+                      {ar ? "عليه كمان عرض بمبلغ ثابت من صفحة العروض." : "Also has a fixed-amount offer from the Offers page."}
+                    </p>
+                  )}
                   <div className="mt-1 rounded-lg border border-dashed bg-white p-2">
                     <p className="text-[11px] font-bold text-brand-700">
                       {ar ? "صور النوع ده (اختياري)" : "Photos for this variant (optional)"}
@@ -270,7 +362,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <ul className="divide-y rounded-xl border">
           {items.map((p) => (
             <li key={p.kind + p.id}>
-              <button className="flex w-full items-center gap-3 p-3 text-start hover:bg-neutral-50" onClick={() => { setOpen(p); setSaved(false); setError(""); }}>
+              <button className="flex w-full items-center gap-3 p-3 text-start hover:bg-neutral-50" onClick={() => { setOpen(p); setSaved(false); setError(""); setDisc({}); }}>
                 <span className="h-10 w-10 shrink-0 rounded bg-neutral-100">
                   {p.image_url ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={p.image_url} alt="" className="h-10 w-10 rounded object-contain" />) : null}
                 </span>
@@ -280,6 +372,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                     {p.variants.length} {ar ? "نوع" : p.variants.length === 1 ? "variant" : "variants"} ·{" "}
                     {p.variants.filter((v) => v.active).length} {ar ? "ظاهر" : "live"} ·{" "}
                     {ar ? "من" : "from"} {Math.min(...p.variants.map((v) => Number(v.price))).toFixed(0)} {ar ? "ج.م" : "EGP"}
+                    {(() => { const d = p.variants.map((v) => pctOf(v.id)).find(Boolean); return d ? ` · ${ar ? "خصم" : "off"} ${Number(d.value)}%` : ""; })()}
                   </span>
                 </span>
               </button>
