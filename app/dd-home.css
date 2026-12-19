@@ -38,7 +38,7 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
 }
 [data-brand="daily_dose"] .dd-bl:hover { opacity: 1; color: rgb(25, 23, 94); }
 [data-brand="daily_dose"] .dd-bl-plate {
-  display: grid; place-items: center; height: 72px; min-width: 132px;
+  display: grid; place-items: center; height: 72px; min-width: 140px;
   padding: 8px 16px; border-radius: 10px;
 }
 [data-brand="daily_dose"] .dd-bl-plate img { max-height: 54px; max-width: 86px; width: auto; height: auto; object-fit: contain; display: block; }
@@ -60,14 +60,14 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
   [data-brand="daily_dose"] .dd-bm { border-radius: 20px; padding: 20px 4px 16px; }
   [data-brand="daily_dose"] .dd-bm-set { gap: 38px; padding-inline-end: 38px; }
   [data-brand="daily_dose"] .dd-bl { gap: 8px; }
-  [data-brand="daily_dose"] .dd-bl-plate { height: 60px; min-width: 96px; padding: 6px 10px; }
+  [data-brand="daily_dose"] .dd-bl-plate { height: 60px; min-width: 116px; padding: 6px 10px; }
   [data-brand="daily_dose"] .dd-bl-plate img { max-height: 46px; max-width: 73px; }
   [data-brand="daily_dose"] .dd-bl-word { font-size: 15.68px; letter-spacing: .94px; }
   [data-brand="daily_dose"] .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   [data-brand="daily_dose"] .dd-stat { padding: 24px 10px; }
   [data-brand="daily_dose"] .dd-stat:nth-child(3) { grid-column: 1 / -1; }
-  [data-brand="daily_dose"] .dd-stat strong { font-size: 22.72px; }
-  [data-brand="daily_dose"] .dd-stat span { font-size: 13.76px; }
+  [data-brand="daily_dose"] .dd-stat strong { font-size: 22.72px; line-height: 29.536px; }
+  [data-brand="daily_dose"] .dd-stat span { font-size: 13.76px; line-height: 22.704px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
