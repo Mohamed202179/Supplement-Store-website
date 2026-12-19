@@ -482,7 +482,7 @@
 }
 .dd-pc-badge.is-out { background: rgba(20, 18, 58, .85); color: #fff; }
 .dd-pc-body { display: flex; flex-direction: column; gap: 9px; padding: 18px; }
-.dd-pc-brand { font-size: 12.8px; letter-spacing: .04em; color: rgb(74, 75, 106); }
+.dd-pc-brand { font-size: 12.8px; letter-spacing: .04em; text-transform: uppercase; color: rgb(74, 75, 106); }
 .dd-pc-title { font-size: 17.28px; font-weight: 700; line-height: 1.5; color: rgb(20, 18, 58); overflow-wrap: anywhere; }
 .dd-pc-price { display: flex; align-items: baseline; gap: 8px; margin-block: 3px 1px; }
 .dd-pc-price strong { font-size: 21.12px; font-weight: 800; line-height: 1.45; color: rgb(25, 23, 94); }
