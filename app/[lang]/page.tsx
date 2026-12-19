@@ -285,7 +285,9 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </div>
       </section>
     ) : null,
-    new: <Rail key="new" title={tr("newArrivals", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=created-descending`} lang={lang} texts={site.texts} items={fresh.items.slice(0, 4)} />,
+    // «وصل حديثًا» اتشال من الرئيسية بطلب المالك، وهيرجع في مكان تاني بعدين —
+    // الكود زي ما هو، بس مش بيركب على ديلي دوز دلوقتي. باقي البراندات زي ما هي.
+    new: brand.slug === "daily_dose" ? null : <Rail key="new" title={tr("newArrivals", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=created-descending`} lang={lang} texts={site.texts} items={fresh.items.slice(0, 4)} />,
     cta: (
       <section key="cta" className="container-x mt-14">
         <div className="rv grid items-center gap-6 rounded-2xl bg-brand-600 p-8 text-white md:grid-cols-[1fr_auto]">
