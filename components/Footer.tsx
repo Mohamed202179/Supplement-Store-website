@@ -17,14 +17,18 @@ export default function Footer({
   const col = "space-y-2 text-sm text-white/70";
   return (
     <footer className="mt-20 bg-brand-darker text-white">
-      <div className="border-b border-white/10">
-        <div className="container-x grid grid-cols-2 gap-4 py-6 text-sm font-bold md:grid-cols-4">
-          {(["trust1", "trust2", "trust3", "trust4"] as const).map((k, i) => (
-            <div key={k} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-brand-accent" />{t(trust?.[i] ?? { ar: "", en: "" }, lang) || tr(k, lang)}</div>
-          ))}
-          <div className="col-span-2 md:col-span-4"><EditChip to="template" label={lang === "ar" ? "تعديل الجمل دي" : "Edit these"} /></div>
+      {/* شريط المزايا الأربعة اللي كان فوق الفوتر: اتشال على ديلي دوز بطلب المالك.
+          باقي البراندات زي ما هي، والفوتر نفسه (اللوجو واللينكات وكل اللي تحته) ما اتلمسش. */}
+      {brand.slug !== "daily_dose" ? (
+        <div className="border-b border-white/10">
+          <div className="container-x grid grid-cols-2 gap-4 py-6 text-sm font-bold md:grid-cols-4">
+            {(["trust1", "trust2", "trust3", "trust4"] as const).map((k, i) => (
+              <div key={k} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-brand-accent" />{t(trust?.[i] ?? { ar: "", en: "" }, lang) || tr(k, lang)}</div>
+            ))}
+            <div className="col-span-2 md:col-span-4"><EditChip to="template" label={lang === "ar" ? "تعديل الجمل دي" : "Edit these"} /></div>
+          </div>
         </div>
-      </div>
+      ) : null}
       <div className="container-x grid gap-8 py-10 md:grid-cols-4">
         <div>
           {brand.logo
