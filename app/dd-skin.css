@@ -538,26 +538,54 @@
 [data-brand="daily_dose"] a.dd-wa-link { color: #128C7E; }
 [data-brand="daily_dose"] a.dd-wa-link:hover { color: #1DA851; }
 
-/* تبديل اللغة بقى أيقونة في أول القائمة الجانبية بدل الشريط العلوي.
-   نفس مقاس وشكل أيقونات الهيدر (38×38/10 على الديسكتوب، 34×34/9 على الموبايل)،
-   بس بألوان تناسب خلفية القائمة البيضا. */
+/* تبديل اللغة في أول القائمة الجانبية — تلات أشكال، واحد بس بيظهر على الموقع
+   (DD_LANG_VARIANT في components/DdHeader.tsx). كلهم نفس اللينك ونفس السلوك. */
 .dd-menu-top {
   display: flex; align-items: center; gap: 8px;
   padding: 2px 4px 8px; margin-bottom: 4px;
   border-bottom: 1px solid rgba(9, 8, 32, .08);
 }
-/* لازم يغلب قاعدة .dd-menu a (عرض كامل + بادينج + خط تحت)، فالمحدد أخص منه. */
-.dd-menu a.dd-menu-langicon {
+/* أي عنصر مخفي ما بياخدش مساحة مهما كانت قواعد العرض */
+.dd-menu [hidden] { display: none !important; }
+
+/* ١) بيل هادي: كرة أرضية + اسم اللغة اللي هتروح لها */
+.dd-menu a.dd-lang-v1 {
+  display: inline-flex; align-items: center; gap: 8px;
+  width: auto; min-height: 0; padding: 7px 14px;
+  border-radius: 999px; border: 1px solid rgba(9, 8, 32, .12);
+  background: #fff; color: var(--brand-darker);
+  font-size: 13.5px; font-weight: 800; line-height: 1;
+  transition: border-color .2s ease, background .2s ease, color .2s ease;
+}
+.dd-menu a.dd-lang-v1:hover { border-color: var(--brand-600); color: var(--brand-600); background: #faf9ff; }
+.dd-menu a.dd-lang-v1 svg { color: var(--brand-600); }
+
+/* ٢) مفتاح مقسوم AR | EN جوه تراك رمادي فاتح */
+.dd-lang-v2 {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 3px; border-radius: 10px; background: #f1f0f6;
+}
+.dd-menu .dd-lang-v2 a {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 38px; height: 38px; min-height: 0; padding: 0;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--brand-600) 34%, transparent);
+  width: auto; min-height: 0; padding: 7px 16px; border: 0; border-radius: 8px;
+  font-size: 12.5px; font-weight: 900; letter-spacing: .04em;
+  color: #6b6c8a; background: none;
+}
+.dd-menu .dd-lang-v2 a:hover { color: var(--brand-600); }
+.dd-menu .dd-lang-v2 a.is-on { background: var(--brand-600); color: #fff; }
+
+/* ٣) صف أول في القائمة: شيب فيها كرة أرضية + كود اللغة، واسم اللغة التانية */
+.dd-menu a.dd-lang-v3 {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 46px; padding: 10px 8px; border: 0; border-bottom: 0;
+  font-size: 14.5px; font-weight: 800; color: var(--brand-darker);
+}
+.dd-menu a.dd-lang-v3:hover { color: var(--brand-600); }
+.dd-lang-v3-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 8px;
   background: color-mix(in srgb, var(--brand-600) 9%, #fff);
-  color: var(--brand-600);
-  transition: background .2s ease, border-color .2s ease, transform .15s ease;
+  border: 1px solid color-mix(in srgb, var(--brand-600) 30%, transparent);
+  color: var(--brand-600); font-size: 11.5px; font-weight: 900; letter-spacing: .06em;
 }
-.dd-menu a.dd-menu-langicon:hover { background: color-mix(in srgb, var(--brand-600) 16%, #fff); border-color: var(--brand-600); color: var(--brand-600); }
-.dd-menu a.dd-menu-langicon:active { transform: scale(.94); }
-@media (max-width: 767px) {
-  .dd-menu a.dd-menu-langicon { width: 34px; height: 34px; border-radius: 9px; }
-}
+.dd-lang-v3-name { color: inherit; }

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ShoppingBag, Search, User, Languages } from "lucide-react";
+import { Menu, X, ShoppingBag, Search, User, Globe } from "lucide-react";
 import SearchBox from "./SearchBox";
 import { useCart } from "./CartProvider";
 import { useTr } from "./TextProvider";
@@ -10,6 +10,10 @@ import { t } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import type { StoreBrand } from "@/lib/brand";
 import type { ResolvedLink } from "@/lib/links";
+
+// شكل تبديل اللغة في أول القائمة الجانبية. التلاتة متبنية كلهم، واللي بيظهر على
+// الموقع هو الرقم اللي هنا. (1 = بيل اللغة، 2 = AR|EN، 3 = صف بأيقونة وشيب)
+const DD_LANG_VARIANT: 1 | 2 | 3 = 1;
 
 // هيدر ديلي دوز: تصميم القالب الجديد (شريط عائم + بحث بأيقونة + قائمة منسدلة)،
 // وبنفس لينكات الموقع وتبديل اللغة والحساب والسلة بتاعة الموقع ده.
@@ -45,6 +49,10 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
 
   const other: Lang = lang === "ar" ? "en" : "ar";
   const switchHref = path.replace(/^\/(ar|en)/, `/${other}`);
+  // نفس المسار باللغة التانية (للمفتاح المقسوم AR|EN)
+  const restPath = path.replace(/^\/(ar|en)/, "") || "/";
+  const hrefAr = `/ar${restPath}`;
+  const hrefEn = `/en${restPath}`;
   const announce = t(brand.announce ?? tr("announce", lang), lang);
   const accountLabel = lang === "ar" ? "حسابي" : "My account";
 
@@ -105,14 +113,34 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
           <nav className="dd-menu" id="dd-menu" aria-label={lang === "ar" ? "قائمة الموقع" : "Site menu"}>
             {/* تبديل اللغة: أيقونة في أول القائمة، بنفس مقاس وشكل أيقونات الهيدر */}
             <div className="dd-menu-top">
+              {/* ١) بيل هادي: أيقونة كرة أرضية + اسم اللغة اللي هتروح لها */}
               <Link
                 href={switchHref}
-                className="dd-menu-langicon"
+                className="dd-lang-v1"
+                hidden={DD_LANG_VARIANT !== 1}
                 onClick={() => setMenu(false)}
                 aria-label={other === "en" ? "Switch to English" : "التبديل للعربية"}
-                title={other === "en" ? "English" : "العربية"}
               >
-                <Languages size={19} />
+                <Globe size={17} />
+                <span>{other === "en" ? "English" : "العربية"}</span>
+              </Link>
+
+              {/* ٢) مفتاح مقسوم AR | EN جوه تراك رمادي فاتح */}
+              <div className="dd-lang-v2" role="group" aria-label={lang === "ar" ? "اللغة" : "Language"} hidden={DD_LANG_VARIANT !== 2}>
+                <Link href={hrefAr} className={lang === "ar" ? "is-on" : ""} aria-current={lang === "ar" ? "true" : undefined} onClick={() => setMenu(false)}>AR</Link>
+                <Link href={hrefEn} className={lang === "en" ? "is-on" : ""} aria-current={lang === "en" ? "true" : undefined} onClick={() => setMenu(false)}>EN</Link>
+              </div>
+
+              {/* ٣) صف أول في القائمة: شيب فيها كرة أرضية + كود اللغة الحالية، واسم اللغة التانية */}
+              <Link
+                href={switchHref}
+                className="dd-lang-v3"
+                hidden={DD_LANG_VARIANT !== 3}
+                onClick={() => setMenu(false)}
+                aria-label={other === "en" ? "Switch to English" : "التبديل للعربية"}
+              >
+                <span className="dd-lang-v3-chip"><Globe size={15} /><b>{lang === "ar" ? "AR" : "EN"}</b></span>
+                <span className="dd-lang-v3-name">{other === "en" ? "English" : "العربية"}</span>
               </Link>
             </div>
             {nav.map((n) => (
