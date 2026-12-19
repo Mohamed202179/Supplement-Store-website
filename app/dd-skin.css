@@ -546,16 +546,18 @@
   padding: 2px 4px 8px; margin-bottom: 4px;
   border-bottom: 1px solid rgba(9, 8, 32, .08);
 }
-.dd-menu-langicon {
+/* لازم يغلب قاعدة .dd-menu a (عرض كامل + بادينج + خط تحت)، فالمحدد أخص منه. */
+.dd-menu a.dd-menu-langicon {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 38px; height: 38px; border-radius: 10px;
+  width: 38px; height: 38px; min-height: 0; padding: 0;
+  border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--brand-600) 34%, transparent);
   background: color-mix(in srgb, var(--brand-600) 9%, #fff);
   color: var(--brand-600);
   transition: background .2s ease, border-color .2s ease, transform .15s ease;
 }
-.dd-menu-langicon:hover { background: color-mix(in srgb, var(--brand-600) 16%, #fff); border-color: var(--brand-600); }
-.dd-menu-langicon:active { transform: scale(.94); }
+.dd-menu a.dd-menu-langicon:hover { background: color-mix(in srgb, var(--brand-600) 16%, #fff); border-color: var(--brand-600); color: var(--brand-600); }
+.dd-menu a.dd-menu-langicon:active { transform: scale(.94); }
 @media (max-width: 767px) {
-  .dd-menu-langicon { width: 34px; height: 34px; border-radius: 9px; }
+  .dd-menu a.dd-menu-langicon { width: 34px; height: 34px; border-radius: 9px; }
 }
