@@ -106,3 +106,25 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
 @media (min-width: 768px) {
   [data-brand="daily_dose"] .dd-pc-row > .dd-pc { flex-basis: calc(25% - 12px); }
 }
+
+/* ===== كل كروت الصف على نفس المستوى =====
+   الكارت كان height:100% وده بيمنع الـstretch في صف فليكس، فكان كل كارت بيطول
+   على قد محتواه وزراير السلة بتقع في مستويات مختلفة. هنا الكروت بتتشد لنفس
+   الطول، والعنوان محجوز له سطرين دايمًا (واللي أطول بيتقص عند سطرين)،
+   وسطر التفاصيل محجوز له سطرين على الموبايل، والزراير متثبتة في آخر الكارت
+   (margin-top:auto أصلاً في .dd-pc-btn) — فالسعر والتفاصيل والزرار على نفس
+   الخط في كل كارت. القالب نفسه مش بيقص العنوان، بس الجريد بتاعه بيساوي طول
+   الكروت في الصف؛ ده نفس الفكرة في صف بيسحب. */
+[data-brand="daily_dose"] .dd-pc-row { align-items: stretch; }
+[data-brand="daily_dose"] .dd-pc-row > .dd-pc { height: auto; align-self: stretch; }
+[data-brand="daily_dose"] .dd-pc-row .dd-pc-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; min-height: 3em;
+}
+[data-brand="daily_dose"] .dd-pc-row .dd-pc-meta {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; min-height: 3.5em; margin-bottom: 0;
+}
+@media (min-width: 768px) {
+  [data-brand="daily_dose"] .dd-pc-row .dd-pc-meta { min-height: 1.75em; }
+}
