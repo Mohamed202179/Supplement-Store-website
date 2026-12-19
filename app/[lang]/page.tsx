@@ -5,6 +5,7 @@ import ProductCard from "@/components/ProductCard";
 import CategoryTile from "@/components/CategoryTile";
 import HeroShowcase from "@/components/HeroShowcase";
 import DdHero from "@/components/DdHero";
+import DdCategories from "@/components/DdCategories";
 import Counter from "@/components/Counter";
 import { store } from "@/lib/data";
 import { getSiteContent, getCategoryImages } from "@/lib/site";
@@ -105,7 +106,22 @@ export default async function Home({ params }: { params: { lang: string } }) {
         </div>
       </section>
     ),
-    categories: (
+    // براند ديلي دوز: أقسام بتصميم القالب الجديد (كروت بصور دايرية)، وبيانات المتجر نفسه.
+    categories: brand.slug === "daily_dose" ? (
+      <DdCategories
+        key="categories"
+        lang={lang}
+        title={tr("collections", lang)}
+        linkHref={`/${lang}/collections/all`}
+        linkLabel={tr("shopByCat", lang)}
+        cards={cats.map((c) => ({
+          href: `/${lang}/collections/${c.slug}`,
+          label: t(c.name, lang),
+          count: all.items.filter((p) => p.categoryId === c.id).length,
+          img: catImages[c.slug] ?? catImages[c.id],
+        }))}
+      />
+    ) : (
       <section key="categories" className="container-x mt-12">
         <h2 className="h-section rv mb-5">{tr("shopByCat", lang)}</h2>
         <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">

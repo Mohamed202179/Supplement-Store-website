@@ -194,3 +194,64 @@
   .dd-btn { flex: 1 1 100%; min-height: 46px; padding: 11px 18px; }
   .dd-proof { font-size: 12px; gap: 4px 12px; }
 }
+
+/* الأقسام: كروت بصور دايرية وأزرار دايروية (براند ديلي دوز فقط) */
+.dd-cats { margin-top: 30px; }
+.dd-cats-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 10px; margin-bottom: 14px;
+}
+.dd-cats-head h2 { margin: 0; font-size: clamp(1.25rem, 3.4vw, 1.6rem); font-weight: 900; color: #14123a; }
+.dd-cats-link {
+  display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto;
+  padding: 8px 14px; border-radius: 999px; min-height: 38px;
+  border: 1px solid rgba(20, 18, 58, .16); background: #fff;
+  color: var(--brand-600); font-size: 12.5px; font-weight: 800; white-space: nowrap;
+}
+.dd-cats-link:hover { border-color: var(--brand-600); }
+.dd-cat-rail {
+  display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 10px;
+  padding: 4px 10px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.dd-cat-rail::-webkit-scrollbar { display: none; }
+.dd-cat-card {
+  flex: 0 0 168px; scroll-snap-align: start;
+  display: flex; flex-direction: column; gap: 10px;
+  background: #fff; border: 1px solid rgba(20, 18, 58, .1); border-radius: 18px;
+  padding: 12px 12px 10px;
+  box-shadow: 0 10px 24px -18px rgba(9, 8, 32, .45);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.dd-cat-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--brand-600) 45%, transparent); box-shadow: 0 18px 32px -20px rgba(9, 8, 32, .5); }
+.dd-cat-stage {
+  position: relative; display: grid; place-items: center;
+  aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(120% 100% at 50% 0%, #eef1fe 0%, #f7f8ff 62%, #ffffff 100%);
+}
+.dd-cat-ring {
+  position: absolute; inset: 14%; border-radius: 999px;
+  border: 1.5px dashed color-mix(in srgb, var(--brand-600) 32%, transparent);
+}
+.dd-cat-img { position: relative; width: 74%; height: 74%; object-fit: contain; }
+.dd-cat-letter {
+  position: relative; display: grid; place-items: center;
+  width: 58%; aspect-ratio: 1/1; border-radius: 999px;
+  background: var(--brand-100); color: var(--brand-700); font-size: 26px; font-weight: 900;
+}
+.dd-cat-foot { display: flex; align-items: center; gap: 8px; }
+.dd-cat-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.dd-cat-text strong {
+  font-size: 13.5px; font-weight: 800; color: #14123a; line-height: 1.35;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dd-cat-text small { font-size: 11.5px; font-weight: 700; color: #6b6c88; }
+.dd-cat-arrow {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 999px;
+  background: var(--brand-600); color: #fff;
+}
+.dd-cat-arrow svg { width: 15px; height: 15px; }
+.dd-cat-card:hover .dd-cat-arrow { background: var(--brand-700); }
+@media (min-width: 768px) { .dd-cat-card { flex-basis: 196px; } }
+@media (max-width: 420px) { .dd-cat-card { flex-basis: 150px; } }
