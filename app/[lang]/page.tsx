@@ -202,7 +202,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
     ) : null,
     // ديلي دوز: شريط الماركات وكروت الأرقام بنسخة القالب (الباقي زي ما هو).
     brands: brand.slug === "daily_dose" ? (
-      <DdBrands key="brands" brands={brands} lang={lang} />
+      <DdBrands key="brands" brands={brands} lang={lang} logos={site.brandLogos} />
     ) : (
       <section key="brands" className="mt-14 bg-brand-darker py-10 text-white">
         <div>

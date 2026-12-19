@@ -15,11 +15,13 @@ const KNOWN: Record<string, { ar: string; logo?: string; color?: string }> = {
   evolve: { ar: "إيفولف", color: "#14123a" },
 };
 
-export default function DdBrands({ brands, lang }: { brands: string[]; lang: "ar" | "en" }) {
+export default function DdBrands({ brands, lang, logos }: { brands: string[]; lang: "ar" | "en"; logos?: Record<string, string> }) {
   const ar = lang === "ar";
   const cards = brands.map((b) => {
     const k = KNOWN[b.trim().toLowerCase()];
-    return { name: b, ar: k?.ar ?? "", logo: k?.logo ?? "", color: k?.color ?? "" };
+    // صورة المالك الأول، وبعدها صورة القالب لو موجودة، وبعدها الاسم المكتوب.
+    const own = logos?.[b] ?? "";
+    return { name: b, ar: k?.ar ?? "", logo: own || k?.logo || "", color: k?.color ?? "" };
   });
   const set = (dup: boolean) => (
     <div className="dd-bm-set" aria-hidden={dup || undefined}>

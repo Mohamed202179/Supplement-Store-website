@@ -43,6 +43,8 @@ export interface SiteContent {
   heroCta: HeroCta;
   announce: L10n;
   stats: SiteStat[];
+  // صور الماركات اللي المالك رفعها من الأدمن: اسم الماركة → لينك الصورة.
+  brandLogos: Record<string, string>;
   logoUrl: string;
   colors: Record<string, string>;
   shippingFlat: number;
@@ -125,6 +127,16 @@ export async function getSiteContent(): Promise<SiteContent> {
     heroCta: parseHeroCta(m),
     announce: { ar: pick("announce_ar", ""), en: pick("announce_en", "") },
     stats,
+    brandLogos: (() => {
+      const out: Record<string, string> = {};
+      try {
+        const raw = JSON.parse(m.brand_logos ?? "{}");
+        if (raw && typeof raw === "object") {
+          for (const [k, v] of Object.entries(raw)) if (typeof v === "string" && v) out[k] = v;
+        }
+      } catch { /* قيمة قديمة أو مش JSON: مفيش صور */ }
+      return out;
+    })(),
     logoUrl: /^https?:\/\/\S+$/i.test(logoUrl) || logoUrl.startsWith("/") ? logoUrl : "",
     colors,
     // صفر = المتجر لسه ما حفظش الرقم. مش بنخترع رقم من عندنا، والشاشات بتقول «يتحسب عند الدفع».
