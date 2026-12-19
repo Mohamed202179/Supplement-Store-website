@@ -28,7 +28,8 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
 @keyframes dd-brand-scroll-ltr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 [data-brand="daily_dose"] .dd-bm-set {
-  display: flex; align-items: center;
+  /* الشعارات على خط واحد: اللي تحته اسم عربي بيطلع تحته مش بيزحزح الشعار */
+  display: flex; align-items: flex-start;
   gap: clamp(38px, 7vw, 84px); padding-inline-end: clamp(38px, 7vw, 84px);
 }
 [data-brand="daily_dose"] .dd-bl {
