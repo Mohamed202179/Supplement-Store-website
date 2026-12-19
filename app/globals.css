@@ -26,7 +26,10 @@ html.js .rv, html.js .stagger > * { transition: opacity .7s var(--ease), transla
 html.js .rv.in, html.js .stagger > *.in { opacity: 1; translate: 0 0; }
 /* page transition */
 @keyframes pagein { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.page-in { animation: pagein .5s var(--ease) both; }
+/* backwards, not both: the entrance still plays, but no transform value survives the end of it.
+   A surviving identity transform made .page-in the containing block for position: fixed,
+   which pushed the welcome-offer popup down the page instead of centring it in the viewport. */
+.page-in { animation: pagein .5s var(--ease) backwards; }
 /* hero text */
 @keyframes fadeup { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 .hero-in > * { animation: fadeup .8s var(--ease) both; }

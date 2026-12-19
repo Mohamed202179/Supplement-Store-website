@@ -4,6 +4,7 @@
 // ما بتفتحش خالص لو مفيش كود شغال في الكوبونات (بيتحدد في السيرفر)،
 // وبتفتح مرة واحدة لكل زائر. مفيش أي وعد بخصم مش موجود في المتجر.
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 const SEEN = "dd-offer-seen";
 
@@ -38,7 +39,9 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
 
   if (!open) return null;
 
-  return (
+  // البوابة على <body> مش جوه غلاف الصفحة: أي transform على الأب بيخلي position: fixed
+  // يتحسب عليه بدل الشاشة، فالنافذة كانت بتنزل تحت في الصفحة بدل ما تتوسط الشاشة.
+  return createPortal(
     <div className="dd-offer-wrap" role="dialog" aria-modal="true" aria-labelledby="dd-offer-title">
       <button className="dd-offer-backdrop" aria-label={ar ? "إغلاق" : "Close"} onClick={close} />
       <div className="dd-offer-card">
@@ -83,6 +86,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
         </div>
         <div className="dd-offer-strip">{ar ? "منتجات أصلية ١٠٠٪ · توصيل لكل المحافظات" : "100% authentic · delivery nationwide"}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
