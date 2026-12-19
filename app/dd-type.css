@@ -59,7 +59,6 @@
 [data-brand="daily_dose"] .dd-price { font-size: 32.8px; font-weight: 800; line-height: 47.56px; }
 [data-brand="daily_dose"] .dd-price-old { font-size: 15.2px; font-weight: 400; line-height: 22.04px; }
 [data-brand="daily_dose"] .leading-7 { font-size: 16px; line-height: 28.8px; }
-[data-brand="daily_dose"] .dd-crumb { font-size: 16px; font-weight: 400; line-height: 28.8px; }
 
 /* ===== النصوص والأزرار والحقول ===== */
 [data-brand="daily_dose"] .text-sm { font-size: 14.08px; line-height: 1.6; }
@@ -93,6 +92,11 @@
   [data-brand="daily_dose"] h1.dd-ptitle { font-size: 24.57px; line-height: 32.9238px; }
   [data-brand="daily_dose"] h1[class*="text-2xl"] { font-size: 24px; line-height: 34.8px; }
   [data-brand="daily_dose"] .dd-price { font-size: 27.2px; line-height: 39.44px; }
-  [data-brand="daily_dose"] .dd-crumb { font-size: 14.72px; line-height: 25.024px; }
   [data-brand="daily_dose"] .btn { font-size: 14.08px; line-height: 20.416px; }
+}
+
+/* فتات التنقل في صفحة المنتج (آخر الملف عشان يكسب على قواعد text-xs) */
+[data-brand="daily_dose"] p.dd-crumb { font-size: 16px; font-weight: 400; line-height: 28.8px; }
+@media (max-width: 767px) {
+  [data-brand="daily_dose"] p.dd-crumb { font-size: 14.72px; line-height: 25.024px; }
 }
