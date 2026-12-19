@@ -270,6 +270,14 @@
 .dd-cat-card:hover .dd-cat-img,
 .dd-cat-card:active .dd-cat-img,
 .dd-cat-card:focus-visible .dd-cat-img { transform: translateY(-5px) scale(1.07) rotate(-2.5deg); }
+/* تقريب الباك شوت من الحواف البيضاء: كل صورة بتتكبر لحد ما البوتل يوصل ٢٤٠px تقريبًا
+   الصور اللي خلفيتها مش بيضا (Beta-Alanine أسود، Accessories رمادي، Multivitamins أسود،
+   L-Glutamine و L-citrulline رمادي فاتح) سايبينها زي ما هي عشان محتاجة PNG شفاف */
+.dd-cat-img[src*="b4f71470-7b6d-4c67-a015-63a7660b7418"] { scale: 1.247; translate: -0.08% 0.13%; }
+.dd-cat-img[src*="537dc358-dab1-4f31-88fe-c383d798db6b"] { scale: 1.29; translate: 0.22% -0.22%; }
+.dd-cat-img[src*="dabb0b38-0a31-4e9a-adaa-9c3eb3bd8525"] { scale: 1.253; translate: 0.38% 0.28%; }
+.dd-cat-img[src*="48284002-6f9d-433f-8fd9-f7e2f8ee61fc"] { scale: 1.1; translate: -0.02% -0.45%; }
+.dd-cat-img[src*="0a51c0d1-a570-4854-a98b-2ee1a30b7b90"] { scale: 1.326; translate: -0.22% 0.48%; clip-path: inset(16.36% 19.87% 13.47% 21.25%); }
 .dd-cat-letter {
   position: relative; display: grid; place-items: center;
   width: 150px; height: 150px; border-radius: 999px;
