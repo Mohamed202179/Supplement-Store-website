@@ -8,6 +8,8 @@ import type { Lang } from "@/lib/types";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
 
 // كارت الباكدج بتصميم القالب الجديد (dailydose-storefront):
+// صورة الباكدج اللي المالك بيرفعها من شاشة الإدارة هي اللي بتظهر في المساحة الفوقانية،
+// ولو مفيش صورة مرفوعة بنعرض صور المنتجات اللي جواه (زي الأول) عشان الكارت مايبقاش فاضي.
 // صورة المنتجات اللي جواه، شارة الخصم بالنسبة، اسم الباكدج، صف لكل منتج بسعره،
 // والإجمالي جنب السعر القديم المشطوب، وزرار سلة دايرة على الشمال.
 // الضغط على الصورة أو الاسم يفتح صفحة الباكدج، وزرار السلة بيضيفه من غير ما يفتح حاجة.
@@ -22,6 +24,8 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
   const left = bundleAvailable(b);
   const out = left <= 0;
   const images = bundleImages(b);
+  // صورة واحدة للباكدج (اللي المالك علّمها أساسية أو أول صورة). لو مفيش، بنعرض المنتجات.
+  const art = images[0] ?? "";
   const packs = b.items.slice(0, 3);
   const [added, setAdded] = useState(false);
 
@@ -49,22 +53,27 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
 
   return (
     <article className="dd-bc">
-      <Link href={href} className="dd-bc-visual" aria-label={name}>
+      <Link href={href} className={`dd-bc-visual${art ? " has-art" : ""}`} aria-label={name}>
         {saving > 0 && pct > 0 && (
           <span className="dd-bc-badge">{ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>
         )}
-        <span className="dd-bc-packs">
-          {packs.map((it) => (
-            <span key={it.product_id} className="dd-bc-pack">
-              {it.image_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={it.image_url} alt="" loading="lazy" className="dd-bc-packimg" />
-              ) : (
-                <span className="dd-bc-packph">{it.name.slice(0, 1)}</span>
-              )}
-            </span>
-          ))}
-        </span>
+        {art ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={art} alt={name} loading="lazy" className="dd-bc-art" />
+        ) : (
+          <span className="dd-bc-packs">
+            {packs.map((it) => (
+              <span key={it.product_id} className="dd-bc-pack">
+                {it.image_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={it.image_url} alt="" loading="lazy" className="dd-bc-packimg" />
+                ) : (
+                  <span className="dd-bc-packph">{it.name.slice(0, 1)}</span>
+                )}
+              </span>
+            ))}
+          </span>
+        )}
         {out && <span className="dd-bc-out">{ar ? "نفد المخزون" : "Sold out"}</span>}
       </Link>
 
