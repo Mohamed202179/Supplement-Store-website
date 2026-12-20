@@ -217,7 +217,7 @@ export async function loadProfile(): Promise<CustomerProfile | null> {
 
 // بيانات الحساب نفسه من Supabase Auth: الإيميل والاسم والموبايل اللي اتكتبوا وقت التسجيل.
 // بتشتغل حتى لو جدول بيانات العملاء لسه مش موجود.
-export async function loadAuthUser(): Promise<{ email: string; full_name: string; phone: string } | null> {
+export async function loadAuthUser(): Promise<{ email: string; full_name: string; phone: string; confirmed: boolean } | null> {
   const s = await validSession();
   if (!s) return null;
   try {
@@ -228,7 +228,9 @@ export async function loadAuthUser(): Promise<{ email: string; full_name: string
     if (!r.ok) return null;
     const j = await r.json();
     const m = j?.user_metadata ?? {};
-    return { email: String(j?.email ?? s.email ?? ""), full_name: String(m.full_name ?? ""), phone: String(m.phone ?? "") };
+    // confirmed: الإيميل اتأكد فعلاً (ضغط على رابط التأكيد). كود الخصم ما يظهرش قبل كده.
+    const confirmed = Boolean(j?.email_confirmed_at || j?.confirmed_at);
+    return { email: String(j?.email ?? s.email ?? ""), full_name: String(m.full_name ?? ""), phone: String(m.phone ?? ""), confirmed };
   } catch { return null; }
 }
 

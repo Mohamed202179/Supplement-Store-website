@@ -12,9 +12,11 @@ export interface StoreSettings {
   instapay: string;
   vodafoneCash: string;
   whatsapp: string;
+  // كود عرض الترحيب ونسبته: نفس اللي النافذة بتعرضه، عشان صفحة الحساب تعرضه بعد تأكيد الإيميل.
+  offer: { code: string; percent: number };
 }
 
-const EMPTY: StoreSettings = { shipping: null, instapay: "", vodafoneCash: "", whatsapp: "" };
+const EMPTY: StoreSettings = { shipping: null, instapay: "", vodafoneCash: "", whatsapp: "", offer: { code: "", percent: 0 } };
 const C = createContext<StoreSettings>(EMPTY);
 
 export function SettingsProvider({ value, children }: { value: StoreSettings; children: React.ReactNode }) {

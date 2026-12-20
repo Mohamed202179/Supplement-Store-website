@@ -7,6 +7,7 @@ import { money } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
 import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, type PaymentMethod } from "@/lib/orders";
+import { useStoreSettings } from "@/components/SettingsProvider";
 import {
   signIn, signUp, signOut, sendReset, resendConfirmation, loadProfile, saveProfile, loadMyOrders,
   validSession, setPassword as saveNewPassword, takeHashSession, loadAuthUser, type CustomerProfile, type CustomerOrder,
@@ -29,6 +30,10 @@ export default function AccountPage() {
 
   const [form, setForm] = useState({ full_name: "", phone: "", governorate: "", city: "", address: "" });
   const [emailShown, setEmailShown] = useState("");
+  // الإيميل اتأكد؟ كود عرض الترحيب ما يظهرش غير بعد التأكيد.
+  const [confirmed, setConfirmed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { offer } = useStoreSettings();
   const [profileReady, setProfileReady] = useState(true);
   const [ordersUnavailable, setOrdersUnavailable] = useState(false);
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
@@ -47,6 +52,11 @@ export default function AccountPage() {
         return;
       }
       const q = new URLSearchParams(window.location.search);
+      // جاي من نافذة عرض الترحيب: بنفتح تبويب «حساب جديد» وبنملا الإيميل اللي كتبه
+      // هو بس، والباقي بيفضل فاضي عشان يكمّل بياناته بنفسه.
+      const qEmail = (q.get("email") || "").trim();
+      if (q.get("signup") || qEmail) setTab("signup");
+      if (qEmail) setEmail(qEmail);
       const s = await validSession();
       setSignedIn(Boolean(s));
       setReady(true);
@@ -64,6 +74,7 @@ export default function AccountPage() {
       const p = await loadProfile();
       const u = await loadAuthUser();
       setEmailShown(p?.email || u?.email || "");
+      setConfirmed(Boolean(u?.confirmed));
       setForm({
         full_name: p?.full_name || u?.full_name || "",
         phone: p?.phone || u?.phone || "",
@@ -128,6 +139,11 @@ export default function AccountPage() {
       await refresh();
     } catch (err: any) { setError(String(err?.message || "")); }
     finally { setBusy(false); }
+  }
+
+  // نسخ كود عرض الترحيب (نفس زرار النسخ اللي في النافذة).
+  async function copyOffer() {
+    try { await navigator.clipboard.writeText(offer.code); setCopied(true); } catch { setCopied(false); }
   }
 
   async function doLogout() {
@@ -240,6 +256,18 @@ export default function AccountPage() {
         <h1 className="text-3xl font-black">{ar ? "حسابي" : "My account"}</h1>
         <button className="btn btn-outline" onClick={doLogout}><LogOut size={16} /> {ar ? "خروج" : "Sign out"}</button>
       </div>
+
+      {/* كود عرض الترحيب: بيظهر بعد ما الإيميل يتأكد بس، ويفضل هنا في الحساب بعد كده. */}
+      {confirmed && offer.code ? (
+        <div className="mb-6 rounded-xl border border-neutral-200 bg-white p-4 text-center">
+          <p className="font-bold text-brand-700">{ar ? "خصم الترحيب بتاعك" : "Your welcome discount"}</p>
+          <p className="mt-1 text-sm text-neutral-600">{ar ? "استخدم الكود في أول طلب." : "Use the code on your first order."}</p>
+          <div className="dd-offer-coupon">
+            <bdi dir="ltr">{offer.code}</bdi>
+            <button type="button" className="dd-offer-copy" onClick={copyOffer}>{copied ? (ar ? "اتنسخ" : "Copied") : (ar ? "انسخ الكود" : "Copy code")}</button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
         <form className="space-y-3 rounded-xl border bg-white p-5" onSubmit={doSave}>
