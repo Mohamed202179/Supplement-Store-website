@@ -64,7 +64,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
             {percent > 0 ? (ar ? `خصم ${percent}٪ على أول طلب` : `${percent}% off your first order`) : (ar ? "خصم على أول طلب" : "A discount on your first order")}
           </h2>
           <p className="dd-offer-text">
-            {ar ? `سجّل بإيميلك وخد ${percent}٪ على أول طلب.` : `Sign up with your email and get ${percent}% off your first order.`}
+            {ar ? "سجّل دلوقتي" : "Sign up now"}
           </p>
           <form className="dd-offer-form" onSubmit={next}>
             <label className="dd-offer-label" htmlFor="dd-offer-email">{ar ? "الإيميل" : "Email"}</label>
