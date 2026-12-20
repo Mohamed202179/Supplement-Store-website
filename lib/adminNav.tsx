@@ -20,7 +20,7 @@ export const ADMIN_AREAS: AdminArea[] = [
   { href: "offers", icon: BadgePercent, ar: "العروض", en: "Offers", dAr: "تخفيض على سعر منتج لفترة.", dEn: "A reduction on a product for a period." },
   { href: "coupons", icon: Ticket, ar: "الكوبونات", en: "Coupons", dAr: "أكواد خصم للعملاء.", dEn: "Discount codes for customers." },
   { href: "bundles", icon: Boxes, ar: "الباكدجات", en: "Bundles", dAr: "منتجات مع بعض بسعر واحد.", dEn: "Products together at one price." },
-  { href: "brands", icon: Tags, ar: "صور الماركات", en: "Brand images", dAr: "صورة لكل ماركة تظهر في شريط الماركات.", dEn: "One image per brand for the brands strip." },
+  { href: "brands", icon: Tags, ar: "شريط اللوجوهات", en: "Logo strip", dAr: "صور الشريط المتحرك: تضيف صورة، تغيّر صورة، أو تحذف صورة.", dEn: "Images in the moving strip: add, replace or delete one." },
   { href: "reviews", icon: Star, ar: "آراء العملاء", en: "Customer reviews", dAr: "الآراء اللي تظهر في قسم «آراء حقيقية».", dEn: "The reviews shown in the «real reviews» section." },
   { href: "home", icon: Home, ar: "محتوى الرئيسية", en: "Home content", dAr: "العنوان، الشريط، الأرقام، اللوجو، الألوان.", dEn: "Headline, announcement, figures, logo, colours." },
   { href: "sections", icon: ListOrdered, ar: "ترتيب أقسام الرئيسية", en: "Home sections", dAr: "طلع ونزّل الأقسام أو خبّي اللي مش عايزه.", dEn: "Reorder the home sections or hide one." },

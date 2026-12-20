@@ -12,6 +12,7 @@ import type { TextOverrides } from "./i18n";
 import type { L10n } from "./types";
 import { parseReviews, REVIEWS_KEY, type SiteReview } from "./reviews";
 import { parseOffer, type SiteOffer } from "./offer";
+import { parseBrandLogos, BRAND_LOGOS_KEY } from "./brandLogos";
 import { parseDdSlides, DD_SLIDES_KEY, type DdSlideText } from "./ddSlides";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -47,7 +48,7 @@ export interface SiteContent {
   announce: L10n;
   stats: SiteStat[];
   // صور الماركات اللي المالك رفعها من الأدمن: اسم الماركة → لينك الصورة.
-  brandLogos: Record<string, string>;
+  brandLogos: string[];
   // آراء العملاء اللي المالك بيضيفها من الأدمن. فاضية = القسم ما يظهرش.
   reviews: SiteReview[];
   // عرض الترحيب: كود الخصم ونسبته. من غير كود شغال، النافذة ما بتفتحش.
@@ -144,16 +145,8 @@ export async function getSiteContent(): Promise<SiteContent> {
     heroCta: parseHeroCta(m),
     announce: { ar: pick("announce_ar", ""), en: pick("announce_en", "") },
     stats,
-    brandLogos: (() => {
-      const out: Record<string, string> = {};
-      try {
-        const raw = JSON.parse(m.ui_brand_logos ?? m.brand_logos ?? "{}");
-        if (raw && typeof raw === "object") {
-          for (const [k, v] of Object.entries(raw)) if (typeof v === "string" && v) out[k] = v;
-        }
-      } catch { /* قيمة قديمة أو مش JSON: مفيش صور */ }
-      return out;
-    })(),
+    // شريط اللوجوهات: صور بس بالترتيب. مفيش محفوظ = الافتراضية، وقايمة فاضية = مفيش شريط.
+    brandLogos: parseBrandLogos(m[BRAND_LOGOS_KEY] ?? m.brand_logos),
     reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),
     offer: parseOffer(m),
     ddSlides: parseDdSlides(m[DD_SLIDES_KEY]),
