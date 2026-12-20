@@ -44,3 +44,29 @@ export function parseBrandLogos(raw?: string): string[] {
     return DEFAULT_BRAND_LOGOS;
   }
 }
+
+// ارتفاع كل لوجو عشان الشريط يبان متساوي: اللوجو الطويل والرفيع بيرتفع شوية،
+// والعريض جدًا بياخد عرض أكبر، والناتج إن مساحة كل لوجو تقريبًا واحدة.
+// d = الديسكتوب، m = الموبايل. الأرقام محسوبة من مقاس كل ملف الأصلي.
+export const BRAND_LOGO_HEIGHTS: Record<string, { d: number; m: number }> = {
+  "/brand-logos/now.png": { d: 67, m: 53 },
+  "/brand-logos/nutriversum.png": { d: 37, m: 25 },
+  "/brand-logos/red-rex.png": { d: 84, m: 58 },
+  "/brand-logos/marvelous-nutrition.png": { d: 84, m: 58 },
+  "/brand-logos/william-bonac-signature.png": { d: 84, m: 58 },
+  "/brand-logos/applied-nutrition.png": { d: 84, m: 58 },
+  "/brand-logos/yava-labs.png": { d: 55, m: 42 },
+  "/brand-logos/evolve.png": { d: 48, m: 33 },
+  "/brand-logos/superior-14.png": { d: 84, m: 58 },
+  "/brand-logos/nutrabolics.png": { d: 84, m: 58 },
+  "/brand-logos/dymatize.png": { d: 84, m: 58 },
+  "/brand-logos/pureganic.png": { d: 68, m: 54 },
+  "/brand-logos/nutrex-research.png": { d: 65, m: 52 },
+  "/brand-logos/big-man.png": { d: 62, m: 49 },
+  "/brand-logos/zoomad-labs.png": { d: 84, m: 58 },
+  "/brand-logos/dy-nutrition.png": { d: 81, m: 58 },
+  "/brand-logos/strong-muscles.png": { d: 74, m: 58 },
+  "/brand-logos/allmax-nutrition.png": { d: 49, m: 34 },
+  "/brand-logos/optimum-nutrition.png": { d: 50, m: 34 },
+  "/brand-logos/farah-secrets.png": { d: 70, m: 56 },
+};
