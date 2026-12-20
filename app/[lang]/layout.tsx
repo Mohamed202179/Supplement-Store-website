@@ -13,6 +13,7 @@ import { notFound } from "next/navigation";
 import Shell from "@/components/Shell";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import SwRegister from "@/components/SwRegister";
 import { brand, brandCssVars, type StoreBrand } from "@/lib/brand";
 import { getSiteContent, getSiteLinks, SITE_FONTS } from "@/lib/site";
 import { resolveLinks } from "@/lib/links";
@@ -65,6 +66,14 @@ export async function generateMetadata({ params }: { params: { lang: string } })
     title: `${t(site.storeName, lang)} | ${t(site.tagline, lang)}`,
     description: t(site.heroText, lang),
     ...headExtras,
+    // ديلي دوز بس: مانيفست + إعدادات تطبيق الويب، عشان الاختصار اللي على شاشة
+    // الموبايل يبقى تطبيق ويب حقيقي يفتح على آخر نسخة، مش صفحة محفوظة.
+    ...(brand.slug === "daily_dose"
+      ? {
+          manifest: "/manifest.webmanifest",
+          appleWebApp: { capable: true, title: t(site.storeName, lang), statusBarStyle: "default" as const },
+        }
+      : {}),
   };
 }
 
@@ -132,6 +141,7 @@ export default async function RootLayout({ children, params }: { children: React
         </TextProvider>
         </CatalogProvider>
         <WhatsAppButton number={brandView.whatsapp} />
+        {brand.slug === "daily_dose" ? <SwRegister /> : null}
       </body>
     </html>
   );
