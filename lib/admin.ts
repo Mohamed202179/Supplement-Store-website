@@ -204,7 +204,8 @@ export async function adminUploadImage(file: File, folder: string, token: string
   const original = await encode(file, 1200, 0.85, "jpeg");
   const base = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const url = await putObject(`${base}.${original.ext}`, original, token);
-  if (original.ext === "jpg") {
+  // نسخ WebP للصورة الأصلية (شفافة لو الأصل شفاف) — بتشتغل للأصل JPEG والشفاف الاتنين.
+  if (original.ext === "jpg" || original.ext === "webp" || original.ext === "png") {
     // النسختين مكمّلين: لو واحدة فشلت، اللي بيطلبها بيرجع للأصل.
     for (const [w, q] of [[1200, 0.82], [600, 0.78]] as const) {
       const v = await encode(file, w, q);
@@ -238,8 +239,25 @@ async function putObject(path: string, data: Encoded, token: string): Promise<st
 
 const EXT_BY_TYPE: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
+// الصور اللي ممكن يكون فيها شفافية. JPEG مفيش فيه شفافية خالص، فلما نحفظ صورة
+// شفافة JPEG الشفاف بيتحول أسود (ده اللي كان بيعمل مربعات سودة تحت اللوجوهات).
+const ALPHA_TYPES = ["image/png", "image/webp", "image/avif", "image/gif", "image/svg+xml"];
+
+// هل الصورة فيها شفافية فعلية؟ بنقيس قناة الشفافية نفسها مش بنفتكر نوع الملف،
+// عشان الصورة اللي نوعها PNG ومليانة (من غير شفافية) تفضل JPEG خفيفة زي الأول.
+function hasAlpha(ctx: CanvasRenderingContext2D, w: number, h: number): boolean {
+  try {
+    const { data } = ctx.getImageData(0, 0, w, h);
+    for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return true;
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 // صورة واحدة بمقاس أقصى وجودة. prefer=webp بيرجع WebP لو المتصفح بيعرف يكتبه،
-// وإلا JPEG. prefer=jpeg بيرجع JPEG على طول (الأصل اللي بيتسجل في القاعدة).
+// وإلا JPEG. prefer=jpeg بيرجع JPEG على طول (الأصل اللي بيتسجل في القاعدة)،
+// إلا لو الصورة فيها شفافية: ساعتها بنحفظها WebP (وبعده PNG) عشان الشفافية تفضل.
 async function encode(file: File, maxWidth: number, quality: number, prefer: "webp" | "jpeg" = "webp"): Promise<Encoded> {
   const fallback: Encoded = { blob: file, type: file.type || "application/octet-stream", ext: EXT_BY_TYPE[file.type] ?? "img" };
   if (typeof document === "undefined") return fallback;
@@ -252,6 +270,13 @@ async function encode(file: File, maxWidth: number, quality: number, prefer: "we
     const ctx = canvas.getContext("2d");
     if (!ctx) return fallback;
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    if (ALPHA_TYPES.includes(file.type) && hasAlpha(ctx, canvas.width, canvas.height)) {
+      const webpAlpha = await toBlob(canvas, "image/webp", quality);
+      if (webpAlpha && webpAlpha.type === "image/webp") return { blob: webpAlpha, type: "image/webp", ext: "webp" };
+      const png = await toBlob(canvas, "image/png", quality);
+      if (png && png.type === "image/png") return { blob: png, type: "image/png", ext: "png" };
+      return fallback; // المتصفح مش بيعرف يكتب صيغة فيها شفافية: بنرفع الأصل زي ما هو
+    }
     if (prefer === "webp") {
       const webp = await toBlob(canvas, "image/webp", quality);
       if (webp && webp.type === "image/webp") return { blob: webp, type: "image/webp", ext: "webp" };
