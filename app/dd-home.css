@@ -15,7 +15,7 @@
    تكبر وتبان أوضح. الحد فوق وتحت بس، من غير زوايا، عشان يبقى شريط ممتد. */
 [data-brand="daily_dose"] .dd-bm {
   background: #fff; border-block: 1px solid rgba(20, 18, 58, .06);
-  padding: 26px 0 22px; overflow: hidden;
+  padding: 52px 0 48px; overflow: hidden;
   width: 100vw; margin-inline: calc(50% - 50vw);
   -webkit-mask-image: linear-gradient(270deg, transparent, #000 6%, #000 94%, transparent);
   mask-image: linear-gradient(270deg, transparent, #000 6%, #000 94%, transparent);
@@ -40,16 +40,14 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
   color: rgb(74, 75, 106); opacity: 1; transition: opacity .25s, color .25s;
 }
 [data-brand="daily_dose"] .dd-bl:hover { opacity: 1; color: rgb(25, 23, 94); }
-/* كل لوجو جوه مربع أبيض بنفس المقاس للكل، واللوجو متوسّط جواه بمسافة متساوية
-   من كل ناحية ومن غير أي تمدد (النسب محفوظة بـ contain)، والشفافية بتفضل زي ما هي.
-   الحد والظل الخفيفين بيخلّوا المربع الأبيض يبان مربع على الشريط الأبيض. */
+/* مفيش مربعات: اللوجوهات على خلفية الشريط مباشرة، بنفس مقاساتها اللي كانت
+   جوه المربع بالظبط (ارتفاع ثابت، وعرض أقصى للعريض جدًا)، والنسب محفوظة
+   من غير أي تمدد والشفافية زي ما هي. */
 [data-brand="daily_dose"] .dd-bl-plate {
   display: flex; align-items: center; justify-content: center;
-  width: 210px; height: 96px; padding: 16px;
-  background: #fff; border: 1px solid rgba(20, 18, 58, .10); border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(20, 18, 58, .07);
+  background: none; border: 0; box-shadow: none; padding: 0;
 }
-[data-brand="daily_dose"] .dd-bl-plate img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+[data-brand="daily_dose"] .dd-bl-plate img { height: 62px; width: auto; max-width: 178px; object-fit: contain; display: block; }
 [data-brand="daily_dose"] .dd-bl-word { font-size: 17.92px; font-weight: 800; letter-spacing: 1.0752px; color: rgb(20, 18, 58); }
 [data-brand="daily_dose"] .dd-bl small { margin-top: 2px; font-size: 13.12px; font-weight: 700; color: rgb(90, 91, 120); }
 
@@ -65,10 +63,10 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
 @media (max-width: 767px) {
   [data-brand="daily_dose"] .dd-bs-head { font-size: 19.89px; line-height: 25.857px; gap: 9px; margin-bottom: 14px; }
   [data-brand="daily_dose"] .dd-bs-head::before { width: 5px; }
-  [data-brand="daily_dose"] .dd-bm { padding: 22px 0 18px; }
+  [data-brand="daily_dose"] .dd-bm { padding: 44px 0 40px; }
   [data-brand="daily_dose"] .dd-bm-set { gap: 12px; padding-inline-end: 12px; }
   [data-brand="daily_dose"] .dd-bl { gap: 8px; }
-  [data-brand="daily_dose"] .dd-bl-plate { width: 150px; height: 74px; padding: 12px; border-radius: 12px; }
+  [data-brand="daily_dose"] .dd-bl-plate img { height: 48px; max-width: 126px; }
   [data-brand="daily_dose"] .dd-bl-word { font-size: 15.68px; letter-spacing: .94px; }
   [data-brand="daily_dose"] .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   [data-brand="daily_dose"] .dd-stat { padding: 24px 10px; }
