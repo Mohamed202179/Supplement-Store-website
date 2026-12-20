@@ -11,11 +11,14 @@
   content: ""; flex: 0 0 auto; width: 7px; height: 1.12em; border-radius: 999px;
   background: linear-gradient(rgb(53, 50, 199), rgb(25, 23, 94));
 }
+/* الشريط بعرض الشاشة كلها (بيخرج من عرض الحاوية) وبمساحة أطول، عشان اللوجوهات
+   تكبر وتبان أوضح. الحد فوق وتحت بس، من غير زوايا، عشان يبقى شريط ممتد. */
 [data-brand="daily_dose"] .dd-bm {
-  background: #fff; border: 1px solid rgba(20, 18, 58, .06); border-radius: 24px;
-  padding: 26px 10px 20px; overflow: hidden;
-  -webkit-mask-image: linear-gradient(270deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(270deg, transparent, #000 8%, #000 92%, transparent);
+  background: #fff; border-block: 1px solid rgba(20, 18, 58, .06);
+  padding: 26px 0 22px; overflow: hidden;
+  width: 100vw; margin-inline: calc(50% - 50vw);
+  -webkit-mask-image: linear-gradient(270deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(270deg, transparent, #000 6%, #000 94%, transparent);
 }
 [data-brand="daily_dose"] .dd-bm-track {
   display: flex; width: max-content;
@@ -42,7 +45,7 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
    الحد والظل الخفيفين بيخلّوا المربع الأبيض يبان مربع على الشريط الأبيض. */
 [data-brand="daily_dose"] .dd-bl-plate {
   display: flex; align-items: center; justify-content: center;
-  width: 148px; height: 64px; padding: 10px;
+  width: 210px; height: 96px; padding: 16px;
   background: #fff; border: 1px solid rgba(20, 18, 58, .10); border-radius: 12px;
   box-shadow: 0 1px 3px rgba(20, 18, 58, .07);
 }
@@ -62,10 +65,10 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
 @media (max-width: 767px) {
   [data-brand="daily_dose"] .dd-bs-head { font-size: 19.89px; line-height: 25.857px; gap: 9px; margin-bottom: 14px; }
   [data-brand="daily_dose"] .dd-bs-head::before { width: 5px; }
-  [data-brand="daily_dose"] .dd-bm { border-radius: 20px; padding: 20px 4px 16px; }
+  [data-brand="daily_dose"] .dd-bm { padding: 22px 0 18px; }
   [data-brand="daily_dose"] .dd-bm-set { gap: 12px; padding-inline-end: 12px; }
   [data-brand="daily_dose"] .dd-bl { gap: 8px; }
-  [data-brand="daily_dose"] .dd-bl-plate { width: 112px; height: 50px; padding: 8px; border-radius: 10px; }
+  [data-brand="daily_dose"] .dd-bl-plate { width: 150px; height: 74px; padding: 12px; border-radius: 12px; }
   [data-brand="daily_dose"] .dd-bl-word { font-size: 15.68px; letter-spacing: .94px; }
   [data-brand="daily_dose"] .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   [data-brand="daily_dose"] .dd-stat { padding: 24px 10px; }
