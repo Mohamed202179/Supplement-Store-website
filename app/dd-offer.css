@@ -92,6 +92,24 @@
   font-weight: 800; font-size: clamp(1.05rem, 4.6vw, 1.35rem); line-height: 1.4;
   background: rgb(42, 40, 160); color: #fff;
 }
+
+/* خطوتين قصيرتين: الخطوة ٢ من غير بلوك صورة وبياناتها مضغوطة،
+   وبلوك الصورة في الخطوة ١ أقصر على الموبايل عشان كل خطوة تفضل جوه الكارت
+   من غير سكرول داخلي. */
+.dd-offer-body--tight { padding: 14px clamp(16px, 5vw, 30px) 6px; }
+.dd-offer-title--tight { font-size: clamp(1.15rem, 4.6vw, 1.5rem); }
+.dd-offer-form--tight { gap: 5px; margin-top: 10px; }
+.dd-offer-form--tight .dd-offer-label { font-size: .82rem; }
+.dd-offer-form--tight .dd-offer-input { min-height: 42px; padding: 8px 12px; }
+.dd-offer-form--tight .dd-offer-submit { min-height: 48px; margin-top: 4px; font-size: 1rem; }
+.dd-offer-form--tight .dd-offer-later { padding: 4px; margin: 0; }
+@media (max-width: 640px) {
+  .dd-offer-stage { height: 150px; }
+  .dd-offer-body { padding: 16px 18px 6px; }
+  .dd-offer-form { margin-top: 12px; }
+  .dd-offer-later { padding: 4px; margin: 0; }
+  .dd-offer-strip { margin-top: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); font-size: 1rem; }
+}
 @media (prefers-reduced-motion: reduce) {
   .dd-offer-backdrop, .dd-offer-card { animation: none; }
 }

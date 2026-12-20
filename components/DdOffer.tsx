@@ -1,7 +1,9 @@
 "use client";
-// نافذة عرض الترحيب (الخصم) من القالب: خلفية غامقة، كارت أبيض، صورة فوق،
-// عنوان، نص، ثم نفس تسجيل الحساب بتاع /account (اسم، موبايل، إيميل، باسورد)،
-// وبعدها حالة «أكّد إيميلك» زي صفحة الحساب، وكود الخصم وزرار النسخ.
+// نافذة عرض الترحيب (الخصم) من القالب، على خطوتين قصيرتين:
+// خطوة ١: صورة، «عرض الترحيب»، العنوان، سطر واحد، خانة إيميل، زرار، «لا شكرًا».
+// خطوة ٢ (بعد ما يكتب الإيميل): باقي خانات الحساب (باسورد، الاسم، الموبايل) مضغوطة،
+// وبعدها نفس تسجيل /account (lib/customer.ts → signUp)، ثم حالة «أكّد إيميلك»
+// زي صفحة الحساب، وكود الخصم وزرار النسخ. من غير بلوك صورة في الخطوة ٢.
 // ما بتفتحش خالص لو مفيش كود شغال في الكوبونات (بيتحدد في السيرفر)،
 // وبتفتح مرة واحدة لكل زائر. مفيش أي وعد بخصم مش موجود في المتجر.
 import { useEffect, useState } from "react";
@@ -13,6 +15,8 @@ const SEEN = "dd-offer-seen";
 export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "en"; code: string; percent: number; image?: string }) {
   const ar = lang === "ar";
   const [open, setOpen] = useState(false);
+  // ١ = الإيميل بس، ٢ = باقي بيانات الحساب. الخطوة ٢ بتيجي بعد الإيميل بس.
+  const [step, setStep] = useState<1 | 2>(1);
   const [done, setDone] = useState(false);
   const [copied, setCopied] = useState(false);
   // نفس خانات التسجيل بتاعة /account بالظبط (اسم، موبايل، إيميل، باسورد).
@@ -41,6 +45,14 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
   function close() {
     setOpen(false);
     try { localStorage.setItem(SEEN, "1"); } catch { /* ignore */ }
+  }
+
+  // الخطوة ١: الإيميل بس. مفيش أي نداء للشبكة هنا — بنكمّل للخطوة ٢.
+  function next(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (!email.trim()) return;
+    setStep(2);
   }
 
   // نفس نداء التسجيل بتاع /account (lib/customer.ts → signUp) بنفس البيانات:
@@ -81,14 +93,17 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
       <button className="dd-offer-backdrop" aria-label={ar ? "إغلاق" : "Close"} onClick={close} />
       <div className="dd-offer-card">
         <button className="dd-offer-close" aria-label={ar ? "إغلاق" : "Close"} onClick={close}>×</button>
-        <div className="dd-offer-stage" aria-hidden="true">
-          {image ? (
-            // صورة المالك: بتغطي البلوك بالكامل بتقص (cover) من غير تشويه.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="dd-offer-photo" src={image} alt="" />
-          ) : null}
-        </div>
-        <div className="dd-offer-body">
+        {/* بلوك الصورة في الخطوة ١ بس — الخطوة ٢ من غيره عشان تفضل قصيرة. */}
+        {step === 1 && !done ? (
+          <div className="dd-offer-stage" aria-hidden="true">
+            {image ? (
+              // صورة المالك: بتغطي البلوك بالكامل بتقص (cover) من غير تشويه.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="dd-offer-photo" src={image} alt="" />
+            ) : null}
+          </div>
+        ) : null}
+        <div className={`dd-offer-body${step === 2 && !done ? " dd-offer-body--tight" : ""}`}>
           <p className="dd-offer-eyebrow">{ar ? "عرض الترحيب" : "Welcome offer"}</p>
           {confirmEmail ? (
             <div className="dd-offer-confirm">
@@ -114,7 +129,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
                 <button className="dd-offer-copy" onClick={copy}>{copied ? (ar ? "اتنسخ" : "Copied") : (ar ? "انسخ الكود" : "Copy code")}</button>
               </div>
             </>
-          ) : (
+          ) : step === 1 ? (
             <>
               <h2 id="dd-offer-title" className="dd-offer-title">
                 {percent > 0 ? (ar ? `خصم ${percent}٪ على أول طلب` : `${percent}% off your first order`) : (ar ? "خصم على أول طلب" : "A discount on your first order")}
@@ -122,15 +137,25 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
               <p className="dd-offer-text">
                 {ar ? `سجّل بإيميلك وخد ${percent}٪ على أول طلب.` : `Sign up with your email and get ${percent}% off your first order.`}
               </p>
-              <form className="dd-offer-form" onSubmit={createAccount}>
-                <label className="dd-offer-label" htmlFor="dd-offer-name">{ar ? "الاسم بالكامل" : "Full name"}</label>
-                <input id="dd-offer-name" required minLength={3} className="dd-offer-input" value={name} onChange={(e) => setName(e.target.value)} />
-                <label className="dd-offer-label" htmlFor="dd-offer-phone">{ar ? "رقم الموبايل" : "Mobile number"}</label>
-                <input id="dd-offer-phone" required minLength={10} className="dd-offer-input" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <form className="dd-offer-form" onSubmit={next}>
                 <label className="dd-offer-label" htmlFor="dd-offer-email">{ar ? "الإيميل" : "Email"}</label>
-                <input id="dd-offer-email" required type="email" className="dd-offer-input" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input id="dd-offer-email" required type="email" autoComplete="email" className="dd-offer-input" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <button type="submit" className="dd-offer-submit">{ar ? "متابعة" : "Continue"}</button>
+                <button type="button" className="dd-offer-later" onClick={close}>{ar ? "لا شكرًا" : "No thanks"}</button>
+              </form>
+            </>
+          ) : (
+            <>
+              <h2 id="dd-offer-title" className="dd-offer-title dd-offer-title--tight">
+                {ar ? `خصم ${percent}٪ على أول طلب` : `${percent}% off your first order`}
+              </h2>
+              <form className="dd-offer-form dd-offer-form--tight" onSubmit={createAccount}>
                 <label className="dd-offer-label" htmlFor="dd-offer-password">{ar ? "الباسورد" : "Password"}</label>
-                <input id="dd-offer-password" required minLength={6} type="password" className="dd-offer-input" dir="ltr" placeholder={ar ? "٦ حروف على الأقل" : "6 characters or more"} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <input id="dd-offer-password" required minLength={6} type="password" autoComplete="new-password" className="dd-offer-input" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <label className="dd-offer-label" htmlFor="dd-offer-name">{ar ? "الاسم بالكامل" : "Full name"}</label>
+                <input id="dd-offer-name" required minLength={3} autoComplete="name" className="dd-offer-input" value={name} onChange={(e) => setName(e.target.value)} />
+                <label className="dd-offer-label" htmlFor="dd-offer-phone">{ar ? "رقم الموبايل" : "Mobile number"}</label>
+                <input id="dd-offer-phone" required minLength={10} autoComplete="tel" className="dd-offer-input" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
                 {error && <p className="dd-offer-error">{error}</p>}
                 <button type="submit" className="dd-offer-submit" disabled={busy}>{busy ? "…" : (ar ? "إنشاء الحساب" : "Create account")}</button>
                 <button type="button" className="dd-offer-later" onClick={close}>{ar ? "لا شكرًا" : "No thanks"}</button>
