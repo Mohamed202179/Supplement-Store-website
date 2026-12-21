@@ -127,15 +127,11 @@ export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel,
               <p className="dd-eyebrow">{badge0}</p>
               <h1 className="dd-title">{title0}</h1>
               <p className="dd-sub">{text0}</p>
-              <div className="dd-ctas">
-                <Link href={href0} className="dd-btn">{btn0}</Link>
-                <Link href={ctaHref} className="dd-btn dd-btn-ghost">{ctaLabel}</Link>
-              </div>
-              <p className="dd-proof">
-                <span>{ar ? "منتجات أصلية ١٠٠٪" : "100% authentic"}</span>
-                <span>{ar ? "دفع عند الاستلام" : "Cash on delivery"}</span>
-                <span>{ar ? "توصيل لكل المحافظات" : "Nationwide delivery"}</span>
-              </p>
+            </div>
+            {/* الزراير بره جسم النص عشان تفضل في آخر الكارت هي والنص في مكانه. */}
+            <div className="dd-ctas">
+              <Link href={href0} className="dd-btn">{btn0}</Link>
+              <Link href={ctaHref} className="dd-btn dd-btn-ghost">{ctaLabel}</Link>
             </div>
           </article>
 

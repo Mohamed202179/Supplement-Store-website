@@ -145,6 +145,15 @@
 .dd-slide:not(.dd-slide-banner) .dd-sub {
   color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, .45);
 }
+/* زراير الهيرو: صف واحد في آخر الكارت على ناحية النص (يمين في العربي،
+   شمال في الإنجليزي)، مش لازقة في الوصف. الصورة فاضلة باينة فوقهم. */
+.dd-slide:not(.dd-slide-banner) .dd-ctas {
+  position: absolute;
+  bottom: clamp(22px, 4vw, 52px);
+  inset-inline-start: clamp(22px, 4vw, 52px);
+  margin: 0;
+}
+.dd-slide:not(.dd-slide-banner) .dd-btn { flex: 0 0 auto; }
 .dd-slide-body { position: relative; padding: clamp(22px, 4vw, 52px); max-width: 640px; color: #14123a; }
 .dd-eyebrow {
   display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px;
@@ -208,6 +217,12 @@
     background: linear-gradient(0deg, rgba(9, 8, 32, .92) 34%, rgba(9, 8, 32, .72) 58%, rgba(9, 8, 32, .3) 84%);
   }
   .dd-slide-body { padding: 18px 16px 22px; max-width: none; width: 100%; }
+  /* على الموبايل النص تحت، فبنسب مساحة تحت للزراير في آخر الكارت. */
+  .dd-slide:not(.dd-slide-banner) .dd-slide-body { padding-bottom: 86px; }
+  .dd-slide:not(.dd-slide-banner) .dd-ctas {
+    bottom: 20px; inset-inline-start: 16px; inset-inline-end: 16px; gap: 8px;
+  }
+  .dd-slide:not(.dd-slide-banner) .dd-btn { flex: 1 1 0; min-width: 0; }
   .dd-title { font-size: 1.9rem; }
   .dd-ctas { gap: 8px; }
   .dd-btn { flex: 1 1 100%; min-height: 46px; padding: 11px 18px; }
