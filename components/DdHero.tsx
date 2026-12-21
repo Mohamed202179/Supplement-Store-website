@@ -29,7 +29,7 @@ type Props = {
 // هيرو ديلي دوز: نفس تصميم القالب الجديد — سلايدر ٣ شرائح (الهيرو، عرض الأسبوع،
 // استشارة واتساب) — بمحتوى الموقع نفسه: العنوان والوصف من إعدادات المالك،
 // وأكبر خصم محسوب من الكتالوج الحقيقي، ورقم واتساب من الإعدادات.
-export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel, dealMaxDiscount, dealHref, whatsapp, spotlight, slides: slidesText }: Props) {
+export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, dealHref, whatsapp, spotlight, slides: slidesText }: Props) {
   const tr = useTr();
   const ar = lang === "ar";
   const slides = 3;
@@ -129,9 +129,9 @@ export default function DdHero({ lang, title, text, shopHref, ctaHref, ctaLabel,
               <p className="dd-sub">{text0}</p>
             </div>
             {/* الزراير بره جسم النص عشان تفضل في آخر الكارت هي والنص في مكانه. */}
+            {/* زرار واحد بس: «كل المنتجات» اتشال لأنه كان بيروح نفس صفحة «تسوق». */}
             <div className="dd-ctas">
               <Link href={href0} className="dd-btn">{btn0}</Link>
-              <Link href={ctaHref} className="dd-btn dd-btn-ghost">{ctaLabel}</Link>
             </div>
           </article>
 
