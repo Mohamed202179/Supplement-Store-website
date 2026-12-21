@@ -135,15 +135,14 @@
    الإنجليزي) عشان الكلام يبان، والصورة نفسها تفضل واضحة. النصوص بقت بيضا
    بظل خفيف لأن الكحلي مش بيتقري على صورة غامقة. باقي العناصر (الشارة،
    الأزرار، سطر الثقة، المسافات) زي ما هي بالحرف. */
-.dd-slide:not(.dd-slide-banner)::after {
-  background: linear-gradient(270deg, rgba(9, 8, 32, 0) 0%, rgba(9, 8, 32, .16) 42%, rgba(9, 8, 32, .62) 100%);
-}
-[dir="rtl"] .dd-slide:not(.dd-slide-banner)::after {
-  background: linear-gradient(90deg, rgba(9, 8, 32, 0) 0%, rgba(9, 8, 32, .16) 42%, rgba(9, 8, 32, .62) 100%);
-}
-.dd-slide:not(.dd-slide-banner) .dd-title,
-.dd-slide:not(.dd-slide-banner) .dd-sub {
-  color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, .45);
+/* مفيش كلام فوق صورة الهيرو خلاص، فمفيش طبقة فوقها كمان: الصورة بتظهر
+   بنورها الكامل زي ما هي. */
+.dd-slide:not(.dd-slide-banner)::after { background: none; }
+[dir="rtl"] .dd-slide:not(.dd-slide-banner)::after { background: none; }
+/* عنوان الصفحة h1 للهيرو، مخفي بصريًا بس موجود للقراءة الآلية ومحركات البحث. */
+.dd-h1-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 /* زراير الهيرو: زرار واحد في النص في آخر الكارت، أكبر من باقي الزراير عشان
    يبقى هو الحركة الواضحة الوحيدة على الكارت. الصورة فاضلة باينة فوقه. */
@@ -218,7 +217,7 @@
   }
   /* على الموبايل النص تحت، فالطبقة الغامقة بتيجي من تحت. */
   .dd-slide:not(.dd-slide-banner)::after, [dir="rtl"] .dd-slide:not(.dd-slide-banner)::after {
-    background: linear-gradient(0deg, rgba(9, 8, 32, .78) 30%, rgba(9, 8, 32, .42) 58%, rgba(9, 8, 32, .04) 88%);
+    background: none;
   }
   .dd-slide-banner::after, [dir="rtl"] .dd-slide-banner::after {
     background: linear-gradient(0deg, rgba(9, 8, 32, .92) 34%, rgba(9, 8, 32, .72) 58%, rgba(9, 8, 32, .3) 84%);

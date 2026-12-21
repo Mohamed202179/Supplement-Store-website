@@ -123,11 +123,9 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
         >
           <article className="dd-slide" aria-hidden={i !== 0} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
             <img className="dd-slide-img" src={img0} alt="" fetchPriority="high" />
-            <div className="dd-slide-body">
-              <p className="dd-eyebrow">{badge0}</p>
-              <h1 className="dd-title">{title0}</h1>
-              <p className="dd-sub">{text0}</p>
-            </div>
+            {/* مفيش كلام فوق الصورة: الشارة والعنوان والوصف اتشالوا بطلب المالك.
+                العنوان لسه موجود كـ h1 مخفي بصريًا عشان الصفحة متبقاش من غير h1. */}
+            <h1 className="dd-h1-sr">{title0}</h1>
             {/* الزراير بره جسم النص عشان تفضل في آخر الكارت هي والنص في مكانه. */}
             {/* زرار واحد بس: «كل المنتجات» اتشال لأنه كان بيروح نفس صفحة «تسوق». */}
             <div className="dd-ctas">
