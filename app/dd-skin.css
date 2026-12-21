@@ -130,6 +130,21 @@
 [dir="rtl"] .dd-slide::after {
   background: linear-gradient(90deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, .48) 52%, rgba(255, 255, 255, .96) 80%);
 }
+/* شريحة الهيرو (الأولى) بس: مفيش تدرج أبيض فوق الصورة خالص — الصورة بتوصل
+   لآخر الكارت. بدله طبقة غامقة خفيفة على ناحية النص (يمين في العربي، شمال في
+   الإنجليزي) عشان الكلام يبان، والصورة نفسها تفضل واضحة. النصوص بقت بيضا
+   بظل خفيف لأن الكحلي مش بيتقري على صورة غامقة. باقي العناصر (الشارة،
+   الأزرار، سطر الثقة، المسافات) زي ما هي بالحرف. */
+.dd-slide:not(.dd-slide-banner)::after {
+  background: linear-gradient(270deg, rgba(9, 8, 32, 0) 0%, rgba(9, 8, 32, .16) 42%, rgba(9, 8, 32, .62) 100%);
+}
+[dir="rtl"] .dd-slide:not(.dd-slide-banner)::after {
+  background: linear-gradient(90deg, rgba(9, 8, 32, 0) 0%, rgba(9, 8, 32, .16) 42%, rgba(9, 8, 32, .62) 100%);
+}
+.dd-slide:not(.dd-slide-banner) .dd-title,
+.dd-slide:not(.dd-slide-banner) .dd-sub {
+  color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, .45);
+}
 .dd-slide-body { position: relative; padding: clamp(22px, 4vw, 52px); max-width: 640px; color: #14123a; }
 .dd-eyebrow {
   display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px;
@@ -184,6 +199,10 @@
   .dd-slide { min-height: 430px; align-items: flex-end; }
   .dd-slide::after, [dir="rtl"] .dd-slide::after {
     background: linear-gradient(0deg, rgba(255, 255, 255, .97) 34%, rgba(255, 255, 255, .82) 56%, rgba(255, 255, 255, .25) 82%);
+  }
+  /* على الموبايل النص تحت، فالطبقة الغامقة بتيجي من تحت. */
+  .dd-slide:not(.dd-slide-banner)::after, [dir="rtl"] .dd-slide:not(.dd-slide-banner)::after {
+    background: linear-gradient(0deg, rgba(9, 8, 32, .78) 30%, rgba(9, 8, 32, .42) 58%, rgba(9, 8, 32, .04) 88%);
   }
   .dd-slide-banner::after, [dir="rtl"] .dd-slide-banner::after {
     background: linear-gradient(0deg, rgba(9, 8, 32, .92) 34%, rgba(9, 8, 32, .72) 58%, rgba(9, 8, 32, .3) 84%);
