@@ -300,21 +300,12 @@ export default async function Home({ params }: { params: { lang: string } }) {
   };
 
   const visible = site.homeSections.filter((s) => s.visible);
-  // ديلي دوز بس: شريط المزايا بيتعرض بعد قسم الأقسام على طول، مهما كان ترتيبه
-  // في الإعدادات — من غير ما نلمس ترتيب باقي البراندات.
-  let ordered = visible;
-  if (brand.slug === "daily_dose" && visible.some((s) => s.id === "trust")) {
-    const rest = visible.filter((s) => s.id !== "trust");
-    const trust = visible.filter((s) => s.id === "trust");
-    const at = rest.findIndex((s) => s.id === "categories");
-    ordered = at >= 0 ? [...rest.slice(0, at + 1), ...trust, ...rest.slice(at + 1)] : [...rest, ...trust];
-  }
-  // ديلي دوز: قسم الآراء بييجي بعد شريط الماركات على طول زي القالب.
-  if (brand.slug === "daily_dose" && sections.reviews && ordered.some((s) => s.id === "brands")) {
-    const rest = ordered.filter((s) => s.id !== "reviews");
-    const at = rest.findIndex((s) => s.id === "brands");
-    ordered = at >= 0 ? [...rest.slice(0, at + 1), { id: "reviews" as HomeSectionId, visible: true }, ...rest.slice(at + 1)] : rest;
-  }
+  // ترتيب الصفحة الرئيسية هو ترتيب المالك بالحرف: اللي بيحفظه في شاشة الأقسام
+  // هو اللي بيتعرض. مفيش أي قسم بيتحرك من مكانه بكود خاص ببراند — كان فيه
+  // استثناءين لديلي دوز (شريط المزايا بعد الأقسام، والآراء بعد الماركات) واتشالوا
+  // لأن المالك طلب يحدد هو مكان كل قسم. أي قسم مش ظاهر (زي «وصل حديثًا» عند
+  // ديلي دوز) بيترندر فاضي ومش بيزحزح اللي بعده.
+  const ordered = visible;
   return <>{ordered.map((s) => sections[s.id])}{brand.slug === "daily_dose" && offer.code ? <DdOffer lang={lang} code={offer.code} percent={offer.percent} image={site.offer.image || undefined} /> : null}</>;
 }
 

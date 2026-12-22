@@ -24,7 +24,11 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionState[] = HOME_SECTIONS.map((s) =
 
 const IDS = new Set<string>(HOME_SECTIONS.map((s) => s.id));
 
-// أي قسم مش معروف أو ناقص من القيمة المحفوظة بيرجع للترتيب الافتراضي، فالصفحة عمرها ما تبقى ناقصة.
+// القايمة اللي في الأدمن واللي بيترندر في الصفحة بتيجي من نفس الدالة دي، فالترتيب
+// اللي المالك شايفه هو الترتيب اللي بيتعرض بالحرف — مفيش أي ترتيب تاني مستخبي.
+// قسم جديد في الكود لسه مش متخزن: بيتحط في مكانه الطبيعي (بعد القسم اللي قبله في
+// الترتيب الافتراضي) بدل ما يتزق في آخر القايمة، فمش بيختفي ومش بيكسر الحفظ.
+// أي id مش معروف للكود الحالي بيتشال — الترتيب المخزّن بيتنضف لوحده عند أول حفظ.
 export function parseHomeSections(raw: string | undefined): HomeSectionState[] {
   const text = (raw ?? "").trim();
   if (!text) return DEFAULT_HOME_SECTIONS;
@@ -39,7 +43,17 @@ export function parseHomeSections(raw: string | undefined): HomeSectionState[] {
       seen.add(id);
       out.push({ id: id as HomeSectionId, visible: row?.visible !== false });
     }
-    for (const s of HOME_SECTIONS) if (!seen.has(s.id)) out.push({ id: s.id, visible: true });
+    // الناقص بيتحط بعد أقرب قسم قبله في الترتيب الافتراضي (وبنفس ترتيب الافتراضي بينهم).
+    HOME_SECTIONS.forEach((def, defIndex) => {
+      if (seen.has(def.id)) return;
+      let at = out.length;
+      for (let j = defIndex - 1; j >= 0; j--) {
+        const pos = out.findIndex((r) => r.id === HOME_SECTIONS[j].id);
+        if (pos >= 0) { at = pos + 1; break; }
+      }
+      out.splice(at, 0, { id: def.id, visible: true });
+      seen.add(def.id);
+    });
     return out;
   } catch {
     return DEFAULT_HOME_SECTIONS;
