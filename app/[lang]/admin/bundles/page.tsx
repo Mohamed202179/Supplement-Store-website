@@ -19,7 +19,7 @@ type Bundle = {
   description_ar: string; description_en: string;
   image_url: string; price: number; is_active: boolean; parts_value: number; items: Part[];
 };
-type Product = { kind: string; id: string; name: string; image_url?: string; variants: { id: string; label: string; price: number }[] };
+type Product = { kind: string; id: string; name: string; image_url?: string; brand?: string; variants: { id: string; label: string; price: number }[] };
 
 const blank = (): Bundle => ({
   id: "", name_ar: "", name_en: "", description_ar: "", description_en: "",
@@ -33,6 +33,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [imgs, setImgs] = useState<Record<string, Img[]> | null>(null);
   const [open, setOpen] = useState<Bundle | null>(null);
   const [pick, setPick] = useState({ product_id: "", qty: "1" });
+  // بحث في قايمة المنتجات جوه محرر الباكدج: بيفلتر فورًا من غير أي طلب للسيرفر.
+  const [q, setQ] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
@@ -45,12 +47,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const flat = useMemo(
     () => products.flatMap((p) => p.variants.map((v) => ({
       id: v.id, price: Number(v.price), label: p.name + (v.label ? ` — ${v.label}` : ""),
-      name: p.name, variant: v.label || "", image: p.image_url || "",
+      name: p.name, variant: v.label || "", image: p.image_url || "", brand: p.brand || "",
     }))),
     [products],
   );
   // صورة المنتج وتفاصيله للبنود اللي جوه الباكدج، من نفس قايمة المنتجات المحمّلة.
   const byId = useMemo(() => Object.fromEntries(flat.map((v) => [v.id, v])), [flat]);
+  // الفلترة محلية على القايمة المحمّلة — مفيش طلب لكل حرف.
+  const pickList = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return flat;
+    return flat.filter((v) => `${v.label} ${v.brand}`.toLowerCase().includes(needle));
+  }, [flat, q]);
 
   async function load() {
     setErr("");
@@ -272,13 +280,20 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                 </div>
               );
             })}
-            <div className="flex flex-wrap items-end gap-2 rounded-lg border border-dashed p-2">
+            <div className="space-y-2 rounded-lg border border-dashed p-2">
+              <input className="input w-full" value={q} onChange={(e) => setQ(e.target.value)}
+                placeholder={ar ? "ابحث باسم المنتج أو الماركة…" : "Search by product or brand…"} />
+              {pickList.length === 0 && q.trim() !== "" && (
+                <p className="px-1 text-xs text-neutral-600">{ar ? "مفيش منتج بالاسم ده." : "No product matches that."}</p>
+              )}
+            <div className="flex flex-wrap items-end gap-2">
               <select className="input flex-1" value={pick.product_id} onChange={(e) => setPick({ ...pick, product_id: e.target.value })}>
                 <option value="">{ar ? "ضيف منتج…" : "Add a product…"}</option>
-                {flat.map((v) => <option key={v.id} value={v.id}>{v.label} — {v.price}</option>)}
+                {pickList.map((v) => <option key={v.id} value={v.id}>{v.label} — {v.price}</option>)}
               </select>
               <input className="input !w-20 shrink-0" dir="ltr" inputMode="numeric" value={pick.qty} onChange={(e) => setPick({ ...pick, qty: e.target.value.replace(/[^0-9]/g, "") })} />
               <button className="btn border" onClick={addPart}><Plus size={16} />{ar ? "ضيف" : "Add"}</button>
+            </div>
             </div>
           </div>
 
