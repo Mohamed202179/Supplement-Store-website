@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BadgeDollarSign, ShieldCheck, Truck, RotateCcw, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, ShieldCheck, Truck, RotateCcw, MessageCircle } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import CategoryTile from "@/components/CategoryTile";
 import HeroShowcase from "@/components/HeroShowcase";
@@ -138,8 +138,8 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
                 {[0, 1, 2].map((rep) =>
                   // الأيقونات مربوطة بالترتيب اللي المالك كاتبه في «الجمل الأربعة»:
                   // أصالة ← درع، توصيل ← عربية، أسعار ← شارة فلوس (كانت سهم استرجاع)،
-                  // دعم ← واتساب. أيقونة السعر بقت علامة فلوس عشان تقرا إنها عن السعر.
-                  ([[ShieldCheck, "trust1"], [Truck, "trust2"], [BadgeDollarSign, "trust3"], [MessageCircle, "trust4"]] as const).map(([I, k], idx) => {
+                  // دعم ← واتساب. أيقونة السعر بقت ورقة فلوس (المالك اختارها من تلات بدائل).
+                  ([[ShieldCheck, "trust1"], [Truck, "trust2"], [Banknote, "trust3"], [MessageCircle, "trust4"]] as const).map(([I, k], idx) => {
                     const Icon = I as typeof ShieldCheck;
                     return (
                       <span key={`${rep}-${k}`} className="dd-trust-item group" aria-hidden={rep > 0}>
