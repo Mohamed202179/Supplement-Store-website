@@ -136,9 +136,10 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
             {[0, 1].map((copy) => (
               <div key={copy} className="dd-trust-group" aria-hidden={copy > 0}>
                 {[0, 1, 2].map((rep) =>
-                  // أيقونة «أسعار مميزة» بقت علامة فلوس (شارة بعلامة دولار) بدل الدرع، عشان تقرا
-                  // إنها عن السعر مش عن الأمان. باقي الأيقونات زي ما هي.
-                  ([[BadgeDollarSign, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]] as const).map(([I, k], idx) => {
+                  // الأيقونات مربوطة بالترتيب اللي المالك كاتبه في «الجمل الأربعة»:
+                  // أصالة ← درع، توصيل ← عربية، أسعار ← شارة فلوس (كانت سهم استرجاع)،
+                  // دعم ← واتساب. أيقونة السعر بقت علامة فلوس عشان تقرا إنها عن السعر.
+                  ([[ShieldCheck, "trust1"], [Truck, "trust2"], [BadgeDollarSign, "trust3"], [MessageCircle, "trust4"]] as const).map(([I, k], idx) => {
                     const Icon = I as typeof ShieldCheck;
                     return (
                       <span key={`${rep}-${k}`} className="dd-trust-item group" aria-hidden={rep > 0}>
