@@ -94,9 +94,13 @@ function num(v: string | undefined, d: number) {
   return Number.isFinite(n) ? n : d;
 }
 
-export async function getSiteContent(): Promise<SiteContent> {
+// preview: مسودة المالك اللي لسه ما اتحفظتش (شاشة الأدمن ← معاينة). بتتحط فوق
+// القيم المحفوظة في الذاكرة بس — مفيش أي كتابة في القاعدة ومفيش أي تأثير على
+// الزوار، لأن اللي بيبعتها هو طلب المعاينة لوحده.
+export async function getSiteContent(preview?: Record<string, string> | null): Promise<SiteContent> {
   const rows = await view<Row>("storefront_settings?select=key,value");
   const m: Record<string, string> = Object.fromEntries(rows.map((r) => [r.key, r.value ?? ""]));
+  if (preview) for (const [k, v] of Object.entries(preview)) if (typeof v === "string") m[k] = v;
   const pick = (k: string, d: string) => (m[k] ?? "").trim() || d;
 
   const stats: SiteStat[] = [];

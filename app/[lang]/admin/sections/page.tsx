@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Eye, EyeOff } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
+import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { Banner } from "@/components/AdminUI";
 import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { HOME_SECTIONS, parseHomeSections, type HomeSectionState } from "@/lib/homeSections";
@@ -22,6 +23,8 @@ function move<T>(list: T[], from: number, to: number): T[] {
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [rows, setRows] = useState<HomeSectionState[] | null>(null);
+
+  useAdminPreviewValues(rows ? { home_sections: JSON.stringify(rows) } : null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

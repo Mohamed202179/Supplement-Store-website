@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
+import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { DEFAULTS } from "@/lib/i18n";
 import { TEXT_GROUPS } from "@/lib/textRegistry";
@@ -14,6 +15,8 @@ import type { Lang } from "@/lib/types";
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [values, setValues] = useState<Record<string, string> | null>(null);
+
+  useAdminPreviewValues(values);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

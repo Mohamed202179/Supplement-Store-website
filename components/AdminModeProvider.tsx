@@ -18,7 +18,9 @@ type Ctx = {
 
 const C = createContext<Ctx>({ admin: false, preview: false, editMode: false, session: null, setPreview: () => {} });
 
-export function AdminModeProvider({ children }: { children: ReactNode }) {
+// forceCustomer: المعاينة في الأدمن بتعرض الصفحة زي ما الزائر بيشوفها بالظبط،
+// فبنطفي عليها أدوات التعديل (الشرائح الصفرا والزرار السايب) مهما كانت الجلسة.
+export function AdminModeProvider({ children, forceCustomer = false }: { children: ReactNode; forceCustomer?: boolean }) {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [admin, setAdmin] = useState(false);
   const [preview, setPreviewState] = useState(false);
@@ -42,8 +44,8 @@ export function AdminModeProvider({ children }: { children: ReactNode }) {
   }
 
   const value = useMemo<Ctx>(
-    () => ({ admin, preview, editMode: admin && !preview, session, setPreview }),
-    [admin, preview, session],
+    () => ({ admin, preview, editMode: admin && !preview && !forceCustomer, session, setPreview }),
+    [admin, preview, session, forceCustomer],
   );
   return <C.Provider value={value}>{children}</C.Provider>;
 }

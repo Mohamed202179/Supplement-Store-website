@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Star, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
+import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { adminRpc, type AdminSession } from "@/lib/admin";
 import { Card, ErrorLine, Field, Loading, SavedLine, Select } from "@/components/AdminUI";
 import { parseReviews, serializeReviews, REVIEWS_KEY, type SiteReview } from "@/lib/reviews";
@@ -16,6 +17,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [list, setList] = useState<SiteReview[] | null>(null);
+
+  useAdminPreviewValues(list ? { [REVIEWS_KEY]: serializeReviews(list) } : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);

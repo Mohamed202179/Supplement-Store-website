@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
+import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { isSiteFont, SITE_FONTS, type SiteFont } from "@/lib/fonts";
 import { Banner, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
@@ -12,6 +13,8 @@ import type { Lang } from "@/lib/types";
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [font, setFont] = useState<SiteFont | null>(null);
+
+  useAdminPreviewValues(font ? { font_family: font } : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [missing, setMissing] = useState(false);

@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { Image as ImageIcon, Plus, Trash2, Upload } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
+import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { adminRpc, adminUploadImage, type AdminSession } from "@/lib/admin";
 import { Card, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
 import { DEFAULT_BRAND_LOGOS, parseBrandLogos } from "@/lib/brandLogos";
@@ -15,6 +16,8 @@ import type { Lang } from "@/lib/types";
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [logos, setLogos] = useState<string[] | null>(null);
+
+  useAdminPreviewValues(logos ? { ui_brand_logos: JSON.stringify(logos) } : null);
   const [busy, setBusy] = useState<string>("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);

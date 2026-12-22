@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
+import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { adminRpc, type AdminSession } from "@/lib/admin";
 import type { Lang } from "@/lib/types";
 
@@ -21,6 +22,8 @@ const FIELDS: { key: string; ar: string; en: string; hint?: { ar: string; en: st
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [values, setValues] = useState<Values | null>(null);
+
+  useAdminPreviewValues(values as Record<string, string> | null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);

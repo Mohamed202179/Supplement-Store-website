@@ -1,0 +1,39 @@
+// بيتحكم في كوكيز المعاينة بس: بيحط المسودة اللي الأدمن بعتها، أو بيشيلها.
+// مفيش أي حفظ في قاعدة البيانات هنا — لو الحفظ اتشال، مفيش أي أثر بيفضل.
+import { NextResponse } from "next/server";
+import { PREVIEW_CHUNK, PREVIEW_COOKIE, PREVIEW_MAX_AGE, PREVIEW_MAX_PARTS, PREVIEW_PARTS } from "@/lib/preview";
+
+export const dynamic = "force-dynamic";
+
+function clear(res: NextResponse) {
+  for (let i = 0; i < PREVIEW_MAX_PARTS; i++) res.cookies.set(`${PREVIEW_COOKIE}_${i}`, "", { path: "/", maxAge: 0 });
+  res.cookies.set(PREVIEW_PARTS, "", { path: "/", maxAge: 0 });
+  return res;
+}
+
+export async function POST(req: Request) {
+  const body = (await req.json().catch(() => null)) as { values?: Record<string, unknown> } | null;
+  const values = body?.values;
+  if (!values || typeof values !== "object" || Array.isArray(values)) {
+    return NextResponse.json({ ok: false, error: "values required" }, { status: 400 });
+  }
+  const clean: Record<string, string> = {};
+  for (const [k, v] of Object.entries(values)) if (typeof v === "string") clean[k] = v;
+  const encoded = Buffer.from(JSON.stringify(clean), "utf8").toString("base64url");
+  const parts: string[] = [];
+  for (let i = 0; i < encoded.length; i += PREVIEW_CHUNK) parts.push(encoded.slice(i, i + PREVIEW_CHUNK));
+  if (parts.length === 0) parts.push("");
+  if (parts.length > PREVIEW_MAX_PARTS) {
+    return NextResponse.json({ ok: false, error: "too_large" }, { status: 413 });
+  }
+  const res = clear(NextResponse.json({ ok: true, keys: Object.keys(clean).length, parts: parts.length, bytes: encoded.length }));
+  parts.forEach((p, i) => res.cookies.set(`${PREVIEW_COOKIE}_${i}`, p, {
+    path: "/", httpOnly: true, sameSite: "lax", maxAge: PREVIEW_MAX_AGE,
+  }));
+  res.cookies.set(PREVIEW_PARTS, String(parts.length), { path: "/", httpOnly: true, sameSite: "lax", maxAge: PREVIEW_MAX_AGE });
+  return res;
+}
+
+export async function DELETE() {
+  return clear(NextResponse.json({ ok: true }));
+}

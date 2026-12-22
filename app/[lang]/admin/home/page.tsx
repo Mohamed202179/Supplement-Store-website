@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
+import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { adminRpc, adminUploadImage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { Banner, Select } from "@/components/AdminUI";
 import { LINKABLE_PAGES } from "@/lib/links";
@@ -59,6 +60,9 @@ function Field({ label, value, onChange, area, dir, hint }: { label: string; val
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [values, setValues] = useState<Values | null>(null);
+
+  // المعاينة بتقرا القيم اللي في الفورم دلوقتي، مش المحفوظة.
+  useAdminPreviewValues(values as Record<string, string> | null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);

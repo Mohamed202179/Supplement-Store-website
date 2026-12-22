@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AlertCircle, ExternalLink, LogOut, Loader2 } from "lucide-react";
 import { adminSignIn, clearSession, loadSession, type AdminSession } from "@/lib/admin";
 import AdminNav from "@/components/AdminNav";
+import { AdminPreviewProvider, PreviewButton } from "@/components/AdminPreview";
 import type { Lang } from "@/lib/types";
 
 export default function AdminShell({
@@ -56,6 +57,7 @@ export default function AdminShell({
 
 
   return (
+    <AdminPreviewProvider lang={lang} ar={ar}>
     <div className="container-x py-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-black">{title}</h1>
@@ -65,6 +67,7 @@ export default function AdminShell({
           <a href={`/${lang}`} className="btn btn-primary">
             <ExternalLink size={14} />{ar ? "افتح الموقع في وضع التعديل" : "Open the site in edit mode"}
           </a>
+          <PreviewButton ar={ar} />
           <button className="btn border" onClick={() => { clearSession(); setSession(null); }}>
             <LogOut size={14} />{ar ? "خروج" : "Sign out"}
           </button>
@@ -73,5 +76,6 @@ export default function AdminShell({
       <AdminNav lang={lang} />
       {children(session)}
     </div>
+    </AdminPreviewProvider>
   );
 }
