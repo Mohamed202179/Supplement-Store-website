@@ -19,7 +19,7 @@ type Bundle = {
   description_ar: string; description_en: string;
   image_url: string; price: number; is_active: boolean; parts_value: number; items: Part[];
 };
-type Product = { kind: string; id: string; name: string; variants: { id: string; label: string; price: number }[] };
+type Product = { kind: string; id: string; name: string; image_url?: string; variants: { id: string; label: string; price: number }[] };
 
 const blank = (): Bundle => ({
   id: "", name_ar: "", name_en: "", description_ar: "", description_en: "",
@@ -43,9 +43,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [ordOk, setOrdOk] = useState(false);
 
   const flat = useMemo(
-    () => products.flatMap((p) => p.variants.map((v) => ({ id: v.id, price: Number(v.price), label: p.name + (v.label ? ` — ${v.label}` : "") }))),
+    () => products.flatMap((p) => p.variants.map((v) => ({
+      id: v.id, price: Number(v.price), label: p.name + (v.label ? ` — ${v.label}` : ""),
+      name: p.name, variant: v.label || "", image: p.image_url || "",
+    }))),
     [products],
   );
+  // صورة المنتج وتفاصيله للبنود اللي جوه الباكدج، من نفس قايمة المنتجات المحمّلة.
+  const byId = useMemo(() => Object.fromEntries(flat.map((v) => [v.id, v])), [flat]);
 
   async function load() {
     setErr("");
@@ -241,15 +246,32 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           <div className="space-y-2">
             <p className="text-xs font-black text-brand-700">{ar ? "المنتجات" : "Products"}</p>
             {open.items.length === 0 && <p className="text-xs text-neutral-500">{ar ? "ضيف منتج واحد على الأقل." : "Add at least one product."}</p>}
-            {open.items.map((i) => (
-              <div key={i.product_id} className="flex items-center gap-3 rounded-lg border p-2 text-sm">
-                <span className="min-w-0 flex-1 truncate">{i.name}</span>
-                <input className="input !w-16 shrink-0" dir="ltr" inputMode="numeric" value={String(i.qty)}
-                  onChange={(e) => setOpen({ ...open, items: open.items.map((x) => (x.product_id === i.product_id ? { ...x, qty: Math.max(1, Number(e.target.value.replace(/[^0-9]/g, "")) || 1) } : x)) })} />
-                <span className="text-xs text-neutral-500">{Number(i.price).toFixed(0)} × {i.qty}</span>
-                <button className="text-neutral-500 hover:text-red-700" onClick={() => setOpen({ ...open, items: open.items.filter((x) => x.product_id !== i.product_id) })}><Trash2 size={15} /></button>
-              </div>
-            ))}
+            {open.items.map((i) => {
+              const info = byId[i.product_id];
+              const img = info?.image || "";
+              return (
+                <div key={i.product_id} className="flex items-center gap-3 rounded-lg border p-2 text-sm">
+                  <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border bg-neutral-50">
+                    {img ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={img} alt="" className="h-full w-full object-contain" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-sm font-black text-neutral-300">{i.name.slice(0, 1)}</span>
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{info?.name || i.name}</span>
+                    <span className="block truncate text-[11px] text-neutral-500">
+                      {[info?.variant, `${Number(i.price).toFixed(0)} ${ar ? "ج.م" : "EGP"} × ${i.qty}`].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <input className="input !w-16 shrink-0" dir="ltr" inputMode="numeric" value={String(i.qty)}
+                    onChange={(e) => setOpen({ ...open, items: open.items.map((x) => (x.product_id === i.product_id ? { ...x, qty: Math.max(1, Number(e.target.value.replace(/[^0-9]/g, "")) || 1) } : x)) })} />
+                  <span className="shrink-0 text-xs font-bold text-neutral-700">{Number(Number(i.price) * Number(i.qty)).toFixed(0)}</span>
+                  <button className="text-neutral-500 hover:text-red-700" onClick={() => setOpen({ ...open, items: open.items.filter((x) => x.product_id !== i.product_id) })}><Trash2 size={15} /></button>
+                </div>
+              );
+            })}
             <div className="flex flex-wrap items-end gap-2 rounded-lg border border-dashed p-2">
               <select className="input flex-1" value={pick.product_id} onChange={(e) => setPick({ ...pick, product_id: e.target.value })}>
                 <option value="">{ar ? "ضيف منتج…" : "Add a product…"}</option>
