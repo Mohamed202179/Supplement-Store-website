@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { LogOut, RefreshCw, Phone, MapPin, Package, AlertCircle } from "lucide-react";
 import { clearSession, loadSession, saveSession } from "@/lib/admin";
 import { money } from "@/lib/format";
+import AdminNav from "@/components/AdminNav";
 import type { Lang } from "@/lib/types";
 import { brand } from "@/lib/brand";
 import { PAYMENT_LABEL, STATE_LABEL, type AdminOrder, type OrderState } from "@/lib/orders";
@@ -110,6 +111,8 @@ export default function AdminOrders() {
 
   return (
     <div className="container-x py-8">
+      {/* نفس قايمة الأدمن اللي في باقي الشاشات: الشاشة دي كانت الوحيدة اللي
+          مفيش فيها قايمة، فالمالك مكانش يقدر يخرج منها غير بزرار الرجوع. */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-black">{ar ? "طلبات الموقع" : "Website orders"}</h1>
         <div className="flex items-center gap-2 text-sm">
@@ -118,6 +121,8 @@ export default function AdminOrders() {
           <button className="btn btn-outline" onClick={() => { clearSession(); setSession(null); }}><LogOut size={14} /></button>
         </div>
       </div>
+
+      <AdminNav lang={lang} />
 
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
         {tabs.map((t) => (

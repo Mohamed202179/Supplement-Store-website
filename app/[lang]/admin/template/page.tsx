@@ -201,7 +201,7 @@ export default function Page() {
   const lang = ((useParams().lang as Lang) || "ar");
   const ar = lang === "ar";
   return (
-    <AdminShell lang={lang} title={ar ? "نصوص وبيانات القالب" : "Template text & details"}>
+    <AdminShell lang={lang} title={ar ? "بيانات المتجر" : "Store details"}>
       {(s) => <Screen lang={lang} session={s} />}
     </AdminShell>
   );

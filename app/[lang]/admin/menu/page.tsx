@@ -1,5 +1,5 @@
 "use client";
-// القوايم واللينكات: هيدر الموقع والفوتر. كل لينك له اسم عربي وإنجليزي وهدف
+// القوائم واللينكات: هيدر الموقع والفوتر. كل لينك له اسم عربي وإنجليزي وهدف
 // (كل المنتجات / الأقسام كلها / قسم واحد / صفحة / لينك خارجي)، والترتيب بالسهمين.
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -201,7 +201,7 @@ export default function Page() {
   const lang = ((useParams().lang as Lang) || "ar");
   const ar = lang === "ar";
   return (
-    <AdminShell lang={lang} title={ar ? "القوايم واللينكات" : "Menu & links"}>
+    <AdminShell lang={lang} title={ar ? "القوائم واللينكات" : "Menu & links"}>
       {(s) => <Screen lang={lang} session={s} />}
     </AdminShell>
   );
