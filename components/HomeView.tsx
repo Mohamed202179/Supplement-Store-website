@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ShieldCheck, Truck, RotateCcw, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeDollarSign, ShieldCheck, Truck, RotateCcw, MessageCircle } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import CategoryTile from "@/components/CategoryTile";
 import HeroShowcase from "@/components/HeroShowcase";
@@ -136,7 +136,9 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
             {[0, 1].map((copy) => (
               <div key={copy} className="dd-trust-group" aria-hidden={copy > 0}>
                 {[0, 1, 2].map((rep) =>
-                  ([[ShieldCheck, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]] as const).map(([I, k], idx) => {
+                  // أيقونة «أسعار مميزة» بقت علامة فلوس (شارة بعلامة دولار) بدل الدرع، عشان تقرا
+                  // إنها عن السعر مش عن الأمان. باقي الأيقونات زي ما هي.
+                  ([[BadgeDollarSign, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]] as const).map(([I, k], idx) => {
                     const Icon = I as typeof ShieldCheck;
                     return (
                       <span key={`${rep}-${k}`} className="dd-trust-item group" aria-hidden={rep > 0}>
