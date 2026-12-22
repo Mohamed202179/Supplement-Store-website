@@ -6,6 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Eye, Loader2, X } from "lucide-react";
 import type { Lang } from "@/lib/types";
+import { PREVIEW_PATH_KEY } from "@/lib/previewDraft";
 
 type Ctx = {
   register: (v: Record<string, string> | null) => void;
@@ -50,7 +51,8 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
         body: JSON.stringify({ values: valuesRef.current }),
       });
       if (!r.ok) throw new Error(String(r.status));
-      setSrc(`/preview/${lang}?t=${Date.now()}`);
+      const target = (valuesRef.current?.[PREVIEW_PATH_KEY] ?? "").trim();
+      setSrc(`/preview/${lang}${target}?t=${Date.now()}`);
       setOpen(true);
     } catch {
       setError(ar ? "المعاينة مش راضية تفتح. جرّب تاني." : "Preview could not open. Try again.");

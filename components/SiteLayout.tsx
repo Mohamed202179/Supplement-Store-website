@@ -39,7 +39,7 @@ const fontVars = `${cairo.variable} ${tajawal.variable} ${almarai.variable} ${pl
 
 export default async function SiteLayout({ lang, draft, preview = false, children }: { lang: Lang; draft?: Record<string, string> | null; preview?: boolean; children: React.ReactNode }) {
   const [cats, { items }, site, links] = await Promise.all([
-    store.getCategories(), store.listProducts({}), getSiteContent(draft), getSiteLinks(),
+    store.getCategories(), store.listProducts({}), getSiteContent(draft), getSiteLinks(draft),
   ]);
   // الشريط المتحرك: النص اللي المالك كتبه، وأرقامه ({free} / {flat}) بتتحسب من الإعدادات
   // وقت العرض، فمش ممكن النص يفضل على رقم قديم. لو مفيش نص مكتوب، الافتراضي من lib/i18n.

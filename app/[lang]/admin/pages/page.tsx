@@ -8,6 +8,7 @@ import AdminShell from "@/components/AdminShell";
 import { Banner } from "@/components/AdminUI";
 import { PAGE_DEFAULTS } from "@/lib/pageDefaults";
 import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/lib/admin";
+import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { retokenizeShipping, type ShippingNumbers } from "@/lib/shipping";
 import type { Lang } from "@/lib/types";
 
@@ -71,6 +72,21 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }, [session.token, ar]);
 
   const current = rows?.find((r) => r.slug === slug);
+
+  // معاينة: الصفحة اللي بيتعدّلها دلوقتي بالقيم اللي في الشاشة قبل الحفظ.
+  useAdminPreviewValues(
+    rows
+      ? {
+          __pages: JSON.stringify(
+            Object.fromEntries(rows.map((r) => [r.slug, {
+              title_ar: r.title_ar, title_en: r.title_en,
+              body_ar: retokenizeShipping(r.body_ar, ship), body_en: retokenizeShipping(r.body_en, ship),
+            }])),
+          ),
+          __path: `/${slug}`,
+        }
+      : null,
+  );
 
   function edit(patch: Partial<PageRow>) {
     setSaved(false);

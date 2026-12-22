@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { adminRpc, isMissingFn, type AdminSession } from "@/lib/admin";
+import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { defaultLinks, LINKABLE_PAGES, type LinkTargetType, type SiteLink } from "@/lib/links";
 import { Banner, Card, ErrorLine, Field, Loading, RowTools, SavedLine, Select } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
@@ -153,6 +154,20 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       });
     return () => { live = false; };
   }, [session.token, ar]);
+
+  // معاينة: نفس اللينكات اللي في الشاشة قبل الحفظ، بالشكل اللي الموقع بيرسمه.
+  useAdminPreviewValues(
+    ready
+      ? {
+          __links: JSON.stringify({
+            header: header.map((r, i) => ({ ...r, id: r.id || `h${i}`, kind: "header", grp: r.grp || "main", sort: i + 1, visible: r.visible !== false })),
+            footer: [...shop.map((r, i) => ({ ...r, id: r.id || `s${i}`, kind: "footer", grp: "shop" as const, sort: i + 1, visible: r.visible !== false })),
+                     ...pages.map((r, i) => ({ ...r, id: r.id || `p${i}`, kind: "footer", grp: "pages" as const, sort: i + 1, visible: r.visible !== false }))],
+          }),
+          __path: "",
+        }
+      : null,
+  );
 
   async function save() {
     setBusy(true); setError(""); setSaved(false);

@@ -6,6 +6,7 @@ import { DEFAULT_BRANCHES, type SiteBranch } from "./branches";
 import { defaultLinks, type SiteLink } from "./links";
 import { DEFAULT_HOME_SECTIONS, parseHomeSections, type HomeSectionState } from "./homeSections";
 import { PAGE_DEFAULTS, type EditablePageSlug } from "./pageDefaults";
+import { parseDraftLinks, parseDraftPages } from "./previewDraft";
 import { parseHeroCta, type HeroCta } from "./heroCta";
 import { isSiteFont, type SiteFont } from "./fonts";
 import type { TextOverrides } from "./i18n";
@@ -212,9 +213,11 @@ type PageRow = { slug: string; title_ar: string; title_en: string; body_ar: stri
 
 // صفحة قابلة للتعديل: لو الصف مش موجود في قاعدة البيانات (أو لسه ملف الـ SQL ما اتشغّلش)
 // بترجع النص الافتراضي المدمج، فالموقع بيفضل زي ما هو.
-export async function getSitePage(slug: PageSlug): Promise<{ title: L10n; body: L10n } | null> {
+export async function getSitePage(slug: PageSlug, draft?: Record<string, string> | null): Promise<{ title: L10n; body: L10n } | null> {
   const rows = await view<PageRow>(`storefront_pages?select=slug,title_ar,title_en,body_ar,body_en&slug=eq.${slug}`);
-  const r = rows[0];
+  // مسودة المعاينة بتغلب المحفوظ، وبس جوه /preview (الكوكي متسابة على المسار ده).
+  const drafted = parseDraftPages(draft)?.[slug];
+  const r = drafted ? { slug, ...drafted } : rows[0];
   const fallback = PAGE_DEFAULTS[slug] ?? null;
   if (!r) return fallback;
   const body = { ar: r.body_ar ?? "", en: r.body_en ?? "" };
@@ -226,15 +229,22 @@ export async function getSitePage(slug: PageSlug): Promise<{ title: L10n; body: 
 }
 
 // لينكات الهيدر والفوتر من الجدول، ولو لسه مفيش صفوف بترجع نفس اللينكات الحالية.
-export async function getSiteLinks(): Promise<{ header: SiteLink[]; footer: SiteLink[] }> {
+export async function getSiteLinks(draft?: Record<string, string> | null): Promise<{ header: SiteLink[]; footer: SiteLink[] }> {
   const rows = await view<SiteLink>(
     "storefront_links?select=id,kind,grp,label_ar,label_en,target_type,target,category_limit,sort,visible&visible=is.true&order=sort.asc",
   );
   const header = rows.filter((r) => r.kind === "header");
   const footer = rows.filter((r) => r.kind === "footer");
-  return {
+  const base = {
     header: header.length > 0 ? header : defaultLinks("header"),
     footer: footer.length > 0 ? footer : defaultLinks("footer"),
+  };
+  // مسودة المعاينة: نفس شكل الصفوف المحفوظة، بس باللي المالك شايفه في الشاشة دلوقتي.
+  const drafted = parseDraftLinks(draft);
+  if (!drafted) return base;
+  return {
+    header: drafted.header ? (drafted.header as SiteLink[]) : base.header,
+    footer: drafted.footer ? (drafted.footer as SiteLink[]) : base.footer,
   };
 }
 

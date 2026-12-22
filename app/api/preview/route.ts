@@ -5,9 +5,13 @@ import { PREVIEW_CHUNK, PREVIEW_COOKIE, PREVIEW_MAX_AGE, PREVIEW_MAX_PARTS, PREV
 
 export const dynamic = "force-dynamic";
 
+// الكوكي متسابة على مسار /preview بس: المتصفح نفسه مش هيبعتها لصفحة عادية،
+// فمستحيل مسودة المالك تظهر لزائر أو على الصفحة الحقيقية.
+const COOKIE_PATH = "/preview";
+
 function clear(res: NextResponse) {
-  for (let i = 0; i < PREVIEW_MAX_PARTS; i++) res.cookies.set(`${PREVIEW_COOKIE}_${i}`, "", { path: "/", maxAge: 0 });
-  res.cookies.set(PREVIEW_PARTS, "", { path: "/", maxAge: 0 });
+  for (let i = 0; i < PREVIEW_MAX_PARTS; i++) res.cookies.set(`${PREVIEW_COOKIE}_${i}`, "", { path: COOKIE_PATH, maxAge: 0 });
+  res.cookies.set(PREVIEW_PARTS, "", { path: COOKIE_PATH, maxAge: 0 });
   return res;
 }
 
@@ -28,9 +32,9 @@ export async function POST(req: Request) {
   }
   const res = clear(NextResponse.json({ ok: true, keys: Object.keys(clean).length, parts: parts.length, bytes: encoded.length }));
   parts.forEach((p, i) => res.cookies.set(`${PREVIEW_COOKIE}_${i}`, p, {
-    path: "/", httpOnly: true, sameSite: "lax", maxAge: PREVIEW_MAX_AGE,
+    path: COOKIE_PATH, httpOnly: true, sameSite: "lax", maxAge: PREVIEW_MAX_AGE,
   }));
-  res.cookies.set(PREVIEW_PARTS, String(parts.length), { path: "/", httpOnly: true, sameSite: "lax", maxAge: PREVIEW_MAX_AGE });
+  res.cookies.set(PREVIEW_PARTS, String(parts.length), { path: COOKIE_PATH, httpOnly: true, sameSite: "lax", maxAge: PREVIEW_MAX_AGE });
   return res;
 }
 

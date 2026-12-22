@@ -1,15 +1,10 @@
-// مسودة المعاينة: المالك بيعدّل في الأدمن من غير ما يحفظ، والمعاينة بتبعت القيم
-// دي في كوكيز مؤقتة (٥ دقايق) على المتصفح بتاعه هو بس. مفيش أي كتابة في قاعدة
-// البيانات، ومفيش زائر تاني بيشوفها، ولما يقفل المعاينة الكوكيز بتتشال.
+// قراءة مسودة المعاينة من الكوكيز (سيرفر بس): المالك بيعدّل في الأدمن من غير ما
+// يحفظ، والقيم دي بتتبعت في كوكيز مؤقتة على متصفحه هو بس، ومتسابة على مسار
+// /preview فمستحيل تظهر في صفحة عادية أو لزائر.
 import { cookies } from "next/headers";
+import { PREVIEW_COOKIE, PREVIEW_MAX_PARTS, PREVIEW_PARTS } from "./previewDraft";
 
-export const PREVIEW_COOKIE = "dd_preview";
-export const PREVIEW_PARTS = "dd_preview_n";
-export const PREVIEW_MAX_AGE = 600; // 10 دقايق
-
-// الكوكي الواحد أقصى طوله ~4 كيلو، فالمسودة بتتقسم على أكتر من كوكي.
-export const PREVIEW_CHUNK = 3000;
-export const PREVIEW_MAX_PARTS = 12;
+export * from "./previewDraft";
 
 export function readPreviewDraft(): Record<string, string> | null {
   try {
@@ -31,3 +26,4 @@ export function readPreviewDraft(): Record<string, string> | null {
     return null;
   }
 }
+

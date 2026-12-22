@@ -3,6 +3,7 @@
 // new paragraph, a line starting with "## " is a heading, and lines starting with "- " become a list.
 import PageHero from "./PageHero";
 import { getSiteContent, getSitePage, type PageSlug } from "@/lib/site";
+import { readPreviewDraft } from "@/lib/preview";
 import { t } from "@/lib/format";
 import { fillShippingNumbers } from "@/lib/shipping";
 import type { Lang, L10n } from "@/lib/types";
@@ -67,7 +68,8 @@ export default async function SitePage({
 }: {
   lang: Lang; slug: PageSlug; accordion?: boolean; children?: React.ReactNode;
 }) {
-  const [page, site] = await Promise.all([getSitePage(slug), getSiteContent()]);
+  // المسودة بتيجي من كوكي المعاينة، والكوكي ده مش بيتبعت لصفحة عادية أصلاً.
+  const [page, site] = await Promise.all([getSitePage(slug, readPreviewDraft()), getSiteContent(readPreviewDraft())]);
   const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
   // نفس فكرة الشريط المتحرك: {free} و{flat} بيتحولوا لأرقام إعدادات المتجر قبل الرسم.
   const blocks = parseBody(fillShippingNumbers(page?.body[lang] ?? "", site, lang));
