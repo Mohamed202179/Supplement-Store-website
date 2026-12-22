@@ -5,12 +5,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, Check, ChevronLeft, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowUp, Check, ChevronLeft, ExternalLink, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { adminRpc, adminUploadImage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { Banner, ErrorLine } from "@/components/AdminUI";
 import { ImageList, MAX_IMAGES, type Img } from "@/components/AdminImageList";
 import type { Lang } from "@/lib/types";
+import { BUNDLE_ORDER_KEY, parseBundleOrder, sortBundlesByOrder } from "@/lib/bundles";
 
 type Part = { product_id: string; name: string; qty: number; price: number };
 type Bundle = {
@@ -36,6 +37,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
   const [needsSql, setNeedsSql] = useState(false);
+  // ترتيب المالك اليدوي للباكدجات (ui_bundles_order) — نفس الترتيب اللي الموقع بيستخدمه.
+  const [order, setOrder] = useState<string[]>([]);
+  const [ordBusy, setOrdBusy] = useState(false);
+  const [ordOk, setOrdOk] = useState(false);
 
   const flat = useMemo(
     () => products.flatMap((p) => p.variants.map((v) => ({ id: v.id, price: Number(v.price), label: p.name + (v.label ? ` — ${v.label}` : "") }))),
@@ -52,6 +57,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       setRows(Array.isArray(b) ? b : []);
       setProducts(Array.isArray(p) ? p : []);
     } catch (e: any) { setErr(e?.message || "error"); setRows([]); }
+    // ترتيب الباكدجات: لو القراءة فشلت بنكمل بالترتيب بالسعر زي الأصل.
+    try {
+      const v = await adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar);
+      setOrder(parseBundleOrder(v?.[BUNDLE_ORDER_KEY] ?? ""));
+    } catch { setOrder([]); }
     // صور الباكدجات: لو الملف لسه مش متشغّل في القاعدة، بنكمّل من غير صور.
     try {
       const list = await adminRpc<{ bundle_id: string; image_url: string; position: number | string; is_main: boolean }[]>(
@@ -67,6 +77,29 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     }
   }
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session.token]);
+
+  // القايمة بترتيب الموقع نفسه: اللي المالك رتّبه الأول، والباقي بالسعر.
+  const list = useMemo(() => sortBundlesByOrder(rows ?? [], order), [rows, order]);
+
+  async function saveOrder(next: string[]) {
+    setOrdBusy(true); setErr(""); setOrdOk(false);
+    try {
+      await adminRpc("web_admin_settings_save", { p_values: { [BUNDLE_ORDER_KEY]: next.length ? JSON.stringify(next) : "" } }, session.token, ar);
+      setOrder(next);
+      setOrdOk(true);
+      setTimeout(() => setOrdOk(false), 2500);
+    } catch (e: any) { setErr(e?.message || "error"); } finally { setOrdBusy(false); }
+  }
+
+  // سهم فوق/تحت: بنبدّل مكانين في القايمة اللي شايفها وبنحفظها كلها.
+  function move(id: string, dir: -1 | 1) {
+    const ids = list.map((b) => b.id);
+    const i = ids.indexOf(id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    void saveOrder(ids);
+  }
 
   function addPart() {
     if (!open || !pick.product_id) return;
@@ -247,12 +280,25 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       <div className="flex flex-wrap items-center gap-2">
         <button className="btn btn-primary" onClick={() => { setOpen(blank()); setErr(""); setOk(false); }}><Plus size={16} />{ar ? "باكدج جديد" : "New bundle"}</button>
         <Link href={`/${lang}/bundles`} target="_blank" className="btn border text-xs"><ExternalLink size={14} />{ar ? "صفحة الباكدجات على الموقع" : "Bundles page on the site"}</Link>
+        {order.length > 0 && (
+          <button className="btn border text-xs" onClick={() => saveOrder([])} disabled={ordBusy}>
+            <RotateCcw size={14} />{ar ? "ترتيب افتراضي (بالسعر)" : "Default order (by price)"}
+          </button>
+        )}
+        {ordOk && <span className="flex items-center gap-1 text-xs font-bold text-green-700"><Check size={14} />{ar ? "الترتيب اتحفظ" : "Order saved"}</span>}
       </div>
+      {rows && rows.length > 1 && (
+        <p className="rounded-lg bg-neutral-50 p-2 text-[11px] text-neutral-600">
+          {ar
+            ? "الترتيب هنا هو ترتيب الموقع: اللي فوق بيظهر الأول في الرئيسية وفي صفحة الباكدجات. غيّره بالأسهم."
+            : "This order is the site order: the one on top shows first on the home page and the bundles page. Change it with the arrows."}
+        </p>
+      )}
       {!rows ? <div className="py-10 text-center text-neutral-400"><Loader2 className="mx-auto animate-spin" /></div> : rows.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-neutral-500">{ar ? "مفيش باكدجات لسه." : "No bundles yet."}</p>
       ) : (
         <ul className="divide-y rounded-xl border">
-          {rows.map((b) => {
+          {list.map((b, bi) => {
             const img = mainImage(b);
             return (
               <li key={b.id} className="flex flex-wrap items-center gap-3 p-3">
@@ -272,6 +318,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                 </button>
                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${b.is_active ? "bg-green-100 text-green-800" : "bg-neutral-200 text-neutral-600"}`}>
                   {b.is_active ? (ar ? "ظاهر" : "Live") : (ar ? "مسودة" : "Draft")}
+                </span>
+                <span className="flex items-center gap-1">
+                  <button className="rounded border p-1 text-neutral-600 disabled:opacity-30" title={ar ? "طلّعه فوق" : "Move up"}
+                    onClick={() => move(b.id, -1)} disabled={ordBusy || bi === 0}><ArrowUp size={14} /></button>
+                  <button className="rounded border p-1 text-neutral-600 disabled:opacity-30" title={ar ? "نزّله تحت" : "Move down"}
+                    onClick={() => move(b.id, 1)} disabled={ordBusy || bi === list.length - 1}><ArrowDown size={14} /></button>
                 </span>
                 <button className="text-neutral-500 hover:text-red-700" onClick={() => remove(b.id)} disabled={busy}><Trash2 size={16} /></button>
               </li>

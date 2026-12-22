@@ -2,6 +2,7 @@
 // (brand.data.schema)، فكل براند بيقرأ من قاعدة بياناته هو.
 // مفيش حساب سعر هنا: الخصم النهائي بيتحسب في قاعدة البيانات وقت الطلب.
 import { brand } from "./brand";
+import { BUNDLE_ORDER_KEY, parseBundleOrder, sortBundlesByOrder } from "./bundles";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -49,16 +50,35 @@ export function bundleAvailable(b: SiteBundle): number {
 
 // ttl بالثواني: 0 = من غير كاش (صفحات الباكدج، عشان السعر والمخزون قبل الشراء).
 // الرئيسية بتقرأ بـttl قصير عشان تفضل ISR على الحافة ومتتبنيش من الأول كل زيارة.
-export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
+// ترتيب المالك اليدوي (ui_bundles_order): قايمة IDs في إعدادات الموقع.
+// لو المفتاح مش موجود أو فاضي، الترتيب بيفضل بالسعر زي الأصل.
+async function loadBundleOrder(ttl = 0): Promise<string[]> {
   if (!URL_ || !KEY) return [];
   try {
-    const r = await fetch(`${URL_}/rest/v1/storefront_bundles?select=*&order=price.asc`, {
+    const r = await fetch(`${URL_}/rest/v1/storefront_settings?select=key,value&key=eq.${BUNDLE_ORDER_KEY}`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
       ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }),
     });
     if (!r.ok) return [];
+    const rows = (await r.json()) as { key: string; value: string | null }[];
+    return parseBundleOrder(rows?.[0]?.value ?? "");
+  } catch { return []; }
+}
+
+export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
+  if (!URL_ || !KEY) return [];
+  try {
+    const [r, order] = await Promise.all([
+      fetch(`${URL_}/rest/v1/storefront_bundles?select=*&order=price.asc`, {
+        headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
+        ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }),
+      }),
+      loadBundleOrder(ttl),
+    ]);
+    if (!r.ok) return [];
     const rows = (await r.json()) as SiteBundle[];
-    return rows.filter((b) => Array.isArray(b.items) && b.items.length > 0);
+    const live = rows.filter((b) => Array.isArray(b.items) && b.items.length > 0);
+    return sortBundlesByOrder(live, order);
   } catch { return []; }
 }
 
