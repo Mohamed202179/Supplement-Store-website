@@ -29,8 +29,9 @@ export default function DdBrands({ lang, logos }: { lang: "ar" | "en"; logos?: s
     <section className="container-x mt-14">
       <h2 className="dd-bs-head">{ar ? "تسوق حسب الماركة" : "Shop by brand"}</h2>
       <div className="dd-bm">
-        {/* مدة اللف بتزيد مع عدد الصور، والسرعة أسرع شوية من الأول (5.5 ثانية لكل لوجو) */}
-        <div className="dd-bm-track" style={{ animationDuration: `${Math.round(list.length * 5.5)}s` }}>
+        {/* مدة اللف بتزيد مع عدد الصور: 3.2 ثانية لكل لوجو — أسرع من الأول بشكل ملحوظ
+            (كانت 5.5) ولسه مقروء. */}
+        <div className="dd-bm-track" style={{ animationDuration: `${Math.round(list.length * 3.2)}s` }}>
           {set(false)}
           {set(true)}
         </div>

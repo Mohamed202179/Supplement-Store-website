@@ -27,6 +27,10 @@
 }
 html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand-scroll-ltr; }
 [data-brand="daily_dose"] .dd-bm:hover .dd-bm-track { animation-play-state: paused; }
+/* على الموبايل مفيش hover: الشريط بيقف طول ما الإصبع على الشريط، والسحب الأفقي
+   على الشريط مش بيتعارض مع سكرول الصفحة لفوق وتحت. */
+[data-brand="daily_dose"] .dd-bm:active .dd-bm-track { animation-play-state: paused; }
+[data-brand="daily_dose"] .dd-bm { touch-action: pan-y; }
 @keyframes dd-brand-scroll { from { transform: translateX(0); } to { transform: translateX(50%); } }
 @keyframes dd-brand-scroll-ltr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
