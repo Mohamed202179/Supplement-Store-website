@@ -34,6 +34,11 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
 @keyframes dd-brand-scroll { from { transform: translateX(0); } to { transform: translateX(50%); } }
 @keyframes dd-brand-scroll-ltr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
+/* غلاف السحب: بيتحرك مع الإصبع، والشريط جواه بيكمل لف لوحده لما تسيبه. */
+[data-brand="daily_dose"] .dd-bm-drag { cursor: grab; will-change: transform; }
+[data-brand="daily_dose"] .dd-bm-drag.is-dragging { cursor: grabbing; }
+[data-brand="daily_dose"] .dd-bl-link { display: inline-flex; color: inherit; text-decoration: none; }
+[data-brand="daily_dose"] .dd-bl-link:hover .dd-bl-plate { opacity: .82; }
 [data-brand="daily_dose"] .dd-bm-set {
   /* الشعارات على خط واحد: اللي تحته اسم عربي بيطلع تحته مش بيزحزح الشعار */
   display: flex; align-items: center;

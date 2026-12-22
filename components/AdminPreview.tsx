@@ -98,6 +98,9 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
 // فلو الشاشة مش بتحرّر نصوص أو صور بيبان معطّل.
 export function PreviewButton({ ar }: { ar: boolean }) {
   const { open, busy, hasValues, error } = useContext(PreviewCtx);
+  // الزرار بيظهر بس في الشاشات اللي بتحرّر نصوص أو صور وبتسجّل قيمها. غير كده
+  // مش بيبان خالص بدل ما يبان ويتعطّل من غير سبب مفهوم.
+  if (!hasValues) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <button type="button" onClick={open} disabled={!hasValues || busy}

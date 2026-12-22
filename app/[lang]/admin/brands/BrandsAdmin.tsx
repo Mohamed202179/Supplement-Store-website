@@ -11,13 +11,29 @@ import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { adminRpc, adminUploadImage, type AdminSession } from "@/lib/admin";
 import { Card, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
 import { DEFAULT_BRAND_LOGOS, parseBrandLogos } from "@/lib/brandLogos";
+import { brand } from "@/lib/brand";
+
+// مطابقة اسم ملف اللوجو باسم ماركة في الكتالوج: بتقبل بس المطابقة النضيفة
+// (نفس الاسم بعد شيل الشرطات والمسافات وحالة الحروف)، ولو الاسم متكرر بصيغتين
+// مختلفتين (Evolve / EVOLVE) بنسيبه فاضي للمالك يختار بنفسه.
+const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function autoBrand(logoUrl: string, brands: string[]): string {
+  const file = logoUrl.split("/").pop()!.replace(/\.[a-z0-9]+$/i, "");
+  const n = norm(file);
+  if (!n) return "";
+  const hits = brands.filter((b) => norm(b) === n);
+  return hits.length === 1 ? hits[0] : "";
+}
 import type { Lang } from "@/lib/types";
 
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [logos, setLogos] = useState<string[] | null>(null);
 
-  useAdminPreviewValues(logos ? { ui_brand_logos: JSON.stringify(logos) } : null);
+  // اللوجو ← الماركة اللي بيفتحها. فاضي = اللوجو مش مربوط، وبيبان زي ما هو.
+  const [map, setMap] = useState<Record<string, string>>({});
+  const [brands, setBrands] = useState<string[]>([]);
+  useAdminPreviewValues(logos ? { ui_brand_logos: JSON.stringify(logos), ui_brand_logo_brands: JSON.stringify(map) } : null);
   const [busy, setBusy] = useState<string>("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -28,16 +44,70 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       .then((v) => {
         if (!live) return;
         // مفيش حاجة محفوظة = بنبدأ بقايمة اللوجوهات الافتراضية، وأي تعديل بيحفظ القايمة كلها.
-        setLogos(v?.ui_brand_logos === undefined && v?.brand_logos === undefined ? DEFAULT_BRAND_LOGOS : parseBrandLogos(v?.ui_brand_logos ?? v?.brand_logos));
+        const list = v?.ui_brand_logos === undefined && v?.brand_logos === undefined ? DEFAULT_BRAND_LOGOS : parseBrandLogos(v?.ui_brand_logos ?? v?.brand_logos);
+        setLogos(list);
+        let saved: Record<string, string> = {};
+        try {
+          const raw = JSON.parse(v?.ui_brand_logo_brands ?? "{}") as unknown;
+          if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+            for (const [k, val] of Object.entries(raw as Record<string, unknown>)) if (typeof val === "string" && val.trim()) saved[k] = val.trim();
+          }
+        } catch { saved = {}; }
+        setMap(saved);
       })
       .catch((e) => { if (live) { setLogos(DEFAULT_BRAND_LOGOS); setError(e?.message || "error"); } });
     return () => { live = false; };
   }, [session.token, ar]);
 
-  async function save(next: string[]) {
-    await adminRpc("web_admin_settings_save", { p_values: { ui_brand_logos: JSON.stringify(next) } }, session.token, ar);
-    setLogos(next);
+  // قايمة الماركات اللي في الكتالوج: بنقراها من نفس العرض العام اللي الموقع بيقرا منه.
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return;
+    let live = true;
+    fetch(`${url}/rest/v1/storefront_catalog?select=brand&limit=1000`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": brand.data.schema },
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: { brand?: string }[]) => {
+        if (!live || !Array.isArray(rows)) return;
+        const uniq = [...new Set(rows.map((r) => (r.brand ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+        setBrands(uniq);
+      })
+      .catch(() => { /* الشريط شغال عادي، بس المالك مش هيلاقي ماركات يختارها */ });
+    return () => { live = false; };
+  }, []);
+
+  // المطابقة التلقائية: بتتطبق على اللوجوهات اللي لسه ملهاش اختيار، وبتتحفظ مع أول حفظ.
+  useEffect(() => {
+    if (!logos || !brands.length) return;
+    setMap((cur) => {
+      const next = { ...cur };
+      let changed = false;
+      for (const url of logos) {
+        if (next[url]) continue;
+        const hit = autoBrand(url, brands);
+        if (hit) { next[url] = hit; changed = true; }
+      }
+      return changed ? next : cur;
+    });
+  }, [logos, brands]);
+
+  async function save(next: string[], nextMap: Record<string, string> = map) {
+    await adminRpc("web_admin_settings_save", { p_values: { ui_brand_logos: JSON.stringify(next), ui_brand_logo_brands: JSON.stringify(nextMap) } }, session.token, ar);
+    setLogos(next); setMap(nextMap);
     setSaved(true);
+  }
+
+  // اختيار ماركة للوجو (أو فصله): بيتحفظ على طول، وبيغلب أي مطابقة تلقائية.
+  async function pickBrand(url: string, value: string) {
+    if (!logos) return;
+    const nextMap = { ...map };
+    if (value) nextMap[url] = value; else delete nextMap[url];
+    setBusy(`b${url}`); setError(""); setSaved(false);
+    try { await save(logos, nextMap); }
+    catch (e: any) { setError(e?.message || "error"); }
+    finally { setBusy(""); }
   }
 
   // تغيير صورة: نفس المكان في الترتيب، صورة جديدة.
@@ -82,7 +152,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       <Card title={ar ? "شريط اللوجوهات" : "Logo strip"} hint={ar ? "صور بس." : "Images only."}>
         <p className="mb-3 text-xs text-neutral-500">
           {ar
-            ? "الصور اللي بتظهر في الشريط المتحرك في الرئيسية. تضيف صورة، تغيّر صورة، أو تحذف صورة — وكل حركة بتتحفظ على طول."
+            ? "الصور اللي بتظهر في الشريط المتحرك في الرئيسية. تضيف صورة، تغيّر صورة، أو تحذف صورة — وكل حركة بتتحفظ على طول. وتحت كل لوجو تختار الماركة اللي اللوجو يفتحها لما حد يضغط عليه."
             : "The images in the home page moving strip. Add one, replace one, or delete one — each action saves straight away."}
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -104,6 +174,17 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                     <Trash2 size={12} /> {busy === `d${i}` ? "…" : (ar ? "حذف" : "Delete")}
                   </button>
                 </div>
+                <select
+                  className="input mt-2 w-full py-1 text-xs"
+                  value={map[url] ?? ""}
+                  disabled={busy === `b${url}`}
+                  onChange={(e) => void pickBrand(url, e.target.value)}
+                  title={ar ? "الضغط على اللوجو يفتح منتجات الماركة دي" : "Tapping the logo opens this brand"}
+                >
+                  <option value="">{ar ? "مش مربوط بماركة" : "Not linked"}</option>
+                  {brands.map((b) => <option key={b} value={b}>{b}</option>)}
+                  {map[url] && !brands.includes(map[url]) && <option value={map[url]}>{map[url]}</option>}
+                </select>
               </div>
             );
           })}

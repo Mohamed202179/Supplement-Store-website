@@ -1,39 +1,85 @@
-// شريط اللوجوهات في الرئيسية: صف بيلف، صور بس من غير أي أسماء ماركات.
+"use client";
+// شريط اللوجوهات في الرئيسية: صف بيلف، صور بس من غير أسماء ماركات.
 // الصور بتيجي من إعدادات الموقع (تعديلها من الأدمن: إضافة/تغيير/حذف صورة)،
-// ولو مفيش حاجة محفوظة بتظهر العشرين لوجو الافتراضية. المقاسات من computed styles
-// القالب (1440 و390)، وكل اللوجوهات بنفس الارتفاع المرئي جوه بلاطة مقاسها ثابت
-// من غير أي تمدد: الصورة بتحافظ على نسبها (object-fit: contain).
+// ولو مفيش حاجة محفوظة بتظهر العشرين لوجو الافتراضية.
+// المالك يقدر يمسك الشريط بإيده: بيتوقف تحت صباعه/الماوس، بيتسحب يمين وشمال،
+// ويفضل واقف مكان ما سابه، وبعدها اللف بيكمل لوحده.
+// لو اللوجو مربوط بماركة من الأدمن، الضغط عليه بيفتح منتجات الماركة دي.
+import { useRef, useState } from "react";
+import Link from "next/link";
 import { BRAND_LOGO_HEIGHTS, DEFAULT_BRAND_LOGOS } from "@/lib/brandLogos";
 
-export default function DdBrands({ lang, logos }: { lang: "ar" | "en"; logos?: string[] }) {
+type Props = { lang: "ar" | "en"; logos?: string[]; brands?: Record<string, string> };
+
+export default function DdBrands({ lang, logos, brands }: Props) {
   const ar = lang === "ar";
   const list = (logos && logos.length ? logos : DEFAULT_BRAND_LOGOS).filter(Boolean);
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const start = useRef({ x: 0, base: 0, moved: false });
+  const draggingRef = useRef(false);
   if (!list.length) return null;
+
+  const brandOf = (src: string) => (brands?.[src] ?? "").trim();
+
+  const plate = (src: string, i: number, dup: boolean) => {
+    const h = BRAND_LOGO_HEIGHTS[src];
+    const brand = brandOf(src);
+    const art = (
+      <span className="dd-bl-plate" style={h ? ({ "--lh-d": `${h.d}px`, "--lh-m": `${h.m}px` } as React.CSSProperties) : undefined}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" loading="eager" decoding="async" draggable={false} />
+      </span>
+    );
+    return (
+      <span key={`${src}-${i}`} className="dd-bl">
+        {brand && !dup ? (
+          <Link href={`/${lang}/collections/all?brand=${encodeURIComponent(brand)}`} className="dd-bl-link" draggable={false} onDragStart={(e) => e.preventDefault()}>
+            {art}
+          </Link>
+        ) : art}
+      </span>
+    );
+  };
+
   const set = (dup: boolean) => (
     <div className="dd-bm-set" aria-hidden={dup || undefined}>
-      {list.map((src, i) => {
-        // ارتفاع اللوجو من الجدول، ولو اللينك مش من لوجوهاتنا بنستخدم الارتفاع الافتراضي.
-        const h = BRAND_LOGO_HEIGHTS[src];
-        return (
-          <span key={`${src}-${i}`} className="dd-bl">
-            <span className="dd-bl-plate" style={h ? ({ "--lh-d": `${h.d}px`, "--lh-m": `${h.m}px` } as React.CSSProperties) : undefined}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" loading="eager" decoding="async" />
-            </span>
-          </span>
-        );
-      })}
+      {list.map((src, i) => plate(src, i, dup))}
     </div>
   );
+
   return (
     <section className="container-x mt-14">
       <h2 className="dd-bs-head">{ar ? "تسوق حسب الماركة" : "Shop by brand"}</h2>
       <div className="dd-bm">
-        {/* مدة اللف بتزيد مع عدد الصور: 3.2 ثانية لكل لوجو — أسرع من الأول بشكل ملحوظ
-            (كانت 5.5) ولسه مقروء. */}
-        <div className="dd-bm-track" style={{ animationDuration: `${Math.round(list.length * 3.2)}s` }}>
-          {set(false)}
-          {set(true)}
+        <div
+          className={`dd-bm-drag${dragging ? " is-dragging" : ""}`}
+          style={{ transform: `translateX(${dx}px)` }}
+          onDragStart={(e) => e.preventDefault()}
+          onPointerDown={(e) => {
+            start.current = { x: e.clientX, base: dx, moved: false };
+            draggingRef.current = true;
+            setDragging(true);
+            (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!draggingRef.current) return;
+            const d = e.clientX - start.current.x;
+            if (Math.abs(d) > 3) start.current.moved = true;
+            setDx(start.current.base + d);
+          }}
+          onPointerUp={() => { draggingRef.current = false; setDragging(false); }}
+          onPointerCancel={() => { draggingRef.current = false; setDragging(false); }}
+          // السحب مش بيفتح لينك: بنلغي الضغطة لو الإصبع اتحرك
+          onClickCapture={(e) => { if (start.current.moved) { e.preventDefault(); e.stopPropagation(); } }}
+        >
+          {/* مدة اللف بتزيد مع عدد الصور: 3.2 ثانية لكل لوجو — أسرع من الأول بشكل
+              ملحوظ (كانت 5.5) ولسه مقروء. */}
+          <div className="dd-bm-track"
+            style={{ animationDuration: `${Math.round(list.length * 3.2)}s`, animationPlayState: dragging ? "paused" : undefined }}>
+            {set(false)}
+            {set(true)}
+          </div>
         </div>
       </div>
     </section>

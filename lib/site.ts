@@ -49,6 +49,9 @@ export interface SiteContent {
   stats: SiteStat[];
   // صور الماركات اللي المالك رفعها من الأدمن: اسم الماركة → لينك الصورة.
   brandLogos: string[];
+  // ربط كل لوجو بماركة من الكتالوج (اختياري): اللوجو ← اسم الماركة بالظبط زي ما هو
+  // في المنتجات. اللوجو اللي مش مربوط بيفضل زي ما هو من غير لينك.
+  brandLogoBrands: Record<string, string>;
   // آراء العملاء اللي المالك بيضيفها من الأدمن. فاضية = القسم ما يظهرش.
   reviews: SiteReview[];
   // عرض الترحيب: كود الخصم ونسبته. من غير كود شغال، النافذة ما بتفتحش.
@@ -97,6 +100,26 @@ function num(v: string | undefined, d: number) {
 // preview: مسودة المالك اللي لسه ما اتحفظتش (شاشة الأدمن ← معاينة). بتتحط فوق
 // القيم المحفوظة في الذاكرة بس — مفيش أي كتابة في القاعدة ومفيش أي تأثير على
 // الزوار، لأن اللي بيبعتها هو طلب المعاينة لوحده.
+
+// ربط اللوجوهات بالماركات: { "رابط اللوجو": "اسم الماركة" }. أي مدخل مش نص بيتشال،
+// وأي رابط مش في قايمة اللوجوهات الحالية بيتجاهل عند العرض.
+const BRAND_LOGO_BRANDS_KEY = "ui_brand_logo_brands";
+function parseBrandLogoBrands(raw: string | undefined): Record<string, string> {
+  const text = (raw ?? "").trim();
+  if (!text) return {};
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof k === "string" && typeof v === "string" && k.trim() && v.trim()) out[k] = v.trim();
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 export async function getSiteContent(preview?: Record<string, string> | null): Promise<SiteContent> {
   const rows = await view<Row>("storefront_settings?select=key,value");
   const m: Record<string, string> = Object.fromEntries(rows.map((r) => [r.key, r.value ?? ""]));
@@ -151,6 +174,7 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     stats,
     // شريط اللوجوهات: صور بس بالترتيب. مفيش محفوظ = الافتراضية، وقايمة فاضية = مفيش شريط.
     brandLogos: parseBrandLogos(m[BRAND_LOGOS_KEY] ?? m.brand_logos),
+    brandLogoBrands: parseBrandLogoBrands(m[BRAND_LOGO_BRANDS_KEY]),
     reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),
     offer: parseOffer(m),
     ddSlides: parseDdSlides(m[DD_SLIDES_KEY]),
