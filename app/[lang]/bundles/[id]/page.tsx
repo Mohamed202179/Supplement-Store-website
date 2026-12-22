@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Boxes, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import BundleBuy from "@/components/BundleBuy";
+import BundleArt from "@/components/BundleArt";
 import { getSiteContent } from "@/lib/site";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
@@ -52,7 +53,7 @@ export default async function BundlePage({ params }: { params: { lang: string; i
               // eslint-disable-next-line @next/next/no-img-element
               <img src={images[0]} alt={name} className="h-full w-full object-cover" />
             ) : (
-              <span className="flex h-full w-full items-center justify-center text-6xl font-black text-neutral-200">{name.slice(0, 1)}</span>
+              <BundleArt items={b.items} size="hero" />
             )}
             {saving > 0 && (
               <span className="absolute end-3 top-3 rounded-full bg-brand-accent px-3 py-1.5 text-xs font-black text-black shadow">

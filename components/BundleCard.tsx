@@ -6,6 +6,7 @@ import { useCart } from "@/components/CartProvider";
 import { money, num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
+import BundleArt from "@/components/BundleArt";
 
 // كارت الباكدج بتصميم القالب الجديد (dailydose-storefront):
 // صورة الباكدج اللي المالك بيرفعها من شاشة الإدارة هي اللي بتظهر في المساحة الفوقانية،
@@ -26,7 +27,6 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
   const images = bundleImages(b);
   // صورة واحدة للباكدج (اللي المالك علّمها أساسية أو أول صورة). لو مفيش، بنعرض المنتجات.
   const art = images[0] ?? "";
-  const packs = b.items.slice(0, 3);
   const [added, setAdded] = useState(false);
 
   const href = `/${lang}/bundles/${b.id}`;
@@ -61,18 +61,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={art} alt={name} loading="lazy" className="dd-bc-art" />
         ) : (
-          <span className="dd-bc-packs">
-            {packs.map((it) => (
-              <span key={it.product_id} className="dd-bc-pack">
-                {it.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={it.image_url} alt="" loading="lazy" className="dd-bc-packimg" />
-                ) : (
-                  <span className="dd-bc-packph">{it.name.slice(0, 1)}</span>
-                )}
-              </span>
-            ))}
-          </span>
+          <BundleArt items={b.items} />
         )}
         {out && <span className="dd-bc-out">{ar ? "نفد المخزون" : "Sold out"}</span>}
       </Link>

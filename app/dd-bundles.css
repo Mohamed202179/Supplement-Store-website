@@ -103,6 +103,21 @@
   background: var(--brand-100); color: var(--brand-700); font-size: 22px; font-weight: 900;
 }
 
+/* نفس الكولاچ في صفحة الباكدج بحجم أكبر: الباكدج اللي ملهوش صورة مرفوعة
+   بيبان بصور منتجاته بدل حرف أول اسمه. */
+[data-brand="daily_dose"] .dd-bc-packs--hero {
+  height: 100%; padding-inline: 6%; align-items: center;
+}
+[data-brand="daily_dose"] .dd-bc-packs--hero .dd-bc-pack {
+  flex: 0 1 46%; margin-inline: -8%;
+}
+[data-brand="daily_dose"] .dd-bc-packs--hero .dd-bc-packimg {
+  height: clamp(150px, 40vw, 300px);
+}
+[data-brand="daily_dose"] .dd-bc-packs--hero .dd-bc-packph {
+  width: 108px; height: 168px; border-radius: 14px; font-size: 30px;
+}
+
 [data-brand="daily_dose"] .dd-bc-body {
   display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0;
   padding: 14px 18px 18px;
