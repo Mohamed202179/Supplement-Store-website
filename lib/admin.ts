@@ -239,12 +239,11 @@ async function putObject(path: string, data: Encoded, token: string): Promise<st
 
 const EXT_BY_TYPE: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
-// الصور اللي ممكن يكون فيها شفافية. JPEG مفيش فيه شفافية خالص، فلما نحفظ صورة
-// شفافة JPEG الشفاف بيتحول أسود (ده اللي كان بيعمل مربعات سودة تحت اللوجوهات).
-const ALPHA_TYPES = ["image/png", "image/webp", "image/avif", "image/gif", "image/svg+xml"];
 
 // هل الصورة فيها شفافية فعلية؟ بنقيس قناة الشفافية نفسها مش بنفتكر نوع الملف،
-// عشان الصورة اللي نوعها PNG ومليانة (من غير شفافية) تفضل JPEG خفيفة زي الأول.
+// عشان صورة PNG شفافة بيقول عليها المنتقي إنها image/jpeg تفضل شفافة برضه.
+// (ده اللي كان بيعمل المربع الأسود: النوع الغلط كان بيعدّي على مسار JPEG،
+// والكانفاس الشفاف بيتحول لـJPEG على أسود.)
 function hasAlpha(ctx: CanvasRenderingContext2D, w: number, h: number): boolean {
   try {
     const { data } = ctx.getImageData(0, 0, w, h);
@@ -255,9 +254,10 @@ function hasAlpha(ctx: CanvasRenderingContext2D, w: number, h: number): boolean 
   return false;
 }
 
-// صورة واحدة بمقاس أقصى وجودة. prefer=webp بيرجع WebP لو المتصفح بيعرف يكتبه،
-// وإلا JPEG. prefer=jpeg بيرجع JPEG على طول (الأصل اللي بيتسجل في القاعدة)،
-// إلا لو الصورة فيها شفافية: ساعتها بنحفظها WebP (وبعده PNG) عشان الشفافية تفضل.
+// صورة واحدة بمقاس أقصى وجودة.
+// القاعدة: لو الصورة فيها شفافية، بنحفظها WebP (وبعده PNG) عشان الشفافية تفضل —
+// مهما كان نوع الملف اللي المنتقي قال عليه. ولو المتصفح مش بيعرف يكتب صيغة فيها
+// شفافية، بنحط خلفية **بيضا** تحت الصورة وبعدها JPEG، عشان الشفاف ما يبقاش أسود.
 async function encode(file: File, maxWidth: number, quality: number, prefer: "webp" | "jpeg" = "webp"): Promise<Encoded> {
   const fallback: Encoded = { blob: file, type: file.type || "application/octet-stream", ext: EXT_BY_TYPE[file.type] ?? "img" };
   if (typeof document === "undefined") return fallback;
@@ -269,13 +269,22 @@ async function encode(file: File, maxWidth: number, quality: number, prefer: "we
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const ctx = canvas.getContext("2d");
     if (!ctx) return fallback;
+    // رسم على كانفاس فاضي (شفاف) الأول عشان نقيس الشفافية الحقيقية.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    if (ALPHA_TYPES.includes(file.type) && hasAlpha(ctx, canvas.width, canvas.height)) {
+    if (hasAlpha(ctx, canvas.width, canvas.height)) {
       const webpAlpha = await toBlob(canvas, "image/webp", quality);
       if (webpAlpha && webpAlpha.type === "image/webp") return { blob: webpAlpha, type: "image/webp", ext: "webp" };
       const png = await toBlob(canvas, "image/png", quality);
       if (png && png.type === "image/png") return { blob: png, type: "image/png", ext: "png" };
-      return fallback; // المتصفح مش بيعرف يكتب صيغة فيها شفافية: بنرفع الأصل زي ما هو
+      // آخر حل: خلفية بيضا تحت الصورة، وبعدها JPEG. الشفاف بيتحول أبيض مش أسود.
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = "source-over";
+      const flat = await toBlob(canvas, "image/jpeg", quality);
+      if (flat) return { blob: flat, type: "image/jpeg", ext: "jpg" };
+      return fallback;
     }
     if (prefer === "webp") {
       const webp = await toBlob(canvas, "image/webp", quality);
