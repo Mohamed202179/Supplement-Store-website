@@ -18,6 +18,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import SwRegister from "@/components/SwRegister";
 import { brand, brandCssVars, type StoreBrand } from "@/lib/brand";
 import { getSiteContent, getSiteLinks, SITE_FONTS } from "@/lib/site";
+import { fixPaymentWording } from "@/lib/paymentWording";
 import { resolveLinks } from "@/lib/links";
 import { hasBundles } from "@/lib/pricing";
 import { store } from "@/lib/data";
@@ -45,8 +46,8 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
   // وقت العرض، فمش ممكن النص يفضل على رقم قديم. لو مفيش نص مكتوب، الافتراضي من lib/i18n.
   const announceSet = Boolean(site.announce.ar.trim() || site.announce.en.trim());
   const announce = {
-    ar: fillShippingNumbers(announceSet ? site.announce.ar : tr("announce", "ar"), site, "ar"),
-    en: fillShippingNumbers(announceSet ? site.announce.en : tr("announce", "en"), site, "en"),
+    ar: fixPaymentWording(fillShippingNumbers(announceSet ? site.announce.ar : tr("announce", "ar"), site, "ar"), "ar"),
+    en: fixPaymentWording(fillShippingNumbers(announceSet ? site.announce.en : tr("announce", "en"), site, "en"), "en"),
   };
   // What the owner set in the admin overrides the build-time brand; anything he left empty keeps the default.
   const brandView: StoreBrand = {

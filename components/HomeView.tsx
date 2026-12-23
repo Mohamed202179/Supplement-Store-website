@@ -19,6 +19,7 @@ import DdStats from "@/components/DdStats";
 import DdReviews from "@/components/DdReviews";
 import DdAccordion from "@/components/DdAccordion";
 import DdOffer from "@/components/DdOffer";
+import { fixPaymentWording } from "@/lib/paymentWording";
 import { getSitePage } from "@/lib/site";
 import { parseQa } from "@/lib/qa";
 import { checkCoupon } from "@/lib/pricing";
@@ -63,7 +64,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   const brands = all.brands;
   // أسئلة الصفحة الشائعة نفسها: القسم بيقرا منها، مفيش سؤال بيتألف.
   const faqPage = await getSitePage("faq");
-  const faqItems = parseQa(faqPage ? t(faqPage.body, lang) : "").slice(0, 4);
+  const faqItems = parseQa(fixPaymentWording(faqPage ? t(faqPage.body, lang) : "", lang)).slice(0, 4);
 
   // نافذة عرض الترحيب: بتفتح بس لو فيه كود خصم شغال فعلاً في الكوبونات.
   // النسبة اللي تظهر هي اللي هتتطبق عند الدفع.

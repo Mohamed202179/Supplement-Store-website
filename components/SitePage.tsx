@@ -4,6 +4,7 @@
 import PageHero from "./PageHero";
 import { getSiteContent, getSitePage, type PageSlug } from "@/lib/site";
 import { readPreviewDraft } from "@/lib/preview";
+import { fixPaymentWording } from "@/lib/paymentWording";
 import { t } from "@/lib/format";
 import { fillShippingNumbers } from "@/lib/shipping";
 import type { Lang, L10n } from "@/lib/types";
@@ -72,7 +73,7 @@ export default async function SitePage({
   const [page, site] = await Promise.all([getSitePage(slug, readPreviewDraft()), getSiteContent(readPreviewDraft())]);
   const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
   // نفس فكرة الشريط المتحرك: {free} و{flat} بيتحولوا لأرقام إعدادات المتجر قبل الرسم.
-  const blocks = parseBody(fillShippingNumbers(page?.body[lang] ?? "", site, lang));
+  const blocks = parseBody(fixPaymentWording(fillShippingNumbers(page?.body[lang] ?? "", site, lang), lang));
   return (
     <>
       <PageHero title={title} sub={t(site.tagline, lang)} />
