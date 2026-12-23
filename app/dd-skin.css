@@ -232,11 +232,11 @@
      عنصر اتشال أو اتخبّى. */
   /* عشان ٢٧٥px: مسافات نص السلايد التانية والتالتة أضيق شوية (مفيش أي عنصر
      اتشال — النص كله موجود زي ما هو). */
-  .dd-slide-banner .dd-slide-body { padding: 10px 16px 10px; }
-  .dd-slide-banner .dd-title { font-size: 1.3rem; margin-bottom: 8px; }
+  .dd-slide-banner .dd-slide-body { padding: 10px 16px 8px; }
+  .dd-slide-banner .dd-title { margin-bottom: 6px; }
   .dd-slide-banner .dd-ctas { margin-bottom: 6px; }
-  .dd-slide-banner .dd-sub { font-size: .88rem; line-height: 1.6; margin-bottom: 10px; }
-  .dd-slide-banner .dd-eyebrow { margin-bottom: 8px; }
+  .dd-slide-banner .dd-sub { font-size: .88rem; line-height: 1.6; margin-bottom: 8px; }
+  .dd-slide-banner .dd-eyebrow { margin-bottom: 4px; }
   /* على الموبايل النص تحت، فبنسب مساحة تحت للزراير في آخر الكارت. */
   .dd-slide:not(.dd-slide-banner) .dd-slide-body { padding-bottom: 86px; }
   /* طلب المالك: الزر ينزل يبقى قريب من آخر المستطيل من تحت (١٠px بدل ٢٠px). */
