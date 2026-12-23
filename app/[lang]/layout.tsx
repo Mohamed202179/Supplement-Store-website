@@ -16,6 +16,10 @@ import { t } from "@/lib/format";
 import SiteLayout from "@/components/SiteLayout";
 
 export function generateStaticParams() { return [{ lang: "ar" }, { lang: "en" }]; }
+// كل صفحة في الموقع بتقرا إعدادات المتجر (الشحن، أرقام التواصل، شريط الإعلان…).
+// من غير السطر ده الصفحات بتتخزن وقت النشر ومفاتيح المالك الجديدة مش بتوصلها
+// غير بعد نشر جديد. دقيقة واحدة كفاية وأرخص من رندر كل زيارة.
+export const revalidate = 60;
 // Brand artwork for the tab and the home screen. Brands without logo files keep the browser default.
 const headExtras: Partial<Metadata> = brand.logo ? {
   icons: {
