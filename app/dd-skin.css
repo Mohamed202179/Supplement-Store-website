@@ -704,3 +704,10 @@
   /* أقسام «آراء / أسئلة / لماذا نحن» كانت على ١٢px من الطرف — ١٦px زي الباقي. */
   [data-brand="daily_dose"] .page-in .dd-rev { padding-inline: 16px; }
 }
+
+@media (max-width: 767px) {
+  /* نفس عرض الشرطة (٥px) في أقسام الآراء/الأسئلة/لماذا نحن زي باقي العناوين،
+     و١٦px من طرف الشاشة. */
+  [data-brand="daily_dose"] .page-in .dd-rev-head h2::before { width: 5px; }
+  [data-brand="daily_dose"] .page-in section.dd-rev { padding: 26px 16px; }
+}
