@@ -342,11 +342,19 @@
 .dd-cat-card:focus-visible .dd-cat-img { transform: translateY(-5px) scale(1.07) rotate(-2.5deg); }
 /* الصور القديمة كانت متظبطة بتكبير يدوي لكل قسم (scale/clip-path بأسماء ملفاتها).
    الصور الجديدة غيرت ده، فالتكبير بقى محسوب من حدود المحتوى نفسه في CategoryFit. */
+/* الكروت اللي من غير صورة (زي Bundles offers / New arrivals): الحرف بيقف مكان
+   صورة المنتج بالظبط، والدايرة المنقّطة والظل الأرضي بيبانوا وراه زي باقي الكروت. */
 .dd-cat-letter {
-  position: relative; display: grid; place-items: center;
-  width: 150px; height: 150px; border-radius: 999px;
-  background: var(--brand-100); color: var(--brand-700); font-size: 34px; font-weight: 900;
+  position: relative; z-index: 1; display: grid; place-items: center;
+  width: 248px; height: 258px; border-radius: 0; background: none;
+  color: #19175e; font-size: 104px; font-weight: 900; line-height: 1;
+  transform-origin: 50% 88%; will-change: transform;
+  transition: transform .48s cubic-bezier(.22, .61, .36, 1);
+  text-shadow: 0 10px 24px rgba(20, 18, 58, .18);
 }
+.dd-cat-card:hover .dd-cat-letter,
+.dd-cat-card:active .dd-cat-letter,
+.dd-cat-card:focus-visible .dd-cat-letter { transform: translateY(-5px) scale(1.07) rotate(-2.5deg); }
 .dd-cat-ground {
   position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
   width: 145px; height: 22px; border-radius: 50%;
@@ -400,7 +408,7 @@
 [dir="rtl"] .dd-cat-progress-thumb { left: auto; right: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .dd-cat-card, .dd-cat-card::before, .dd-cat-img, .dd-cat-ring,
+  .dd-cat-card, .dd-cat-card::before, .dd-cat-img, .dd-cat-letter, .dd-cat-ring,
   .dd-cat-ground, .dd-cat-arrow, .dd-cat-arrow svg,
   .dd-cat-progress-thumb { transition: none; }
   .dd-cat-card:hover, .dd-cat-card:active, .dd-cat-card:focus-visible,
@@ -424,6 +432,7 @@
   .dd-cat-stage { height: 176px; margin-inline: -6px; }
   .dd-cat-ring { width: min(132px, 100%); aspect-ratio: 1; transform: translate(-50%, -54%); }
   .dd-cat-img { width: 140px; height: 168px; }
+  .dd-cat-letter { width: 140px; height: 168px; font-size: 68px; }
   .dd-cat-ground { width: 86px; height: 14px; }
   /* أسماء الكروت الطويلة (زي «Bundles offers») تاخد سطرين بدل ما تتقص. */
   .dd-cat-text strong {
