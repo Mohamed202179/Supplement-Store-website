@@ -3,7 +3,7 @@
 // الكروت بالأسهم — والترتيب المحفوظ هو اللي بيظهر في الرئيسية.
 import { useState } from "react";
 import { adminRpc, adminUploadImage } from "@/lib/admin";
-import { DD_CAT_CARDS_KEY, parseDdCatCards, serializeDdCatCards, type DdCatCard } from "@/lib/ddCatCards";
+import { DD_CAT_CARDS_KEY, parseDdCatCards, serializeDdCatCards, seedCatCards, type DdCatCard } from "@/lib/ddCatCards";
 
 type Cat = { slug: string; name: string };
 
@@ -14,7 +14,7 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
   const [cards, setCards] = useState<DdCatCard[]>(
     saved.length
       ? saved
-      : cats.map((c) => ({ slug: c.slug, name_ar: c.name, name_en: "", target: c.slug, img: imgs[c.slug] ?? "" })),
+      : seedCatCards(cats).map((c) => ({ ...c, img: c.img || imgs[c.slug] || "" })),
   );
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");

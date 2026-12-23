@@ -46,3 +46,30 @@ export function serializeDdCatCards(cards: DdCatCard[]): string {
 export function ddCatHref(lang: string, target: string): string {
   return target.startsWith("/") ? `/${lang}${target}` : `/${lang}/collections/${target}`;
 }
+
+// كارت «Bundles offers» الافتراضي في أول كروت الأقسام (طلب المالك): بيوصل لصفحة
+// الباكدجات، وبيظهر أول واحد لحد ما المالك يحفظ ترتيبه من الأدمن.
+export const BUNDLES_CARD: DdCatCard = {
+  slug: "bundles-offers",
+  name_ar: "Bundles offers",
+  name_en: "Bundles offers",
+  target: "/bundles",
+  img: "",
+};
+
+// كارت «New arrivals» تاني كارت (طلب المالك): بيوصل لأحدث المنتجات.
+export const NEW_ARRIVALS_CARD: DdCatCard = {
+  slug: "new-arrivals",
+  name_ar: "New arrivals",
+  name_en: "New arrivals",
+  target: "/collections/all?sort=created-descending",
+  img: "",
+};
+
+export function seedCatCards(cats: { slug: string; name: string }[]): DdCatCard[] {
+  return [
+    { ...BUNDLES_CARD },
+    { ...NEW_ARRIVALS_CARD },
+    ...cats.map((c) => ({ slug: c.slug, name_ar: c.name, name_en: "", target: c.slug, img: "" })),
+  ];
+}

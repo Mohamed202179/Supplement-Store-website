@@ -18,7 +18,7 @@ import DdBrands from "@/components/DdBrands";
 import DdStats from "@/components/DdStats";
 import DdReviews from "@/components/DdReviews";
 import DdAccordion from "@/components/DdAccordion";
-import { ddCatHref } from "@/lib/ddCatCards";
+import { ddCatHref, BUNDLES_CARD, NEW_ARRIVALS_CARD } from "@/lib/ddCatCards";
 import DdOffer from "@/components/DdOffer";
 import { fixPaymentWording } from "@/lib/paymentWording";
 import { getSitePage } from "@/lib/site";
@@ -97,12 +97,18 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         count: catCount(card.target),
         img: card.img || catImage(card.target),
       }))
-    : cats.map((c) => ({
-        href: `/${lang}/collections/${c.slug}`,
-        label: t(c.name, lang),
-        count: all.items.filter((p) => p.categoryId === c.id).length,
-        img: catImages[c.slug] ?? catImages[c.id],
-      }));
+    : [
+        // أول كارتين في القسم (طلب المالك): «Bundles offers» ← الباكدجات،
+        // و«New arrivals» ← أحدث المنتجات.
+        { href: `/${lang}${BUNDLES_CARD.target}`, label: BUNDLES_CARD.name_ar, count: null, img: BUNDLES_CARD.img },
+        { href: `/${lang}${NEW_ARRIVALS_CARD.target}`, label: NEW_ARRIVALS_CARD.name_ar, count: null, img: NEW_ARRIVALS_CARD.img },
+        ...cats.map((c) => ({
+          href: `/${lang}/collections/${c.slug}`,
+          label: t(c.name, lang),
+          count: all.items.filter((p) => p.categoryId === c.id).length,
+          img: catImages[c.slug] ?? catImages[c.id],
+        })),
+      ];
 
   const sections: Record<HomeSectionId, React.ReactNode> = {
     // براند ديلي دوز بيركب هيرو التصميم الجديد (سلايدر بصور)؛ باقي البراندات زي ما هي.
