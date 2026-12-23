@@ -711,3 +711,7 @@
   [data-brand="daily_dose"] .page-in .dd-rev-head h2::before { width: 5px; }
   [data-brand="daily_dose"] .page-in section.dd-rev { padding: 26px 16px; }
 }
+
+@media (max-width: 767px) {
+  [data-brand="daily_dose"] .page-in section.dd-rev .dd-rev-head h2::before { width: 5px; }
+}
