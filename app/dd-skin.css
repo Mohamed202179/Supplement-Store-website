@@ -741,3 +741,42 @@
   [data-brand="daily_dose"] .page-in > section.dd-goals,
   [data-brand="daily_dose"] .page-in > section.dd-rev { padding-block: 0; }
 }
+
+/* ===== كروت الأقسام بالكحلي الغامق (اختيار المالك) =====
+   خلفية أزرق البراند الغامق، نص أبيض، زرار السهم أبيض بأيقونة كحلية، والدايرة
+   المنقّطة والظل والوهج متظبطين على الخلفية الغامقة (هوفر كمان). */
+[data-brand="daily_dose"] .page-in .dd-cat-card {
+  background:
+    radial-gradient(78% 52% at 50% 38%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 72%),
+    linear-gradient(#3b37b8, #241f7a 58%, #1b1866);
+  border-color: rgba(255, 255, 255, .18);
+  box-shadow: 0 16px 36px rgba(20, 18, 58, .28);
+}
+[data-brand="daily_dose"] .page-in .dd-cat-card::before {
+  background: radial-gradient(76% 56% at 50% 40%, rgba(255, 255, 255, .22), rgba(255, 255, 255, .06) 56%, transparent 78%);
+}
+[data-brand="daily_dose"] .page-in .dd-cat-card:hover,
+[data-brand="daily_dose"] .page-in .dd-cat-card:active,
+[data-brand="daily_dose"] .page-in .dd-cat-card:focus-visible {
+  border-color: rgba(255, 255, 255, .85);
+  box-shadow: 0 28px 48px rgba(9, 8, 32, .42);
+}
+[data-brand="daily_dose"] .page-in .dd-cat-text strong { color: #fff; }
+[data-brand="daily_dose"] .page-in .dd-cat-text small { color: rgba(255, 255, 255, .78); }
+[data-brand="daily_dose"] .page-in .dd-cat-arrow {
+  background: #fff; color: #19175e; border-color: rgba(255, 255, 255, .55);
+  box-shadow: 0 10px 22px rgba(9, 8, 32, .32);
+}
+[data-brand="daily_dose"] .page-in .dd-cat-card:hover .dd-cat-arrow,
+[data-brand="daily_dose"] .page-in .dd-cat-card:active .dd-cat-arrow,
+[data-brand="daily_dose"] .page-in .dd-cat-card:focus-visible .dd-cat-arrow {
+  background: #e6e8fd; box-shadow: 0 14px 28px rgba(9, 8, 32, .4);
+}
+[data-brand="daily_dose"] .page-in .dd-cat-ring { border-color: rgba(255, 255, 255, .6); }
+[data-brand="daily_dose"] .page-in .dd-cat-card:hover .dd-cat-ring,
+[data-brand="daily_dose"] .page-in .dd-cat-card:active .dd-cat-ring,
+[data-brand="daily_dose"] .page-in .dd-cat-card:focus-visible .dd-cat-ring { border-color: rgba(255, 255, 255, .9); }
+[data-brand="daily_dose"] .page-in .dd-cat-ground {
+  background: radial-gradient(rgba(0, 0, 0, .45), rgba(0, 0, 0, 0) 70%);
+}
+[data-brand="daily_dose"] .page-in .dd-cat-letter { color: #fff; text-shadow: 0 10px 24px rgba(9, 8, 32, .35); }
