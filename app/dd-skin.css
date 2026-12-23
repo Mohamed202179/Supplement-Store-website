@@ -425,7 +425,12 @@
   .dd-cat-ring { width: min(132px, 100%); aspect-ratio: 1; transform: translate(-50%, -54%); }
   .dd-cat-img { width: 140px; height: 168px; }
   .dd-cat-ground { width: 86px; height: 14px; }
-  .dd-cat-text strong { font-size: 15px; line-height: 20px; }
+  /* أسماء الكروت الطويلة (زي «Bundles offers») تاخد سطرين بدل ما تتقص. */
+  .dd-cat-text strong {
+    font-size: 14px; line-height: 18px;
+    white-space: normal; overflow: hidden; text-overflow: clip;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
   .dd-cat-text small { font-size: 12px; line-height: 17px; }
   .dd-cat-arrow { width: 36px; height: 36px; }
   .dd-cat-arrow svg { width: 15px; height: 15px; }
