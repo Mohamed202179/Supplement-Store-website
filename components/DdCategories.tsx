@@ -5,7 +5,7 @@ import { num } from "@/lib/format";
 import CategoryFit from "./CategoryFit";
 import type { Lang } from "@/lib/types";
 
-export type DdCategoryCard = { href: string; label: string; count: number; img?: string };
+export type DdCategoryCard = { href: string; label: string; count: number | null; img?: string };
 
 // أقسام المتجر بتصميم القالب الجديد، بنفس قياسات نسخة التصميم:
 // كارت ٢٥٢×٣٦٦ على الديسكتوب و٥ كروت في الصف، صورة القسم ١٩٦×٢٥٨ فوق دايرة منقّطة
@@ -126,7 +126,9 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
             <span className="dd-cat-foot">
               <span className="dd-cat-text">
                 <strong>{c.label}</strong>
-                <small>{num(c.count, lang)} {ar ? (c.count === 1 ? "منتج" : "منتجات") : (c.count === 1 ? "product" : "products")}</small>
+                {c.count !== null && (
+                  <small>{num(c.count, lang)} {ar ? (c.count === 1 ? "منتج" : "منتجات") : (c.count === 1 ? "product" : "products")}</small>
+                )}
               </span>
               <span className="dd-cat-arrow" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

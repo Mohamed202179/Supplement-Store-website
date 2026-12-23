@@ -13,6 +13,8 @@ import { ACCESSORIES_CATEGORY, DEFAULT_HERO_CTA } from "@/lib/heroCta";
 import { fillShippingNumbers, retokenizeShipping, type ShippingNumbers } from "@/lib/shipping";
 import { DD_SLIDE_IMAGES, DD_SLIDES_KEY, parseDdSlides, serializeDdSlides, type DdSlideText } from "@/lib/ddSlides";
 import type { Lang } from "@/lib/types";
+import CatCardsAdmin from "./CatCardsAdmin";
+import { DD_CAT_CARDS_KEY } from "@/lib/ddCatCards";
 
 type Values = Record<string, string>;
 
@@ -410,6 +412,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           );
         })}
         {imgError && <p className="text-xs text-red-700">{imgError}</p>}
+        <CatCardsAdmin ar={ar} token={session.token} cats={cats}
+          imgs={imgs ?? {}} initial={values?.[DD_CAT_CARDS_KEY] ?? ""} />
       </Card>
 
       <Card title={ar ? "الشريط المتحرك فوق" : "Announcement bar"}>

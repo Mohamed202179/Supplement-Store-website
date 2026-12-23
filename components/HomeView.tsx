@@ -18,6 +18,7 @@ import DdBrands from "@/components/DdBrands";
 import DdStats from "@/components/DdStats";
 import DdReviews from "@/components/DdReviews";
 import DdAccordion from "@/components/DdAccordion";
+import { ddCatHref } from "@/lib/ddCatCards";
 import DdOffer from "@/components/DdOffer";
 import { fixPaymentWording } from "@/lib/paymentWording";
 import { getSitePage } from "@/lib/site";
@@ -81,6 +82,28 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
 
 
   // كل قسم جاهز لوحده، والترتيب والظهور بيجوا من إعدادات المالك.
+  // كروت الأقسام: لو المالك حفظ ترتيب/كروت من الأدمن بنستخدمهم بالترتيب المحفوظ،
+  // وإلا بنبنيها من أقسام المتجر زي الأول.
+  const catBySlug = new Map(cats.map((c) => [c.slug, c]));
+  const catCount = (target: string) => {
+    const c = catBySlug.get(target);
+    return c ? all.items.filter((p) => p.categoryId === c.id).length : null;
+  };
+  const catImage = (target: string) => catImages[target] || catImages[catBySlug.get(target)?.id ?? ""] || "";
+  const ddCards = site.ddCatCards.length
+    ? site.ddCatCards.map((card) => ({
+        href: ddCatHref(lang, card.target),
+        label: (lang === "ar" ? card.name_ar || card.name_en : card.name_en || card.name_ar) || card.target,
+        count: catCount(card.target),
+        img: card.img || catImage(card.target),
+      }))
+    : cats.map((c) => ({
+        href: `/${lang}/collections/${c.slug}`,
+        label: t(c.name, lang),
+        count: all.items.filter((p) => p.categoryId === c.id).length,
+        img: catImages[c.slug] ?? catImages[c.id],
+      }));
+
   const sections: Record<HomeSectionId, React.ReactNode> = {
     // براند ديلي دوز بيركب هيرو التصميم الجديد (سلايدر بصور)؛ باقي البراندات زي ما هي.
     hero: brand.slug === "daily_dose" ? (
@@ -176,12 +199,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         title={tr("collections", lang)}
         linkHref={`/${lang}/collections/all`}
         linkLabel={tr("shopByCat", lang)}
-        cards={cats.map((c) => ({
-          href: `/${lang}/collections/${c.slug}`,
-          label: t(c.name, lang),
-          count: all.items.filter((p) => p.categoryId === c.id).length,
-          img: catImages[c.slug] ?? catImages[c.id],
-        }))}
+        cards={ddCards}
       />
     ) : (
       <section key="categories" className="container-x mt-12">

@@ -16,6 +16,7 @@ import { parseReviews, REVIEWS_KEY, type SiteReview } from "./reviews";
 import { parseOffer, type SiteOffer } from "./offer";
 import { parseBrandLogos, BRAND_LOGOS_KEY } from "./brandLogos";
 import { parseDdSlides, DD_SLIDES_KEY, type DdSlideText } from "./ddSlides";
+import { parseDdCatCards, DD_CAT_CARDS_KEY, type DdCatCard } from "./ddCatCards";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -64,6 +65,8 @@ export interface SiteContent {
   offer: SiteOffer;
   // بانرات الهيرو التلاتة: اللي المالك عدّله من الأدمن. الفاضي = النص/الصورة الافتراضية.
   ddSlides: DdSlideText[];
+  // كروت «تسوّق حسب القسم» بترتيبها ومحتواها زي ما المالك حفظها (فاضية = الوضع القديم).
+  ddCatCards: DdCatCard[];
   logoUrl: string;
   colors: Record<string, string>;
   shippingFlat: number;
@@ -186,6 +189,7 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),
     offer: parseOffer(m),
     ddSlides: parseDdSlides(m[DD_SLIDES_KEY]),
+    ddCatCards: parseDdCatCards(m[DD_CAT_CARDS_KEY]),
     logoUrl: /^https?:\/\/\S+$/i.test(logoUrl) || logoUrl.startsWith("/") ? logoUrl : "",
     colors,
     // صفر = المتجر لسه ما حفظش الرقم. مش بنخترع رقم من عندنا، والشاشات بتقول «يتحسب عند الدفع».
