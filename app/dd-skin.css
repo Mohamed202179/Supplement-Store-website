@@ -455,7 +455,7 @@
   .dd-trust-band { margin-top: 14px; padding: 9px 0; }
   /* فراغات بيضا أقل: نقاط السلايدر والشريط ← قسم الأقسام (طلب المالك). */
   .dd-dots { padding: 8px 0 10px; }
-  .page-in .dd-cats { margin-top: 18px; }
+  /* مسافة الأقسام بقت موحّدة في بلوك «توحيد المسافات» تحت. */
 }
 
 /* قسم «حسب هدفك» (ديلي دوز) — منقول من القالب الجديد: بانر + ستة كروت */
@@ -716,4 +716,14 @@
 
 @media (max-width: 767px) {
   [data-brand="daily_dose"] .page-in section.dd-rev .dd-rev-head h2::before { width: 5px; }
+}
+
+/* ===== توحيد المسافات الرأسية بين كل أقسام الرئيسية (طلب المالك) =====
+   كل قسم على الموبايل ليه نفس المسافة: ٢٤px فوقه، ومفيش هوامش أو حشو زيادة
+   من برّه (الحشو الداخلي للأقسام اللي كان بيزوّد الفراغ اتشال). */
+@media (max-width: 767px) {
+  [data-brand="daily_dose"] .page-in > section { margin-top: 0; margin-bottom: 0; }
+  [data-brand="daily_dose"] .page-in > section + section { margin-top: 24px; }
+  [data-brand="daily_dose"] .page-in > section.dd-goals,
+  [data-brand="daily_dose"] .page-in > section.dd-rev { padding-block: 0; }
 }
