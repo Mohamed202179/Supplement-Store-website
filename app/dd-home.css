@@ -72,10 +72,11 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
 @media (max-width: 767px) {
   [data-brand="daily_dose"] .dd-bs-head { font-size: 19.89px; line-height: 25.857px; gap: 9px; margin-bottom: 14px; }
   [data-brand="daily_dose"] .dd-bs-head::before { width: 5px; }
-  [data-brand="daily_dose"] .dd-bm { padding: 44px 0 40px; }
-  [data-brand="daily_dose"] .dd-bm-set { gap: 22px; padding-inline-end: 22px; }
+  /* شريط الماركات أقصر شوية على الموبايل (طلب المالك): ١٤٠px → ~١٠٦px. */
+  [data-brand="daily_dose"] .dd-bm { padding: 32px 0 30px; }
+  [data-brand="daily_dose"] .dd-bm-set { gap: 18px; padding-inline-end: 18px; }
   [data-brand="daily_dose"] .dd-bl { gap: 8px; }
-  [data-brand="daily_dose"] .dd-bl-plate img { height: var(--lh-m, 54px); }
+  [data-brand="daily_dose"] .dd-bl-plate img { height: var(--lh-m, 44px); }
   [data-brand="daily_dose"] .dd-bl-word { font-size: 15.68px; letter-spacing: .94px; }
   [data-brand="daily_dose"] .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   [data-brand="daily_dose"] .dd-stat { padding: 24px 10px; }
