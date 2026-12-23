@@ -70,8 +70,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
 
   // ١) الهيرو
   const img0 = fill(s0?.img, HERO_IMG);
-  // TEMP-VERIFY: صورة ديسكتوب مؤقتة للاختبار (هتتشال بعد التأكد).
-  const img0d = fill(s0?.img_desktop, "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1600&q=80&auto=format&fit=crop");
+  const img0d = fill(s0?.img_desktop, "");
   const badge0 = fill(ar ? s0?.badge_ar : s0?.badge_en, ar ? "منتج أصلي ١٠٠٪ · سعر منافس" : "100% authentic · Fair price");
   const title0 = fill(ar ? s0?.title_ar : s0?.title_en, title);
   const text0 = fill(ar ? s0?.text_ar : s0?.text_en, text);
