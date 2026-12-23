@@ -637,3 +637,41 @@
   background: rgb(213, 216, 253); color: rgb(25, 23, 94);
   font-size: 12px; font-weight: 800; line-height: 1.6;
 }
+
+/* ===== توحيد عناوين أقسام الرئيسية (طلب المالك) =====
+   كل العناوين: كحلي واحد (#14123A)، مقاس واحد، الشرطة الزرقا جانب كل عنوان
+   بنفس شكل .dd-bs-head::before، ١٦px من طرف الشاشة، و١٦px مسافة تحت كل عنوان. */
+[data-brand="daily_dose"] .page-in .dd-cats-head h2,
+[data-brand="daily_dose"] .page-in .dd-bs-head,
+[data-brand="daily_dose"] .page-in .h-section,
+[data-brand="daily_dose"] .page-in .dd-hb-title,
+[data-brand="daily_dose"] .page-in .dd-rev-head h2 {
+  display: flex; align-items: center; gap: 11px; margin: 0;
+  font-size: 28.8px; line-height: 37.44px; font-weight: 800; color: rgb(20, 18, 58);
+}
+/* الشرطة الزرقا: نفس التدرّج والمقاس اللي في باقي العناوين. */
+[data-brand="daily_dose"] .page-in .dd-cats-head h2::before,
+[data-brand="daily_dose"] .page-in .h-section::before {
+  content: ""; flex: 0 0 auto; width: 7px; height: 1.12em; border-radius: 999px;
+  background: linear-gradient(rgb(53, 50, 199), rgb(25, 23, 94));
+}
+/* مسافة واحدة تحت كل عنوان + ١٦px من طرف الشاشة لعنوان وكروت الأقسام. */
+[data-brand="daily_dose"] .page-in .dd-cats-head,
+[data-brand="daily_dose"] .page-in .dd-bs-head,
+[data-brand="daily_dose"] .page-in .dd-hb-head,
+[data-brand="daily_dose"] .page-in .dd-rev-head,
+[data-brand="daily_dose"] .page-in .rv.mb-5 { margin-bottom: 16px; }
+[data-brand="daily_dose"] .page-in .dd-cats-head { padding: 0 16px; }
+[data-brand="daily_dose"] .page-in .dd-cat-rail { padding: 0 16px 16px; }
+
+@media (max-width: 767px) {
+  [data-brand="daily_dose"] .page-in .dd-cats-head h2,
+  [data-brand="daily_dose"] .page-in .dd-bs-head,
+  [data-brand="daily_dose"] .page-in .h-section,
+  [data-brand="daily_dose"] .page-in .dd-hb-title,
+  [data-brand="daily_dose"] .page-in .dd-rev-head h2 {
+    font-size: 19.89px; line-height: 25.857px; gap: 9px;
+  }
+  [data-brand="daily_dose"] .page-in .dd-cats-head h2::before,
+  [data-brand="daily_dose"] .page-in .h-section::before { width: 5px; }
+}
