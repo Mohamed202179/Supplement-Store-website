@@ -699,3 +699,8 @@
   [data-brand="daily_dose"] .page-in .dd-rev-link,
   [data-brand="daily_dose"] .page-in .rv.mb-5 a { font-size: 13.44px; line-height: 17.472px; }
 }
+
+@media (max-width: 767px) {
+  /* أقسام «آراء / أسئلة / لماذا نحن» كانت على ١٢px من الطرف — ١٦px زي الباقي. */
+  [data-brand="daily_dose"] .page-in .dd-rev { padding-inline: 16px; }
+}
