@@ -54,7 +54,7 @@ export const BUNDLES_CARD: DdCatCard = {
   name_ar: "Bundles offers",
   name_en: "Bundles offers",
   target: "/bundles",
-  img: "",
+  img: "/dd-cards/bundles-offers.png",
 };
 
 // كارت «New arrivals» تاني كارت (طلب المالك): بيوصل لأحدث المنتجات.
@@ -63,7 +63,7 @@ export const NEW_ARRIVALS_CARD: DdCatCard = {
   name_ar: "New arrivals",
   name_en: "New arrivals",
   target: "/collections/all?sort=created-descending",
-  img: "",
+  img: "/dd-cards/new-arrivals.png",
 };
 
 export function seedCatCards(cats: { slug: string; name: string }[]): DdCatCard[] {
