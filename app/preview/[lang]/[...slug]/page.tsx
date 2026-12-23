@@ -29,5 +29,6 @@ export default function PreviewPage({ params }: { params: { lang: string; slug: 
   const slug = (params.slug ?? [])[0] ?? "";
   const Page = PAGES[slug];
   if (!Page) notFound();
-  return <>{Page({ params: { lang: params.lang } })}</>;
+  // JSX مش نداء دالة: صفحات العميل (زي صفحة الدفع) لازم تترندر كمكوّن.
+  return <Page params={{ lang: params.lang }} />;
 }
