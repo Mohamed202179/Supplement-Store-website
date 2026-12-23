@@ -214,8 +214,8 @@
   .dd-icon { width: 34px; height: 34px; border-radius: 9px; }
   .dd-hero { padding: 10px 8px 0; }
   .dd-hero-viewport { border-radius: 18px; }
-  /* الموبايل: ٣٥٠px بدل ٤٣٠ (أقصر بحوالي ١٩٪، ومستطيل أقرب). */
-  .dd-slide { min-height: 350px; align-items: flex-end; }
+  /* الموبايل: ٣٠٠px (طلب المالك) — أقصر من ٤٣٠ بحوالي ٣٠٪. */
+  .dd-slide { min-height: 300px; align-items: flex-end; }
   .dd-slide::after, [dir="rtl"] .dd-slide::after {
     background: linear-gradient(0deg, rgba(255, 255, 255, .97) 34%, rgba(255, 255, 255, .82) 56%, rgba(255, 255, 255, .25) 82%);
   }
