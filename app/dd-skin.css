@@ -212,7 +212,8 @@
   .dd-header-in { gap: 8px; padding: 7px 10px; border-radius: 12px; }
   .dd-logo-name { font-size: 15px; }
   .dd-icon { width: 34px; height: 34px; border-radius: 9px; }
-  .dd-hero { padding: 10px 8px 0; }
+  /* فراغ الهيدر ← البانر: ١٨px → ١٢px (طلب المالك). */
+  .dd-hero { padding: 4px 8px 0; }
   .dd-hero-viewport { border-radius: 18px; }
   /* الموبايل: ٢٧٥px (طلب المالك) — أقصر من ٤٣٠ بحوالي ٣٦٪. */
   .dd-slide { min-height: 275px; align-items: flex-end; }
@@ -447,7 +448,10 @@
   /* شريط المزايا اللي تحت البانر: ارتفاعه نزل من ٩٠px لـ٦٧px (طلب المالك). */
   .dd-trust-item { padding: 8px 24px; gap: 10px; font-size: 14px; }
   .dd-trust-item svg { width: 20px; height: 20px; }
-  .dd-trust-band { margin-top: 28px; padding: 9px 0; }
+  .dd-trust-band { margin-top: 14px; padding: 9px 0; }
+  /* فراغات بيضا أقل: نقاط السلايدر والشريط ← قسم الأقسام (طلب المالك). */
+  .dd-dots { padding: 8px 0 10px; }
+  .page-in .dd-cats { margin-top: 18px; }
 }
 
 /* قسم «حسب هدفك» (ديلي دوز) — منقول من القالب الجديد: بانر + ستة كروت */
