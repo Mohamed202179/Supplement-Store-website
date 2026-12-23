@@ -412,7 +412,9 @@
   .dd-cat-card { flex: 0 0 calc(33.333% - 9.33px); }
 }
 @media (max-width: 767px) {
-  .dd-cat-rail { gap: 12px; padding: 18px 4px 16px; }
+  /* المسافة بين عنوان الأقسام وأول صف كروت: ٣٨px → ١٦px (طلب المالك). */
+  .dd-cats-head { margin-bottom: 8px; }
+  .dd-cat-rail { gap: 12px; padding: 8px 4px 16px; }
   .dd-cat-card {
     flex: 0 0 46%; min-height: 0; gap: 8px;
     padding: 16px 14px 14px; border-radius: 22px;
