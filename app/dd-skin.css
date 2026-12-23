@@ -120,9 +120,12 @@
 .dd-slide {
   position: relative; flex: 0 0 100%; isolation: isolate; overflow: hidden;
   display: flex; align-items: center;
-  min-height: clamp(380px, 46vw, 540px);
+  min-height: clamp(340px, 42vw, 500px);
 }
-.dd-slide-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+/* البانر أقصر (مستطيل أقرب): ٣٤٠px على الموبايل بدل ٣٨٠، و42vw على الديسكتوب
+   بدل 46vw. الصورة بتتقص من فوق وتحت بشكل متساوي تقريبًا (object-position 42%)
+   عشان اللوجو والمنتجات يفضلوا باينين. */
+.dd-slide-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; z-index: -2; }
 .dd-slide::after {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: linear-gradient(270deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, .48) 52%, rgba(255, 255, 255, .96) 80%);
