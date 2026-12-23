@@ -299,7 +299,7 @@
   to { transform: translate(-50%, -56%) rotate(360deg); }
 }
 .dd-cat-ring {
-  position: absolute; top: 50%; left: 50%; width: min(205px, 100%); aspect-ratio: 1;
+  position: absolute; z-index: 0; top: 50%; left: 50%; width: min(205px, 100%); aspect-ratio: 1;
   transform: translate(-50%, -56%); border-radius: 50%;
   border: 1px dashed rgba(42, 40, 160, .42);
   transition: border-color .38s, opacity .38s;
@@ -313,9 +313,12 @@
 .dd-cat-card:active .dd-cat-ring,
 .dd-cat-card:focus-visible .dd-cat-ring { border-color: rgba(42, 40, 160, .72); }
 /* الصور بقت بتدوب في الكارت بدل ما تبقى مستطيل أبيض */
+/* الصورة فوق الدايرة دايمًا: من غير mix-blend-mode (كان بيخلي الدايرة تبان
+   من خلال المنتج الفاتح، فكانت بتظهر فوقه على بعض الكروت وتحته على غيرها)،
+   وz-index أعلى من الدايرة. الصور كلها PNG شفاف دلوقتي، فمش محتاجين الدمج. */
 .dd-cat-img {
-  position: relative; width: 248px; height: 258px; object-fit: contain;
-  mix-blend-mode: multiply; transform-origin: 50% 88%; will-change: transform;
+  position: relative; z-index: 1; width: 248px; height: 258px; object-fit: contain;
+  transform-origin: 50% 88%; will-change: transform;
   transition: transform .48s cubic-bezier(.22, .61, .36, 1);
 }
 .dd-cat-card:hover .dd-cat-img,
