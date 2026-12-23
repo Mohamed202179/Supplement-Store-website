@@ -227,6 +227,13 @@
     background: linear-gradient(0deg, rgba(9, 8, 32, .92) 34%, rgba(9, 8, 32, .72) 58%, rgba(9, 8, 32, .3) 84%);
   }
   .dd-slide-body { padding: 18px 16px 22px; max-width: none; width: 100%; }
+  /* عشان البانر يوصل ٣٠٠px بالظبط: نص السلايد التانية والتالتة هو اللي كان
+     بيرفع الارتفاع (٣٣١). ضيّقنا مسافاته شوية على الموبايل بس — مفيش أي
+     عنصر اتشال أو اتخبّى. */
+  .dd-slide-banner .dd-slide-body { padding: 12px 16px 14px; }
+  .dd-slide-banner .dd-title { font-size: 1.45rem; margin-bottom: 8px; }
+  .dd-slide-banner .dd-sub { font-size: .88rem; line-height: 1.6; margin-bottom: 10px; }
+  .dd-slide-banner .dd-eyebrow { margin-bottom: 8px; }
   /* على الموبايل النص تحت، فبنسب مساحة تحت للزراير في آخر الكارت. */
   .dd-slide:not(.dd-slide-banner) .dd-slide-body { padding-bottom: 86px; }
   .dd-slide:not(.dd-slide-banner) .dd-ctas {
