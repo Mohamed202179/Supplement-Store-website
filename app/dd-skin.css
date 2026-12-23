@@ -675,3 +675,27 @@
   [data-brand="daily_dose"] .page-in .dd-cats-head h2::before,
   [data-brand="daily_dose"] .page-in .h-section::before { width: 5px; }
 }
+
+/* ===== توحيد شكل لينك «عرض الكل» في كل الأقسام (طلب المالك) =====
+   المقاس والوزن واللون من غير خط تحت، ونفس سهم ← اللي في أغلب الأقسام. */
+[data-brand="daily_dose"] .page-in .dd-cats-link,
+[data-brand="daily_dose"] .page-in .dd-hb-link,
+[data-brand="daily_dose"] .page-in .dd-rev-link,
+[data-brand="daily_dose"] .page-in .rv.mb-5 a {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 16px; line-height: 20.8px; font-weight: 800;
+  color: rgb(25, 23, 94); text-decoration: none; white-space: nowrap;
+}
+/* اللينك اللي جانب «الأكثر مبيعًا» كان من غير سهم — بنضيف نفس سهم الأغلبية. */
+[data-brand="daily_dose"] .page-in .rv.mb-5 a::after { content: "←"; margin-inline-start: 4px; }
+[data-brand="daily_dose"] .page-in .dd-cats-link:hover,
+[data-brand="daily_dose"] .page-in .dd-hb-link:hover,
+[data-brand="daily_dose"] .page-in .dd-rev-link:hover,
+[data-brand="daily_dose"] .page-in .rv.mb-5 a:hover { color: rgb(53, 50, 199); text-decoration: none; }
+
+@media (max-width: 767px) {
+  [data-brand="daily_dose"] .page-in .dd-cats-link,
+  [data-brand="daily_dose"] .page-in .dd-hb-link,
+  [data-brand="daily_dose"] .page-in .dd-rev-link,
+  [data-brand="daily_dose"] .page-in .rv.mb-5 a { font-size: 13.44px; line-height: 17.472px; }
+}
