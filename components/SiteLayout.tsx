@@ -86,7 +86,7 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
         <CatalogProvider products={items} categories={cats}>
         <TextProvider texts={site.texts}>
         <AdminModeProvider forceCustomer={preview}>
-        <SettingsProvider value={{ shipping: site.freeFrom > 0 ? { shippingFlat: site.shippingFlat, freeFrom: site.freeFrom } : null, instapay: site.instapay, vodafoneCash: site.vodafoneCash, whatsapp: site.whatsapp, offer: { code: site.offer.code, percent: site.offer.percent } }}>
+        <SettingsProvider value={{ shipping: site.freeFrom > 0 ? { shippingFlat: site.shippingFlat, freeFrom: site.freeFrom } : null, instapay: site.instapay, vodafoneCash: site.vodafoneCash, whatsapp: site.whatsapp, pay: site.pay, guestCheckout: site.guestCheckout, offer: { code: site.offer.code, percent: site.offer.percent } }}>
         <Shell
           lang={lang}
           brand={brandView}

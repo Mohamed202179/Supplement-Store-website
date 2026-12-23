@@ -5,6 +5,7 @@
 // الكود: لو الرقم ما وصلش، الشاشات بتقول «يتحسب عند الدفع» بدل ما تخترع رقم.
 import { createContext, useContext } from "react";
 import type { ShippingNumbers } from "@/lib/shipping";
+import type { PayFlags } from "@/lib/payments";
 
 export interface StoreSettings {
   // null = أرقام الشحن ما وصلتش من الإعدادات.
@@ -12,11 +13,15 @@ export interface StoreSettings {
   instapay: string;
   vodafoneCash: string;
   whatsapp: string;
+  // طرق الدفع المفعّلة من إعدادات المالك (lib/payments).
+  pay: PayFlags;
+  // الشراء للزوار مسموح؟ (إعداد المالك في شاشة الإعدادات)
+  guestCheckout: boolean;
   // كود عرض الترحيب ونسبته: نفس اللي النافذة بتعرضه، عشان صفحة الحساب تعرضه بعد تأكيد الإيميل.
   offer: { code: string; percent: number };
 }
 
-const EMPTY: StoreSettings = { shipping: null, instapay: "", vodafoneCash: "", whatsapp: "", offer: { code: "", percent: 0 } };
+const EMPTY: StoreSettings = { shipping: null, instapay: "", vodafoneCash: "", whatsapp: "", pay: { cod: false, instapay: false, vodafoneCash: false }, guestCheckout: true, offer: { code: "", percent: 0 } };
 const C = createContext<StoreSettings>(EMPTY);
 
 export function SettingsProvider({ value, children }: { value: StoreSettings; children: React.ReactNode }) {

@@ -62,3 +62,14 @@
 @media (prefers-reduced-motion: reduce) {
   .dd-dock-item { transition: none; }
 }
+
+/* شريط الشراء الثابت في صفحة المنتج (موبايل) بيقعد فوق الشريط العايم مش تحته،
+   وكان الشريط العايم بياكل نص الزرار. */
+@media (max-width: 860px) {
+  .dd-buybar {
+    bottom: calc(64px + 14px + env(safe-area-inset-bottom, 0px) + 10px);
+    border-radius: 16px 16px 0 0;
+  }
+  /* مساحة تحت المحتوى بمقدار الشريط العايم، عشان آخر سعر أو زرار في الصفحة مايتغطاش. */
+  body:has(.dd-dock) main { padding-bottom: 108px; }
+}

@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 
 export interface CartLine { variantId: string; bundleId?: string; slug: string; name: string; variant: string; price: number; qty: number; categoryId: string; brand: string; image?: string }
@@ -12,6 +13,9 @@ const KEY = "store_cart_v1";
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [open, setOpen] = useState(false);
+  // درج السلة بيتقفل مع أي انتقال لصفحة تانية (كان بيفضل مفتوح فوق صفحة الدفع على الديسكتوب).
+  const path = usePathname();
+  useEffect(() => { setOpen(false); }, [path]);
   const [ready, setReady] = useState(false);
   useEffect(() => { try { setLines(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch {} setReady(true); }, []);
   useEffect(() => { if (ready) localStorage.setItem(KEY, JSON.stringify(lines)); }, [lines, ready]);

@@ -100,7 +100,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
       {/* Sticky buy bar on mobile, shown once the main buy box scrolls out of view.
           In a portal on body so a transformed ancestor cannot capture the fixed position. */}
       {mounted && !editMode && createPortal(
-        <div aria-hidden={!stuck} className={`fixed inset-x-0 bottom-0 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "translate-y-full"}`}>
+        <div aria-hidden={!stuck} className={`dd-buybar fixed inset-x-0 bottom-0 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "translate-y-full"}`}>
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}</p></div>
             <button tabIndex={stuck ? 0 : -1} disabled={out} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>

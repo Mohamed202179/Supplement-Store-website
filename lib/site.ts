@@ -7,6 +7,7 @@ import { defaultLinks, type SiteLink } from "./links";
 import { DEFAULT_HOME_SECTIONS, parseHomeSections, type HomeSectionState } from "./homeSections";
 import { PAGE_DEFAULTS, type EditablePageSlug } from "./pageDefaults";
 import { parseDraftLinks, parseDraftPages } from "./previewDraft";
+import { parsePayFlags, type PayFlags } from "./payments";
 import { parseHeroCta, type HeroCta } from "./heroCta";
 import { isSiteFont, type SiteFont } from "./fonts";
 import type { TextOverrides } from "./i18n";
@@ -53,6 +54,10 @@ export interface SiteContent {
   // ربط كل لوجو بماركة من الكتالوج (اختياري): اللوجو ← اسم الماركة بالظبط زي ما هو
   // في المنتجات. اللوجو اللي مش مربوط بيفضل زي ما هو من غير لينك.
   brandLogoBrands: Record<string, string>;
+  // طرق الدفع المفعّلة (ui_pay_*). مفيش طريقة ظاهرة غير اللي المالك فعّلها.
+  pay: PayFlags;
+  // الشراء للزوار: نفس قاعدة web_checkout_mode (المفتاح مش موجود = زوار مسموح).
+  guestCheckout: boolean;
   // آراء العملاء اللي المالك بيضيفها من الأدمن. فاضية = القسم ما يظهرش.
   reviews: SiteReview[];
   // عرض الترحيب: كود الخصم ونسبته. من غير كود شغال، النافذة ما بتفتحش.
@@ -176,6 +181,8 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     // شريط اللوجوهات: صور بس بالترتيب. مفيش محفوظ = الافتراضية، وقايمة فاضية = مفيش شريط.
     brandLogos: parseBrandLogos(m[BRAND_LOGOS_KEY] ?? m.brand_logos),
     brandLogoBrands: parseBrandLogoBrands(m[BRAND_LOGO_BRANDS_KEY]),
+    pay: parsePayFlags(m),
+    guestCheckout: (m.guest_checkout ?? "").trim().toLowerCase() !== "off",
     reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),
     offer: parseOffer(m),
     ddSlides: parseDdSlides(m[DD_SLIDES_KEY]),

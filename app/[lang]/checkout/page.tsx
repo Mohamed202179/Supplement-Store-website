@@ -9,6 +9,7 @@ import { useTr } from "@/components/TextProvider";
 import type { Lang } from "@/lib/types";
 import { brand } from "@/lib/brand";
 import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, newIdempotencyKey, type PaymentMethod, type PlacedOrder } from "@/lib/orders";
+import { enabledMethods, payOptions } from "@/lib/payments";
 import { useStoreSettings } from "@/components/SettingsProvider";
 import { shippingFor } from "@/lib/shipping";
 import { checkCoupon } from "@/lib/pricing";
@@ -128,13 +129,14 @@ export default function Checkout() {
     );
   }
 
-  if (authChecked && !signedIn) {
+  // لو المالك رجّع الوضع لحساب إجباري، الزائر بيشوف نفس الشاشة القديمة.
+  if (authChecked && !signedIn && !settings.guestCheckout) {
     return (
       <div className="container-x py-16">
         <div className="mx-auto max-w-md rounded-xl border-2 border-brand-600 bg-brand-50 p-6 text-center">
           <h1 className="mb-2 text-2xl font-black">{ar ? "سجّل دخول الأول" : "Sign in first"}</h1>
           <p className="mb-4 text-sm text-neutral-700">
-            {ar ? "الطلب من الموقع بقى بحساب. سجّل دخول أو اعمل حساب، وسلتك هتفضل زي ما هي." : "Orders now need an account. Sign in or create one, and your cart stays as it is."}
+            {ar ? "الطلب من الموقع محتاج حساب دلوقتي. سجّل دخول أو اعمل حساب، وسلتك هتفضل زي ما هي." : "Orders need an account right now. Sign in or create one, and your cart stays as it is."}
           </p>
           <Link href={`/${lang}/account`} className="btn btn-primary">{ar ? "دخول أو حساب جديد" : "Sign in or create account"}</Link>
         </div>
@@ -152,12 +154,12 @@ export default function Checkout() {
     setSending(true);
     const key = orderKey || newIdempotencyKey();
     setOrderKey(key);
-    const session = await validSession();
-    if (!session) { setSending(false); setSignedIn(false); setError(ar ? "الجلسة انتهت، سجّل دخول تاني" : "Session expired, sign in again"); return; }
+    // الطلب ممكن يكمّل من غير حساب: التوكن بيتبعت لو موجود بس.
+    const session = await validSession().catch(() => null);
     try {
       const r = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         body: JSON.stringify({
           idempotency_key: key,
           customer: form,
@@ -177,7 +179,10 @@ export default function Checkout() {
     } finally { setSending(false); }
   }
 
-  const methods: PaymentMethod[] = brand.payment.methods;
+  // طرق الدفع من إعدادات المالك (ui_pay_*): مفيش طريقة ثابتة في الكود.
+  // وطريقة التحويل مش بتظهر كجاهزة غير لما رقم الحساب يكون متسجل في الإعدادات.
+  const options = payOptions(settings.pay, { instapay: settings.instapay, vodafoneCash: settings.vodafoneCash });
+  const methods: PaymentMethod[] = options.filter((o) => o.available).map((o) => o.method);
 
   return (
     <div className="container-x py-8">
@@ -218,6 +223,22 @@ export default function Checkout() {
 
               <div className="space-y-3">
                 <p className="font-bold">{ar ? "طريقة الدفع" : "Payment method"}</p>
+                {options.filter((o) => !o.available).map((o) => (
+                  <div key={o.method} className="rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-50 p-4 text-sm text-neutral-600">
+                    <span className="font-bold">{PAYMENT_LABEL[o.method][lang]}</span>
+                    <span className="mt-1 block text-xs">{ar ? "مش متاحة دلوقتي — الحساب لسه مش متسجل عندنا." : "Not available right now — the account is not set up yet."}</span>
+                  </div>
+                ))}
+                {methods.length === 0 && (
+                  <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                    {ar ? "الدفع مش مفعّل على الموقع دلوقتي. كلّمنا على واتساب ونكمّل الطلب معاك." : "Payment is not enabled on the site yet. Message us on WhatsApp and we will finish the order with you."}
+                    {settings.whatsapp && (
+                      <a href={waLink(settings.whatsapp, ar ? "عايز أطلب" : "I want to order")} target="_blank" rel="noopener" className="mt-2 block font-bold underline">
+                        {ar ? "كلّمنا على واتساب" : "Message us on WhatsApp"}
+                      </a>
+                    )}
+                  </div>
+                )}
                 {methods.map((m) => (
                   <label key={m} className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 ${method === m ? "border-brand-600 bg-brand-50" : "border-neutral-200"}`}>
                     <input type="radio" name="pm" className="mt-1" checked={method === m} onChange={() => setMethod(m)} />
@@ -227,17 +248,31 @@ export default function Checkout() {
                         {PAYMENT_LABEL[m][lang]}
                       </span>
                       <span className="mt-1 block text-sm text-neutral-600">
-                        {m === "instapay" ? (settings.instapay || (ar ? "هيتحدد قريبًا" : "Coming soon"))
-                          : m === "vodafone_cash" ? (settings.vodafoneCash || (ar ? "هيتحدد قريبًا" : "Coming soon"))
+                        {m === "instapay" ? (ar ? "حوّل على إنستا باي: " : "Transfer to InstaPay: ")
+                          : m === "vodafone_cash" ? (ar ? "حوّل على فودافون كاش: " : "Transfer to Vodafone Cash: ")
                           : (ar ? "تدفع للمندوب عند الاستلام." : "Pay the courier on delivery.")}
+                        {m === "instapay" && <b dir="ltr">{settings.instapay}</b>}
+                        {m === "vodafone_cash" && <b dir="ltr">{settings.vodafoneCash}</b>}
                       </span>
+                      {m !== "cod" && method === m && (
+                        <span className="mt-1 block text-sm font-bold text-brand-700">
+                          {ar ? `المبلغ المطلوب تحويله: ${money(total, lang)}` : `Amount to transfer: ${money(total, lang)}`}
+                        </span>
+                      )}
                     </span>
                   </label>
                 ))}
               </div>
 
               {method && method !== "cod" && (
-                <input className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} />
+                <div className="space-y-2 rounded-xl border-2 border-brand-100 bg-brand-50/40 p-4">
+                  <p className="text-sm font-bold">{ar ? "بعد ما تحوّل، قولنا إنك دفعت" : "Once you have transferred, tell us you paid"}</p>
+                  <input className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} />
+                  <p className="text-xs text-neutral-600">
+                    {ar ? "الطلب بيتسجل «بانتظار تأكيد الدفع» لحد ما نتأكد من التحويل، وبعدها بنجهّزه."
+                        : "The order is held as awaiting payment until we confirm the transfer, then we prepare it."}
+                  </p>
+                </div>
               )}
 
               {error && <div className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
@@ -247,7 +282,9 @@ export default function Checkout() {
                 <button className="btn btn-primary flex-1" onClick={submit} disabled={sending}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
               </div>
               <p className="flex items-center gap-2 text-xs text-neutral-500"><Lock size={12} />{ar ? "السعر والمخزون بيتأكدوا من قاعدة البيانات وقت الطلب." : "Price and stock are checked against the database when you order."}</p>
-          {customerEmail && <p className="text-xs text-neutral-500">{ar ? "الطلب هيتسجل على حساب" : "Ordering as"} <b dir="ltr">{customerEmail}</b></p>}
+          {customerEmail
+            ? <p className="text-xs text-neutral-500">{ar ? "الطلب هيتسجل على حساب" : "Ordering as"} <b dir="ltr">{customerEmail}</b></p>
+            : <p className="text-xs text-neutral-500">{ar ? "بتطلب كزائر — مش محتاج حساب." : "Ordering as a guest — no account needed."} {<Link href={`/${lang}/account`} className="underline">{ar ? "عندك حساب؟" : "Have an account?"}</Link>}</p>}
             </div>
           )}
         </div>

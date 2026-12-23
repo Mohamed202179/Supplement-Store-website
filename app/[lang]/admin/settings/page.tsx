@@ -19,6 +19,12 @@ const FIELDS: { key: string; ar: string; en: string; hint?: { ar: string; en: st
   { key: "whatsapp", ar: "رقم واتساب", en: "WhatsApp number", hint: { ar: "بصيغة دولية من غير +، مثال 201012345678.", en: "International format without +, e.g. 201012345678." }, dir: "ltr" },
 ];
 
+const PAY_TOGGLES = [
+  { key: "ui_pay_instapay", ar: "إنستا باي (تحويل)", en: "InstaPay (transfer)" },
+  { key: "ui_pay_vodafone_cash", ar: "فودافون كاش (تحويل)", en: "Vodafone Cash (transfer)" },
+  { key: "ui_pay_cod", ar: "الدفع عند الاستلام", en: "Cash on delivery" },
+];
+
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [values, setValues] = useState<Values | null>(null);
@@ -62,6 +68,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     try {
       const payload: Values = {};
       for (const f of FIELDS) payload[f.key] = values[f.key] ?? "";
+      for (const t of PAY_TOGGLES) payload[t.key] = (values[t.key] ?? "").trim().toLowerCase() === "on" ? "on" : "off";
       await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
       setSaved(true);
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
@@ -90,6 +97,22 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           {f.hint && <span className="mt-1 block text-xs text-neutral-500">{ar ? f.hint.ar : f.hint.en}</span>}
         </label>
       ))}
+      <div className="rounded-xl border p-4">
+        <p className="text-sm font-bold">{ar ? "طرق الدفع اللي تظهر للعميل" : "Payment methods shown to the customer"}</p>
+        <p className="mt-1 text-xs text-neutral-500">
+          {ar ? "أي طريقة مش مفعّلة مش بتظهر في صفحة الدفع خالص. لو كلهم مقفولين، الصفحة بتقول للعميل يكلّمك على واتساب."
+              : "A method that is off does not appear at checkout at all. If all are off, the page asks the customer to message you on WhatsApp."}
+        </p>
+        <div className="mt-3 space-y-2">
+          {PAY_TOGGLES.map((t) => (
+            <label key={t.key} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+              <span className="text-sm font-bold">{ar ? t.ar : t.en}</span>
+              <input type="checkbox" className="h-5 w-5" checked={(values[t.key] ?? "").trim().toLowerCase() === "on"}
+                onChange={(e) => set(t.key, e.target.checked ? "on" : "off")} />
+            </label>
+          ))}
+        </div>
+      </div>
       {mode && (
         <div className="rounded-xl border p-4">
           <p className="text-sm font-bold">{ar ? "الشراء من الموقع" : "Buying on the site"}</p>

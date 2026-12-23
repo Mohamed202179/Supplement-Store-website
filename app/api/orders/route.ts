@@ -19,9 +19,10 @@ function fail(message: string, status = 400) {
 export async function POST(req: NextRequest) {
   if (!URL_ || !KEY) return fail("إعدادات المتجر غير مكتملة على السيرفر", 500);
 
-  // الشراء بحساب: لازم توكن عميل مسجّل. الطلب بيتسجل باسمه في نفس القاعدة.
-  const auth = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
-  if (!auth || auth.split(".").length !== 3) return fail("لازم تسجل دخول الأول قبل الطلب", 401);
+  // الطلب بيقبل زائر: لو مفيش توكن عميل، النداء بيتعمل بمفتاح الموقع العام
+  // (نفس اللي المتصفح بيستخدمه)، وقاعدة البيانات هي اللي بتحمي السعر والمخزون.
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  const auth = token.split(".").length === 3 ? token : KEY;
 
   let body: any;
   try { body = await req.json(); } catch { return fail("طلب غير صالح"); }
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
   try { order = JSON.parse(text); } catch { return fail("رد غير متوقع من السيرفر", 502); }
 
   // ربط الطلب بالعميل. لو الدالة لسه مش موجودة الطلب نفسه متم وبنسيبه من غير ربط.
-  if (order?.order_id) {
+  if (order?.order_id && auth !== KEY) {
     try {
       await fetch(`${URL_}/rest/v1/rpc/web_customer_attach_order`, {
         method: "POST",
