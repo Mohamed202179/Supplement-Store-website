@@ -415,18 +415,20 @@
   /* المسافة بين عنوان الأقسام وأول صف كروت: ٣٨px → ١٦px (طلب المالك). */
   .dd-cats-head { margin-bottom: 8px; }
   .dd-cat-rail { gap: 12px; padding: 8px 4px 16px; }
+  /* كروت الأقسام أصغر شوية على الموبايل (طلب المالك): العرض ٤٦٪ → ٤٢.٥٪
+     والارتفاع ٢٨١ → ~٢٥٠px. الصورة والدايرة والأرضية بنفس النسب. */
   .dd-cat-card {
-    flex: 0 0 46%; min-height: 0; gap: 8px;
-    padding: 16px 14px 14px; border-radius: 22px;
+    flex: 0 0 42.5%; min-height: 0; gap: 7px;
+    padding: 13px 12px 12px; border-radius: 20px;
   }
-  .dd-cat-stage { height: 200px; margin-inline: -6px; }
-  .dd-cat-ring { width: min(150px, 100%); aspect-ratio: 1; transform: translate(-50%, -54%); }
-  .dd-cat-img { width: 158px; height: 190px; }
-  .dd-cat-ground { width: 96px; height: 16px; }
-  .dd-cat-text strong { font-size: 16px; line-height: 21px; }
-  .dd-cat-text small { font-size: 12.48px; line-height: 18px; }
-  .dd-cat-arrow { width: 40px; height: 40px; }
-  .dd-cat-arrow svg { width: 16px; height: 16px; }
+  .dd-cat-stage { height: 176px; margin-inline: -6px; }
+  .dd-cat-ring { width: min(132px, 100%); aspect-ratio: 1; transform: translate(-50%, -54%); }
+  .dd-cat-img { width: 140px; height: 168px; }
+  .dd-cat-ground { width: 86px; height: 14px; }
+  .dd-cat-text strong { font-size: 15px; line-height: 20px; }
+  .dd-cat-text small { font-size: 12px; line-height: 17px; }
+  .dd-cat-arrow { width: 36px; height: 36px; }
+  .dd-cat-arrow svg { width: 15px; height: 15px; }
   .dd-cats-head h2 { font-size: 1.25rem; }
   .dd-cats-link { font-size: .9rem; }
 }
