@@ -214,8 +214,8 @@
   .dd-icon { width: 34px; height: 34px; border-radius: 9px; }
   .dd-hero { padding: 10px 8px 0; }
   .dd-hero-viewport { border-radius: 18px; }
-  /* الموبايل: ٣٠٠px (طلب المالك) — أقصر من ٤٣٠ بحوالي ٣٠٪. */
-  .dd-slide { min-height: 300px; align-items: flex-end; }
+  /* الموبايل: ٢٧٥px (طلب المالك) — أقصر من ٤٣٠ بحوالي ٣٦٪. */
+  .dd-slide { min-height: 275px; align-items: flex-end; }
   .dd-slide::after, [dir="rtl"] .dd-slide::after {
     background: linear-gradient(0deg, rgba(255, 255, 255, .97) 34%, rgba(255, 255, 255, .82) 56%, rgba(255, 255, 255, .25) 82%);
   }
@@ -230,8 +230,11 @@
   /* عشان البانر يوصل ٣٠٠px بالظبط: نص السلايد التانية والتالتة هو اللي كان
      بيرفع الارتفاع (٣٣١). ضيّقنا مسافاته شوية على الموبايل بس — مفيش أي
      عنصر اتشال أو اتخبّى. */
-  .dd-slide-banner .dd-slide-body { padding: 12px 16px 14px; }
-  .dd-slide-banner .dd-title { font-size: 1.45rem; margin-bottom: 8px; }
+  /* عشان ٢٧٥px: مسافات نص السلايد التانية والتالتة أضيق شوية (مفيش أي عنصر
+     اتشال — النص كله موجود زي ما هو). */
+  .dd-slide-banner .dd-slide-body { padding: 10px 16px 10px; }
+  .dd-slide-banner .dd-title { font-size: 1.3rem; margin-bottom: 8px; }
+  .dd-slide-banner .dd-ctas { margin-bottom: 6px; }
   .dd-slide-banner .dd-sub { font-size: .88rem; line-height: 1.6; margin-bottom: 10px; }
   .dd-slide-banner .dd-eyebrow { margin-bottom: 8px; }
   /* على الموبايل النص تحت، فبنسب مساحة تحت للزراير في آخر الكارت. */
@@ -441,8 +444,10 @@
 .dd-trust-band .dd-trust-item svg { color: #e6e3ff; }
 .dd-trust-sep { color: rgba(255, 255, 255, .45); font-size: 12px; line-height: 1; margin-inline-start: 12px; }
 @media (max-width: 767px) {
-  .dd-trust-item { padding: 14px 30px; gap: 12px; font-size: 15px; }
-  .dd-trust-band { margin-top: 28px; padding: 14px 0; }
+  /* شريط المزايا اللي تحت البانر: ارتفاعه نزل من ٩٠px لـ٦٧px (طلب المالك). */
+  .dd-trust-item { padding: 8px 24px; gap: 10px; font-size: 14px; }
+  .dd-trust-item svg { width: 20px; height: 20px; }
+  .dd-trust-band { margin-top: 28px; padding: 9px 0; }
 }
 
 /* قسم «حسب هدفك» (ديلي دوز) — منقول من القالب الجديد: بانر + ستة كروت */
