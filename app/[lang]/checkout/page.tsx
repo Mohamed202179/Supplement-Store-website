@@ -279,7 +279,7 @@ export default function Checkout() {
 
               <div className="flex gap-3">
                 <button className="btn btn-outline" onClick={() => setStep(1)} disabled={sending}>{ar ? "رجوع" : "Back"}</button>
-                <button className="btn btn-primary flex-1" onClick={submit} disabled={sending}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
+                <button className="btn btn-primary flex-1" onClick={submit} disabled={sending || methods.length === 0}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
               </div>
               <p className="flex items-center gap-2 text-xs text-neutral-500"><Lock size={12} />{ar ? "السعر والمخزون بيتأكدوا من قاعدة البيانات وقت الطلب." : "Price and stock are checked against the database when you order."}</p>
           {customerEmail
