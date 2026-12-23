@@ -7,6 +7,7 @@ import { useCart } from "./CartProvider";
 import { useAdminMode } from "./AdminModeProvider";
 import { useVariantPick } from "./VariantPick";
 import { money, num, t } from "@/lib/format";
+import { flavorKey, neutralLabel, pickVariant } from "@/lib/variantPick";
 import { useTr } from "./TextProvider";
 import { flyToCart } from "@/lib/fly";
 import type { Lang, Product } from "@/lib/types";
@@ -16,13 +17,16 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const cart = useCart();
   const { editMode } = useAdminMode();
   const ar = lang === "ar";
-  const flavors = Array.from(new Map(p.variants.filter((v) => v.flavor).map((v) => [v.flavor!.en, v.flavor!])).values());
+  // الاختيار بالنوع نفسه مش بالنكهة والمقاس: النوع اللي نكهته فاضية كان مالوش
+  // زرار خالص (فمينفعش يتشترى)، دلوقتي ليه زرار باسم محايد وبيتحدد عادي.
+  const chosen = pickVariant(p);
+  // مفاتيح النكهات الموجودة، ومنها مفتاح فاضي للنوع اللي بلا نكهة.
+  const flavorKeys = Array.from(new Set(p.variants.map((v) => flavorKey(v))));
+  const showFlavorRow = flavorKeys.length > 1 || (flavorKeys.length === 1 && flavorKeys[0] !== "");
   // المقاس ممكن يكون فاضي في الكتالوج، فمش بنعرضه كزر فاضي لو في مقاسات حقيقية.
   const sizes = Array.from(new Set(p.variants.map((v) => v.size).filter((s) => s !== "")));
   // منتج من غير أي نوع (بيانات ناقصة) لسه بيعرض الصفحة: السعر من المنتج نفسه والشراء مقفول.
-  const first = p.variants.find((v) => v.stock > 0) ?? p.variants[0] ?? { id: "", flavor: null, size: "", price: p.price, stock: 0 };
-  const [flavor, setFlavor] = useState(first.flavor?.en ?? "");
-  const [size, setSize] = useState(first.size ?? "");
+  const [variantId, setVariantId] = useState(chosen?.id ?? p.variants[0]?.id ?? "");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [stuck, setStuck] = useState(false);
@@ -33,7 +37,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   const main = useRef<HTMLDivElement>(null);
-  const v = p.variants.find((x) => (x.flavor?.en ?? "") === flavor && x.size === size);
+  const v = p.variants.find((x) => x.id === variantId) ?? chosen ?? null;
   const out = !v || v.stock <= 0;
 
   // بنبلّغ الجاليري بالنوع المختار، عشان يعرض صور النوع ده لو ليه صور.
@@ -49,10 +53,29 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const add = (e?: React.MouseEvent<HTMLElement>) => {
     if (!v || out) return;
     const delay = flyToCart((e?.currentTarget as HTMLElement) ?? null);
-    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : "", v.size].filter(Boolean).join(" / "), price: v.price, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
+    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), v.size].filter(Boolean).join(" / "), price: v.price, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
     setAdded(true); setTimeout(() => setAdded(false), 1500);
   };
-  const stockOf = (f: string, s: string) => (p.variants.find((x) => (x.flavor?.en ?? "") === f && x.size === s)?.stock ?? 0) > 0;
+  // اختيار نكهة: بنروح لأقرب نوع بالمفتاح ده وبنحافظ على المقاس المختار لو موجود.
+  const pickFlavor = (k: string) => {
+    const cands = p.variants.filter((x) => flavorKey(x) === k);
+    if (!cands.length) return;
+    const sameSize = cands.find((x) => x.size === (v?.size ?? ""));
+    const next = sameSize ?? cands.find((x) => x.stock > 0) ?? cands[0];
+    setVariantId(next.id);
+  };
+  // اختيار مقاس: بنحافظ على النكهة المختارة.
+  const pickSize = (s: string) => {
+    const cands = p.variants.filter((x) => x.size === s && flavorKey(x) === flavorKey(v));
+    if (!cands.length) return;
+    const next = cands.find((x) => x.stock > 0) ?? cands[0];
+    setVariantId(next.id);
+  };
+  const flavorLabelOf = (k: string) => {
+    const f = p.variants.find((x) => flavorKey(x) === k)?.flavor;
+    return f ? t(f, lang) : neutralLabel(lang);
+  };
+  const stockOf = (k: string, s: string) => (p.variants.find((x) => flavorKey(x) === k && x.size === s)?.stock ?? 0) > 0;
 
   return (
     <>
@@ -64,18 +87,18 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             <span className="dd-save-chip">−{num(Math.round((1 - (v?.price ?? p.price) / p.compareAt) * 100), lang)}{lang === "ar" ? "٪" : "%"}</span>
           )}
         </div>
-        {flavors.length > 0 && (
+        {showFlavorRow && (
           <div>
-            <p className="mb-2 text-sm font-bold">{tr("flavor", lang)}: <span className="font-normal text-neutral-600">{flavors.find((f) => f.en === flavor) ? t(flavors.find((f) => f.en === flavor)!, lang) : ""}</span></p>
+            <p className="mb-2 text-sm font-bold">{tr("flavor", lang)}: <span className="font-normal text-neutral-600">{flavorLabelOf(flavorKey(v))}</span></p>
             <div className="flex flex-wrap gap-2">
-              {flavors.map((f) => <button key={f.en} onClick={() => setFlavor(f.en)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavor === f.en ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${!stockOf(f.en, size) ? "text-neutral-400 line-through" : ""}`}>{t(f, lang)}</button>)}
+              {flavorKeys.map((k) => <button key={k || "__none"} onClick={() => pickFlavor(k)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${!stockOf(k, v?.size ?? "") ? "text-neutral-400 line-through" : ""}`}>{flavorLabelOf(k)}</button>)}
             </div>
           </div>
         )}
         {sizes.length > 1 && (
           <div>
             <p className="mb-2 text-sm font-bold">{tr("size", lang)}</p>
-            <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s} onClick={() => setSize(s)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${size === s ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s}</button>)}</div>
+            <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s} onClick={() => pickSize(s)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${v?.size === s ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s}</button>)}</div>
           </div>
         )}
         <p className={`text-sm font-bold ${out ? "text-red-600" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : tr("inStock", lang)}</p>

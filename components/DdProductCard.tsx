@@ -2,6 +2,7 @@ import Link from "next/link";
 import ProductImage from "./ProductImage";
 import { money, num, t } from "@/lib/format";
 import { tr, type TextOverrides } from "@/lib/i18n";
+import { cardLabel, pickVariant, variantImage } from "@/lib/variantPick";
 import type { Lang, Product } from "@/lib/types";
 
 // كارت «الأكثر مبيعًا» بشكل القالب الجديد: إطار أبيض بحواف ٢٤، صورة على ستيدج فاتح
@@ -10,26 +11,29 @@ import type { Lang, Product } from "@/lib/types";
 // الكارت ده مستخدم في قسم الأكثر مبيعًا بس، وباقي كروت الموقع زي ما هي.
 export default function DdProductCard({ p, lang, texts, priority = false }: { p: Product; lang: Lang; texts?: TextOverrides; priority?: boolean }) {
   const out = !p.variants.some((v) => v.stock > 0);
-  const flavorText = (p.variants.find((v) => v.flavor)?.flavor?.[lang] as string | undefined) ?? "";
-  const sizeText = (p.variants[0]?.size ?? "").trim();
-  const metaParts = [sizeText ? { text: sizeText, ltr: true } : null, flavorText ? { text: flavorText, ltr: false } : null].filter(Boolean) as { text: string; ltr: boolean }[];
+  // الكارت بيتكلم عن نوع واحد بس: أرخص نوع متاح. صورته واسمه وسعره كلهم منه،
+  // عشان ما يحصلش إن الكارت يعرض سعر نوع واسم نوع تاني.
+  const chosen = pickVariant(p);
+  const shownPrice = chosen?.price ?? p.price;
+  const labelText = cardLabel(p, chosen, lang);
+  const metaParts = labelText ? [{ text: labelText, ltr: false }] : [];
   const href = `/${lang}/products/${p.slug}`;
   // نسبة الخصم: من السعر القديم وسعر البيع. بتظهر شارة صغيرة على الصورة بنفس
   // شكل شارات الموقع (dd-pc-badge)، والسعر القديم مشطوب جنب الجديد.
-  const off = p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
+  const off = p.compareAt && p.compareAt > shownPrice ? Math.round((1 - shownPrice / p.compareAt) * 100) : 0;
   return (
     <article className="dd-pc">
       <Link href={href} className="dd-pc-media" aria-label={t(p.name, lang)} tabIndex={-1}>
         {off > 0 && <span className="dd-pc-badge">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}
         <span className="dd-pc-visual">
-          <ProductImage p={p} size="card" priority={priority} className="dd-pc-img" />
+          <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} className="dd-pc-img" />
         </span>
       </Link>
       <div className="dd-pc-body">
         <small className="dd-pc-brand">{p.brand}</small>
         <Link href={href} className="dd-pc-title">{t(p.name, lang)}</Link>
         <div className="dd-pc-price">
-          <strong>{money(p.price, lang)}</strong>
+          <strong>{money(shownPrice, lang)}</strong>
           {p.compareAt ? <del>{money(p.compareAt, lang)}</del> : null}
         </div>
         {metaParts.length ? <small className="dd-pc-meta">{metaParts.map((seg, i) => <span key={i} className="dd-pc-seg" dir={seg.ltr ? "ltr" : undefined}>{i > 0 ? " · " : ""}{seg.text}</span>)}</small> : null}
