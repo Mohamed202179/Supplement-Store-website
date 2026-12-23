@@ -6,7 +6,8 @@
 export const DD_SLIDES_KEY = "ui_dd_slides_json";
 
 export type DdSlideText = {
-  img: string;
+  img: string;          // صورة الموبايل (وبتستخدم للديسكتوب لو مفيش صورة ديسكتوب)
+  img_desktop: string;  // صورة الديسكتوب (اختياري)
   badge_ar: string; badge_en: string;
   title_ar: string; title_en: string;
   text_ar: string; text_en: string;
@@ -22,7 +23,7 @@ export const DD_SLIDE_IMAGES = [
 ] as const;
 
 export const EMPTY_SLIDE: DdSlideText = {
-  img: "", badge_ar: "", badge_en: "", title_ar: "", title_en: "",
+  img: "", img_desktop: "", badge_ar: "", badge_en: "", title_ar: "", title_en: "",
   text_ar: "", text_en: "", btn_ar: "", btn_en: "", href: "",
 };
 
@@ -39,6 +40,7 @@ export function parseDdSlides(raw: string | undefined): DdSlideText[] {
     const o = (list[i] && typeof list[i] === "object" ? list[i] : {}) as Record<string, unknown>;
     return {
       img: imgUrl(str(o.img, 500)),
+      img_desktop: imgUrl(str(o.img_desktop, 500)),
       badge_ar: str(o.badge_ar, 120), badge_en: str(o.badge_en, 120),
       title_ar: str(o.title_ar), title_en: str(o.title_en),
       text_ar: str(o.text_ar), text_en: str(o.text_en),

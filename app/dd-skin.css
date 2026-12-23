@@ -780,3 +780,6 @@
   background: radial-gradient(rgba(0, 0, 0, .45), rgba(0, 0, 0, 0) 70%);
 }
 [data-brand="daily_dose"] .page-in .dd-cat-letter { color: #fff; text-shadow: 0 10px 24px rgba(9, 8, 32, .35); }
+
+/* <picture> الشريحة ما تاخدش مساحة في التخطيط — الصورة هي اللي متمركزة زي الأول. */
+.dd-slide picture { display: contents; }

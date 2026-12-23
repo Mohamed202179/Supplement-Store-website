@@ -70,6 +70,8 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
 
   // ١) الهيرو
   const img0 = fill(s0?.img, HERO_IMG);
+  // TEMP-VERIFY: صورة ديسكتوب مؤقتة للاختبار (هتتشال بعد التأكد).
+  const img0d = fill(s0?.img_desktop, "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=1600&q=80&auto=format&fit=crop");
   const badge0 = fill(ar ? s0?.badge_ar : s0?.badge_en, ar ? "منتج أصلي ١٠٠٪ · سعر منافس" : "100% authentic · Fair price");
   const title0 = fill(ar ? s0?.title_ar : s0?.title_en, title);
   const text0 = fill(ar ? s0?.text_ar : s0?.text_en, text);
@@ -78,6 +80,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
 
   // ٢) عرض الأسبوع — نسبة الخصم والعدّاد بيتحسبوا من الكتالوج لو المالك ما كتبش نص.
   const img1 = fill(s1?.img, DEAL_IMG);
+  const img1d = fill(s1?.img_desktop, "");
   const badge1 = fill(ar ? s1?.badge_ar : s1?.badge_en,
     dealMaxDiscount !== null ? (ar ? "عرض الأسبوع" : "Deal of the week") : (ar ? "اختيار الأسبوع" : "Pick of the week"));
   const defTitle1 = dealMaxDiscount !== null
@@ -96,6 +99,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
 
   // ٣) استشارة واتساب — الزرار بيفضل أخضر واتساب طول ما اللينك واتساب.
   const img2 = fill(s2?.img, CONSULT_IMG);
+  const img2d = fill(s2?.img_desktop, "");
   const badge2 = fill(ar ? s2?.badge_ar : s2?.badge_en, ar ? "محتار تبدأ منين؟" : "Not sure where to start?");
   const title2 = fill(ar ? s2?.title_ar : s2?.title_en, ar ? "استشارة مجانية حسب هدفك وميزانيتك" : "Free consultation by goal and budget");
   const text2 = fill(ar ? s2?.text_ar : s2?.text_en, ar ? "قولنا هدفك وميزانيتك، وهنرشح لك اللي ينفعك بس." : "Tell us your goal and budget, and we recommend only what helps you.");
@@ -122,7 +126,10 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           }}
         >
           <article className="dd-slide" aria-hidden={i !== 0} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
-            <img className="dd-slide-img" src={img0} alt="" fetchPriority="high" />
+            <picture>
+              {img0d && <source media="(min-width: 768px)" srcSet={img0d} />}
+              <img className="dd-slide-img" src={img0} alt="" fetchPriority="high" />
+            </picture>
             {/* مفيش كلام فوق الصورة: الشارة والعنوان والوصف اتشالوا بطلب المالك.
                 العنوان لسه موجود كـ h1 مخفي بصريًا عشان الصفحة متبقاش من غير h1. */}
             <h1 className="dd-h1-sr">{title0}</h1>
@@ -134,7 +141,10 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           </article>
 
           <article className="dd-slide dd-slide-banner" aria-hidden={i !== dealIndex} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
-            <img className="dd-slide-img" src={img1} alt="" loading="lazy" />
+            <picture>
+              {img1d && <source media="(min-width: 768px)" srcSet={img1d} />}
+              <img className="dd-slide-img" src={img1} alt="" loading="lazy" />
+            </picture>
             <div className="dd-slide-body">
               <p className="dd-eyebrow dd-eyebrow-light">{badge1}</p>
               <h2 className="dd-title">{title1}</h2>
@@ -144,7 +154,10 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           </article>
 
           <article className="dd-slide dd-slide-banner" aria-hidden={i !== consultIndex} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية` : `${slides} of ${slides}: Free consultation`}>
-            <img className="dd-slide-img" src={img2} alt="" loading="lazy" />
+            <picture>
+              {img2d && <source media="(min-width: 768px)" srcSet={img2d} />}
+              <img className="dd-slide-img" src={img2} alt="" loading="lazy" />
+            </picture>
             <div className="dd-slide-body">
               <p className="dd-eyebrow dd-eyebrow-light">{badge2}</p>
               <h2 className="dd-title">{title2}</h2>

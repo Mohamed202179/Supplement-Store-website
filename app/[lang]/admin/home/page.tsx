@@ -115,12 +115,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     const next = slides.map((sl, k) => (k === i ? { ...sl, [key]: value } : sl));
     set(DD_SLIDES_KEY, serializeDdSlides(next));
   }
-  async function uploadSlideImage(i: number, file: File | undefined) {
+  async function uploadSlideImage(i: number, file: File | undefined, desktop = false) {
     if (!file) return;
     setSlideBusy(i); setSlideError("");
     try {
       const url = await adminUploadImage(file, "hero", session.token);
-      setSlide(i, "img", url);
+      setSlide(i, desktop ? "img_desktop" : "img", url);
     } catch (e: any) {
       setSlideError(e?.message || "error");
     } finally { setSlideBusy(-1); }
@@ -327,9 +327,34 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                     onClick={() => setSlide(i, "img", "")}>{ar ? "شيل" : "Remove"}</button>
                 )}
               </div>
-              <Field label={ar ? "لينك الصورة" : "Image URL"} dir="ltr" value={sl.img}
+              <Field label={ar ? "لينك الصورة (موبايل)" : "Image URL (mobile)"} dir="ltr" value={sl.img}
                 onChange={(v) => setSlide(i, "img", v)}
-                hint={ar ? "سيبه فاضي والصورة الحالية تفضل زي ما هي." : "Leave empty to keep the current photo."} />
+                hint={ar ? "سيبه فاضي والصورة الحالية تفضل زي ما هي. دي الصورة اللي بتظهر على الموبايل." : "Leave empty to keep the current photo. This is the mobile photo."} />
+              {/* صورة الديسكتوب: اختيارية — لو فاضية، الديسكتوب بياخد صورة الموبايل. */}
+              <div className="space-y-2 rounded-lg bg-neutral-50 p-2">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-24 shrink-0 overflow-hidden rounded bg-neutral-200"
+                    style={sl.img_desktop ? { backgroundImage: `url("${sl.img_desktop}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-black">{ar ? "صورة الديسكتوب (اختياري)" : "Desktop photo (optional)"}</p>
+                    <p className="truncate text-[11px] text-neutral-500" dir="ltr">
+                      {sl.img_desktop || (ar ? "لو فاضية، الديسكتوب بياخد صورة الموبايل" : "Empty = desktop uses the mobile photo")}
+                    </p>
+                  </div>
+                  <label className={`btn btn-outline cursor-pointer py-1 text-xs ${busy ? "opacity-50" : ""}`}>
+                    {busy ? "…" : (ar ? "ارفع صورة الديسكتوب" : "Upload desktop")}
+                    <input type="file" accept="image/*" className="hidden" disabled={busy}
+                      onChange={(e) => uploadSlideImage(i, e.target.files?.[0], true)} />
+                  </label>
+                  {sl.img_desktop && (
+                    <button type="button" className="text-xs text-red-700" disabled={busy}
+                      onClick={() => setSlide(i, "img_desktop", "")}>{ar ? "شيل" : "Remove"}</button>
+                  )}
+                </div>
+                <Field label={ar ? "لينك صورة الديسكتوب" : "Desktop image URL"} dir="ltr" value={sl.img_desktop}
+                  onChange={(v) => setSlide(i, "img_desktop", v)}
+                  hint={ar ? "سيبه فاضي والديسكتوب يستخدم صورة الموبايل." : "Leave empty and desktop uses the mobile photo."} />
+              </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Field label={ar ? "الشارة — عربي" : "Badge — Arabic"} value={sl.badge_ar} onChange={(v) => setSlide(i, "badge_ar", v)} />
                 <Field label={ar ? "الشارة — إنجليزي" : "Badge — English"} dir="ltr" value={sl.badge_en} onChange={(v) => setSlide(i, "badge_en", v)} />
