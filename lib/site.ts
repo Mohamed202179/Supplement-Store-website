@@ -242,9 +242,12 @@ export async function getSiteLinks(draft?: Record<string, string> | null): Promi
   );
   const header = rows.filter((r) => r.kind === "header");
   const footer = rows.filter((r) => r.kind === "footer");
+  // صفحة الفروع اتشالت (المالك: مفيش فروع دلوقتي)، فأي لينك محفوظ بيشاور عليها
+  // بيتشال وقت العرض — كده مفيش لينك ميت حتى لو الصف لسه في قاعدة البيانات.
+  const alive = (r: SiteLink) => !(r.target_type === "page" && r.target === "stores");
   const base = {
-    header: header.length > 0 ? header : defaultLinks("header"),
-    footer: footer.length > 0 ? footer : defaultLinks("footer"),
+    header: (header.length > 0 ? header : defaultLinks("header")).filter(alive),
+    footer: (footer.length > 0 ? footer : defaultLinks("footer")).filter(alive),
   };
   // مسودة المعاينة: نفس شكل الصفوف المحفوظة، بس باللي المالك شايفه في الشاشة دلوقتي.
   const drafted = parseDraftLinks(draft);

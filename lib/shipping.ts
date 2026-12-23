@@ -56,5 +56,8 @@ export function fillShippingNumbers(text: string, s: ShippingNumbers, lang: Lang
   return retokenizeShipping(text, s)
     .replace(/\{\s*(free|free_shipping_from)\s*\}/gi, s.freeFrom > 0 ? num(s.freeFrom, lang) : "")
     .replace(/\{\s*(flat|shipping_flat)\s*\}/gi, s.shippingFlat > 0 ? num(s.shippingFlat, lang) : "")
-    .replace(/\s{2,}/g, " ");
+    // بنضغط المسافات الزيادة جوّه السطر بس — الأسطر الفاضية هي اللي بتفصل
+    // العناوين والنقط في صفحات الموقع، ولو اتشالت الصفحة بتطلع فقرة واحدة
+    // وعلامات «##» بتظهر نص عادي (زي صفحة الأسئلة الشائعة).
+    .replace(/[ \t]{2,}/g, " ");
 }
