@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { num } from "@/lib/format";
+import CategoryFit from "./CategoryFit";
 import type { Lang } from "@/lib/types";
 
 export type DdCategoryCard = { href: string; label: string; count: number; img?: string };
@@ -116,7 +117,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
             <span className="dd-cat-stage" aria-hidden="true">
               <span className="dd-cat-ring" />
               {c.img ? (
-                <img className="dd-cat-img" src={c.img} alt="" loading="lazy" decoding="async" />
+                <CategoryFit src={c.img} />
               ) : (
                 <span className="dd-cat-letter">{c.label.trim().charAt(0)}</span>
               )}
