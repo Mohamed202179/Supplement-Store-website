@@ -236,8 +236,9 @@
   .dd-slide-banner .dd-eyebrow { margin-bottom: 8px; }
   /* على الموبايل النص تحت، فبنسب مساحة تحت للزراير في آخر الكارت. */
   .dd-slide:not(.dd-slide-banner) .dd-slide-body { padding-bottom: 86px; }
+  /* طلب المالك: الزر ينزل يبقى قريب من آخر المستطيل من تحت (١٠px بدل ٢٠px). */
   .dd-slide:not(.dd-slide-banner) .dd-ctas {
-    bottom: 20px; inset-inline: 0; gap: 8px;
+    bottom: 10px; inset-inline: 0; gap: 8px;
   }
   .dd-slide:not(.dd-slide-banner) .dd-btn { flex: 0 0 auto; min-height: 56px; min-width: 78%; padding: 16px 30px; font-size: 17px; border-radius: 14px; }
   .dd-title { font-size: 1.9rem; }
