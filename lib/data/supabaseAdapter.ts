@@ -10,6 +10,9 @@ type CatRow = { id: string; name: string; image_url: string | null };
 // الأكثر مبيعًا آخر ٣٠ يوم (sql/33_storefront_bestsellers.sql). view قراءة بس،
 // مفتاحها product_id = نفس variant_id بتاع الكتالوج.
 type BestRow = { product_id: string; sold_30d: number | string };
+// ترتيب الأكثر مبيعًا آخر ٣٠ يوم من غير أرقام (sql/34_storefront_bestsellers_rank.sql):
+// product_id + rank بس، فكميات البيع نفسها ما بتخرجش من السيرفر.
+type BestRankRow = { product_id: string; rank: number | string };
 type PriceRow = { product_id: string; base_price: number | string; site_price: number | string; on_offer: boolean };
 // صور المنتجات الزيادة (sql/17_web_product_images.sql). الأساسية الأول وبعدها الترتيب.
 type ImgRow = { product_id: string; image_url: string; position: number | string; is_main: boolean };
@@ -64,6 +67,23 @@ const lines = (ar: string | null | undefined, en: string | null | undefined): L1
   return Array.from({ length: Math.max(left.length, right.length) }, (_, i) => ({ ar: left[i] ?? "", en: right[i] ?? "" }));
 };
 
+// ترتيب الأكثر مبيعًا: بنقرا الـview اللي بيرجّع ترتيب بس. لو لسه ما اتعملش على
+// البراند، بنرجع للـview القديم اللي بيرجّع الكميات ونحوّلها لترتيب هنا على السيرفر.
+async function loadBestRank(ttl: number): Promise<BestRankRow[]> {
+  const ranked = await rest<BestRankRow[]>(
+    "storefront_bestsellers_rank?select=product_id,rank&limit=5000",
+    ttl
+  ).catch(() => [] as BestRankRow[]);
+  if (ranked.length) return ranked;
+  const nums = await rest<BestRow[]>(
+    "storefront_bestsellers?select=product_id,sold_30d&limit=5000",
+    ttl
+  ).catch(() => [] as BestRow[]);
+  return [...nums]
+    .sort((a, b) => numOr(b.sold_30d) - numOr(a.sold_30d))
+    .map((r, i) => ({ product_id: r.product_id, rank: i + 1 }));
+}
+
 async function load(ttl = 60, contentId?: string) {
   const [rows, cats, prices, imgs, vimgs, content, best] = await Promise.all([
     rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000", ttl),
@@ -76,12 +96,28 @@ async function load(ttl = 60, contentId?: string) {
     rest<VImgRow[]>("storefront_variant_images?select=variant_id,image_url,position,is_main&limit=5000", ttl).catch(() => [] as VImgRow[]),
     // محتوى المنتجات. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل من غير محتوى.
     contentId ? rest<ContentRow[]>(`storefront_product_content?select=*&product_id=eq.${encodeURIComponent(contentId)}&limit=1`, ttl).catch(() => [] as ContentRow[]) : [],
-    // الأكثر مبيعًا آخر ٣٠ يوم. لو الـview لسه ما اتعملش، القراءة بتفشل بهدوء
-    // والقسم بيرجع لترتيبه القديم (زي ما كان) بدل ما الصفحة تقع.
-    rest<BestRow[]>("storefront_bestsellers?select=product_id,sold_30d&limit=5000", ttl).catch(() => [] as BestRow[]),
+    // الأكثر مبيعًا آخر ٣٠ يوم — ترتيب بس من غير أرقام. لو القراءة فشلت، القسم
+    // بيرجع لترتيبه القديم بدل ما الصفحة تقع.
+    loadBestRank(ttl),
   ]);
-  const sold30Of = new Map<string, number>();
-  for (const b of best) sold30Of.set(String(b.product_id), numOr(b.sold_30d));
+  // أحسن ترتيب لكل منتج (1 = الأكثر مبيعًا). المنتج اللي مش في الليستة = من غير مبيعات.
+  const rankOf = new Map<string, number>();
+  for (const b of best) {
+    const id = String(b.product_id);
+    const rk = numOr(b.rank);
+    if (!rk) continue;
+    const cur = rankOf.get(id);
+    if (cur == null || rk < cur) rankOf.set(id, rk);
+  }
+  // بنحوّل الترتيب لرقم تنازلي عشان الترتيب الحالي (b.sold30 - a.sold30) يفضل زي ما هو.
+  const rankScore = (variants: Row[]) => {
+    let bestRk = Number.POSITIVE_INFINITY;
+    for (const r of variants) {
+      const rk = rankOf.get(r.variant_id);
+      if (rk != null && rk < bestRk) bestRk = rk;
+    }
+    return Number.isFinite(bestRk) ? 1_000_000 - bestRk : 0;
+  };
   const selectedIds = contentId ? rows.filter(r => (r.group_id ?? r.variant_id) === contentId).map(r => r.variant_id) : [];
   const variantFacts = selectedIds.length ? await rest<{ variant_id: string; servings: string; serving_size: string }[]>(
     `storefront_product_variant_facts?select=variant_id,servings,serving_size&variant_id=in.(${selectedIds.map(encodeURIComponent).join(",")})`, ttl
@@ -166,8 +202,8 @@ async function load(ttl = 60, contentId?: string) {
       ...(clean(c?.usage_ar) || clean(c?.usage_en) ? { usage: l10n(c?.usage_ar, c?.usage_en) } : {}),
       ...(lines(c?.goals_ar, c?.goals_en).length ? { goalsText: lines(c?.goals_ar, c?.goals_en) } : {}),
       variants, createdAt: textOr(first.created_at), sold: 0,
-      // مجموع مبيعات آخر ٣٠ يوم لكل أنواع المنتج (منتج بلا مبيعات = صفر).
-      sold30: rs.reduce((sum, r) => sum + (sold30Of.get(r.variant_id) ?? 0), 0),
+      // درجة ترتيب الأكثر مبيعًا (أعلى = أشهر). منتج بلا مبيعات = صفر.
+      sold30: rankScore(rs),
       // image_url is carried separately; see ProductImage change note in README
       ...(mainImage ? { image: mainImage } : {}),
       ...(extra.length ? { images: extra } : {}),
