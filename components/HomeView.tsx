@@ -85,14 +85,34 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   // كروت الأقسام: لو المالك حفظ ترتيب/كروت من الأدمن بنستخدمهم بالترتيب المحفوظ،
   // وإلا بنبنيها من أقسام المتجر زي الأول.
   const catBySlug = new Map(cats.map((c) => [c.slug, c]));
+  // حل هدف كارت القسم بأي مفتاح: id مباشرة، أو سلاج، أو اسم عربي/إنجليزي، أو لينك كولكشن.
+  // كروت الأدمن بتحفظ الهدف بأشكال مختلفة، فبندوّر بكل الاحتمالات عشان العدّاد والصور ما يبقوش صفر.
+  const resolveCat = (target: string) => {
+    const t = String(target ?? "").trim();
+    if (!t) return undefined;
+    const bare = t.replace(/^\/+/, "").replace(/^ar\/collections\//, "").replace(/^collections\//, "").replace(/\/+$/, "");
+    return (
+      cats.find((c) => c.id === t) ??
+      cats.find((c) => c.slug === t || c.slug === bare) ??
+      cats.find((c) => String((c.name as { ar?: string }).ar ?? "").trim() === t) ??
+      cats.find((c) => String((c.name as { en?: string }).en ?? "").trim().toLowerCase() === t.toLowerCase()) ??
+      cats.find((c) => c.id === bare) ??
+      undefined
+    );
+  };
   const catCount = (target: string) => {
-    const c = catBySlug.get(target);
+    const c = resolveCat(target);
     return c ? all.items.filter((p) => p.categoryId === c.id).length : null;
   };
-  const catImage = (target: string) => catImages[target] || catImages[catBySlug.get(target)?.id ?? ""] || "";
-  // كارت الإكسسوارات: 3 صور تلقائية من منتجات قسم الإكسسوارات.
-  // المنطق الثابت: الأكثر مبيعًا الأول، ولو التعادل أبجديًا بالاسم، وصورة واحدة لكل منتج.
-  const accessoriesId = catBySlug.get("accessories")?.id ?? "";
+  const catImage = (target: string) => {
+    const c = resolveCat(target);
+    return catImages[target] || catImages[c?.id ?? ""] || catImages[c?.slug ?? ""] || "";
+  };
+  // قسم الإكسسوارات: بنلاقيه بالسلاج أو الاسم أو الهدف المحفوظ في كروت الأدمن.
+  const accessoriesCat = resolveCat("accessories");
+  const accessoriesId = accessoriesCat?.id ?? "";
+  const isAccessories = (target: string) =>
+    Boolean(accessoriesId) && (resolveCat(target)?.id === accessoriesId || target === "accessories" || target === accessoriesId);
   const accessoryImgs = (() => {
     if (!accessoriesId) return [] as string[];
     const seen = new Set<string>();
@@ -113,7 +133,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         label: (lang === "ar" ? card.name_ar || card.name_en : card.name_en || card.name_ar) || card.target,
         count: catCount(card.target),
         img: card.img || catImage(card.target),
-        imgs: card.target === "accessories" && accessoryImgs.length > 1 ? accessoryImgs : undefined,
+        imgs: isAccessories(card.target) && accessoryImgs.length > 1 ? accessoryImgs : undefined,
       }))
     : [
         // أول كارتين في القسم (طلب المالك): «Bundles offers» ← الباكدجات،
@@ -125,7 +145,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
           label: t(c.name, lang),
           count: all.items.filter((p) => p.categoryId === c.id).length,
           img: catImages[c.slug] ?? catImages[c.id],
-          imgs: c.slug === "accessories" && accessoryImgs.length > 1 ? accessoryImgs : undefined,
+          imgs: (c.id === accessoriesId || c.slug === "accessories") && accessoryImgs.length > 1 ? accessoryImgs : undefined,
         })),
       ];
 
