@@ -322,8 +322,6 @@
 .dd-cat-packs {
   position: absolute; inset: 0; z-index: 1;
   display: block;
-  mix-blend-mode: multiply;
-  isolation: auto;
 }
 .dd-cat-packimg {
   position: absolute;
