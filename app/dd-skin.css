@@ -163,6 +163,17 @@
   font-size: 18px;
   border-radius: 18px;
 }
+/* طلب المالك: زرار «تسوّق» في الهيرو ينزل لتحت شوية ويكبر — على الديسكتوب بس.
+   الموبايل والتابلت زي ما هما بالحرف (التغيير محصور من ١٠٢٤px وطالع). */
+@media (min-width: 1024px) {
+  .dd-slide:not(.dd-slide-banner) .dd-ctas { bottom: clamp(18px, 1.6vw, 26px); }
+  .dd-slide:not(.dd-slide-banner) .dd-btn {
+    min-height: 92px;
+    padding: 26px 78px;
+    font-size: 22px;
+    border-radius: 20px;
+  }
+}
 .dd-slide-body { position: relative; padding: clamp(22px, 4vw, 52px); max-width: 640px; color: #14123a; }
 .dd-eyebrow {
   display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px;
