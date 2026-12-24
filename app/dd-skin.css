@@ -322,6 +322,8 @@
 .dd-cat-packs {
   position: absolute; inset: 0; z-index: 1;
   display: block;
+  mix-blend-mode: multiply;
+  isolation: auto;
 }
 .dd-cat-packimg {
   position: absolute;
@@ -329,7 +331,7 @@
   object-fit: contain;
   /* الصور اللي خلفيتها بيضاء بتندمج مع خلفية الكارت البنفسجي بدل ما تبان كمربع أبيض */
   mix-blend-mode: multiply;
-  filter: drop-shadow(0 10px 16px rgba(20, 18, 58, .22));
+  isolation: auto;
 }
 .dd-cat-packimg:nth-child(1) { top: 12%; inset-inline-start: 4%; }
 .dd-cat-packimg:nth-child(2) { top: 10%; inset-inline-end: 4%; }
