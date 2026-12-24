@@ -166,10 +166,13 @@
 /* طلب المالك: زرار «تسوّق» في الهيرو ينزل لتحت شوية ويكبر — على الديسكتوب بس.
    الموبايل والتابلت زي ما هما بالحرف (التغيير محصور من ١٠٢٤px وطالع). */
 @media (min-width: 1024px) {
-  .dd-slide:not(.dd-slide-banner) .dd-ctas { bottom: clamp(18px, 1.6vw, 26px); }
+  /* طلب المالك (تاني): الزر يبقى واسع على الجانبين وينزل لآخر المستطيل من تحت،
+     بنفس الهامش الصغير بتاع الموبايل (١٠px). */
+  .dd-slide:not(.dd-slide-banner) .dd-ctas { bottom: 10px; inset-inline: 10px; }
   .dd-slide:not(.dd-slide-banner) .dd-btn {
+    width: 100%;
     min-height: 92px;
-    padding: 26px 78px;
+    padding: 26px 40px;
     font-size: 22px;
     border-radius: 20px;
   }
