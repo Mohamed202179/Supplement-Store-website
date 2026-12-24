@@ -327,15 +327,13 @@
 }
 .dd-cat-packimg {
   position: absolute;
-  width: 46%; height: auto;
+  width: 62%; height: auto;
   object-fit: contain;
-  /* الصور اللي خلفيتها بيضاء بتندمج مع خلفية الكارت البنفسجي بدل ما تبان كمربع أبيض */
-  mix-blend-mode: multiply;
-  isolation: auto;
+  filter: drop-shadow(0 14px 18px rgba(20, 18, 58, .38));
 }
-.dd-cat-packimg:nth-child(1) { top: 12%; inset-inline-start: 4%; }
-.dd-cat-packimg:nth-child(2) { top: 10%; inset-inline-end: 4%; }
-.dd-cat-packimg:nth-child(3) { top: 40%; inset-inline-start: 27%; z-index: 2; width: 48%; }
+.dd-cat-packimg:nth-child(1) { top: 4%; inset-inline-start: 0; }
+.dd-cat-packimg:nth-child(2) { top: 2%; inset-inline-end: 0; }
+.dd-cat-packimg:nth-child(3) { top: 33%; inset-inline-start: 19%; z-index: 2; width: 64%; }
 .dd-cat-ring {
   position: absolute; z-index: 0; top: 50%; left: 50%; width: min(205px, 100%); aspect-ratio: 1;
   transform: translate(-50%, -56%); border-radius: 50%;
