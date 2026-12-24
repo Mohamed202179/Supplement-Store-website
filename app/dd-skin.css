@@ -169,8 +169,9 @@
   /* طلب المالك (تاني): الزر يبقى واسع على الجانبين وينزل لآخر المستطيل من تحت،
      بنفس الهامش الصغير بتاع الموبايل (١٠px). */
   .dd-slide:not(.dd-slide-banner) .dd-ctas { bottom: 10px; inset-inline: 10px; }
+  /* طلب المالك (تالت): العرض الكامل طلع كبير — بقى ٨٠٪ من عرض البانر، في النص. */
   .dd-slide:not(.dd-slide-banner) .dd-btn {
-    width: 100%;
+    width: 80%;
     min-height: 92px;
     padding: 26px 40px;
     font-size: 22px;
