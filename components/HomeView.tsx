@@ -90,12 +90,30 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     return c ? all.items.filter((p) => p.categoryId === c.id).length : null;
   };
   const catImage = (target: string) => catImages[target] || catImages[catBySlug.get(target)?.id ?? ""] || "";
+  // كارت الإكسسوارات: 3 صور تلقائية من منتجات قسم الإكسسوارات.
+  // المنطق الثابت: الأكثر مبيعًا الأول، ولو التعادل أبجديًا بالاسم، وصورة واحدة لكل منتج.
+  const accessoriesId = catBySlug.get("accessories")?.id ?? "";
+  const accessoryImgs = (() => {
+    if (!accessoriesId) return [] as string[];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const p of [...all.items]
+      .filter((p) => p.categoryId === accessoriesId && p.image)
+      .sort((a, b) => (Number(b.sold) || 0) - (Number(a.sold) || 0) || String(a.name?.ar ?? a.name?.en ?? "").localeCompare(String(b.name?.ar ?? b.name?.en ?? ""), "ar"))) {
+      if (seen.has(p.image!)) continue;
+      seen.add(p.image!);
+      out.push(p.image!);
+      if (out.length === 3) break;
+    }
+    return out;
+  })();
   const ddCards = site.ddCatCards.length
     ? site.ddCatCards.map((card) => ({
         href: ddCatHref(lang, card.target),
         label: (lang === "ar" ? card.name_ar || card.name_en : card.name_en || card.name_ar) || card.target,
         count: catCount(card.target),
         img: card.img || catImage(card.target),
+        imgs: card.target === "accessories" && accessoryImgs.length > 1 ? accessoryImgs : undefined,
       }))
     : [
         // أول كارتين في القسم (طلب المالك): «Bundles offers» ← الباكدجات،
@@ -107,6 +125,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
           label: t(c.name, lang),
           count: all.items.filter((p) => p.categoryId === c.id).length,
           img: catImages[c.slug] ?? catImages[c.id],
+          imgs: c.slug === "accessories" && accessoryImgs.length > 1 ? accessoryImgs : undefined,
         })),
       ];
 

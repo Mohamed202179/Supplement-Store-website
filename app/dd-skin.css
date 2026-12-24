@@ -315,6 +315,20 @@
   from { transform: translate(-50%, -56%) rotate(0deg); }
   to { transform: translate(-50%, -56%) rotate(360deg); }
 }
+/* كولاج صور منتجات القسم (كارت الإكسسوارات): نفس فكرة كولاج كارت الباكدج —
+   لغاية 3 صور صغيرة متداخلة في نفس مساحة صورة القسم، بدون أي حركة إضافية. */
+.dd-cat-packs {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  width: min(196px, 100%); height: min(258px, 100%);
+}
+.dd-cat-packimg {
+  width: 44%; height: 74%; object-fit: contain;
+  filter: drop-shadow(0 12px 18px rgba(20, 18, 58, .22));
+}
+.dd-cat-packimg + .dd-cat-packimg { margin-inline-start: -14%; }
+.dd-cat-packimg:nth-child(2) { height: 84%; z-index: 2; }
+.dd-cat-packimg:nth-child(3) { height: 70%; }
 .dd-cat-ring {
   position: absolute; z-index: 0; top: 50%; left: 50%; width: min(205px, 100%); aspect-ratio: 1;
   transform: translate(-50%, -56%); border-radius: 50%;

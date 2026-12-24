@@ -5,7 +5,14 @@ import { num } from "@/lib/format";
 import CategoryFit from "./CategoryFit";
 import type { Lang } from "@/lib/types";
 
-export type DdCategoryCard = { href: string; label: string; count: number | null; img?: string };
+export type DdCategoryCard = {
+  href: string;
+  label: string;
+  count: number | null;
+  img?: string;
+  // كولاج صور المنتجات (زي كارت الباكدج): بيظهر مكان الصورة الواحدة لما يبقى فيه أكتر من صورة.
+  imgs?: string[];
+};
 
 // أقسام المتجر بتصميم القالب الجديد، بنفس قياسات نسخة التصميم:
 // كارت ٢٥٢×٣٦٦ على الديسكتوب و٥ كروت في الصف، صورة القسم ١٩٦×٢٥٨ فوق دايرة منقّطة
@@ -116,7 +123,14 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
           <Link key={c.href} href={c.href} className="dd-cat-card">
             <span className="dd-cat-stage" aria-hidden="true">
               <span className="dd-cat-ring" />
-              {c.img ? (
+              {c.imgs && c.imgs.length > 1 ? (
+                <span className="dd-cat-packs" aria-hidden="true">
+                  {c.imgs.slice(0, 3).map((src, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={i} src={src} alt="" loading="lazy" className="dd-cat-packimg" />
+                  ))}
+                </span>
+              ) : c.img ? (
                 <CategoryFit src={c.img} />
               ) : (
                 <span className="dd-cat-letter">{c.label.trim().charAt(0)}</span>
