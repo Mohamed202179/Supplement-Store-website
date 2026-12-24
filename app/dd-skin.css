@@ -327,7 +327,7 @@
   position: absolute;
   width: 62%; height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 14px 18px rgba(20, 18, 58, .38));
+  mix-blend-mode: multiply;
 }
 .dd-cat-packimg:nth-child(1) { top: 4%; inset-inline-start: 0; }
 .dd-cat-packimg:nth-child(2) { top: 2%; inset-inline-end: 0; }
