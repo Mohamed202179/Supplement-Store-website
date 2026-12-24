@@ -317,18 +317,23 @@
 }
 /* كولاج صور منتجات القسم (كارت الإكسسوارات): نفس فكرة كولاج كارت الباكدج —
    لغاية 3 صور صغيرة متداخلة في نفس مساحة صورة القسم، بدون أي حركة إضافية. */
+/* كولاج صور المنتجات جوه كارت القسم — بنفس شكل كارت الباندل أوفرز:
+   صورتين فوق (يمين وشمال) وواحدة تحت في النص، شفافة ومتراكبة، بدون مربع أبيض أو إطار. */
 .dd-cat-packs {
-  position: relative; z-index: 1;
-  display: flex; align-items: center; justify-content: center;
-  width: min(196px, 100%); height: min(258px, 100%);
+  position: absolute; inset: 0; z-index: 1;
+  display: block;
 }
 .dd-cat-packimg {
-  width: 44%; height: 74%; object-fit: contain;
-  filter: drop-shadow(0 12px 18px rgba(20, 18, 58, .22));
+  position: absolute;
+  width: 46%; height: auto;
+  object-fit: contain;
+  /* الصور اللي خلفيتها بيضاء بتندمج مع خلفية الكارت البنفسجي بدل ما تبان كمربع أبيض */
+  mix-blend-mode: multiply;
+  filter: drop-shadow(0 10px 16px rgba(20, 18, 58, .22));
 }
-.dd-cat-packimg + .dd-cat-packimg { margin-inline-start: -14%; }
-.dd-cat-packimg:nth-child(2) { height: 84%; z-index: 2; }
-.dd-cat-packimg:nth-child(3) { height: 70%; }
+.dd-cat-packimg:nth-child(1) { top: 12%; inset-inline-start: 4%; }
+.dd-cat-packimg:nth-child(2) { top: 10%; inset-inline-end: 4%; }
+.dd-cat-packimg:nth-child(3) { top: 40%; inset-inline-start: 27%; z-index: 2; width: 48%; }
 .dd-cat-ring {
   position: absolute; z-index: 0; top: 50%; left: 50%; width: min(205px, 100%); aspect-ratio: 1;
   transform: translate(-50%, -56%); border-radius: 50%;
