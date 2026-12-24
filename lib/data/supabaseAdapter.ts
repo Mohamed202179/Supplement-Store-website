@@ -7,6 +7,9 @@ import { listFrom, suggestFrom } from "./query";
 
 type Row = { variant_id: string; group_id: string | null; product_name: string; flavor: string | null; size: string | null; brand: string | null; category_id: string | null; price: number | string; stock: number | string; image_url: string | null; created_at: string };
 type CatRow = { id: string; name: string; image_url: string | null };
+// الأكثر مبيعًا آخر ٣٠ يوم (sql/33_storefront_bestsellers.sql). view قراءة بس،
+// مفتاحها product_id = نفس variant_id بتاع الكتالوج.
+type BestRow = { product_id: string; sold_30d: number | string };
 type PriceRow = { product_id: string; base_price: number | string; site_price: number | string; on_offer: boolean };
 // صور المنتجات الزيادة (sql/17_web_product_images.sql). الأساسية الأول وبعدها الترتيب.
 type ImgRow = { product_id: string; image_url: string; position: number | string; is_main: boolean };
@@ -62,7 +65,7 @@ const lines = (ar: string | null | undefined, en: string | null | undefined): L1
 };
 
 async function load(ttl = 60, contentId?: string) {
-  const [rows, cats, prices, imgs, vimgs, content] = await Promise.all([
+  const [rows, cats, prices, imgs, vimgs, content, best] = await Promise.all([
     rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000", ttl),
     rest<CatRow[]>("storefront_categories?select=*&order=name.asc", ttl),
     // سعر الموقع بعد العروض. لو العرض متشال، الصف بيرجع نفس سعر القايمة.
@@ -73,7 +76,12 @@ async function load(ttl = 60, contentId?: string) {
     rest<VImgRow[]>("storefront_variant_images?select=variant_id,image_url,position,is_main&limit=5000", ttl).catch(() => [] as VImgRow[]),
     // محتوى المنتجات. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل من غير محتوى.
     contentId ? rest<ContentRow[]>(`storefront_product_content?select=*&product_id=eq.${encodeURIComponent(contentId)}&limit=1`, ttl).catch(() => [] as ContentRow[]) : [],
+    // الأكثر مبيعًا آخر ٣٠ يوم. لو الـview لسه ما اتعملش، القراءة بتفشل بهدوء
+    // والقسم بيرجع لترتيبه القديم (زي ما كان) بدل ما الصفحة تقع.
+    rest<BestRow[]>("storefront_bestsellers?select=product_id,sold_30d&limit=5000", ttl).catch(() => [] as BestRow[]),
   ]);
+  const sold30Of = new Map<string, number>();
+  for (const b of best) sold30Of.set(String(b.product_id), numOr(b.sold_30d));
   const selectedIds = contentId ? rows.filter(r => (r.group_id ?? r.variant_id) === contentId).map(r => r.variant_id) : [];
   const variantFacts = selectedIds.length ? await rest<{ variant_id: string; servings: string; serving_size: string }[]>(
     `storefront_product_variant_facts?select=variant_id,servings,serving_size&variant_id=in.(${selectedIds.map(encodeURIComponent).join(",")})`, ttl
@@ -158,6 +166,8 @@ async function load(ttl = 60, contentId?: string) {
       ...(clean(c?.usage_ar) || clean(c?.usage_en) ? { usage: l10n(c?.usage_ar, c?.usage_en) } : {}),
       ...(lines(c?.goals_ar, c?.goals_en).length ? { goalsText: lines(c?.goals_ar, c?.goals_en) } : {}),
       variants, createdAt: textOr(first.created_at), sold: 0,
+      // مجموع مبيعات آخر ٣٠ يوم لكل أنواع المنتج (منتج بلا مبيعات = صفر).
+      sold30: rs.reduce((sum, r) => sum + (sold30Of.get(r.variant_id) ?? 0), 0),
       // image_url is carried separately; see ProductImage change note in README
       ...(mainImage ? { image: mainImage } : {}),
       ...(extra.length ? { images: extra } : {}),

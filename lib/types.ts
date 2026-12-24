@@ -21,6 +21,9 @@ export interface Product {
   // النوع اللي ملوش صور مش بيبقى ليه مفتاح هنا، والصفحة بترجع لصور المنتج.
   variantImages?: Record<string, string[]>;
   variants: Variant[]; createdAt: string; sold: number;
+  // الوحدات المبيعة في آخر ٣٠ يوم من الـPOS (view: storefront_bestsellers).
+  // بتُستخدم في ترتيب «الأكثر مبيعًا» بس. مش موجودة = صفر (الترتيب القديم زي ما هو).
+  sold30?: number;
 }
 export interface ListQuery {
   category?: string; q?: string; sort?: string; inStock?: boolean; outOfStock?: boolean;

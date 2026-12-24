@@ -31,7 +31,7 @@ export function listFrom(products: Product[], categories: Category[], q: ListQue
       "price-descending": (a, b) => b.price - a.price,
       "title-ascending": (a, b) => a.name.en.localeCompare(b.name.en),
       "created-descending": (a, b) => b.createdAt.localeCompare(a.createdAt),
-      "best-selling": (a, b) => b.sold - a.sold,
+      "best-selling": (a, b) => (b.sold30 ?? 0) - (a.sold30 ?? 0),
       featured: (a, b) => b.sold * b.rating - a.sold * a.rating,
       relevance: (a, b) => b.sold - a.sold,
     };
