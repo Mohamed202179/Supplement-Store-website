@@ -67,25 +67,8 @@ const lines = (ar: string | null | undefined, en: string | null | undefined): L1
   return Array.from({ length: Math.max(left.length, right.length) }, (_, i) => ({ ar: left[i] ?? "", en: right[i] ?? "" }));
 };
 
-// ترتيب الأكثر مبيعًا: بنقرا الـview اللي بيرجّع ترتيب بس. لو لسه ما اتعملش على
-// البراند، بنرجع للـview القديم اللي بيرجّع الكميات ونحوّلها لترتيب هنا على السيرفر.
-async function loadBestRank(ttl: number): Promise<BestRankRow[]> {
-  const ranked = await rest<BestRankRow[]>(
-    "storefront_bestsellers_rank?select=product_id,rank&limit=5000",
-    ttl
-  ).catch(() => [] as BestRankRow[]);
-  if (ranked.length) return ranked;
-  const nums = await rest<BestRow[]>(
-    "storefront_bestsellers?select=product_id,sold_30d&limit=5000",
-    ttl
-  ).catch(() => [] as BestRow[]);
-  return [...nums]
-    .sort((a, b) => numOr(b.sold_30d) - numOr(a.sold_30d))
-    .map((r, i) => ({ product_id: r.product_id, rank: i + 1 }));
-}
-
 async function load(ttl = 60, contentId?: string) {
-  const [rows, cats, prices, imgs, vimgs, content, best] = await Promise.all([
+  const [rows, cats, prices, imgs, vimgs, content, bestRanked] = await Promise.all([
     rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000", ttl),
     rest<CatRow[]>("storefront_categories?select=*&order=name.asc", ttl),
     // سعر الموقع بعد العروض. لو العرض متشال، الصف بيرجع نفس سعر القايمة.
@@ -96,18 +79,46 @@ async function load(ttl = 60, contentId?: string) {
     rest<VImgRow[]>("storefront_variant_images?select=variant_id,image_url,position,is_main&limit=5000", ttl).catch(() => [] as VImgRow[]),
     // محتوى المنتجات. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل من غير محتوى.
     contentId ? rest<ContentRow[]>(`storefront_product_content?select=*&product_id=eq.${encodeURIComponent(contentId)}&limit=1`, ttl).catch(() => [] as ContentRow[]) : [],
-    // الأكثر مبيعًا آخر ٣٠ يوم — ترتيب بس من غير أرقام. لو القراءة فشلت، القسم
-    // بيرجع لترتيبه القديم بدل ما الصفحة تقع.
-    loadBestRank(ttl),
+    // الأكثر مبيعًا آخر ٣٠ يوم — ترتيب بس من غير أرقام (sql/34). لو الـview لسه
+    // ما اتعملش على البراند، القراءة بترجع فاضي وبنحسب الترتيب تحت من الأرقام.
+    rest<BestRankRow[]>("storefront_bestsellers_rank?select=product_id,rank&limit=5000", ttl).catch(() => [] as BestRankRow[]),
   ]);
-  // أحسن ترتيب لكل منتج (1 = الأكثر مبيعًا). المنتج اللي مش في الليستة = من غير مبيعات.
+  // ترتيب الأكثر مبيعًا لكل منتج (1 = الأكثر مبيعًا). المنتج اللي مش في الليستة = من غير مبيعات.
   const rankOf = new Map<string, number>();
-  for (const b of best) {
-    const id = String(b.product_id);
-    const rk = numOr(b.rank);
-    if (!rk) continue;
-    const cur = rankOf.get(id);
-    if (cur == null || rk < cur) rankOf.set(id, rk);
+  if (bestRanked.length) {
+    for (const b of bestRanked) {
+      const id = String(b.product_id);
+      const rk = numOr(b.rank);
+      if (!rk) continue;
+      const cur = rankOf.get(id);
+      if (cur == null || rk < cur) rankOf.set(id, rk);
+    }
+  } else {
+    // خطة احتياطية لحد ما sql/34 يتشغّل: بنقرا الكميات ونحوّلها لترتيب هنا على
+    // السيرفر. الترتيب بنفس منطق القسم: مجموع كمية المنتج (بأنواعه) تنازليًا،
+    // والتعادل بترتيب الكتالوج (الأحدث الأول) — عشان الشكل ما يتغيّرش.
+    const nums = await rest<BestRow[]>("storefront_bestsellers?select=product_id,sold_30d&limit=5000", ttl).catch(() => [] as BestRow[]);
+    const groupOf = new Map<string, string>();
+    const groupIndex = new Map<string, number>();
+    rows.forEach((r, i) => {
+      const gid = r.group_id ?? r.variant_id;
+      groupOf.set(r.variant_id, gid);
+      if (!groupIndex.has(gid)) groupIndex.set(gid, i);
+    });
+    const groupQty = new Map<string, number>();
+    for (const n of nums) {
+      const vid = String(n.product_id);
+      const gid = groupOf.get(vid) ?? vid;
+      groupQty.set(gid, (groupQty.get(gid) ?? 0) + numOr(n.sold_30d));
+    }
+    const groupRank = new Map<string, number>();
+    [...groupQty.entries()]
+      .sort((a, b) => b[1] - a[1] || (groupIndex.get(a[0]) ?? 1e9) - (groupIndex.get(b[0]) ?? 1e9))
+      .forEach(([gid], i) => groupRank.set(gid, i + 1));
+    for (const [vid, gid] of groupOf) {
+      const rk = groupRank.get(gid);
+      if (rk) rankOf.set(vid, rk);
+    }
   }
   // بنحوّل الترتيب لرقم تنازلي عشان الترتيب الحالي (b.sold30 - a.sold30) يفضل زي ما هو.
   const rankScore = (variants: Row[]) => {
