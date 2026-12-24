@@ -172,10 +172,10 @@
   /* طلب المالك (تالت): العرض الكامل طلع كبير — بقى ٨٠٪ من عرض البانر، في النص. */
   .dd-slide:not(.dd-slide-banner) .dd-btn {
     width: 80%;
-    min-height: 92px;
-    padding: 26px 40px;
+    min-height: 72px;
+    padding: 18px 40px;
     font-size: 22px;
-    border-radius: 20px;
+    border-radius: 18px;
   }
 }
 .dd-slide-body { position: relative; padding: clamp(22px, 4vw, 52px); max-width: 640px; color: #14123a; }
