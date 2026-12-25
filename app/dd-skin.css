@@ -329,9 +329,9 @@
   object-fit: contain;
   mix-blend-mode: multiply;
 }
-.dd-cat-packimg:nth-child(1) { top: 4%; inset-inline-start: 0; }
-.dd-cat-packimg:nth-child(2) { top: 2%; inset-inline-end: 0; }
-.dd-cat-packimg:nth-child(3) { top: 33%; inset-inline-start: 19%; z-index: 2; width: 64%; }
+.dd-cat-packimg:nth-child(1) { top: 6%; inset-inline-start: 2%; }
+.dd-cat-packimg:nth-child(2) { top: 4%; inset-inline-end: 2%; }
+.dd-cat-packimg:nth-child(3) { top: 38%; inset-inline-start: 24%; z-index: 2; width: 60%; }
 .dd-cat-ring {
   position: absolute; z-index: 0; top: 50%; left: 50%; width: min(205px, 100%); aspect-ratio: 1;
   transform: translate(-50%, -56%); border-radius: 50%;

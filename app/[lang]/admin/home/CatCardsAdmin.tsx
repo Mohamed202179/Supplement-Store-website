@@ -41,7 +41,7 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
   const add = () => {
     setMsg("");
     const slug = `card-${Date.now().toString(36)}`;
-    setCards((cs) => [...cs, { slug, name_ar: "", name_en: "", target: cats[0]?.slug ?? "/collections/all", img: "" }]);
+    setCards((cs) => [...cs, { slug, name_ar: "", name_en: "", target: cats[0]?.slug ?? "/collections/all", img: "", picks: [] }]);
   };
   async function upload(i: number, file: File | undefined) {
     if (!file) return;
@@ -110,6 +110,26 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
                       <input type="file" accept="image/*" className="hidden" disabled={upBusy}
                         onChange={(e) => upload(i, e.target.files?.[0])} />
                     </label>
+                    <div className="mt-2 w-full">
+                      <p className="text-[11px] font-semibold text-gray-500">
+                        {ar ? "صور الكارت (٣ أسماء منتجات بالترتيب — فاضي = الأكثر مبيعًا تلقائيًا)" : "Card images (3 product names in order — empty = best sellers)"}
+                      </p>
+                      <div className="mt-1 flex gap-1">
+                        {[0, 1, 2].map((k) => (
+                          <input
+                            key={k}
+                            className="input flex-1 text-xs"
+                            placeholder={ar ? `منتج ${k + 1}` : `Product ${k + 1}`}
+                            value={c.picks?.[k] ?? ""}
+                            onChange={(e) => {
+                              const next = [...(c.picks ?? ["", "", ""])];
+                              next[k] = e.target.value;
+                              patch(i, "picks", next.filter((x, idx) => idx <= 2) as never);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
                     {c.img && (
                       <button type="button" className="text-xs text-red-700" onClick={() => patch(i, "img", "")}>
                         {ar ? "شيل الصورة" : "Remove image"}

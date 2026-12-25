@@ -135,13 +135,30 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       .filter((src) => !picked.includes(src));
     return [...picked, ...rest].slice(0, 3);
   })();
+  // صور الكارت: أسماء المنتجات المختارة من الأدمن الأول، وبعدها الأكثر مبيعًا (للإكسسوارات).
+  const cardImages = (card: { picks?: string[]; target: string }): string[] | undefined => {
+    const picked: string[] = [];
+    for (const want of card.picks ?? []) {
+      const w = String(want ?? "").trim().toLowerCase();
+      if (!w) continue;
+      const hit = all.items.find((p) => {
+        const ar = String(p.name?.ar ?? "").trim().toLowerCase();
+        const en = String(p.name?.en ?? "").trim().toLowerCase();
+        return (ar === w || en === w || ar.includes(w) || en.includes(w)) && p.image;
+      });
+      if (hit?.image && !picked.includes(hit.image)) picked.push(hit.image);
+      if (picked.length === 3) break;
+    }
+    if (picked.length > 1) return picked;
+    return isAccessories(card.target) && accessoryImgs.length > 1 ? accessoryImgs : undefined;
+  };
   const ddCards = site.ddCatCards.length
     ? site.ddCatCards.map((card) => ({
         href: ddCatHref(lang, card.target),
         label: (lang === "ar" ? card.name_ar || card.name_en : card.name_en || card.name_ar) || card.target,
         count: catCount(card.target),
         img: card.img || catImage(card.target),
-        imgs: isAccessories(card.target) && accessoryImgs.length > 1 ? accessoryImgs : undefined,
+        imgs: cardImages(card),
       }))
     : [
         // أول كارتين في القسم (طلب المالك): «Bundles offers» ← الباكدجات،
@@ -153,7 +170,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
           label: t(c.name, lang),
           count: all.items.filter((p) => p.categoryId === c.id).length,
           img: catImages[c.slug] ?? catImages[c.id],
-          imgs: (c.id === accessoriesId || c.slug === "accessories") && accessoryImgs.length > 1 ? accessoryImgs : undefined,
+          imgs: c.id === accessoriesId && accessoryImgs.length > 1 ? accessoryImgs : undefined,
         })),
       ];
 
