@@ -141,7 +141,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         label: (lang === "ar" ? card.name_ar || card.name_en : card.name_en || card.name_ar) || card.target,
         count: catCount(card.target),
         img: card.img || catImage(card.target),
-        imgs: isAccessories(card.target) && accessoryImgs.length > 1 ? accessoryImgs : undefined,
+        imgs: undefined,
       }))
     : [
         // أول كارتين في القسم (طلب المالك): «Bundles offers» ← الباكدجات،
@@ -153,7 +153,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
           label: t(c.name, lang),
           count: all.items.filter((p) => p.categoryId === c.id).length,
           img: catImages[c.slug] ?? catImages[c.id],
-          imgs: c.id === accessoriesId && accessoryImgs.length > 1 ? accessoryImgs : undefined,
+          imgs: undefined,
         })),
       ];
 
