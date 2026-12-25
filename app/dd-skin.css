@@ -349,6 +349,9 @@
 }
 .dd-orbit-tub {
   position: absolute; left: 0; top: 0; width: 82px; height: auto;
+  /* Tailwind بيرفع max-width:100% على كل الصور، والأب هنا عرضه صفر،
+     فالصور كانت بتطلع بعرض 0 — لازم نلغيها. */
+  max-width: none;
   transform-origin: 0 0;
   animation: dd-orbit-hold 10.5s linear infinite;
   will-change: transform, filter;
