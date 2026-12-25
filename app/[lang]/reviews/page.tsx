@@ -18,11 +18,18 @@ export default async function ReviewsPage({ params }: { params: { lang: string }
     <section className="dd-rev">
       <div className="dd-rev-in">
         <div className="dd-rev-head">
-          <div><h2>{ar ? "آراء حقيقية" : "Real reviews"}</h2></div>
+          <div>
+            <h1 className="h-section">{ar ? "آراء العملاء" : "Customer reviews"}</h1>
+            <p className="dd-rev-sub">{ar ? "آراء حقيقية من عملاء اشتروا من ديلي دوز." : "Real words from customers who bought from Daily Dose."}</p>
+          </div>
           <Link className="dd-rev-link" href={`/${lang}`}>{ar ? "الرئيسية" : "Home"} <span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
         </div>
         {reviews.length === 0 ? (
-          <p style={{ color: "rgb(90,91,120)" }}>{ar ? "لسه مفيش آراء متسجلة." : "No reviews recorded yet."}</p>
+          <div className="dd-rev-empty">
+            <span className="dd-rev-stars" aria-hidden="true">★★★★★</span>
+            <p>{ar ? "أول آراء العملاء هتظهر هنا أول ما تتسجل." : "Customer reviews will appear here as soon as they come in."}</p>
+            <Link className="btn btn-primary" href={`/${lang}/collections/all`}>{ar ? "اتفرج على المنتجات" : "Browse the products"}</Link>
+          </div>
         ) : (
           <div className="dd-rev-grid">
             {reviews.map((r) => (

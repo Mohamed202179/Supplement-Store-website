@@ -107,7 +107,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         {sizes.length > 1 && (
           <div>
             <p className="mb-2 text-sm font-bold">{tr("size", lang)}</p>
-            <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s} onClick={() => pickSize(s)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${v?.size === s ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s}</button>)}</div>
+            <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s} onClick={() => pickSize(s)} dir="ltr" className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${v?.size === s ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s}</button>)}</div>
           </div>
         )}
         <p className={`text-sm font-bold ${out ? "text-red-600" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : tr("inStock", lang)}</p>

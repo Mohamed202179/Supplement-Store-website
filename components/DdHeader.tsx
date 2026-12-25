@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, ShoppingBag, Search, User, Globe } from "lucide-react";
 import SearchBox from "./SearchBox";
 import { useCart } from "./CartProvider";
@@ -10,6 +10,7 @@ import { t } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import type { StoreBrand } from "@/lib/brand";
 import type { ResolvedLink } from "@/lib/links";
+import { langPath, switchLang } from "@/lib/langPath";
 
 // هيدر ديلي دوز: تصميم القالب الجديد (شريط عائم + بحث بأيقونة + قائمة منسدلة)،
 // وبنفس لينكات الموقع وتبديل اللغة والحساب والسلة بتاعة الموقع ده.
@@ -18,6 +19,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
   const tr = useTr();
   const cart = useCart();
   const path = usePathname() || `/${lang}`;
+  const router = useRouter();
   const [menu, setMenu] = useState(false);
   const [s, setS] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -44,7 +46,8 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
   }, [menu]);
 
   const other: Lang = lang === "ar" ? "en" : "ar";
-  const switchHref = path.replace(/^\/(ar|en)/, `/${other}`);
+  // نفس الصفحة باللغة التانية، ومعاها البحث/الترتيب. مش موجودة = الرئيسية.
+  const switchHref = langPath(path, other);
   const announce = t(brand.announce ?? tr("announce", lang), lang);
   const accountLabel = lang === "ar" ? "حسابي" : "My account";
 
@@ -109,7 +112,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
               <Link
                 href={switchHref}
                 className="dd-lang-v1"
-                onClick={() => setMenu(false)}
+                onClick={(e) => { e.preventDefault(); setMenu(false); void switchLang((h) => router.push(h), path, other, window.location.search.replace(/^\?/, "")); }}
                 aria-label={other === "en" ? "Switch to English" : "التبديل للعربية"}
               >
                 <Globe size={17} />

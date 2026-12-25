@@ -7,6 +7,7 @@ import type { StoreBrand } from "@/lib/brand";
 import type { ResolvedLink } from "@/lib/links";
 import EditChip from "./EditChip";
 import { waLink } from "@/lib/whatsapp";
+import LangSwitch from "./LangSwitch";
 
 export default function Footer({
   lang, brand, note, texts, trust, shop, pages,
@@ -53,10 +54,7 @@ export default function Footer({
           <li>{t(brand.hours, lang)}</li>
         </ul>
         <h4 className="mb-2 mt-5 font-extrabold">{tr("region", lang)}</h4>
-        <div className="flex gap-2 text-sm">
-          <Link href="/ar" className={`rounded border px-3 py-1 ${lang === "ar" ? "border-brand-accent text-brand-accent" : "border-white/30"}`}>العربية</Link>
-          <Link href="/en" className={`rounded border px-3 py-1 ${lang === "en" ? "border-brand-accent text-brand-accent" : "border-white/30"}`}>English</Link>
-        </div></div>
+        <LangSwitch lang={lang} /></div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 {t(brand.name, lang)}. {t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.</div>
     </footer>

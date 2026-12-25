@@ -1,18 +1,75 @@
 import type { Category, ListQuery, Product } from "../types";
 
-export const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه");
+export const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
 const inStock = (p: Product) => p.variants.some((v) => v.stock > 0);
-const hay = (p: Product) => norm(`${p.name.ar} ${p.name.en} ${p.brand} ${p.description.ar} ${p.description.en}`);
-export function matches(p: Product, q: string) {
+// نفس خريطة البحث العربي اللي في الـPOS: المنتجات أسماؤها إنجليزي، فالكلمة العربي
+// بتتحوّل لكلمات إنجليزي بتدور بيها. أي إضافة هنا تتحط في الاتنين.
+const AR_ALIASES: Record<string, string> = {
+  كرياتين: "creatine",
+  بروتين: "protein whey",
+  واي: "whey",
+  امينو: "amino",
+  امنيو: "amino",
+  ايزو: "iso",
+  كارب: "carbo carbohydrates",
+  كاربوهيدرات: "carbohydrates carbo",
+  بيتا: "beta alanine",
+  الانين: "alanine",
+  ارجينين: "arginine",
+  كافيين: "caffeine",
+  حرق: "fat burner lipo",
+  فات: "fat burner",
+  فيتامين: "vitamin",
+  مالتى: "multi",
+  مولتي: "multi",
+  شيكر: "shaker",
+  اكسسوار: "accessories",
+  اكسسوارات: "accessories",
+  مكمل: "supplement",
+  مكملات: "supplement",
+  جينر: "gainer mass",
+  ماس: "mass",
+  جلوتامين: "glutamine",
+  كرنيتين: "carnitine",
+  سيتريلين: "citrulline",
+  اميجا: "omega",
+  اوميجا: "omega",
+  زنك: "zinc",
+  مالتيفيتامين: "multivitamin",
+  كرياتين_مونوهيدرات: "creatine monohydrate",
+};
+const hay = (p: Product) =>
+  norm(
+    `${p.name.ar} ${p.name.en} ${p.brand} ${p.description.ar} ${p.description.en} ` +
+    (p.variants ?? []).map((v) => `${v.flavor?.ar ?? ""} ${v.flavor?.en ?? ""} ${v.size}`).join(" ")
+  );
+// عدد كلمات البحث اللي المنتج ردّ عليها: أي كلمة تنفع لوحدها، واللي يجمع أكتر يتقدّم.
+export function score(p: Product, q: string) {
   const words = norm(q).split(/\s+/).filter(Boolean);
+  if (!words.length) return 0;
   const h = hay(p);
-  return words.every((w) => h.includes(w));
+  let n = 0;
+  for (const w of words) {
+    if (h.includes(w)) { n += 1; continue; }
+    const alias = AR_ALIASES[w];
+    if (alias && alias.split(" ").some((a) => a && h.includes(a))) n += 1;
+  }
+  return n;
+}
+export function matches(p: Product, q: string) {
+  return !norm(q).trim() || score(p, q) > 0;
 }
 
 // Same filter/sort rules as the mock adapter, over any product list (used by the live catalog and by the browser).
 export function listFrom(products: Product[], categories: Category[], q: ListQuery) {
     let base = products.filter((p) => (q.category ? p.categoryId === categories.find((c) => c.slug === q.category)?.id : true));
-    if (q.q) base = base.filter((p) => matches(p, q.q!));
+    // البحث: أي كلمة بتحقق بتدخل، والترتيب بيرفع اللي حقّق كلمات أكتر.
+    let hits: Map<string, number> | null = null;
+    if (q.q) {
+      const sc = new Map<string, number>();
+      base = base.filter((p) => { const n = score(p, q.q!); if (n > 0) sc.set(p.id, n); return n > 0; });
+      hits = sc;
+    }
     const all = base.length;
     const brands = Array.from(new Set(base.map((p) => p.brand).filter(Boolean))).sort();
     const maxPrice = Math.max(0, ...base.map((p) => p.price));
@@ -33,7 +90,7 @@ export function listFrom(products: Product[], categories: Category[], q: ListQue
       "created-descending": (a, b) => b.createdAt.localeCompare(a.createdAt),
       "best-selling": (a, b) => (b.sold30 ?? 0) - (a.sold30 ?? 0),
       featured: (a, b) => b.sold * b.rating - a.sold * a.rating,
-      relevance: (a, b) => b.sold - a.sold,
+      relevance: (a, b) => (hits?.get(b.id) ?? 0) - (hits?.get(a.id) ?? 0) || b.sold - a.sold,
     };
     items = [...items].sort(sorters[s] || sorters.featured);
     return { items, total: items.length, all, brands, maxPrice };

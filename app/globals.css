@@ -109,3 +109,7 @@ details[open] > p { animation: fadeup .4s var(--ease); }
   html.js .rv:not(.in), html.js .stagger > *:not(.in) { opacity: 1; translate: none; }
   .marquee-track { animation: none !important; }
 }
+
+/* حماية من أي عنصر بعرض 100vw (شريط الماركات) اللي بيزوّد سكرول أفقي قديم
+   بعرض سكرول البار في الديسكتوب. clip مش بيوقف sticky زي hidden. */
+body { overflow-x: clip; }
