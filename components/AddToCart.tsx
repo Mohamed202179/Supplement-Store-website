@@ -40,6 +40,15 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const v = p.variants.find((x) => x.id === variantId) ?? chosen ?? null;
   const out = !v || v.stock <= 0;
 
+  // كارت نوع واحد في «كل المنتجات» بيفتح الصفحة بـ?v=: بنبدأ على نفس النوع
+  // اللي الكارت كان بيعرضه (نفس الصورة والسعر). الاختيار اليدوي بعد كده زي ما هو.
+  useEffect(() => {
+    try {
+      const wanted = new URLSearchParams(window.location.search).get("v");
+      if (wanted && p.variants.some((x) => x.id === wanted)) setVariantId(wanted);
+    } catch { /* من غير رابط: النوع الافتراضي زي ما كان */ }
+  }, [p.variants]);
+
   // بنبلّغ الجاليري بالنوع المختار، عشان يعرض صور النوع ده لو ليه صور.
   const { set: setVariantPick } = useVariantPick();
   useEffect(() => { setVariantPick(v?.id ?? ""); }, [v?.id, setVariantPick]);
