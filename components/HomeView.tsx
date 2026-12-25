@@ -135,6 +135,13 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       .filter((src) => !picked.includes(src));
     return [...picked, ...rest].slice(0, 3);
   })();
+  // صور حركة كارت «Bundles offers» (طلب المالك): التلات تيوبات اللي في صورة الكارت الأصلية
+  // مقطوعة لصور شفافة لوحدها عشان يلفّوا على دايرة.
+  const DD_BUNDLES_ORBIT = [
+    "/dd-cards/bundles-tub-1.png",
+    "/dd-cards/bundles-tub-2.png",
+    "/dd-cards/bundles-tub-3.png",
+  ];
   const ddCards = site.ddCatCards.length
     ? site.ddCatCards.map((card) => ({
         href: ddCatHref(lang, card.target),
@@ -142,11 +149,12 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         count: catCount(card.target),
         img: card.img || catImage(card.target),
         imgs: undefined,
+        orbit: card.target === BUNDLES_CARD.target ? DD_BUNDLES_ORBIT : undefined,
       }))
     : [
         // أول كارتين في القسم (طلب المالك): «Bundles offers» ← الباكدجات،
         // و«New arrivals» ← أحدث المنتجات.
-        { href: `/${lang}${BUNDLES_CARD.target}`, label: BUNDLES_CARD.name_ar, count: null, img: BUNDLES_CARD.img },
+        { href: `/${lang}${BUNDLES_CARD.target}`, label: BUNDLES_CARD.name_ar, count: null, img: BUNDLES_CARD.img, orbit: DD_BUNDLES_ORBIT },
         { href: `/${lang}${NEW_ARRIVALS_CARD.target}`, label: NEW_ARRIVALS_CARD.name_ar, count: null, img: NEW_ARRIVALS_CARD.img },
         ...cats.map((c) => ({
           href: `/${lang}/collections/${c.slug}`,

@@ -332,6 +332,57 @@
 .dd-cat-packimg:nth-child(1) { top: 6%; inset-inline-start: 2%; }
 .dd-cat-packimg:nth-child(2) { top: 4%; inset-inline-end: 2%; }
 .dd-cat-packimg:nth-child(3) { top: 38%; inset-inline-start: 24%; z-index: 2; width: 60%; }
+/* حركة كارت «Bundles offers» (طلب المالك): التلات صور بيلفّوا على مسار دايرة باستمرار
+   (دورة كاملة كل ١٠.٥ ثانية بسرعة ثابتة، من غير أي وقفة في اللف)، واللي في النص بس
+   بتكبر ٢٥٪ وتثبت مكبّرة ٣ ثواني وظلها أقوى، والتانيتين بتفضل ٧٥٪ من حجمها. */
+.dd-cat-orbit { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.dd-orbit-arm {
+  position: absolute; left: 50%; top: calc(50% - 6px); width: 0; height: 0;
+  animation: dd-orbit-spin 10.5s linear infinite, dd-orbit-z 10.5s linear infinite;
+  will-change: transform;
+}
+.dd-orbit-pos {
+  position: absolute; left: 0; top: 0; width: 0; height: 0;
+  transform: translateY(58px);
+  /* لفّة عكسية بنفس السرعة: الصور بتفضل واقفة عمودي وهي بتلف على الدايرة */
+  animation: dd-orbit-counter 10.5s linear infinite;
+}
+.dd-orbit-tub {
+  position: absolute; left: 0; top: 0; width: 82px; height: auto;
+  transform-origin: 0 0;
+  animation: dd-orbit-hold 10.5s linear infinite;
+  will-change: transform, filter;
+}
+@keyframes dd-orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+@keyframes dd-orbit-counter {
+  from { transform: translateY(58px) rotate(0deg); }
+  to { transform: translateY(58px) rotate(360deg); }
+}
+@keyframes dd-orbit-z {
+  0% { z-index: 4; } 16.667% { z-index: 1; } 83.333% { z-index: 1; } 85.714% { z-index: 4; } 100% { z-index: 4; }
+}
+@keyframes dd-orbit-hold {
+  0%      { transform: scale(1.25) translate(-50%, -50%); filter: drop-shadow(0 16px 21px rgba(20, 18, 58, .46)); }
+  14.286% { transform: scale(1.25) translate(-50%, -50%); filter: drop-shadow(0 16px 21px rgba(20, 18, 58, .46)); }
+  15.476% { transform: scale(1) translate(-50%, -50%); }
+  16.667% { transform: scale(.75) translate(-50%, -50%); filter: drop-shadow(0 6px 8px rgba(20, 18, 58, .16)); }
+  83.333% { transform: scale(.75) translate(-50%, -50%); filter: drop-shadow(0 6px 8px rgba(20, 18, 58, .16)); }
+  84.524% { transform: scale(1) translate(-50%, -50%); }
+  85.714% { transform: scale(1.25) translate(-50%, -50%); filter: drop-shadow(0 16px 21px rgba(20, 18, 58, .46)); }
+  100%    { transform: scale(1.25) translate(-50%, -50%); filter: drop-shadow(0 16px 21px rgba(20, 18, 58, .46)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dd-orbit-arm { animation: none; }
+  .dd-orbit-pos { animation: none; }
+  .dd-orbit-tub { animation: none; transform: scale(.75) translate(-50%, -50%); }
+  .dd-orbit-arm:nth-child(1) { transform: rotate(0deg); }
+  .dd-orbit-arm:nth-child(2) { transform: rotate(-120deg); }
+  .dd-orbit-arm:nth-child(3) { transform: rotate(-240deg); }
+  .dd-orbit-arm:nth-child(1) .dd-orbit-tub { transform: scale(1.25) translate(-50%, -50%); }
+}
 .dd-cat-ring {
   position: absolute; z-index: 0; top: 50%; left: 50%; width: min(205px, 100%); aspect-ratio: 1;
   transform: translate(-50%, -56%); border-radius: 50%;

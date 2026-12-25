@@ -12,6 +12,9 @@ export type DdCategoryCard = {
   img?: string;
   // كولاج صور المنتجات (زي كارت الباكدج): بيظهر مكان الصورة الواحدة لما يبقى فيه أكتر من صورة.
   imgs?: string[];
+  // حركة كارت «Bundles offers» (طلب المالك): ٣ صور بيلفّوا على مسار دايرة باستمرار،
+  // واللي في النص بتكبر ٢٥٪ وتثبت ٣ ثواني، والتانيتين بتصغروا ٢٥٪.
+  orbit?: string[];
 };
 
 // أقسام المتجر بتصميم القالب الجديد، بنفس قياسات نسخة التصميم:
@@ -123,7 +126,28 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
           <Link key={c.href} href={c.href} className="dd-cat-card">
             <span className="dd-cat-stage" aria-hidden="true">
               <span className="dd-cat-ring" />
-              {c.imgs && c.imgs.length > 1 ? (
+              {c.orbit && c.orbit.length === 3 ? (
+                <span className="dd-cat-orbit" aria-hidden="true">
+                  {c.orbit.map((src, i) => (
+                    <span
+                      key={i}
+                      className="dd-orbit-arm"
+                      style={{ animationDelay: `${-3.5 * i}s` }}
+                    >
+                      <span className="dd-orbit-pos" style={{ animationDelay: `${-3.5 * i}s` }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={src}
+                          alt=""
+                          loading="lazy"
+                          className="dd-orbit-tub"
+                          style={{ animationDelay: `${-3.5 * i}s` }}
+                        />
+                      </span>
+                    </span>
+                  ))}
+                </span>
+              ) : c.imgs && c.imgs.length > 1 ? (
                 <span className="dd-cat-packs" aria-hidden="true">
                   {c.imgs.slice(0, 3).map((src, i) => (
                     // eslint-disable-next-line @next/next/no-img-element
