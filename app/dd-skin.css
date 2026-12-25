@@ -308,6 +308,9 @@
 .dd-cat-stage {
   position: relative; display: grid; place-items: center;
   height: 260px; padding-top: 2px; margin-inline: -14px;
+  /* عشان حركة اللف تتقاس بعرض المسرح نفسه (مش بعرض الشاشة) وتفضل جوه الكارت
+     على أي مقاس: موبايل ٣٩٠ فيه المسرح ١٣٨px، والديسكتوب ٢٦٠px. */
+  container-type: inline-size;
 }
 /* الدايرة المنقّطة بتلف ببطء (دورة كل ٢٤ ثانية) — حركة هادية تحت المنتج،
    المنتج نفسه ما بيتحركش. transform شامل التمركز عشان اللف ما يزحش الدايرة. */
@@ -335,7 +338,17 @@
 /* حركة كارت «Bundles offers» (طلب المالك): التلات صور بيلفّوا على مسار دايرة باستمرار
    (دورة كاملة كل ١٠.٥ ثانية بسرعة ثابتة، من غير أي وقفة في اللف)، واللي في النص بس
    بتكبر ٢٥٪ وتثبت مكبّرة ٣ ثواني وظلها أقوى، والتانيتين بتفضل ٧٥٪ من حجمها. */
-.dd-cat-orbit { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.dd-cat-orbit {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  /* عرض الصورة الأساسي ونصف قطر مسار اللف: بيتصغّروا مع عرض المسرح، وبسقف
+     نفس المقاسات المعتمدة على الديسكتوب (٨٢px و٥٨px). المساحة كلها جوه الكارت. */
+  --orb-w: min(84px, 33cqw);
+  --orb-r: min(58px, 24cqw);
+  overflow: hidden;
+}
+@supports not (width: 1cqw) {
+  .dd-cat-orbit { --orb-w: 82px; --orb-r: 58px; }
+}
 .dd-orbit-arm {
   position: absolute; left: 50%; top: calc(50% - 6px); width: 0; height: 0;
   animation: dd-orbit-spin 10.5s linear infinite, dd-orbit-z 10.5s linear infinite;
@@ -343,12 +356,12 @@
 }
 .dd-orbit-pos {
   position: absolute; left: 0; top: 0; width: 0; height: 0;
-  transform: translateY(58px);
+  transform: translateY(var(--orb-r));
   /* لفّة عكسية بنفس السرعة: الصور بتفضل واقفة عمودي وهي بتلف على الدايرة */
   animation: dd-orbit-counter 10.5s linear infinite;
 }
 .dd-orbit-tub {
-  position: absolute; left: 0; top: 0; width: 82px; height: auto;
+  position: absolute; left: 0; top: 0; width: var(--orb-w); height: auto;
   /* Tailwind بيرفع max-width:100% على كل الصور، والأب هنا عرضه صفر،
      فالصور كانت بتطلع بعرض 0 — لازم نلغيها. */
   max-width: none;
@@ -361,8 +374,8 @@
   to { transform: rotate(-360deg); }
 }
 @keyframes dd-orbit-counter {
-  from { transform: translateY(58px) rotate(0deg); }
-  to { transform: translateY(58px) rotate(360deg); }
+  from { transform: translateY(var(--orb-r)) rotate(0deg); }
+  to { transform: translateY(var(--orb-r)) rotate(360deg); }
 }
 @keyframes dd-orbit-z {
   0% { z-index: 4; } 16.667% { z-index: 1; } 83.333% { z-index: 1; } 85.714% { z-index: 4; } 100% { z-index: 4; }
