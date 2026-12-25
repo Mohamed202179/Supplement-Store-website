@@ -8,8 +8,6 @@ export type DdCatCard = {
   name_en: string;
   target: string;    // slug قسم موجود، أو مسار يبدأ بـ / (زي /collections/all)
   img: string;       // لينك صورة، فاضي = صورة القسم من storefront_category_images
-  // أسماء منتجات مختارة يدويًا لصور الكارت (لغاية ٣). فاضية = الأكثر مبيعًا تلقائيًا.
-  picks: string[];
 };
 
 function str(v: unknown): string {
@@ -30,10 +28,7 @@ export function parseDdCatCards(raw?: string | null): DdCatCard[] {
       const name_ar = str(o.name_ar);
       const name_en = str(o.name_en);
       if (!target || !(name_ar || name_en)) continue;
-      const picks = Array.isArray(o.picks)
-        ? (o.picks as unknown[]).map((x) => str(x)).filter(Boolean).slice(0, 3)
-        : [];
-      out.push({ slug: slug || `card-${out.length + 1}`, name_ar, name_en, target, img: str(o.img), picks });
+      out.push({ slug: slug || `card-${out.length + 1}`, name_ar, name_en, target, img: str(o.img) });
     }
     return out;
   } catch {
@@ -44,7 +39,6 @@ export function parseDdCatCards(raw?: string | null): DdCatCard[] {
 export function serializeDdCatCards(cards: DdCatCard[]): string {
   return JSON.stringify(cards.map((c) => ({
     slug: c.slug, name_ar: c.name_ar, name_en: c.name_en, target: c.target, img: c.img,
-    picks: c.picks ?? [],
   })));
 }
 
@@ -61,7 +55,6 @@ export const BUNDLES_CARD: DdCatCard = {
   name_en: "Bundles offers",
   target: "/bundles",
   img: "/dd-cards/bundles-offers.png",
-  picks: [],
 };
 
 // كارت «New arrivals» تاني كارت (طلب المالك): بيوصل لأحدث المنتجات.
@@ -71,13 +64,12 @@ export const NEW_ARRIVALS_CARD: DdCatCard = {
   name_en: "New arrivals",
   target: "/collections/all?sort=created-descending",
   img: "/dd-cards/new-arrivals.png",
-  picks: [],
 };
 
 export function seedCatCards(cats: { slug: string; name: string }[]): DdCatCard[] {
   return [
     { ...BUNDLES_CARD },
     { ...NEW_ARRIVALS_CARD },
-    ...cats.map((c) => ({ slug: c.slug, name_ar: c.name, name_en: "", target: c.slug, img: "", picks: [] })),
+    ...cats.map((c) => ({ slug: c.slug, name_ar: c.name, name_en: "", target: c.slug, img: "" })),
   ];
 }
