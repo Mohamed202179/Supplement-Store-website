@@ -113,19 +113,27 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   const accessoriesId = accessoriesCat?.id ?? "";
   const isAccessories = (target: string) =>
     Boolean(accessoriesId) && (resolveCat(target)?.id === accessoriesId || target === "accessories" || target === accessoriesId);
+  // صور كارت الإكسسوارات: مختارة يدويًا بترتيب ثابت (طلب المالك).
+  // لو أي اسم مش موجود، بنكمّل من باقي منتجات القسم (الأكثر مبيعًا ثم أبجديًا).
+  const ACCESSORY_PICK = ["Shdad 8", "Shaker", "Mini protein keychain"];
   const accessoryImgs = (() => {
     if (!accessoriesId) return [] as string[];
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const p of [...all.items]
-      .filter((p) => p.categoryId === accessoriesId && p.image)
-      .sort((a, b) => (Number(b.sold) || 0) - (Number(a.sold) || 0) || String(a.name?.ar ?? a.name?.en ?? "").localeCompare(String(b.name?.ar ?? b.name?.en ?? ""), "ar"))) {
-      if (seen.has(p.image!)) continue;
-      seen.add(p.image!);
-      out.push(p.image!);
-      if (out.length === 3) break;
+    const pool = all.items.filter((p) => p.categoryId === accessoriesId && p.image);
+    const picked: string[] = [];
+    for (const want of ACCESSORY_PICK) {
+      const hit = pool.find((p) => {
+        const ar = String(p.name?.ar ?? "").trim().toLowerCase();
+        const en = String(p.name?.en ?? "").trim().toLowerCase();
+        const w = want.trim().toLowerCase();
+        return ar === w || en === w;
+      });
+      if (hit && hit.image && !picked.includes(hit.image)) picked.push(hit.image);
     }
-    return out;
+    const rest = [...pool]
+      .sort((a, b) => (Number(b.sold) || 0) - (Number(a.sold) || 0) || String(a.name?.ar ?? "").localeCompare(String(b.name?.ar ?? ""), "ar"))
+      .map((p) => p.image!)
+      .filter((src) => !picked.includes(src));
+    return [...picked, ...rest].slice(0, 3);
   })();
   const ddCards = site.ddCatCards.length
     ? site.ddCatCards.map((card) => ({
