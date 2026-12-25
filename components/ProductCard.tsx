@@ -20,7 +20,7 @@ export default function ProductCard({ p, lang, texts, priority = false, prefetch
   const shownPrice = chosen?.price ?? p.price;
   const badge = out ? tr("outOfStock", lang, texts) : p.badge === "sale" ? tr("sale", lang, texts) : p.badge === "new" ? tr("newB", lang, texts) : p.badge === "best" ? tr("best", lang, texts) : null;
   return (
-    <Link href={`/${lang}/products/${p.slug}`} prefetch={prefetch} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition lift hover:border-neutral-900">
+    <Link href={`/${lang}/products/${p.slug}${p.cardVariant ? `?v=${encodeURIComponent(p.cardVariant)}` : ""}`} prefetch={prefetch} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition lift hover:border-neutral-900">
       <div className="relative">
         <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} className="aspect-square w-full transition group-hover:scale-[1.03]" />
         {badge && <span className={`absolute top-2 start-2 rounded px-2 py-0.5 text-[11px] font-extrabold ${out ? "bg-neutral-800 text-white" : p.badge === "sale" ? "bg-red-600 text-white" : "bg-brand-accent text-black"}`}>{badge}</span>}

@@ -17,7 +17,9 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
   const shownPrice = chosen?.price ?? p.price;
   const labelText = cardLabel(p, chosen, lang);
   const metaParts = labelText ? [{ text: labelText, ltr: false }] : [];
-  const href = `/${lang}/products/${p.slug}`;
+  // كارت نوع واحد بيفتح صفحة المنتج على نفس النوع (?v=)، عشان الصورة والسعر
+  // اللي على الكارت هما اللي يلاقيهم العميل جوه.
+  const href = `/${lang}/products/${p.slug}${p.cardVariant ? `?v=${encodeURIComponent(p.cardVariant)}` : ""}`;
   // نسبة الخصم: من السعر القديم وسعر البيع. بتظهر شارة صغيرة على الصورة بنفس
   // شكل شارات الموقع (dd-pc-badge)، والسعر القديم مشطوب جنب الجديد.
   const off = p.compareAt && p.compareAt > shownPrice ? Math.round((1 - shownPrice / p.compareAt) * 100) : 0;

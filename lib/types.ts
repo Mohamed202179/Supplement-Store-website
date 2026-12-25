@@ -21,6 +21,9 @@ export interface Product {
   // النوع اللي ملوش صور مش بيبقى ليه مفتاح هنا، والصفحة بترجع لصور المنتج.
   variantImages?: Record<string, string[]>;
   variants: Variant[]; createdAt: string; sold: number;
+  // كارت نوع واحد في صفحة «كل المنتجات»: معرّف النوع اللي الكارت بيمثله،
+  // وبيتبعت في لينك صفحة المنتج (?v=) عشان الصفحة تفتح على نفس النوع.
+  cardVariant?: string;
   // الوحدات المبيعة في آخر ٣٠ يوم من الـPOS (view: storefront_bestsellers).
   // بتُستخدم في ترتيب «الأكثر مبيعًا» بس. مش موجودة = صفر (الترتيب القديم زي ما هو).
   sold30?: number;

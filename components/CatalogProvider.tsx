@@ -14,6 +14,7 @@ export function useCatalog() {
   if (!c) throw new Error("CatalogProvider missing");
   return {
     products: c.products,
+    categories: c.categories,
     list: (q: ListQuery) => listFrom(c.products, c.categories, q),
     suggest: (q: string) => suggestFrom(c.products, c.categories, q),
   };

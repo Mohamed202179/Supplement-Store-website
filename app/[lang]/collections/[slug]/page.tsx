@@ -30,7 +30,7 @@ export default async function Collection({ params }: { params: { lang: string; s
           </div>
         </div>
       </section>
-      <div className="container-x py-8"><Suspense fallback={<div className="min-h-[50vh]" />}><Listing lang={lang} category={cat?.slug} /></Suspense></div>
+      <div className="container-x py-8"><Suspense fallback={<div className="min-h-[50vh]" />}><Listing lang={lang} category={cat?.slug} flatVariants={params.slug === "all"} /></Suspense></div>
     </>
   );
 }
