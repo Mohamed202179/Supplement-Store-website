@@ -170,7 +170,7 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     view<Row>("storefront_settings?select=key,value"),
     // العرض الشغال دلوقتي من جدول العروض (sql/35_web_deal.sql). كاش ١٠ ثواني عشان
     // الشريحة تقلب على العرض اللي بعده قريب من الصفر، من غير ما الصفحة كلها تبقى ديناميك.
-    view<{ product_id: string; ends_at: string | null }>("storefront_deal?select=product_id,ends_at&order=ends_at.asc.nullslast&limit=10", 10),
+    view<{ product_id: string; ends_at: string | null }>("storefront_deal?select=product_id,ends_at&order=ends_at.asc.nullslast&limit=30", 10),
   ]);
   // كل عرض بيخلص آخر الأسبوع (السبت ٠٠:٠٠ بتوقيت القاهرة). sql/37 بيثبّت التاريخ ده
   // في القاعدة نفسها (فالخصم والسعر بيقفوا معاه)؛ الحساب هنا ضمان إن الشريحة
