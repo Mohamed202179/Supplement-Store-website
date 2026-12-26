@@ -34,6 +34,17 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [needsSql, setNeedsSql] = useState(false);
   // مدة كل عرض في القائمة (بالأيام) — مفتاحها صف العرض.
   const [dur, setDur] = useState<Record<string, string>>({});
+  // آخر الأسبوع بتوقيت القاهرة (السبت ٠٠:٠٠) — للعرض في الشاشة بس.
+  // القرار النهائي في القاعدة (daily_dose.week_end)، عشان توقيت القاهرة والصيفي يتحسبوا مرة واحدة.
+  const weekEndDay = (() => {
+    try {
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const d = new Date(today + "T00:00:00Z");
+      const dow = d.getUTCDay(); // ٦ = السبت
+      const add = dow === 6 ? 7 : 6 - dow;
+      return new Date(d.getTime() + add * 86400000).toISOString().slice(0, 10);
+    } catch { return ""; }
+  })();
 
   const flat = useMemo(() => products.flatMap((p) => p.variants.map((v) => ({ id: v.id, price: v.price, label: p.name + (v.label ? ` — ${v.label}` : "") }))), [products]);
   // المنتج كوحدة (بأنواعه) — للعرض بسعر البيع.
@@ -278,8 +289,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block"><span className="text-xs font-bold">{ar ? "مدة العرض (أيام)" : "Offer duration (days)"}</span>
-            <input className="input mt-1 w-full" dir="ltr" inputMode="numeric" placeholder="7" value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value.replace(/[^0-9]/g, "") })} /></label>
+          <label className="block"><span className="text-xs font-bold">{ar ? "مدة أقصر (أيام) — اختياري" : "Shorter duration (days) — optional"}</span>
+            <input className="input mt-1 w-full" dir="ltr" inputMode="numeric" placeholder={ar ? "لآخر الأسبوع" : "until week end"} value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value.replace(/[^0-9]/g, "") })} />
+            <span className="mt-1 block text-[11px] text-neutral-500">
+              {ar
+                ? `كل عرض بيخلص آخر الأسبوع — السبت ${weekEndDay} الساعة ٠٠:٠٠. اكتب أيام أقل لو عايزه يخلص قبل كده.`
+                : `Every offer ends at the end of the week — Saturday ${weekEndDay} at 00:00. Enter fewer days to end it earlier.`}
+            </span></label>
           <label className="flex items-center gap-2 pt-6 text-sm">
             <input type="checkbox" checked={form.banner} onChange={(e) => setForm({ ...form, banner: e.target.checked })} />
             <span>{ar ? "يظهر في شريحة «عرض الأسبوع»" : "Show in the deal slide"}</span>
@@ -319,7 +335,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                   {r.ends ? ` · ${ar ? "لحد" : "until"} ${String(r.ends).slice(0, 10)}` : ""}
                 </p>
               </div>
-              <div className="flex items-center gap-1" title={ar ? "مدة العرض بالأيام — فاضي يعني من غير تاريخ نهاية" : "Offer duration in days — empty means no end date"}>
+              <div className="flex items-center gap-1" title={ar ? "أيام أقل لو عايز العرض يخلص قبل آخر الأسبوع — فاضي يعني لآخر الأسبوع" : "Fewer days to end it before the week ends — empty means end of the week"}>
                 <input className="input w-16 px-2 py-1 text-xs" dir="ltr" inputMode="numeric" placeholder={ar ? "أيام" : "days"}
                   value={dur[r.key] ?? ""}
                   onChange={(e) => setDur((d) => ({ ...d, [r.key]: e.target.value.replace(/[^0-9]/g, "") }))}
