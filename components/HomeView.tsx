@@ -292,7 +292,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
           <div className="dd-hb-head">
             <h2 className="dd-hb-title">{tr("bundlesTitle", lang)}</h2>
             <Link href={`/${lang}/bundles`} className="dd-hb-link">
-              {tr("viewAll", lang)}<span aria-hidden="true">←</span>
+              {tr("viewAll", lang)}<span aria-hidden="true">{lang === "ar" ? "←" : "→"}</span>
             </Link>
           </div>
           <BundleCarousel count={bundles.length} lang={lang}>
