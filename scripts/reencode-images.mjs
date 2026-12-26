@@ -122,7 +122,7 @@ async function bucketsFor(p) {
 }
 
 const variantPath = (p, w) => `${p.replace(/\.[^./]+$/, "")}-w${w}.webp`;
-const isVariant = (p) => /-w(600|1200)\.webp$/i.test(p);
+const isVariant = (p) => /-w(400|600|1200)\.webp$/i.test(p);
 const isImage = (o) => (o.mime ? o.mime.startsWith("image/") : /\.(jpe?g|png|webp|avif)$/i.test(o.path));
 const kb = (n) => `${Math.round(n / 1024)} KB`;
 const mb = (n) => `${(n / 1048576).toFixed(2)} MB`;
@@ -210,7 +210,7 @@ for (const p of projects) {
       if (isVariant(o.path)) { t.skippedOther++; return false; }
       if (!isImage(o)) { t.skippedOther++; return false; }
       if (o.size && o.size < MIN_KB * 1024) { t.skippedSmall++; return false; }
-      const need = [600, 1200].filter((w) => !have.has(variantPath(o.path, w)));
+      const need = [400, 600, 1200].filter((w) => !have.has(variantPath(o.path, w)));
       if (!need.length) { t.skippedHave++; return false; }
       return true;
     });
@@ -229,7 +229,7 @@ for (const p of projects) {
           // الأصل WebP وعرضه 1200 أو أقل؟ الأصل نفسه يكفي للكبير، بنعمل 600 بس.
           const alreadyHero = (meta.format === "webp") && (meta.width || 0) <= MAX_WIDTH;
           let made = 0;
-          for (const [w, q] of [[1200, 82], [600, 78]]) {
+          for (const [w, q] of [[1200, 82], [600, 78], [400, 74]]) {
             const target = variantPath(o.path, w);
             if (have.has(target)) continue;
             if (w === 1200 && alreadyHero) continue;

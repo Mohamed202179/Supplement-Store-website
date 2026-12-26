@@ -53,10 +53,10 @@ export function cardCandidates(url: string): string[] {
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return [url];
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return [url];
+  // نسخة 400 مش موجودة على التخزين أصلًا (الرفع والـworkflow بيعملوا 600 و1200
+  // بس)، فطلبها كان بيفشل على كل كارت قبل ما نوصل لنسخة شغالة. بنبدأ من 600.
   return [
-    `${m[1]}-w400.webp?v=${WEBP_VERSION}`,
     `${m[1]}-w600.webp?v=${WEBP_VERSION}`,
-    `${m[1]}-w400.jpg?v=${VERSION}`,
     url,
   ];
 }
@@ -67,7 +67,7 @@ export function cardSrcSet(url: string): string | undefined {
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return undefined;
-  return `${m[1]}-w400.webp?v=${WEBP_VERSION} 400w, ${m[1]}-w600.webp?v=${WEBP_VERSION} 600w`;
+  return `${m[1]}-w600.webp?v=${WEBP_VERSION} 600w`;
 }
 
 export function variantSrc(url: string, size: ImgSize, format: VariantFormat = "jpg"): string {

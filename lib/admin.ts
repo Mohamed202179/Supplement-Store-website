@@ -207,7 +207,7 @@ export async function adminUploadImage(file: File, folder: string, token: string
   // نسخ WebP للصورة الأصلية (شفافة لو الأصل شفاف) — بتشتغل للأصل JPEG والشفاف الاتنين.
   if (original.ext === "jpg" || original.ext === "webp" || original.ext === "png") {
     // النسختين مكمّلين: لو واحدة فشلت، اللي بيطلبها بيرجع للأصل.
-    for (const [w, q] of [[1200, 0.82], [600, 0.78]] as const) {
+    for (const [w, q] of [[1200, 0.82], [600, 0.78], [400, 0.74]] as const) {
       const v = await encode(file, w, q);
       if (v.ext !== "webp") continue;
       try { await putObject(`${base}-w${w}.webp`, v, token); } catch { /* بيرجع للأصل */ }

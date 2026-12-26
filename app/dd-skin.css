@@ -417,14 +417,14 @@ a.dd-pick-tile:active { transform: scale(.98); }
   /* عرض الصورة الأساسي ونصف قطر مسار اللف: بيتصغّروا مع عرض المسرح، وبسقف
      نفس المقاسات المعتمدة على الديسكتوب (٨٢px و٥٨px). المساحة كلها جوه الكارت. */
   --orb-w: min(84px, 33cqw);
-  --orb-r: min(58px, 24cqw);
+  --orb-r: min(52px, 24cqw);
   overflow: hidden;
 }
 @supports not (width: 1cqw) {
-  .dd-cat-orbit { --orb-w: 82px; --orb-r: 58px; }
+  .dd-cat-orbit { --orb-w: 82px; --orb-r: 52px; }
 }
 .dd-orbit-arm {
-  position: absolute; left: 50%; top: calc(50% - 6px); width: 0; height: 0;
+  position: absolute; left: 50%; top: calc(50% - 10px); width: 0; height: 0;
   animation: dd-orbit-spin 10.5s linear infinite, dd-orbit-z 10.5s linear infinite;
   will-change: transform;
 }

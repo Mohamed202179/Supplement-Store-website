@@ -36,14 +36,34 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [navTick, setNavTick] = useState(0);
-  const goTo = (n: number) => { setI(((n % slides) + slides) % slides); setNavTick((t) => t + 1); };
+  const [snap, setSnap] = useState(false);
+  const visual = i % slides;
+  // الرجوع من الشريحة التالتة للأولى بيعدّي على نسخة من الأولى في آخر التراك
+  // (i = slides) وبعدين يرجع للأصلية من غير حركة، فمفيش لفّة عكسية تعدّي
+  // على الشريحة التانية بسرعة زي ما كان بيحصل.
+  const goTo = (n: number) => {
+    if (i >= slides) return;
+    const target = ((n % slides) + slides) % slides;
+    setI(i === slides - 1 && target === 0 ? slides : target);
+    setNavTick((t) => t + 1);
+  };
+  const resetClone = () => {
+    setSnap(true);
+    setI(0);
+    requestAnimationFrame(() => requestAnimationFrame(() => setSnap(false)));
+  };
+  useEffect(() => {
+    if (i !== slides) return;
+    const t = setTimeout(resetClone, 900);
+    return () => clearTimeout(t);
+  }, [i, slides]);
   const [countdown, setCountdown] = useState("");
   const x0 = useRef(0);
   const sign = ar ? 1 : -1;
 
   useEffect(() => {
     if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => { if (!document.hidden) setI((n) => (n + 1) % slides); }, 6500);
+    const id = setInterval(() => { if (!document.hidden) setI((n) => (n >= slides ? 0 : n + 1)); }, 6500);
     return () => clearInterval(id);
   }, [paused, slides, navTick]);
 
@@ -143,20 +163,21 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
       aria-label={ar ? "الهيرو وعرض الأسبوع والاستشارة المجانية" : "Hero, deal of the week, and free consultation"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      onFocus={(e) => { if (e.target instanceof HTMLElement && e.target.matches(":focus-visible")) setPaused(true); }}
       onBlur={() => setPaused(false)}
     >
       <div className="dd-hero-viewport">
         <div
           className="dd-hero-track"
-          style={{ transform: `translateX(${sign * i * 100}%)` }}
+          style={{ transform: `translateX(${sign * i * 100}%)`, transition: snap ? "none" : undefined }}
+          onTransitionEnd={() => { if (i === slides) resetClone(); }}
           onTouchStart={(e) => { x0.current = e.touches[0].clientX; }}
           onTouchEnd={(e) => {
             const d = e.changedTouches[0].clientX - x0.current;
-            if (Math.abs(d) > 40) goTo(i + (d < 0 ? 1 : -1));
+            if (Math.abs(d) > 40) goTo(visual + (d < 0 ? 1 : -1));
           }}
         >
-          <article className="dd-slide" aria-hidden={i !== 0} inert={i !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
+          <article className="dd-slide" aria-hidden={visual !== 0} inert={visual !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
             <picture>
               {img0d && <source media="(min-width: 768px)" srcSet={img0d} />}
               <img className="dd-slide-img" src={img0} alt="" fetchPriority="high" />
@@ -171,7 +192,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             </div>
           </article>
 
-          <article className="dd-slide dd-slide-banner" aria-hidden={i !== dealIndex} inert={i !== dealIndex ? true : undefined} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
+          <article className="dd-slide dd-slide-banner" aria-hidden={visual !== dealIndex} inert={visual !== dealIndex ? true : undefined} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
             <picture>
               {img1d && <source media="(min-width: 768px)" srcSet={img1d} />}
               <img className="dd-slide-img" src={img1} alt="" loading="lazy" />
@@ -184,7 +205,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             </div>
           </article>
 
-          <article className="dd-slide dd-slide-pick" aria-hidden={i !== consultIndex} inert={i !== consultIndex ? true : undefined} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية — اختر هدفك` : `${slides} of ${slides}: Free consultation — pick your goal`}>
+          <article className="dd-slide dd-slide-pick" aria-hidden={visual !== consultIndex} inert={visual !== consultIndex ? true : undefined} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية — اختر هدفك` : `${slides} of ${slides}: Free consultation — pick your goal`}>
             <div className="dd-pick-body">
               <p className="dd-pick-eyebrow">{badge2}</p>
               <h2 className="dd-pick-title">{title2}</h2>
@@ -212,6 +233,15 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
               )}
             </div>
           </article>
+          <article className="dd-slide" aria-hidden="true" inert>
+            <picture>
+              {img0d && <source media="(min-width: 768px)" srcSet={img0d} />}
+              <img className="dd-slide-img" src={img0} alt="" loading="lazy" />
+            </picture>
+            <div className="dd-ctas">
+              <Link href={href0} className="dd-btn" tabIndex={-1}>{btn0}</Link>
+            </div>
+          </article>
         </div>
       </div>
       {slides > 1 && (
@@ -220,9 +250,9 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             <button
               key={k}
               type="button"
-              className={k === i ? "dd-dot on" : "dd-dot"}
+              className={k === visual ? "dd-dot on" : "dd-dot"}
               aria-label={k === 0 ? (ar ? "اعرض الهيرو" : "Show hero") : k === consultIndex ? (ar ? "اعرض الاستشارة المجانية" : "Show free consultation") : (ar ? "اعرض عرض الأسبوع" : "Show deal of the week")}
-              aria-current={k === i ? "true" : undefined}
+              aria-current={k === visual ? "true" : undefined}
               onClick={() => goTo(k)}
             />
           ))}
