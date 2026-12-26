@@ -36,7 +36,7 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
         <Link href={href} className="dd-pc-title">{t(p.name, lang)}</Link>
         <div className="dd-pc-price">
           <strong>{money(shownPrice, lang)}</strong>
-          {p.compareAt ? <del>{money(p.compareAt, lang)}</del> : null}
+          {p.compareAt && p.compareAt > shownPrice ? <del>{money(p.compareAt, lang)}</del> : null}
         </div>
         {metaParts.length ? <small className="dd-pc-meta">{metaParts.map((seg, i) => <span key={i} className="dd-pc-seg" dir={seg.ltr ? "ltr" : undefined}>{i > 0 ? " · " : ""}{seg.text}</span>)}</small> : null}
         <span className={`dd-pc-btn${out ? " is-out" : ""}`}>

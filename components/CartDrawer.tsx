@@ -9,7 +9,7 @@ import { freeShippingProgress, leftForFreeShipping, shippingFor } from "@/lib/sh
 import { useCatalog } from "./CatalogProvider";
 import { useAdminMode } from "./AdminModeProvider";
 import ProductImage from "./ProductImage";
-import { money } from "@/lib/format";
+import { money, num } from "@/lib/format";
 import { useTr } from "./TextProvider";
 import type { Lang } from "@/lib/types";
 
@@ -25,6 +25,15 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   const [pct, setPct] = useState(0);
   // الحد والنسبة من نفس الإعدادات اللي صفحة الدفع بتحسب بيها.
   const target = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
+  useEffect(() => {
+    if (!c.open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") c.setOpen(false); };
+    window.addEventListener("keydown", f);
+    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.open]);
   useEffect(() => { if (!c.open) { setPct(0); return; } const id = setTimeout(() => setPct(target), 250); return () => clearTimeout(id); }, [c.open, target]);
   if (!m.mounted) return null;
   // null = الإعدادات ما وصلتش: مش بنعرض شريط ولا رقم مخترع.
@@ -34,10 +43,10 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   return (
     <div className="fixed inset-0 z-[70]">
       <div className={`absolute inset-0 bg-black/50 ${m.closing ? "fade-out" : "fade-in"}`} onClick={() => c.setOpen(false)} />
-      <aside className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
+      <aside role="dialog" aria-modal="true" aria-label={tr("cart", lang)} className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <h2 className="text-lg font-extrabold">{tr("cart", lang)} ({c.count})</h2>
-          <button aria-label="close" onClick={() => c.setOpen(false)}><X /></button>
+          <h2 className="text-lg font-extrabold">{tr("cart", lang)} ({num(c.count, lang)})</h2>
+          <button aria-label={lang === "ar" ? "إغلاق السلة" : "Close cart"} className="p-2" onClick={() => c.setOpen(false)}><X /></button>
         </div>
         {c.lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-neutral-500">
@@ -61,9 +70,9 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                     <p className="text-neutral-500">{l.variant}</p>
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center rounded-lg border">
-                        <button className="p-2" aria-label="-" onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
-                        <span key={l.qty} className="badge-pop w-6 text-center font-bold">{l.qty}</span>
-                        <button className="p-2" aria-label="+" onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
+                        <button className="p-2.5" aria-label={lang === "ar" ? "تقليل الكمية" : "Decrease quantity"} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
+                        <span key={l.qty} className="badge-pop w-6 text-center font-bold">{num(l.qty, lang)}</span>
+                        <button className="p-2.5" aria-label={lang === "ar" ? "زيادة الكمية" : "Increase quantity"} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                       </div>
                       <span key={l.price * l.qty} className="badge-pop font-extrabold">{money(l.price * l.qty, lang)}</span>
                     </div>

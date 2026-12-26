@@ -35,6 +35,8 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const slides = 3;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [navTick, setNavTick] = useState(0);
+  const goTo = (n: number) => { setI(((n % slides) + slides) % slides); setNavTick((t) => t + 1); };
   const [countdown, setCountdown] = useState("");
   const x0 = useRef(0);
   const sign = ar ? 1 : -1;
@@ -43,7 +45,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => { if (!document.hidden) setI((n) => (n + 1) % slides); }, 6500);
     return () => clearInterval(id);
-  }, [paused, slides]);
+  }, [paused, slides, navTick]);
 
   useEffect(() => {
     const tick = () => {
@@ -113,6 +115,8 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
       aria-label={ar ? "الهيرو وعرض الأسبوع والاستشارة المجانية" : "Hero, deal of the week, and free consultation"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
     >
       <div className="dd-hero-viewport">
         <div
@@ -121,7 +125,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           onTouchStart={(e) => { x0.current = e.touches[0].clientX; }}
           onTouchEnd={(e) => {
             const d = e.changedTouches[0].clientX - x0.current;
-            if (Math.abs(d) > 40) setI((n) => (n + (d < 0 ? 1 : -1) + slides) % slides);
+            if (Math.abs(d) > 40) goTo(i + (d < 0 ? 1 : -1));
           }}
         >
           <article className="dd-slide" aria-hidden={i !== 0} inert={i !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
@@ -179,7 +183,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
               className={k === i ? "dd-dot on" : "dd-dot"}
               aria-label={k === 0 ? (ar ? "اعرض الهيرو" : "Show hero") : k === consultIndex ? (ar ? "اعرض الاستشارة المجانية" : "Show free consultation") : (ar ? "اعرض عرض الأسبوع" : "Show deal of the week")}
               aria-current={k === i ? "true" : undefined}
-              onClick={() => setI(k)}
+              onClick={() => goTo(k)}
             />
           ))}
         </div>

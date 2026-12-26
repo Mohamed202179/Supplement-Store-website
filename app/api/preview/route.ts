@@ -16,13 +16,20 @@ function clear(res: NextResponse) {
 }
 
 export async function POST(req: Request) {
+  const origin = req.headers.get("origin");
+  if (origin) {
+    try { if (new URL(origin).host !== req.headers.get("host")) return NextResponse.json({ ok: false, error: "bad_origin" }, { status: 403 }); }
+    catch { return NextResponse.json({ ok: false, error: "bad_origin" }, { status: 403 }); }
+  }
   const body = (await req.json().catch(() => null)) as { values?: Record<string, unknown> } | null;
   const values = body?.values;
   if (!values || typeof values !== "object" || Array.isArray(values)) {
     return NextResponse.json({ ok: false, error: "values required" }, { status: 400 });
   }
+  const entries = Object.entries(values);
+  if (entries.length > 400) return NextResponse.json({ ok: false, error: "too_many_keys" }, { status: 413 });
   const clean: Record<string, string> = {};
-  for (const [k, v] of Object.entries(values)) if (typeof v === "string") clean[k] = v;
+  for (const [k, v] of entries) if (typeof v === "string" && k.length <= 80 && v.length <= 20000) clean[k] = v;
   const encoded = Buffer.from(JSON.stringify(clean), "utf8").toString("base64url");
   const parts: string[] = [];
   for (let i = 0; i < encoded.length; i += PREVIEW_CHUNK) parts.push(encoded.slice(i, i + PREVIEW_CHUNK));
@@ -32,9 +39,9 @@ export async function POST(req: Request) {
   }
   const res = clear(NextResponse.json({ ok: true, keys: Object.keys(clean).length, parts: parts.length, bytes: encoded.length }));
   parts.forEach((p, i) => res.cookies.set(`${PREVIEW_COOKIE}_${i}`, p, {
-    path: COOKIE_PATH, httpOnly: true, sameSite: "lax", maxAge: PREVIEW_MAX_AGE,
+    path: COOKIE_PATH, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: PREVIEW_MAX_AGE,
   }));
-  res.cookies.set(PREVIEW_PARTS, String(parts.length), { path: COOKIE_PATH, httpOnly: true, sameSite: "lax", maxAge: PREVIEW_MAX_AGE });
+  res.cookies.set(PREVIEW_PARTS, String(parts.length), { path: COOKIE_PATH, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: PREVIEW_MAX_AGE });
   return res;
 }
 

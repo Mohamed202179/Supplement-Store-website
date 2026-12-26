@@ -37,7 +37,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
   return (
     <div ref={box} className="relative w-full">
       <form onSubmit={go} role="search" className="relative">
-        <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => res && setOpen(true)} autoFocus={autoFocus}
+        <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => res && setOpen(true)} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} autoFocus={autoFocus} aria-expanded={open && !!res}
           type="search" name="q" autoComplete="off" aria-label={tr("search", lang)} placeholder={tr("search", lang)} className="w-full rounded-full border-0 bg-white py-2.5 ps-4 pe-20 text-sm text-neutral-900 outline-none ring-2 ring-transparent focus:ring-brand-accent" />
         {q && <button type="button" aria-label={lang === "ar" ? "مسح البحث" : "Clear search"} onClick={() => { setQ(""); setRes(null); }} className="absolute end-11 top-1/2 -translate-y-1/2 text-neutral-400"><X size={16} /></button>}
         <button aria-label={tr("search", lang)} className="absolute end-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-white"><Search size={16} /></button>

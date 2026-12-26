@@ -38,8 +38,8 @@ export default function Footer({
           <p className="text-sm text-white/70">{t(brand.tagline, lang)}</p>
           <div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل بيانات المتجر" : "Edit store details"} /></div>
           <div className="mt-4 flex gap-3">
-            <a aria-label="instagram" href={`https://instagram.com/${brand.instagram}`} className="rounded-full bg-white/10 p-2 hover:bg-white/20"><Instagram size={18} /></a>
-            <a aria-label="whatsapp" href={waLink(brand.whatsapp)} className="dd-wa-social rounded-full bg-white/10 p-2 hover:bg-white/20"><MessageCircle size={18} /></a>
+            <a aria-label="instagram" href={`https://instagram.com/${brand.instagram}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white/10 p-2.5 hover:bg-white/20"><Instagram size={18} /></a>
+            <a aria-label="whatsapp" href={waLink(brand.whatsapp)} target="_blank" rel="noopener noreferrer" className="dd-wa-social rounded-full bg-white/10 p-2.5 hover:bg-white/20"><MessageCircle size={18} /></a>
           </div>
         </div>
         <div><h4 className="mb-3 font-extrabold">{tr("shop", lang)}</h4><ul className={col}>
@@ -49,14 +49,14 @@ export default function Footer({
           {pages.map((l) => <li key={l.key}><Link href={l.href}>{l.label}</Link></li>)}
         </ul></div>
         <div><h4 className="mb-3 font-extrabold">{tr("contact", lang)}</h4><ul className={col}>
-          <li className="flex items-center gap-2"><Phone size={14} /><span dir="ltr">{brand.phone}</span></li>
-          <li className="flex items-center gap-2"><Mail size={14} />{brand.email}</li>
+          <li className="flex items-center gap-2"><Phone size={14} /><a href={`tel:${String(brand.phone).replace(/[^+0-9]/g, "")}`} dir="ltr" className="hover:underline">{brand.phone}</a></li>
+          <li className="flex items-center gap-2"><Mail size={14} /><a href={`mailto:${brand.email}`} className="hover:underline">{brand.email}</a></li>
           <li>{t(brand.hours, lang)}</li>
         </ul>
         <h4 className="mb-2 mt-5 font-extrabold">{tr("region", lang)}</h4>
         <LangSwitch lang={lang} /></div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 {t(brand.name, lang)}. {t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.</div>
+      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© {new Date().getFullYear()} {t(brand.name, lang)}. {t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.</div>
     </footer>
   );
 }

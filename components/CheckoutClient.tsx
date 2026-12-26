@@ -79,7 +79,10 @@ export default function CheckoutClient() {
     if (!code) { setCoupon(null); return; }
     setChecking(true);
     try {
-      const r = await checkCoupon(code, c.subtotal);
+      const r = await Promise.race([
+        checkCoupon(code, c.subtotal),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error(ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
+      ]);
       setCoupon(r);
       setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
     } catch (e: any) {
@@ -149,11 +152,16 @@ export default function CheckoutClient() {
   const steps = [ar ? "بيانات التوصيل" : "Delivery details", ar ? "الدفع" : "Payment"];
 
   async function submit() {
+    if (sending) return;
     setError("");
     if (!method) { setError(ar ? "اختار طريقة الدفع" : "Choose a payment method"); return; }
     setSending(true);
-    const key = orderKey || newIdempotencyKey();
-    setOrderKey(key);
+    // مفتاح الطلب مربوط بمحتوى المحاولة: لو السلة/البيانات/الدفع اتغيروا بعد
+    // محاولة فاشلة، مفتاح جديد — عشان ما يرجعش طلب قديم بـ duplicate ويتمسح
+    // الجديد. نفس المحاولة بالحرف (إعادة ضغط/شبكة) بتفضل بنفس المفتاح.
+    const fingerprint = JSON.stringify([c.lines.map((l) => [l.variantId, l.bundleId ?? "", l.qty]), form, method, reference, coupon?.code ?? ""]);
+    const key = orderKey.startsWith(fingerprint + "|") ? orderKey.slice(fingerprint.length + 1) : newIdempotencyKey();
+    setOrderKey(fingerprint + "|" + key);
     // الطلب ممكن يكمّل من غير حساب: التوكن بيتبعت لو موجود بس.
     const session = await validSession().catch(() => null);
     try {
@@ -200,7 +208,7 @@ export default function CheckoutClient() {
           {step === 1 ? (
             <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); setStep(2); window.scrollTo({ top: 0 }); }}>
               <input required name="name" autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
-              <input required name="phone" autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" minLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
+              <input required name="phone" autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/[\s-]/g, "") })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
               <select required name="governorate" autoComplete="address-level1" aria-label={ar ? "المحافظة" : "Governorate"} className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
                 <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
                 {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}
@@ -292,7 +300,7 @@ export default function CheckoutClient() {
           <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {l.qty}</span><br /><span className="text-xs text-neutral-500">{l.variant}</span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           <div className="flex gap-2">
-            <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
           </div>
           {couponMsg && <p className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}

@@ -77,6 +77,8 @@
   font-size: 11px; font-weight: 800; line-height: 1;
 }
 .dd-lang:hover { background: rgba(255, 255, 255, .12); }
+.dd-lang-desktop { display: none; gap: 6px; align-items: center; color: #fff; font-size: 13px; font-weight: 700; }
+@media (min-width: 1024px) { .dd-lang-desktop { display: inline-flex; } }
 .dd-cart-badge {
   position: absolute; inset-inline-end: -5px; top: -5px;
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
@@ -201,12 +203,23 @@
 [dir="rtl"] .dd-slide-banner::after {
   background: linear-gradient(90deg, rgba(9, 8, 32, .35) 0%, rgba(9, 8, 32, .72) 55%, rgba(9, 8, 32, .9) 100%);
 }
-.dd-dots { display: flex; justify-content: center; gap: 8px; padding: 14px 0 18px; }
+.dd-dots { display: flex; justify-content: center; gap: 8px; padding: 2px 0 6px; }
 .dd-dot {
+  position: relative;
   width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px;
   background: rgba(20, 18, 58, .25); transition: width .3s ease, background .3s ease;
 }
+/* منطقة لمس ٤٠px حوالين النقطة من غير ما الشكل يكبر */
+.dd-dot::after { content: ""; position: absolute; inset: -16px -10px; }
 .dd-dot.on { width: 26px; background: var(--brand-600); }
+/* قاعدة إخفاء زر القائمة لازم تكسب .dd-icon اللي تحتها في الملف */
+@media (min-width: 1024px) { .dd-header .dd-menu-btn { display: none; } }
+/* 1024-1279: الناف واللوجو كانوا بيركبوا على بعض */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .dd-header-in { gap: 8px; padding: 8px 10px; }
+  .dd-nav { gap: 10px; font-size: 12.5px; }
+  .dd-logo-name { font-size: 15px; }
+}
 
 @media (max-width: 767px) {
   .dd-header { padding: 6px 8px 8px; }

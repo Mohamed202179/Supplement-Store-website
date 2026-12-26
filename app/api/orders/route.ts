@@ -13,11 +13,17 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 type Item = { product_id: string; qty: number };
 
 function fail(message: string, status = 400) {
-  return NextResponse.json({ ok: false, error: message }, { status });
+  return NextResponse.json({ ok: false, error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: NextRequest) {
   if (!URL_ || !KEY) return fail("إعدادات المتجر غير مكتملة على السيرفر", 500);
+  // طلب الشراء من نفس الموقع بس: Origin غريب = رفض (حماية CSRF للمتصفح).
+  const origin = req.headers.get("origin");
+  if (origin) {
+    try { if (new URL(origin).host !== req.headers.get("host")) return fail("طلب غير صالح", 403); }
+    catch { return fail("طلب غير صالح", 403); }
+  }
 
   // الطلب بيقبل زائر: لو مفيش توكن عميل، النداء بيتعمل بمفتاح الموقع العام
   // (نفس اللي المتصفح بيستخدمه)، وقاعدة البيانات هي اللي بتحمي السعر والمخزون.
@@ -28,14 +34,16 @@ export async function POST(req: NextRequest) {
   try { body = await req.json(); } catch { return fail("طلب غير صالح"); }
 
   const key = typeof body?.idempotency_key === "string" ? body.idempotency_key.trim() : "";
-  if (key.length < 8) return fail("مفتاح الطلب غير صحيح");
+  if (key.length < 8 || key.length > 128) return fail("مفتاح الطلب غير صحيح");
 
   const rawItems: any[] = Array.isArray(body?.items) ? body.items : [];
+  if (rawItems.length > 50) return fail("عدد الأصناف كبير");
   const items: Item[] = rawItems
     .map((i) => ({ product_id: String(i?.product_id ?? ""), qty: Number(i?.qty) }))
     .filter((i) => /^[0-9a-f-]{36}$/i.test(i.product_id) && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 20);
   // الباكدجات بتيجي كبنود لوحدها
   const rawBundles: any[] = Array.isArray(body?.bundles) ? body.bundles : [];
+  if (rawBundles.length > 20) return fail("عدد الأصناف كبير");
   const bundles = rawBundles
     .map((b) => ({ bundle_id: String(b?.bundle_id ?? ""), qty: Number(b?.qty) }))
     .filter((b) => /^[0-9a-f-]{36}$/i.test(b.bundle_id) && Number.isInteger(b.qty) && b.qty > 0 && b.qty <= 10);
@@ -53,6 +61,13 @@ export async function POST(req: NextRequest) {
     address: String(body?.customer?.address ?? "").slice(0, 400),
     notes: String(body?.customer?.notes ?? "").slice(0, 400),
   };
+
+  // نفس فحص قاعدة البيانات، بس بدري وبرسالة واضحة قبل ما نناديها.
+  const phoneDigits = customer.phone.replace(/\D/g, "");
+  if (customer.name.trim().length < 3) return fail("اكتب الاسم بالكامل");
+  if (phoneDigits.length < 10 || phoneDigits.length > 15) return fail("رقم الموبايل غير صحيح");
+  if (!customer.governorate.trim()) return fail("اختار المحافظة");
+  if (customer.address.trim().length < 6) return fail("اكتب العنوان بالتفصيل");
 
   const payload = {
     p_key: key,
@@ -110,5 +125,5 @@ export async function POST(req: NextRequest) {
     } catch { /* keep the order, just not linked */ }
   }
 
-  return NextResponse.json({ ok: true, order });
+  return NextResponse.json({ ok: true, order }, { headers: { "Cache-Control": "no-store" } });
 }

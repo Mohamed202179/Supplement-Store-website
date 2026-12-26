@@ -66,7 +66,9 @@ export default function DdBrands({ lang, logos, brands }: Props) {
             if (!draggingRef.current) return;
             const d = e.clientX - start.current.x;
             if (Math.abs(d) > 3) start.current.moved = true;
-            setDx(start.current.base + d);
+            // حد للسحب: نص عرض الشريط، عشان اللوجوهات ما تترميش بره الشاشة
+            const limit = Math.max(300, ((e.currentTarget as HTMLElement).scrollWidth || 1200) / 2);
+            setDx(Math.max(-limit, Math.min(limit, start.current.base + d)));
           }}
           onPointerUp={() => { draggingRef.current = false; setDragging(false); }}
           onPointerCancel={() => { draggingRef.current = false; setDragging(false); }}

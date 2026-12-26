@@ -26,7 +26,7 @@
   animation: dd-brand-scroll 32s linear infinite;
 }
 html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand-scroll-ltr; }
-[data-brand="daily_dose"] .dd-bm:hover .dd-bm-track { animation-play-state: paused; }
+[data-brand="daily_dose"] .dd-bm:hover .dd-bm-track, [data-brand="daily_dose"] .dd-bm:focus-within .dd-bm-track { animation-play-state: paused; }
 /* على الموبايل مفيش hover: الشريط بيقف طول ما الإصبع على الشريط، والسحب الأفقي
    على الشريط مش بيتعارض مع سكرول الصفحة لفوق وتحت. */
 [data-brand="daily_dose"] .dd-bm:active .dd-bm-track { animation-play-state: paused; }

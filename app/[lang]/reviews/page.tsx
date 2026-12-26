@@ -35,7 +35,6 @@ export default async function ReviewsPage({ params }: { params: { lang: string }
         </div>
         {reviews.length === 0 ? (
           <div className="dd-rev-empty">
-            <span className="dd-rev-stars" aria-hidden="true">★★★★★</span>
             <p>{ar ? "أول آراء العملاء هتظهر هنا أول ما تتسجل." : "Customer reviews will appear here as soon as they come in."}</p>
             <Link className="btn btn-primary" href={`/${lang}/collections/all`}>{ar ? "اتفرج على المنتجات" : "Browse the products"}</Link>
           </div>

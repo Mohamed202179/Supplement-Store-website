@@ -274,7 +274,7 @@ export default function AccountPage() {
           <p className="flex items-center gap-2 font-bold"><User size={16} />{ar ? "بياناتي" : "My details"}</p>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "الإيميل" : "Email"}</span>
-            <input className="input bg-neutral-100" type="email" dir="ltr" value={emailShown} readOnly />
+            <input name="email" autoComplete="email"  className="input bg-neutral-100" type="email" dir="ltr" value={emailShown} readOnly />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "الاسم بالكامل" : "Full name"}</span>

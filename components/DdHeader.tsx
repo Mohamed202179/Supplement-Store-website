@@ -6,7 +6,7 @@ import { Menu, X, ShoppingBag, Search, User, Globe } from "lucide-react";
 import SearchBox from "./SearchBox";
 import { useCart } from "./CartProvider";
 import { useTr } from "./TextProvider";
-import { t } from "@/lib/format";
+import { num, t } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import type { StoreBrand } from "@/lib/brand";
 import type { ResolvedLink } from "@/lib/links";
@@ -38,6 +38,12 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
     window.addEventListener("dd:menu", f);
     return () => window.removeEventListener("dd:menu", f);
   }, []);
+  useEffect(() => {
+    if (!menu && !s) return;
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); setS(false); } };
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [menu, s]);
   useEffect(() => {
     if (!menu) return;
     const prev = document.body.style.overflow;
@@ -87,6 +93,8 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
             ))}
           </nav>
           <div className="dd-actions">
+            {/* تبديل اللغة على الديسكتوب: القائمة مخفية هناك، فاللغة كانت في الفوتر بس */}
+            <Link href={switchHref} className="dd-lang dd-lang-desktop" onClick={(e) => { e.preventDefault(); void switchLang((h) => router.push(h), path, other, window.location.search.replace(/^\?/, "")); }} aria-label={other === "en" ? "Switch to English" : "التبديل للعربية"}><Globe size={15} /><span>{other === "en" ? "English" : "العربية"}</span></Link>
             <button
               className="dd-icon"
               aria-label={lang === "ar" ? "بحث" : "Search"}
@@ -97,9 +105,9 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
               {s ? <X size={19} /> : <Search size={19} />}
             </button>
             <Link href={`/${lang}/account`} className="dd-icon" aria-label={accountLabel} title={accountLabel}><User size={19} /></Link>
-            <button className="dd-icon dd-cart" aria-label={tr("cart", lang)} onClick={() => cart.setOpen(true)}>
+            <button className="dd-icon dd-cart" data-cart-icon aria-label={tr("cart", lang)} onClick={() => cart.setOpen(true)}>
               <ShoppingBag size={20} />
-              {cart.count > 0 && <span className="dd-cart-badge">{cart.count}</span>}
+              {cart.count > 0 && <span className="dd-cart-badge">{num(cart.count, lang)}</span>}
             </button>
           </div>
         </div>

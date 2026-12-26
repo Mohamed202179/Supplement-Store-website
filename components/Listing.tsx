@@ -29,8 +29,13 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
   const total = newestView ? items.length : r.total;
   const all = newestView ? Math.min(r.all, NEWEST_LIMIT) : r.all;
   return (
-    <Filters lang={lang} brands={r.brands} maxPrice={r.maxPrice} total={total} all={all}>
-      {items.length === 0 ? <p className="py-20 text-center text-neutral-500">{tr("noResults", lang)}</p> : (
+    <Filters lang={lang} brands={r.brands} maxPrice={r.maxPrice} total={total} all={all} availableGoals={Array.from(new Set(products.flatMap((p) => p.goals)))}>
+      {items.length === 0 ? (
+        <div className="py-20 text-center">
+          <p className="mb-4 text-neutral-500">{tr("noResults", lang)}</p>
+          <a href={`/${lang}/collections/all`} className="btn btn-primary">{lang === "ar" ? "شوف كل المنتجات" : "Browse all products"}</a>
+        </div>
+      ) : (
         <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{items.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i === 0} prefetch={i < 4} />)}</div>
       )}
     </Filters>

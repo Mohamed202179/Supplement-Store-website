@@ -5,7 +5,8 @@
 // الإيميل اللي كتبه هنا، عشان صفحة التسجيل تملا خانة الإيميل بس.
 // ما بتفتحش خالص لو مفيش كود شغال في الكوبونات (بيتحدد في السيرفر)،
 // وبتفتح مرة واحدة لكل زائر. مفيش أي وعد بخصم مش موجود في المتجر.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { num } from "@/lib/format";
 import { createPortal } from "react-dom";
 
 const SEEN = "dd-offer-seen";
@@ -14,6 +15,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
   const ar = lang === "ar";
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!code) return;
@@ -26,6 +28,28 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
     const t = window.setTimeout(() => setOpen(true), 4000);
     return () => window.clearTimeout(t);
   }, [code]);
+
+  // إغلاق بـ Escape، قفل سكرول الصفحة، تركيز أولي، وحبس Tab جوه الكارت
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const prevFocus = document.activeElement as HTMLElement | null;
+    cardRef.current?.querySelector<HTMLInputElement>("#dd-offer-email")?.focus();
+    const f = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+      if (e.key === "Tab" && cardRef.current) {
+        const els = [...cardRef.current.querySelectorAll<HTMLElement>("button, input, a[href]")].filter((el) => !el.hasAttribute("disabled"));
+        if (!els.length) return;
+        const first = els[0], last = els[els.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
+    window.addEventListener("keydown", f);
+    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); prevFocus?.focus?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   function close() {
     setOpen(false);
@@ -49,7 +73,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
   return createPortal(
     <div className="dd-offer-wrap" role="dialog" aria-modal="true" aria-labelledby="dd-offer-title">
       <button className="dd-offer-backdrop" aria-label={ar ? "إغلاق" : "Close"} onClick={close} />
-      <div className="dd-offer-card">
+      <div className="dd-offer-card" ref={cardRef}>
         <button className="dd-offer-close" aria-label={ar ? "إغلاق" : "Close"} onClick={close}>×</button>
         <div className="dd-offer-stage" aria-hidden="true">
           {image ? (
@@ -61,7 +85,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
         <div className="dd-offer-body">
           <p className="dd-offer-eyebrow">{ar ? "عرض الترحيب" : "Welcome offer"}</p>
           <h2 id="dd-offer-title" className="dd-offer-title">
-            {percent > 0 ? (ar ? `خصم ${percent}٪ على أول طلب` : `${percent}% off your first order`) : (ar ? "خصم على أول طلب" : "A discount on your first order")}
+            {percent > 0 ? (ar ? `خصم ${num(percent, lang)}٪ على أول طلب` : `${percent}% off your first order`) : (ar ? "خصم على أول طلب" : "A discount on your first order")}
           </h2>
           <p className="dd-offer-text">
             {ar ? "سجّل دلوقتي" : "Sign up now"}

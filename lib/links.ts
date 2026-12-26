@@ -43,6 +43,15 @@ const DEFAULT_LIMIT = 5;
 
 export type ResolvedLink = { key: string; href: string; label: string };
 
+// هدف رابط مكتوب في الأدمن/المسودة: مسار داخلي أو http(s)/mailto/tel بس.
+// أي سكيمة تانية (javascript: مثلًا) بتترفض ويرجع الرابط للرئيسية.
+export function safeHref(raw: string): string {
+  const href = String(raw ?? "").trim();
+  if (href.startsWith("/") && !href.startsWith("//")) return href;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(href)) return href;
+  return "/";
+}
+
 // بيحوّل صفوف اللينك لليستة جاهزة للرسم، وبيفتح صف «الأقسام» على أقسام المتجر الحقيقية.
 export function resolveLinks(links: SiteLink[], lang: Lang, cats: Category[], texts?: TextOverrides): ResolvedLink[] {
   const out: ResolvedLink[] = [];
@@ -56,13 +65,16 @@ export function resolveLinks(links: SiteLink[], lang: Lang, cats: Category[], te
       const limit = l.category_limit > 0 ? l.category_limit : DEFAULT_LIMIT;
       for (const c of cats.slice(0, limit)) out.push({ key: `${key}-${c.slug}`, href: `/${lang}/collections/${c.slug}`, label: t(c.name, lang) });
     } else if (l.target_type === "category") {
+      if (!/^[a-z0-9-]{1,64}$/i.test(l.target)) continue;
       const c = cats.find((x) => x.slug === l.target);
       out.push({ key, href: `/${lang}/collections/${l.target}`, label: label || (c ? t(c.name, lang) : l.target) });
     } else if (l.target_type === "page") {
+      if (!LINKABLE_PAGES.some((p) => p.slug === l.target)) continue;
       const href = l.target ? `/${lang}/${l.target}` : `/${lang}`;
       out.push({ key, href, label: label || t(pageLabel(l.target), lang) });
     } else if (l.target_type === "url") {
-      out.push({ key, href: l.target, label: label || l.target });
+      const href = safeHref(l.target);
+      out.push({ key, href, label: label || href });
     }
   }
   return out;

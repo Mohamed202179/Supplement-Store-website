@@ -48,6 +48,7 @@ export function takeHashSession(): { type: string; email: string } | null {
     const rt = p.get("refresh_token");
     if (!at || !rt) return null;
     const type = p.get("type") || "signup";
+    if (!["signup", "recovery", "invite", "magiclink", "email_change"].includes(type)) return null;
     saveCustomer({
       access_token: at,
       refresh_token: rt,

@@ -4,18 +4,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { LogOut, RefreshCw, Phone, MapPin, Package, AlertCircle } from "lucide-react";
-import { clearSession, loadSession, saveSession } from "@/lib/admin";
+import { adminRpc, adminSignIn, clearSession, loadSession, type AdminSession } from "@/lib/admin";
 import { money } from "@/lib/format";
 import AdminNav from "@/components/AdminNav";
 import type { Lang } from "@/lib/types";
-import { brand } from "@/lib/brand";
 import { PAYMENT_LABEL, STATE_LABEL, type AdminOrder, type OrderState } from "@/lib/orders";
 
-const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const SCHEMA = brand.data.schema;
-
-type Session = { token: string; email: string };
+type Session = AdminSession;
 
 export default function AdminOrders() {
   const lang = (useParams().lang as Lang) || "ar";
@@ -32,24 +27,7 @@ export default function AdminOrders() {
 
   useEffect(() => { setSession(loadSession()); }, []);
 
-  const rpc = useCallback(async (fn: string, body: unknown, token: string) => {
-    const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
-      method: "POST",
-      headers: {
-        apikey: KEY!, Authorization: `Bearer ${token}`, "Content-Type": "application/json",
-        "Accept-Profile": SCHEMA, "Content-Profile": SCHEMA,
-      },
-      body: JSON.stringify(body),
-      cache: "no-store",
-    });
-    const text = await r.text();
-    if (!r.ok) {
-      let msg = ar ? "مش قادرين نحمّل الطلبات" : "Could not load orders";
-      try { const j = JSON.parse(text); if (j?.message) msg = j.message; } catch { /* keep */ }
-      throw new Error(r.status === 401 ? (ar ? "الجلسة انتهت، سجّل دخول تاني" : "Session expired, sign in again") : msg);
-    }
-    return text ? JSON.parse(text) : null;
-  }, [ar]);
+  const rpc = useCallback(async (fn: string, body: unknown, token: string) => adminRpc(fn, body, token, ar), [ar]);
 
   const load = useCallback(async (s: Session, state: OrderState | "") => {
     setLoading(true); setError("");
@@ -68,17 +46,11 @@ export default function AdminOrders() {
     e.preventDefault();
     setBusy(true); setError("");
     try {
-      const r = await fetch(`${URL_}/auth/v1/token?grant_type=password`, {
-        method: "POST",
-        headers: { apikey: KEY!, "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j?.access_token) { setError(j?.error_description || j?.msg || (ar ? "الإيميل أو الباسورد غلط" : "Wrong email or password")); return; }
-      const s = { token: j.access_token as string, email: email.trim() };
-      saveSession(s);
+      // نفس دخول باقي الأدمن: بيحفظ refresh token فالجلسة بتتجدد بدل ما
+      // تموت بعد ساعة وتكتب فوق جلسة سليمة من شاشة تانية.
+      const s = await adminSignIn(email, password, ar);
       setSession(s); setPassword("");
-    } catch { setError(ar ? "مش قادرين نسجل الدخول" : "Could not sign in"); }
+    } catch (e: any) { setError(e?.message || (ar ? "مش قادرين نسجل الدخول" : "Could not sign in")); }
     finally { setBusy(false); }
   }
 
@@ -164,7 +136,7 @@ export default function AdminOrders() {
               {o.state !== "cancelled" && o.state !== "delivered" && o.payment_method !== "cod" && o.state !== "transfer_received" && (
                 <button className="btn btn-primary" disabled={busy} onClick={() => setState(o, "transfer_received")}>{ar ? "استلمت التحويل" : "Transfer received"}</button>
               )}
-              {(o.state === "new" || o.state === "awaiting_transfer" || o.state === "transfer_received") && (
+              {(o.state === "new" || o.state === "transfer_received") && (
                 <button className="btn btn-outline" disabled={busy} onClick={() => setState(o, "shipped")}>{ar ? "اتشحن" : "Shipped"}</button>
               )}
               {(o.state === "shipped" || o.state === "transfer_received") && (

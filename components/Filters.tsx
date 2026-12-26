@@ -4,14 +4,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { goals as G } from "@/lib/i18n";
 import { useTr } from "./TextProvider";
-import { money } from "@/lib/format";
+import { money, num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 
 export const SORTS: [string, "s_featured" | "s_best" | "s_pa" | "s_pd" | "s_az" | "s_new"][] = [
   ["featured", "s_featured"], ["best-selling", "s_best"], ["price-ascending", "s_pa"], ["price-descending", "s_pd"], ["title-ascending", "s_az"], ["created-descending", "s_new"],
 ];
 
-export default function Filters({ lang, brands, maxPrice, total, all, children }: { lang: Lang; brands: string[]; maxPrice: number; total: number; all: number; children: React.ReactNode }) {
+export default function Filters({ lang, brands, maxPrice, total, all, availableGoals, children }: { lang: Lang; brands: string[]; maxPrice: number; total: number; all: number; availableGoals?: string[]; children: React.ReactNode }) {
   const tr = useTr();
   const sp = useSearchParams(); const router = useRouter(); const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -32,6 +32,18 @@ export default function Filters({ lang, brands, maxPrice, total, all, children }
   const toggle = (k: string, v: string) => push((p) => { const cur = p.getAll(k); p.delete(k); (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]).forEach((x) => p.append(k, x)); });
   const sort = sp.get("sort") || (sp.get("q") ? "relevance" : "featured");
   const max = Number(sp.get("max") || maxPrice);
+  // السلايدر بيتحرك محليًا والرابط بيتحدث عند ما العميل يسيبه، مش مع كل خطوة
+  const [slider, setSlider] = useState<number | null>(null);
+  const shownMax = slider ?? max;
+  const commitSlider = () => { if (slider === null) return; const v = slider; setSlider(null); push((p) => v >= maxPrice ? p.delete("max") : p.set("max", String(v))); };
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", f);
+    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); };
+  }, [open]);
 
   const tags: { k: string; v: string; label: string }[] = [];
   if (sp.get("stock") === "in") tags.push({ k: "stock", v: "in", label: `${tr("availability", lang)}: ${tr("inStock", lang)}` });
@@ -47,7 +59,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, children }
       <div>
         <h4 className="mb-2 font-extrabold">{tr("availability", lang)}</h4>
         {(["in", "out"] as const).map((v) => (
-          <label key={v} className="flex cursor-pointer items-center gap-2 py-1">
+          <label key={v} className="flex cursor-pointer items-center gap-2 py-2">
             <input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={sp.get("stock") === v} onChange={() => push((p) => sp.get("stock") === v ? p.delete("stock") : p.set("stock", v))} />
             {tr(v === "in" ? "inStock" : "outOfStock", lang)}
           </label>
@@ -55,17 +67,20 @@ export default function Filters({ lang, brands, maxPrice, total, all, children }
       </div>
       <div>
         <h4 className="mb-2 font-extrabold">{tr("price", lang)}</h4>
-        <input type="range" min={0} max={maxPrice} step={50} value={max} className="w-full accent-[var(--brand-600)]" onChange={(e) => push((p) => Number(e.target.value) >= maxPrice ? p.delete("max") : p.set("max", e.target.value))} />
-        <div className="flex justify-between text-xs text-neutral-500"><span>{money(0, lang)}</span><span>{money(max, lang)}</span></div>
+        <input type="range" min={0} max={maxPrice} step={50} value={shownMax} aria-label={tr("price", lang)} className="w-full accent-[var(--brand-600)]" onChange={(e) => setSlider(Number(e.target.value))} onPointerUp={commitSlider} onKeyUp={commitSlider} onBlur={commitSlider} />
+        <div className="flex justify-between text-xs text-neutral-500"><span>{money(0, lang)}</span><span>{money(shownMax, lang)}</span></div>
       </div>
       <div>
         <h4 className="mb-2 font-extrabold">{tr("brandL", lang)}</h4>
-        {brands.map((b) => <label key={b} className="flex cursor-pointer items-center gap-2 py-1"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("brand").includes(b)} onChange={() => toggle("brand", b)} />{b}</label>)}
+        {brands.map((b) => <label key={b} className="flex cursor-pointer items-center gap-2 py-2"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("brand").includes(b)} onChange={() => toggle("brand", b)} />{b}</label>)}
       </div>
+      {/* قسم الهدف بيظهر بس لو فيه منتجات مربوطة بأهداف فعلًا، وإلا أي اختيار = صفر نتائج */}
+      {(!availableGoals || availableGoals.length > 0) && (
       <div>
         <h4 className="mb-2 font-extrabold">{tr("goal", lang)}</h4>
-        {Object.entries(G).map(([k, v]) => <label key={k} className="flex cursor-pointer items-center gap-2 py-1"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("goal").includes(k)} onChange={() => toggle("goal", k)} />{v[lang]}</label>)}
+        {Object.entries(G).filter(([k]) => !availableGoals || availableGoals.includes(k)).map(([k, v]) => <label key={k} className="flex cursor-pointer items-center gap-2 py-2"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("goal").includes(k)} onChange={() => toggle("goal", k)} />{v[lang]}</label>)}
       </div>
+      )}
     </div>
   );
 
@@ -73,10 +88,10 @@ export default function Filters({ lang, brands, maxPrice, total, all, children }
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <button className="btn btn-outline py-2 lg:hidden" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>
-        <p className="text-sm text-neutral-600">{total === all ? `${all} ${tr("products", lang)}` : `${total} ${tr("of", lang)} ${all} ${tr("products", lang)}`}</p>
+        <p className="text-sm text-neutral-600">{total === all ? `${num(all, lang)} ${tr("products", lang)}` : `${num(total, lang)} ${tr("of", lang)} ${num(all, lang)} ${tr("products", lang)}`}</p>
         <label className="ms-auto flex items-center gap-2 text-sm">
           <span className="hidden sm:inline">{tr("sort", lang)}</span>
-          <select aria-label="sort" value={sort} onChange={(e) => push((p) => p.set("sort", e.target.value))} className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold">
+          <select aria-label={tr("sort", lang)} value={sort} onChange={(e) => push((p) => p.set("sort", e.target.value))} className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold">
             {sp.get("q") && <option value="relevance">{lang === "ar" ? "الأكثر صلة" : "Relevance"}</option>}
             {SORTS.map(([v, k]) => <option key={v} value={v}>{tr(k, lang)}</option>)}
           </select>
@@ -96,9 +111,9 @@ export default function Filters({ lang, brands, maxPrice, total, all, children }
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
           <div className="drawer absolute inset-y-0 start-0 w-80 max-w-[90%] overflow-y-auto bg-white p-5" style={{ ["--from" as string]: lang === "ar" ? "100%" : "-100%" }}>
-            <div className="mb-4 flex items-center justify-between"><b className="text-lg">{tr("filter", lang)}</b><button aria-label="close" onClick={() => setOpen(false)}><X /></button></div>
+            <div className="mb-4 flex items-center justify-between"><b className="text-lg">{tr("filter", lang)}</b><button aria-label={lang === "ar" ? "إغلاق الفلاتر" : "Close filters"} className="p-2" onClick={() => setOpen(false)}><X /></button></div>
             {panel}
-            <button className="btn btn-primary mt-6 w-full" onClick={() => setOpen(false)}>{total} {tr("products", lang)}</button>
+            <button className="btn btn-primary mt-6 w-full" onClick={() => setOpen(false)}>{num(total, lang)} {tr("products", lang)}</button>
           </div>
         </div>
       )}
