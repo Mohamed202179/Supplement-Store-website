@@ -32,6 +32,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [form, setForm] = useState({ mode: "price" as "price" | "simple", product_id: "", kind: "percent" as "percent" | "amount", value: "10", sale_price: "", starts_at: "", ends_at: "", days: "7", banner: true });
   const [search, setSearch] = useState("");
   const [needsSql, setNeedsSql] = useState(false);
+  // مدة كل عرض في القائمة (بالأيام) — مفتاحها صف العرض.
+  const [dur, setDur] = useState<Record<string, string>>({});
 
   const flat = useMemo(() => products.flatMap((p) => p.variants.map((v) => ({ id: v.id, price: v.price, label: p.name + (v.label ? ` — ${v.label}` : "") }))), [products]);
   // المنتج كوحدة (بأنواعه) — للعرض بسعر البيع.
@@ -122,6 +124,45 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_starts_at: form.starts_at || null, p_ends_at: endAt || null, p_is_active: true,
       });
       setOk(true); setForm({ ...form, product_id: "", value: "10" });
+      await load();
+    } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
+  }
+
+  // مدة العرض لصف في القائمة: بتحوّل الأيام لتاريخ نهاية، وبتسيب سويتش البانر
+  // وباقي العرض زي ما هما. فاضي = من غير تاريخ نهاية (مفيش عدّاد).
+  const dayStr = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function endFromDays(row: OfferRow, days: string) {
+    const n = Number(days);
+    if (!(n > 0)) return null;
+    const now = new Date();
+    const today = dayStr(now);
+    const start = row.starts ? String(row.starts).slice(0, 10) : "";
+    const base = start && start > today ? start : today;
+    return dayStr(new Date(new Date(base + "T00:00:00").getTime() + n * 86400000));
+  }
+
+  async function saveDuration(row: OfferRow) {
+    const raw = (dur[row.key] ?? "").trim();
+    setBusy(true); setErr(""); setOk(false);
+    try {
+      const ends = endFromDays(row, raw);
+      for (const it of row.items) {
+        const args = {
+          p_id: it.id, p_product_id: it.product_id, p_kind: row.kind, p_value: row.value,
+          p_starts_at: row.starts, p_ends_at: ends, p_is_active: row.active,
+          p_show_in_banner: row.inBanner,
+        };
+        try { await adminRpc("web_admin_offer_save", args, session.token, ar); }
+        catch (e: any) {
+          const msg = String(e?.message ?? "");
+          if (/p_show_in_banner|does not exist|Could not find|schema cache/i.test(msg)) {
+            const { p_show_in_banner, ...rest } = args as any;
+            await adminRpc("web_admin_offer_save", rest, session.token, ar);
+            setNeedsSql(true);
+          } else throw e;
+        }
+      }
+      setDur((d) => ({ ...d, [row.key]: "" }));
       await load();
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
   }
@@ -277,6 +318,15 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                   {r.starts ? ` · ${ar ? "من" : "from"} ${String(r.starts).slice(0, 10)}` : ""}
                   {r.ends ? ` · ${ar ? "لحد" : "until"} ${String(r.ends).slice(0, 10)}` : ""}
                 </p>
+              </div>
+              <div className="flex items-center gap-1" title={ar ? "مدة العرض بالأيام — فاضي يعني من غير تاريخ نهاية" : "Offer duration in days — empty means no end date"}>
+                <input className="input w-16 px-2 py-1 text-xs" dir="ltr" inputMode="numeric" placeholder={ar ? "أيام" : "days"}
+                  value={dur[r.key] ?? ""}
+                  onChange={(e) => setDur((d) => ({ ...d, [r.key]: e.target.value.replace(/[^0-9]/g, "") }))}
+                  onKeyDown={(e) => { if (e.key === "Enter") saveDuration(r); }} />
+                <button className="rounded-full bg-neutral-100 px-2 py-1 text-xs font-bold text-neutral-700" onClick={() => saveDuration(r)} disabled={busy} title={ar ? "حفظ المدة" : "Save duration"}>
+                  <Check size={14} />
+                </button>
               </div>
               <button className={`rounded-full px-3 py-1 text-xs font-bold ${r.inBanner ? "bg-brand-100 text-brand-700" : "bg-neutral-100 text-neutral-500"}`} onClick={() => toggle(r, !r.inBanner)} disabled={busy} title={ar ? "ظهور في شريحة عرض الأسبوع" : "Show in the deal slide"}>
                 {r.inBanner ? (ar ? "في البانر" : "In banner") : (ar ? "مش في البانر" : "Not in banner")}
