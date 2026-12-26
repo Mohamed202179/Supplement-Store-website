@@ -49,7 +49,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready || !idsKey) return;
     let dead = false;
-    fetch("/api/cart-prices", {
+    fetch("/api/cart-prices/", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: idsKey.split(",") }),
     })
