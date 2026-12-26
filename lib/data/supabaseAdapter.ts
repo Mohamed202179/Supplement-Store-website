@@ -4,6 +4,7 @@ import type { StoreAdapter } from "./adapter";
 import type { Category, L10n, ListQuery, Product, Variant } from "../types";
 import { brand } from "../brand";
 import { listFrom, suggestFrom } from "./query";
+import { displayBrand, displaySize, productOverride } from "../displayOverrides";
 
 type Row = { variant_id: string; group_id: string | null; product_name: string; flavor: string | null; size: string | null; brand: string | null; category_id: string | null; price: number | string; stock: number | string; image_url: string | null; created_at: string };
 type CatRow = { id: string; name: string; image_url: string | null };
@@ -161,7 +162,8 @@ async function load(ttl = 60, contentId?: string) {
     const first = rs[0];
     const variants: Variant[] = rs.map((r) => ({
       id: r.variant_id, facts: factsOf.get(r.variant_id), flavor: r.flavor ? { ar: r.flavor, en: r.flavor } : null,
-      size: textOr(r.size), price: numOr(priceOf.get(r.variant_id)?.site_price ?? r.price), stock: numOr(r.stock),
+      // مقاس العرض على الموقع بس (بنود تنظيف معتمدة) — قيمة الـPOS ما بتتعدلش.
+      size: displaySize(key, textOr(r.size)), price: numOr(priceOf.get(r.variant_id)?.site_price ?? r.price), stock: numOr(r.stock),
     }));
     // القسم ممكن يكون فاضي في أول نوع وموجود في نوع تاني من نفس المنتج، فبناخد أول قسم
     // حقيقي في المجموعة. لو المنتج مالوش قسم خالص بيفضل فاضي وبيتعرض من غير قسم.
@@ -204,9 +206,13 @@ async function load(ttl = 60, contentId?: string) {
     const compareAt = onOffer ? numOr(cheapestPrice?.base_price ?? cheapestRow.price) : undefined;
     // محتوى المنتج (المجموعة) — واحد لكل الأنواع.
     const c = contentOf.get(key);
+    // اسم وماركة العرض على الموقع بس (بنود تنظيف معتمدة من محمد) —
+    // اسم وماركة الـPOS زي ما هما، ومفيش كتابة راجعة لأي جدول.
+    const override = productOverride(key);
+    const displayName = override?.name ?? textOr(first.product_name);
     products.push({
-      id: key, slug: key, name: { ar: textOr(first.product_name), en: textOr(first.product_name) },
-      categoryId, brand: productBrand,
+      id: key, slug: key, name: { ar: displayName, en: displayName },
+      categoryId, brand: override?.brand ?? displayBrand(productBrand),
       price: Math.min(...variants.map((v) => v.price)),
       ...(compareAt ? { compareAt } : {}),
       rating: 0, reviews: 0, goals: [],
