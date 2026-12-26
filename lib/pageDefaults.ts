@@ -63,7 +63,7 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
     body: {
       ar: [
         "## مين إحنا",
-        "الموقع ده بيتبعه [اسم الشركة المسجلة]، وعنوانه [العنوان]، وده المسؤول عن البيانات اللي بتتجمع عن طريق الموقع.",
+        "الموقع ده بيتبعه Daily Dose Group، وعنوانه [العنوان]، وده المسؤول عن البيانات اللي بتتجمع عن طريق الموقع.",
         "## البيانات اللي بنجمعها",
         "- بيانات الطلب: الاسم، رقم التليفون، العنوان، والمحافظة.",
         "- بيانات الحساب: الإيميل وكلمة السر لو عملت حساب، وده بيخليك تتابع طلباتك.",
@@ -85,12 +85,12 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
         "- تطلب تصحيح بيانات غلط.",
         "- تطلب مسح بياناتك، مع مراعاة الالتزامات المحاسبية والضريبية.",
         "## التحديثات والتواصل",
-        "لو السياسة اتغيرت بنحدّث التاريخ اللي تحت. لأي طلب بخصوص بياناتك كلّمنا على [إيميل الخصوصية].",
+        "لو السياسة اتغيرت بنحدّث التاريخ اللي تحت. لأي طلب بخصوص بياناتك كلّمنا على Info@dailydosegroup.com أو على +20 1090663336.",
         "آخر تحديث: 26 ديسمبر 2026.",
       ].join("\n\n"),
       en: [
         "## Who we are",
-        "This site is run by [Registered business name], [Address], which is responsible for the data collected through it.",
+        "This site is run by Daily Dose Group, [Address], which is responsible for the data collected through it.",
         "## What we collect",
         "- Order details: name, phone number, address and governorate.",
         "- Account details: email and password if you create an account, so you can follow your orders.",
@@ -112,7 +112,7 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
         "- Ask us to correct wrong details.",
         "- Ask us to delete your data, subject to accounting and tax obligations.",
         "## Changes and contact",
-        "If this policy changes we update the date below. For any request about your data, contact [privacy contact email].",
+        "If this policy changes we update the date below. For any request about your data, contact Info@dailydosegroup.com or +20 1090663336.",
         "Last updated: 26 December 2026.",
       ].join("\n\n"),
     },
