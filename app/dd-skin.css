@@ -118,7 +118,9 @@
 /* الهيرو */
 .dd-hero { background: #fff; padding: 14px 10px 0; }
 .dd-hero-viewport { overflow: hidden; border-radius: 22px; }
-.dd-hero-track { display: flex; transition: transform .7s cubic-bezier(.22, .8, .24, 1); will-change: transform; }
+.dd-hero-track { display: flex; transition: transform .7s cubic-bezier(.22, .8, .24, 1); will-change: transform; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.dd-hero-track:active { cursor: grabbing; }
+.dd-hero-track img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) { .dd-hero-track { transition: none; } }
 .dd-slide {
   position: relative; flex: 0 0 100%; isolation: isolate; overflow: hidden;

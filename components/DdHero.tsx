@@ -58,8 +58,31 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     return () => clearTimeout(t);
   }, [i, slides]);
   const [countdown, setCountdown] = useState("");
-  const x0 = useRef(0);
   const sign = ar ? 1 : -1;
+  // السحب بالإيد/الماوس: البانر بيتبع الصباع أثناء السحب وبعدين يثبت على
+  // أقرب شريحة. الاتجاه معكوس بين العربي والإنجليزي لأن ترتيب الشرائح
+  // نفسه معكوس: في الإنجليزي الشريحة الجاية على اليمين فالسحب لليسار
+  // يجيبها، وفي العربي الجاية على الشمال فالسحب لليمين هو اللي يجيبها.
+  // (قبل كده السحب لليسار كان «التالي» في اللغتين، ففي العربي الحركة
+  // كانت عكس اتجاه الصباع.)
+  const [drag, setDrag] = useState(0);
+  const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const endDrag = (clientX: number | null) => {
+    const d0 = dragRef.current;
+    dragRef.current = null;
+    setDrag(0);
+    setPaused(false);
+    if (!d0 || clientX === null) return;
+    const d = clientX - d0.x;
+    if (d0.moved) suppressClick.current = true;
+    if (Math.abs(d) > 40) {
+      const step = d * sign > 0 ? 1 : -1;
+      // السحب للي قبل الأولى ما يلفش لآخر شريحة بحركة عكسية طويلة؛
+      // يرجع مكانه بالمقاومة، واللف للأمام من الأخيرة سلس بالنسخة.
+      if (!(visual === 0 && step < 0)) goTo(visual + step);
+    }
+  };
 
   useEffect(() => {
     if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -169,13 +192,41 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
       <div className="dd-hero-viewport">
         <div
           className="dd-hero-track"
-          style={{ transform: `translateX(${sign * i * 100}%)`, transition: snap ? "none" : undefined }}
-          onTransitionEnd={() => { if (i === slides) resetClone(); }}
-          onTouchStart={(e) => { x0.current = e.touches[0].clientX; }}
-          onTouchEnd={(e) => {
-            const d = e.changedTouches[0].clientX - x0.current;
-            if (Math.abs(d) > 40) goTo(visual + (d < 0 ? 1 : -1));
+          style={{
+            transform: `translateX(calc(${sign * i * 100}% + ${drag}px))`,
+            transition: snap || dragRef.current ? "none" : undefined,
           }}
+          onTransitionEnd={() => { if (i === slides) resetClone(); }}
+          onPointerDown={(e) => {
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+            setPaused(true);
+          }}
+          onPointerMove={(e) => {
+            const d0 = dragRef.current;
+            if (!d0 || d0.id !== e.pointerId) return;
+            const dx = e.clientX - d0.x;
+            if (Math.abs(dx) > 8 && !d0.moved) {
+              d0.moved = true;
+              // بعد ما يبقى سحب فعلي نمسك المؤشر عشان السحبة ما تفلتش
+              // لو خرج بره البانر، والدوسة العادية على الزراير ما تتأثرش.
+              try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* تجاهل */ }
+            }
+            // مقاومة عند أول شريحة لما السحب رايح للي قبلها (مفيش قبلها).
+            const resist = visual === 0 && dx * sign < 0;
+            setDrag(resist ? dx * 0.35 : dx);
+          }}
+          onPointerUp={(e) => { if (dragRef.current?.id === e.pointerId) endDrag(e.clientX); }}
+          onPointerCancel={() => endDrag(null)}
+          onPointerLeave={() => { if (dragRef.current) endDrag(null); }}
+          onClickCapture={(e) => {
+            if (suppressClick.current) {
+              suppressClick.current = false;
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+          onDragStart={(e) => e.preventDefault()}
         >
           <article className="dd-slide" aria-hidden={visual !== 0} inert={visual !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
             <picture>
