@@ -215,6 +215,47 @@
 /* منطقة لمس ٤٠px حوالين النقطة من غير ما الشكل يكبر */
 .dd-dot::after { content: ""; position: absolute; inset: -16px -10px; }
 .dd-dot.on { width: 26px; background: var(--brand-600); }
+
+/* الشريحة التالتة — اتجاه «اختر هدفك» (اختيار المالك 2026-12-26):
+   لوحة فاتحة بهوية ديلي دوز، الاختيار نفسه هو العرض، وكل هدف لينك واتساب
+   برسالة جاهزة. من غير صورة خلفية ولا تدرج فوقها. */
+.dd-slide-pick { background: #ECEEFF; }
+.dd-slide-pick::after, [dir="rtl"] .dd-slide-pick::after { background: none; }
+.dd-pick-body {
+  position: relative; width: 100%; max-width: 1040px; margin-inline: auto;
+  padding: clamp(24px, 2.5vw, 36px) clamp(20px, 4vw, 64px);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.dd-pick-eyebrow {
+  margin: 0; padding: 7px 18px; border-radius: 999px;
+  background: #090820; color: #fff; font-size: 14px; font-weight: 800; line-height: 1.6;
+}
+.dd-pick-title {
+  margin: 14px 0 0; color: #090820;
+  font-size: clamp(2rem, 3.6vw, 3.25rem); font-weight: 900; line-height: 1.3;
+}
+.dd-pick-sub { margin: 8px 0 0; color: #4c4c66; font-size: 1.125rem; font-weight: 600; line-height: 1.8; }
+.dd-pick-tiles { display: flex; gap: 18px; width: 100%; max-width: 920px; margin-top: 24px; }
+.dd-pick-tile {
+  flex: 1; background: #fff; border: 2px solid transparent; border-radius: 20px;
+  padding: 20px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  color: #090820; text-decoration: none;
+  transition: border-color .18s ease, transform .18s ease;
+}
+.dd-pick-tile.hot { border-color: #2A28A0; }
+a.dd-pick-tile:hover { border-color: #2A28A0; transform: translateY(-2px); }
+a.dd-pick-tile:active { transform: scale(.98); }
+.dd-pick-tile svg {
+  width: 40px; height: 40px; stroke: #2A28A0; fill: none;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.dd-pick-tile b { font-size: 20px; font-weight: 900; line-height: 1.5; }
+.dd-pick-tile small { color: #7a7a92; font-size: 13.5px; font-weight: 700; line-height: 1.6; }
+.dd-pick-cta { margin-top: 24px; display: flex; align-items: center; gap: 16px; }
+.dd-pick-cta small { color: #6a6a84; font-size: 14px; font-weight: 700; }
+.dd-pick-wa { border-radius: 999px; padding: 14px 32px; font-size: 17px; }
+.dd-pick-wa-ico { width: 23px; height: 23px; fill: currentColor; flex: none; }
+@media (prefers-reduced-motion: reduce) { .dd-pick-tile { transition: none; } }
 /* قاعدة إخفاء زر القائمة لازم تكسب .dd-icon اللي تحتها في الملف */
 @media (min-width: 1024px) { .dd-header .dd-menu-btn { display: none; } }
 /* 1024-1279: الناف واللوجو كانوا بيركبوا على بعض */
@@ -267,6 +308,22 @@
   .dd-ctas { gap: 8px; }
   .dd-btn { flex: 1 1 100%; min-height: 46px; padding: 11px 18px; }
   .dd-proof { font-size: 12px; gap: 4px 12px; }
+  /* «اختر هدفك» على الموبايل: جوه ارتفاع الشريحة الحالي 275px بالظبط،
+     الوصف وتلميح البلاطة بيختفوا زي الموكاب المعتمد والزرار بعرض كامل. */
+  .dd-slide-pick { align-items: center; }
+  .dd-pick-body { padding: 10px 16px; }
+  .dd-pick-eyebrow { font-size: 12px; padding: 4px 14px; }
+  .dd-pick-title { font-size: 24px; margin-top: 7px; line-height: 1.35; }
+  .dd-pick-sub { display: none; }
+  .dd-pick-tiles { gap: 10px; margin-top: 11px; }
+  .dd-pick-tile { padding: 10px 6px 9px; border-radius: 16px; gap: 6px; }
+  .dd-pick-tile svg { width: 27px; height: 27px; }
+  .dd-pick-tile b { font-size: 14.5px; line-height: 1.5; }
+  .dd-pick-tile small { display: none; }
+  .dd-pick-cta { margin-top: 11px; width: 100%; }
+  .dd-pick-cta small { display: none; }
+  .dd-pick-wa { flex: 1 1 100%; min-height: 46px; padding: 12px 22px; font-size: 15.5px; }
+  .dd-pick-wa-ico { width: 21px; height: 21px; }
 }
 
 /* الأقسام: نفس قياسات نسخة التصميم (كارت ٢٥٢×٣٦٦، ٥ في الصف، صورة ١٩٦×٢٥٨،

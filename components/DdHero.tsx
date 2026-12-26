@@ -7,7 +7,7 @@ import type { Lang } from "@/lib/types";
 import { DD_SLIDE_IMAGES, type DdSlideText } from "@/lib/ddSlides";
 
 // صور الهيرو الافتراضية: نفس صور القالب. أي شريحة المالك رفع لها صورة بتاخد صورته.
-const [HERO_IMG, DEAL_IMG, CONSULT_IMG] = DD_SLIDE_IMAGES;
+const [HERO_IMG, DEAL_IMG] = DD_SLIDE_IMAGES;
 
 type Props = {
   lang: Lang;
@@ -98,15 +98,43 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const btn1 = fill(ar ? s1?.btn_ar : s1?.btn_en, dealMaxDiscount !== null ? (ar ? "تسوق العرض" : "Shop the deal") : (ar ? "شوف المنتج" : "See the product"));
   const href1 = fill(s1?.href, dealMaxDiscount !== null ? dealHref : (spotlight ? spotlight.href : dealHref));
 
-  // ٣) استشارة واتساب — الزرار بيفضل أخضر واتساب طول ما اللينك واتساب.
-  const img2 = fill(s2?.img, CONSULT_IMG);
-  const img2d = fill(s2?.img_desktop, "");
-  const badge2 = fill(ar ? s2?.badge_ar : s2?.badge_en, ar ? "محتار تبدأ منين؟" : "Not sure where to start?");
-  const title2 = fill(ar ? s2?.title_ar : s2?.title_en, ar ? "استشارة مجانية حسب هدفك وميزانيتك" : "Free consultation by goal and budget");
-  const text2 = fill(ar ? s2?.text_ar : s2?.text_en, ar ? "قولنا هدفك وميزانيتك، وهنرشح لك اللي ينفعك بس." : "Tell us your goal and budget, and we recommend only what helps you.");
-  const btn2 = fill(ar ? s2?.btn_ar : s2?.btn_en, ar ? "كلمنا واتساب" : "Chat on WhatsApp");
+  // ٣) استشارة واتساب — اتجاه «اختر هدفك» (اختيار المالك 2026-12-26):
+  // العرض نفسه اختيار، العميل يدوس على هدفه وكل اختيار يفتح واتساب
+  // برسالة جاهزة بهدفه، وتحت زرار واتساب مباشر للي مش عايز يختار.
+  // نصوص الأدمن لسه بتكسب لو المالك كتبها، والافتراضي هو كلام الاتجاه.
+  const badge2 = fill(ar ? s2?.badge_ar : s2?.badge_en, ar ? "استشارة مجانية حسب هدفك وميزانيتك" : "Free consultation by goal and budget");
+  const title2 = fill(ar ? s2?.title_ar : s2?.title_en, ar ? "هدفك إيه؟ دوس عليه وكلمنا" : "What's your goal? Tap it");
+  const text2 = fill(ar ? s2?.text_ar : s2?.text_en, ar ? "اختار أقرب هدف ليك، وهنبدأ معاك من هناك على واتساب." : "Pick the goal closest to you, and we start from there on WhatsApp.");
+  const btn2 = fill(ar ? s2?.btn_ar : s2?.btn_en, ar ? "أو كلمنا واتساب على طول" : "Or chat on WhatsApp");
   const href2 = fill(s2?.href, waHref);
   const wa2 = /wa\.me|whatsapp/i.test(href2);
+  // لينك الهدف: نفس رقم/لينك واتساب الشريحة، والرسالة الجاهزة بتتضاف عليه.
+  // لو لينك الأدمن مش واتساب أصلًا، الأهداف بتروح لرقم واتساب الإعدادات.
+  const waBase = (wa2 ? href2 : waHref).split("?")[0];
+  const goalHref = (msg: string) => (waBase ? `${waBase}?text=${encodeURIComponent(msg)}` : "");
+  const goals = [
+    {
+      key: "muscle",
+      label: ar ? "أزود عضل" : "Build muscle",
+      hint: ar ? "بروتين وكرياتين وسعرات" : "Protein, creatine & calories",
+      msg: ar ? "أهلاً ديلي دوز، عايز استشارة مجانية وهدفي أزود عضل." : "Hi Daily Dose, I'd like a free consultation — my goal is to build muscle.",
+      icon: (<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11" /></svg>),
+    },
+    {
+      key: "fat",
+      label: ar ? "أخس دهون" : "Lose fat",
+      hint: ar ? "حرق وتحكم في الشهية" : "Fat burn & appetite control",
+      msg: ar ? "أهلاً ديلي دوز، عايز استشارة مجانية وهدفي أخس دهون." : "Hi Daily Dose, I'd like a free consultation — my goal is to lose fat.",
+      icon: (<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="#2A28A0" stroke="none" /></svg>),
+    },
+    {
+      key: "energy",
+      label: ar ? "طاقة وأداء" : "Energy",
+      hint: ar ? "تركيز وقوة في التمرين" : "Focus & performance",
+      msg: ar ? "أهلاً ديلي دوز، عايز استشارة مجانية وهدفي طاقة وأداء." : "Hi Daily Dose, I'd like a free consultation — my goal is energy and performance.",
+      icon: (<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" /></svg>),
+    },
+  ];
 
   return (
     <section
@@ -156,18 +184,30 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             </div>
           </article>
 
-          <article className="dd-slide dd-slide-banner" aria-hidden={i !== consultIndex} inert={i !== consultIndex ? true : undefined} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية` : `${slides} of ${slides}: Free consultation`}>
-            <picture>
-              {img2d && <source media="(min-width: 768px)" srcSet={img2d} />}
-              <img className="dd-slide-img" src={img2} alt="" loading="lazy" />
-            </picture>
-            <div className="dd-slide-body">
-              <p className="dd-eyebrow dd-eyebrow-light">{badge2}</p>
-              <h2 className="dd-title">{title2}</h2>
-              <p className="dd-sub">{text2}</p>
+          <article className="dd-slide dd-slide-pick" aria-hidden={i !== consultIndex} inert={i !== consultIndex ? true : undefined} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية — اختر هدفك` : `${slides} of ${slides}: Free consultation — pick your goal`}>
+            <div className="dd-pick-body">
+              <p className="dd-pick-eyebrow">{badge2}</p>
+              <h2 className="dd-pick-title">{title2}</h2>
+              <p className="dd-pick-sub">{text2}</p>
+              <div className="dd-pick-tiles">
+                {goals.map((g, k) => {
+                  const href = goalHref(g.msg);
+                  const inner = (<>{g.icon}<b>{g.label}</b><small>{g.hint}</small></>);
+                  return href ? (
+                    <a key={g.key} href={href} target="_blank" rel="noreferrer" className={`dd-pick-tile${k === 0 ? " hot" : ""}`}
+                      aria-label={ar ? `${g.label} — استشارة مجانية على واتساب` : `${g.label} — free consultation on WhatsApp`}>{inner}</a>
+                  ) : (
+                    <span key={g.key} className={`dd-pick-tile${k === 0 ? " hot" : ""}`}>{inner}</span>
+                  );
+                })}
+              </div>
               {href2 && (
-                <div className="dd-ctas">
-                  <a href={href2} target="_blank" rel="noreferrer" className={`dd-btn${wa2 ? " dd-wa-btn" : ""}`}>{btn2}</a>
+                <div className="dd-pick-cta">
+                  <a href={href2} target="_blank" rel="noreferrer" className={`dd-btn dd-pick-wa${wa2 ? " dd-wa-btn" : ""}`}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="dd-pick-wa-ico"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413" /></svg>
+                    {btn2}
+                  </a>
+                  <small>{ar ? "من غير التزام بالشراء" : "No obligation to buy"}</small>
                 </div>
               )}
             </div>
