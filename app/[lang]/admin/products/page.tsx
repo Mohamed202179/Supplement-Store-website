@@ -15,7 +15,7 @@ type Variant = { id: string; label: string; flavor: string; size: string; price:
 type Product = { kind: "group" | "single"; id: string; name: string; image_url: string; category_id: string | null; brand: string; variants: Variant[] };
 type Cat = { id: string; name: string };
 // عرض على النوع (نفس جدول web_offers اللي السعر بيتحسب منه في السلة والأوردر).
-type Offer = { id: string; product_id: string; kind: "percent" | "amount"; value: number; starts_at: string | null; ends_at: string | null; is_active: boolean };
+type Offer = { id: string; product_id: string; kind: "percent" | "amount"; value: number; starts_at: string | null; ends_at: string | null; is_active: boolean; show_in_banner?: boolean };
 function groupOffers(list: Offer[]) {
   const m: Record<string, Offer[]> = {};
   for (const o of list) (m[o.product_id] ||= []).push(o);
@@ -239,6 +239,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           await adminRpc("web_admin_offer_save", {
             p_id: cur?.id ?? null, p_product_id: v.id, p_kind: kind, p_value: want,
             p_starts_at: cur?.starts_at ?? null, p_ends_at: cur?.ends_at ?? null, p_is_active: true,
+            // سويتش البانر بيتحدد من شاشة العروض — تعديل الخصم هنا مش بيلمسه.
+            // من غير الباراميتر ده الدالة بتاخد الافتراضي false والمنتج بيخرج من البانر.
+            p_show_in_banner: cur?.show_in_banner ?? false,
           }, session.token, ar);
         } else {
           for (const o of (offers?.[v.id] ?? [])) {
