@@ -121,7 +121,7 @@
 .dd-hero-track { display: flex; transition: transform .7s cubic-bezier(.22, .8, .24, 1); will-change: transform; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .dd-hero-track:active { cursor: grabbing; }
 .dd-hero-track img { -webkit-user-drag: none; }
-@media (prefers-reduced-motion: reduce) { .dd-hero-track { transition: none; } }
+/* حركة البانر مش مربوطة بتقليل حركة الجهاز (قرار المالك 2026-12-26) */
 .dd-slide {
   position: relative; flex: 0 0 100%; isolation: isolate; overflow: hidden;
   display: flex; align-items: center;

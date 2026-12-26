@@ -97,18 +97,37 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   endDragRef.current = endDrag;
   useEffect(() => {
     const release = () => { if (dragRef.current) endDragRef.current(null); };
+    const onVisibility = () => { if (document.hidden) release(); };
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
     window.addEventListener("blur", release);
+    // على الموبايل تبديل التطبيق أو مكالمة أثناء اللمس ممكن يضيّع
+    // pointerup خالص، وblur مش دايمًا بيحصل — visibilitychange وpageshow
+    // (رجوع من كاش الرجوع bfcache) هما اللي بيوصلوا فعلًا.
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pageshow", release);
     return () => {
       window.removeEventListener("pointerup", release);
       window.removeEventListener("pointercancel", release);
       window.removeEventListener("blur", release);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pageshow", release);
     };
   }, []);
 
+  // شبكة أمان أخيرة: أي إيقاف (سحب علق من غير نهاية) بيتلغي لوحده بعد
+  // ١٢ ثانية، فالبانر عمره ما يفضل ثابت للأبد مهما حصل على الجهاز.
   useEffect(() => {
-    if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!paused) return;
+    const t = setTimeout(() => { if (dragRef.current) endDragRef.current(null); else setPaused(false); }, 12000);
+    return () => clearTimeout(t);
+  }, [paused]);
+
+  useEffect(() => {
+    // التشغيل التلقائي مش مربوط بتقليل حركة الجهاز (قرار المالك
+    // 2026-12-26: البانرات لازم تتحرك على الموبايل؛ جهاز مفعّل
+    // «تقليل الحركة/إزالة الرسوم المتحركة» كان بيجمّدها تمامًا).
+    if (paused) return;
     const id = setInterval(() => { if (!document.hidden) setI((n) => (n >= slides ? 0 : n + 1)); }, 6500);
     return () => clearInterval(id);
   }, [paused, slides, navTick]);
