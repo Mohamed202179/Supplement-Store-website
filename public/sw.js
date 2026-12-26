@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261226-2";
+const VERSION = "dd-20261226-3";
 const PAGES = VERSION + "-pages";
 const FILES = VERSION + "-files";
 

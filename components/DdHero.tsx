@@ -35,7 +35,10 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const slides = 3;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [navTick, setNavTick] = useState(0);
+  // معاد الشريحة الجاية. اللمس المتكرر ما يصفّرش العد من الأول كل مرة
+  // (تسجيل المالك 2026-12-26: سحبات ورا بعض والبانر ما اتحركش خالص —
+  // كل لمسة كانت بتعيد تشغيل مؤقت ٦٫٥ ثانية من الصفر).
+  const deadlineRef = useRef(0);
   const [snap, setSnap] = useState(false);
   const visual = i % slides;
   // الرجوع من الشريحة التالتة للأولى بيعدّي على نسخة من الأولى في آخر التراك
@@ -45,7 +48,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     if (i >= slides) return;
     const target = ((n % slides) + slides) % slides;
     setI(i === slides - 1 && target === 0 ? slides : target);
-    setNavTick((t) => t + 1);
+    deadlineRef.current = Date.now() + 6500;
   };
   const resetClone = () => {
     setSnap(true);
@@ -66,7 +69,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // (قبل كده السحب لليسار كان «التالي» في اللغتين، ففي العربي الحركة
   // كانت عكس اتجاه الصباع.)
   const [drag, setDrag] = useState(0);
-  const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean; lastDx: number } | null>(null);
   const suppressClick = useRef(false);
   // التشغيل التلقائي بيقف بس أثناء سحب شغال فعلًا. الهوفر والتركيز
   // اتشالوا كأسباب إيقاف (2026-12-26): على الديسكتوب المؤشر بيبقى فوق
@@ -74,13 +77,22 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // بيبان ثابت ومش بيتحرك خالص، وعلى الموبايل اللمسة بتولّد mouseenter
   // وهمي من غير mouseleave وراه فالإيقاف كان بيلزق.
   const syncPaused = () => setPaused(!!dragRef.current);
-  const endDrag = (clientX: number | null) => {
+  // clientX ممكن يبقى null لو النهاية ضاعت (pointercancel على آيفون،
+  // أو pointerup ما وصلش للبانر). ساعتها القرار من آخر مسافة سحب
+  // اتقاست فعلًا، مش إلغاء أعمى يرجّع البانر مكانه مهما سحب العميل —
+  // ده بالظبط اللي في تسجيل المالك: سحبة كاملة والبانر يرجع مكانه.
+  // forceSnap للنهايات اللي مش سحب أصلًا (إخفاء الصفحة/تبديل تطبيق).
+  const endDrag = (clientX: number | null, forceSnap = false) => {
     const d0 = dragRef.current;
     dragRef.current = null;
     setDrag(0);
     syncPaused();
-    if (!d0 || clientX === null) return;
-    const d = clientX - d0.x;
+    if (!d0) return;
+    // لو معاد الشريحة الجاية عدى أثناء اللمس، تتحرك بعد مهلة قصيرة
+    // من رفع الصباع بدل ما العد يبدأ من الأول.
+    if (deadlineRef.current && deadlineRef.current < Date.now() + 1200) deadlineRef.current = Date.now() + 1200;
+    if (forceSnap) return;
+    const d = clientX === null ? d0.lastDx : clientX - d0.x;
     if (d0.moved) suppressClick.current = true;
     if (Math.abs(d) > 40) {
       const step = d * sign > 0 ? 1 : -1;
@@ -97,21 +109,22 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   endDragRef.current = endDrag;
   useEffect(() => {
     const release = () => { if (dragRef.current) endDragRef.current(null); };
-    const onVisibility = () => { if (document.hidden) release(); };
+    const snap = () => { if (dragRef.current) endDragRef.current(null, true); };
+    const onVisibility = () => { if (document.hidden) snap(); };
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
-    window.addEventListener("blur", release);
+    window.addEventListener("blur", snap);
     // على الموبايل تبديل التطبيق أو مكالمة أثناء اللمس ممكن يضيّع
     // pointerup خالص، وblur مش دايمًا بيحصل — visibilitychange وpageshow
     // (رجوع من كاش الرجوع bfcache) هما اللي بيوصلوا فعلًا.
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pageshow", release);
+    window.addEventListener("pageshow", snap);
     return () => {
       window.removeEventListener("pointerup", release);
       window.removeEventListener("pointercancel", release);
-      window.removeEventListener("blur", release);
+      window.removeEventListener("blur", snap);
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pageshow", release);
+      window.removeEventListener("pageshow", snap);
     };
   }, []);
 
@@ -119,7 +132,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // ١٢ ثانية، فالبانر عمره ما يفضل ثابت للأبد مهما حصل على الجهاز.
   useEffect(() => {
     if (!paused) return;
-    const t = setTimeout(() => { if (dragRef.current) endDragRef.current(null); else setPaused(false); }, 12000);
+    const t = setTimeout(() => { if (dragRef.current) endDragRef.current(null, true); else setPaused(false); }, 12000);
     return () => clearTimeout(t);
   }, [paused]);
 
@@ -127,10 +140,17 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     // التشغيل التلقائي مش مربوط بتقليل حركة الجهاز (قرار المالك
     // 2026-12-26: البانرات لازم تتحرك على الموبايل؛ جهاز مفعّل
     // «تقليل الحركة/إزالة الرسوم المتحركة» كان بيجمّدها تمامًا).
-    if (paused) return;
-    const id = setInterval(() => { if (!document.hidden) setI((n) => (n >= slides ? 0 : n + 1)); }, 6500);
+    if (!deadlineRef.current) deadlineRef.current = Date.now() + 6500;
+    const id = setInterval(() => {
+      if (paused) return;
+      if (document.hidden) { deadlineRef.current = Math.max(deadlineRef.current, Date.now() + 1500); return; }
+      if (Date.now() >= deadlineRef.current) {
+        deadlineRef.current = Date.now() + 6500;
+        setI((n) => (n >= slides ? 0 : n + 1));
+      }
+    }, 250);
     return () => clearInterval(id);
-  }, [paused, slides, navTick]);
+  }, [paused, slides]);
 
   useEffect(() => {
     const tick = () => {
@@ -227,23 +247,23 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
       aria-roledescription={ar ? "سلايدر" : "carousel"}
       aria-label={ar ? "الهيرو وعرض الأسبوع والاستشارة المجانية" : "Hero, deal of the week, and free consultation"}
     >
-      <div className="dd-hero-viewport">
-        <div
-          className="dd-hero-track"
-          style={{
-            transform: `translateX(calc(${sign * i * 100}% + ${drag}px))`,
-            transition: snap || dragRef.current ? "none" : undefined,
-          }}
-          onTransitionEnd={() => { if (i === slides) resetClone(); }}
+      {/* معالجات السحب على الإطار الثابت مش على التراك المتحرك: التراك
+          بيتحرك تحت الصباع والشرائح اللي جنب الحالية inert، فعلى آيفون
+          pointerleave كان بيولّع في نص السحبة ويلغيها ويرجّع البانر
+          مكانه (تسجيل المالك 2026-12-26). الإطار ما بيتحركش، ومفيش
+          pointerleave أصلًا — النهاية pointerup/cancel أو شبكة الأمان. */}
+      <div
+        className="dd-hero-viewport"
           onPointerDown={(e) => {
             if (e.pointerType === "mouse" && e.button !== 0) return;
-            dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+            dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, lastDx: 0 };
             syncPaused();
           }}
           onPointerMove={(e) => {
             const d0 = dragRef.current;
             if (!d0 || d0.id !== e.pointerId) return;
             const dx = e.clientX - d0.x;
+            d0.lastDx = dx;
             if (Math.abs(dx) > 8 && !d0.moved) {
               d0.moved = true;
               // بعد ما يبقى سحب فعلي نمسك المؤشر عشان السحبة ما تفلتش
@@ -256,7 +276,6 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           }}
           onPointerUp={(e) => { if (dragRef.current?.id === e.pointerId) endDrag(e.clientX); }}
           onPointerCancel={() => endDrag(null)}
-          onPointerLeave={() => { if (dragRef.current) endDrag(null); }}
           onClickCapture={(e) => {
             if (suppressClick.current) {
               suppressClick.current = false;
@@ -265,6 +284,14 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             }
           }}
           onDragStart={(e) => e.preventDefault()}
+      >
+        <div
+          className="dd-hero-track"
+          style={{
+            transform: `translateX(calc(${sign * i * 100}% + ${drag}px))`,
+            transition: snap || dragRef.current ? "none" : undefined,
+          }}
+          onTransitionEnd={() => { if (i === slides) resetClone(); }}
         >
           <article className="dd-slide" aria-hidden={visual !== 0} inert={visual !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
             <picture>
