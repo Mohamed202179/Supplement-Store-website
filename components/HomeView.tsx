@@ -12,7 +12,6 @@ import { getSiteContent, getCategoryImages } from "@/lib/site";
 import { resolveHeroCta } from "@/lib/heroCta";
 import { waLink } from "@/lib/whatsapp";
 import { loadBundles } from "@/lib/pricing";
-import { discountPercent } from "@/lib/deal";
 import BundleCard from "@/components/BundleCard";
 import BundleCarousel from "@/components/BundleCarousel";
 import DdBrands from "@/components/DdBrands";
@@ -51,31 +50,6 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const heroCta = resolveHeroCta(site.heroCta, lang, cats, site.texts);
-  // شريحة «عرض الأسبوع» بتيجي من العرض الشغال في جدول العروض (نفس الجدول اللي
-  // بيحدد سعر المنتج والسلة والطلب). السعر والعرض من كتالوج الموقع نفسه،
-  // فالشريحة بتعرض نفس الرقم اللي العميل بيدفعه بالحرف. مفيش عرض = مفيش شريحة.
-  // العروض الشغالة كلها بترتيب الأكبر خصمًا الأول (قرار المالك: مفيش حد أقصى).
-  // التعادل: اللي بيخلص الأول، وبعده بالاسم — ترتيب ثابت مش عشوائي.
-  const ddOffers = site.deals.flatMap((deal) => {
-    const p = all.items.find((x) => x.id === deal.productId)
-      ?? best.items.find((x) => x.id === deal.productId)
-      ?? fresh.items.find((x) => x.id === deal.productId);
-    if (!p) return [];
-    const basePrice = p.compareAt ?? 0;
-    const percent = discountPercent(basePrice, p.price);
-    if (percent <= 0) return [];
-    return [{
-      name: p.name,
-      slug: p.slug,
-      image: p.image ?? p.images?.[0] ?? "",
-      basePrice,
-      salePrice: p.price,
-      percent,
-      endsAt: deal.endsAt,
-    }];
-  }).sort((a, b) => b.percent - a.percent
-    || (a.endsAt ? Date.parse(a.endsAt) : Number.POSITIVE_INFINITY) - (b.endsAt ? Date.parse(b.endsAt) : Number.POSITIVE_INFINITY)
-    || a.slug.localeCompare(b.slug));
   // أكبر خصم حقيقي في الكتالوج لشريحة «عرض الأسبوع»: مفيش خصم = الشريحة ما تظهرش.
   const ddDealMax = (() => {
     const ds = all.items
@@ -205,7 +179,6 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         dealMaxDiscount={ddDealMax}
         dealHref={`/${lang}/collections/all`}
         whatsapp={site.whatsapp}
-        offers={ddOffers}
         spotlight={ddSpotlight}
         slides={site.ddSlides}
       />
@@ -257,7 +230,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
                       <span key={`${rep}-${k}`} className="dd-trust-item group" aria-hidden={rep > 0}>
                         <Icon size={24} className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />
                         <span>{t(site.trust[idx], lang) || tr(k as "trust1", lang)}</span>
-                        <span className="dd-trust-sep" aria-hidden="true">✦</span>
+                        <span className="dd-trust-sep" aria-hidden="true" />
                       </span>
                     );
                   })

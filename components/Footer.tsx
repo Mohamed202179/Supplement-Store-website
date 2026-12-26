@@ -56,7 +56,7 @@ export default function Footer({
         <h4 className="mb-2 mt-5 font-extrabold">{tr("region", lang)}</h4>
         <LangSwitch lang={lang} /></div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© {new Date().getFullYear()} {t(brand.name, lang)}. {t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.</div>
+      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">{`© ${new Date().getFullYear()} ${t(brand.name, lang)}. ${t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.`}</div>
     </footer>
   );
 }

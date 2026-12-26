@@ -64,10 +64,10 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             <ul className="flex-1 divide-y overflow-y-auto px-4">
               {c.lines.map((l) => (
                 <li key={l.variantId} className="item-in flex gap-3 py-4">
-                  <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: imageOf(l.slug, l.image) }} size="card" className="h-20 w-20 shrink-0 rounded-lg [&>span]:hidden" />
+                  <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: imageOf(l.slug, l.image) }} size="card" priority className="h-20 w-20 shrink-0 rounded-lg [&>span]:hidden" />
                   <div className="flex-1 text-sm">
                     <Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{l.name}</Link>
-                    <p className="text-neutral-500">{l.variant}</p>
+                    <p className="text-neutral-500"><bdi>{l.variant}</bdi></p>
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center rounded-lg border">
                         <button className="p-2.5" aria-label={lang === "ar" ? "تقليل الكمية" : "Decrease quantity"} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
@@ -84,6 +84,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             <div className="space-y-3 border-t p-4">
               <div className="flex justify-between text-sm"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
               <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{ship === null ? tr("shipAtCheckout", lang) : ship === 0 ? tr("free", lang) : money(ship, lang)}</span></div>
+              {ship !== null && <div className="flex justify-between border-t pt-3 text-base"><b>{tr("total", lang)}</b><b>{money(c.subtotal + ship, lang)}</b></div>}
               {editMode ? (
                 <p className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
                   {rtl ? "أنت في وضع التعديل، الشراء مقفول. من الشريط اللي تحت اضغط عرض كالعميل لو عايز تجرب الشراء." : "You are in edit mode, buying is off. Use Preview as customer in the bar below to try a purchase."}

@@ -27,10 +27,12 @@ export default function ProductImage({ p, className = "", size, priority = false
   // اللي بعدها في صمت — من غير أي أيقونة صورة مكسورة، الهيكل الرمادي هو اللي
   // ظاهر لحد ما نسخة تتحمّل.
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
   useEffect(() => {
     setAttempt(0);
     setLoaded(false);
+    setFailed(false);
   }, [full, size]);
   const src = candidates[Math.min(attempt, candidates.length - 1)] ?? "";
   // الصورة الافتراضية بتتحمّل مع أول HTML، يعني ممكن تكون فشلت (النسخة مش
@@ -40,20 +42,21 @@ export default function ProductImage({ p, className = "", size, priority = false
     const el = imgRef.current;
     if (!el || !el.complete) return;
     if (el.naturalWidth > 0) setLoaded(true);
-    else setAttempt((n) => (n < candidates.length - 1 ? n + 1 : n));
+    else if (attempt < candidates.length - 1) setAttempt(attempt + 1);
+    else setFailed(true);
   }, [src, candidates.length]);
   const acc = p.categoryId === "accessories";
   return (
     <div className={`relative flex items-center justify-center overflow-hidden bg-white ${className}`}>
       <span className="img-skel" aria-hidden />
-      {src ? <img ref={imgRef} src={src} alt={p.name.ar} {...(srcSet ? { srcSet, sizes: "(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw" } : {})}
+      {src && !failed ? <img ref={imgRef} src={src} alt={p.name.ar} {...(srcSet ? { srcSet, sizes: "(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw" } : {})}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         {...(priority ? ({ fetchpriority: "high" } as Record<string, string>) : {})}
         onLoad={() => setLoaded(true)}
         // النسخة ناقصة (صورة لسه ما اتعالجتش): بنجرب الصيغة التانية، وبعدين الأصل.
         // الصورة مش ظاهرة قبل كده، فمفيش أي لحظة صورة مكسورة.
-        onError={() => { setAttempt((n) => (n < candidates.length - 1 ? n + 1 : n)); }}
+        onError={() => { if (attempt < candidates.length - 1) setAttempt(attempt + 1); else setFailed(true); }}
         className={`img-pop h-full w-full object-contain transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`} /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
         {acc ? (
           <>

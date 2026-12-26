@@ -25,6 +25,8 @@ export default function CheckoutClient() {
   const { editMode, setPreview } = useAdminMode();
 
   const [step, setStep] = useState<1 | 2>(1);
+  // الحقول ما تتعلّمش غلط قبل ما العميل يحاول يكمل أصلًا.
+  const [tried, setTried] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", governorate: "", city: "", address: "", notes: "" });
   const [method, setMethod] = useState<PaymentMethod | "">("");
   const [reference, setReference] = useState("");
@@ -206,15 +208,20 @@ export default function CheckoutClient() {
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
         <div>
           {step === 1 ? (
-            <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); setStep(2); window.scrollTo({ top: 0 }); }}>
-              <input required name="name" autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
-              <input required name="phone" autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => { const raw = e.target.value.replace(/[^0-9+]/g, ""); setForm({ ...form, phone: raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "") }); }} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
-              <select required name="governorate" autoComplete="address-level1" aria-label={ar ? "المحافظة" : "Governorate"} className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
+            <form noValidate className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => {
+              e.preventDefault();
+              const f = e.currentTarget;
+              if (!f.checkValidity()) { setTried(true); f.reportValidity(); return; }
+              setStep(2); window.scrollTo({ top: 0 });
+            }}>
+              <input required name="name" aria-invalid={tried && !form.name ? true : undefined} autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
+              <input required name="phone" aria-invalid={tried && !form.phone ? true : undefined} autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => { const raw = e.target.value.replace(/[^0-9+]/g, ""); setForm({ ...form, phone: raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "") }); }} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
+              <select required name="governorate" aria-invalid={tried && !form.governorate ? true : undefined} autoComplete="address-level1" aria-label={ar ? "المحافظة" : "Governorate"} className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
                 <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
                 {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}
               </select>
               <input name="city" autoComplete="address-level2" aria-label={ar ? "المدينة / المنطقة" : "City / area"} className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
-              <input required name="address" autoComplete="street-address" aria-label={ar ? "العنوان بالتفصيل" : "Street address"} minLength={6} className="input sm:col-span-2" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
+              <input required name="address" aria-invalid={tried && !form.address ? true : undefined} autoComplete="street-address" aria-label={ar ? "العنوان بالتفصيل" : "Street address"} minLength={6} className="input sm:col-span-2" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
               <textarea name="notes" aria-label={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} className="input sm:col-span-2" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} />
               <button className="btn btn-primary sm:col-span-2">{ar ? "المتابعة للدفع" : "Continue to payment"}</button>
             </form>
@@ -287,7 +294,7 @@ export default function CheckoutClient() {
 
               <div className="flex gap-3">
                 <button className="btn btn-outline" onClick={() => setStep(1)} disabled={sending}>{ar ? "رجوع" : "Back"}</button>
-                <button className="btn btn-primary flex-1" onClick={submit} disabled={sending || methods.length === 0}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
+                <button className="btn btn-primary flex-1 shadow-lg shadow-brand-600/25" onClick={submit} disabled={sending || methods.length === 0}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
               </div>
               <p className="flex items-center gap-2 text-xs text-neutral-500"><Lock size={12} />{ar ? "السعر والمخزون بيتأكدوا من قاعدة البيانات وقت الطلب." : "Price and stock are checked against the database when you order."}</p>
           {customerEmail
@@ -297,7 +304,7 @@ export default function CheckoutClient() {
           )}
         </div>
         <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5 text-sm">
-          <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {l.qty}</span><br /><span className="text-xs text-neutral-500">{l.variant}</span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
+          <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {l.qty}</span><br /><span className="text-xs text-neutral-500"><bdi>{l.variant}</bdi></span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           <div className="flex gap-2">
             <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
