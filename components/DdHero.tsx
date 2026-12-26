@@ -47,7 +47,10 @@ type Props = {
 export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, dealHref, offer, whatsapp, spotlight, slides: slidesText }: Props) {
   const tr = useTr();
   const ar = lang === "ar";
-  const slides = 3;
+  // شريحة «عرض الأسبوع» موجودة بس لما فيه عرض شغال (قرار المالك): مفيش عرض =
+  // الهيرو والاستشارة بس، والنقط بتقل معاها.
+  const hasOffer = !!offer;
+  const slides = hasOffer ? 3 : 2;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [navTick, setNavTick] = useState(0);
@@ -326,20 +329,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                 </div>
               </div>
             </article>
-          ) : (
-            <article className="dd-slide dd-slide-banner" aria-hidden={visual !== dealIndex} inert={visual !== dealIndex ? true : undefined} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
-              <picture>
-                {img1d && <source media="(min-width: 768px)" srcSet={img1d} />}
-                <img className="dd-slide-img" src={img1} alt="" loading="lazy" />
-              </picture>
-              <div className="dd-slide-body">
-                <p className="dd-eyebrow dd-eyebrow-light">{badge1}</p>
-                <h2 className="dd-title">{title1}</h2>
-                <p className="dd-sub">{text1}{showCountdown && <> <strong>{countdown || "…"}</strong></>}</p>
-                <div className="dd-ctas"><Link href={href1} className="dd-btn">{btn1}</Link></div>
-              </div>
-            </article>
-          )}
+          ) : null}
 
           <article className="dd-slide dd-slide-pick" aria-hidden={visual !== consultIndex} inert={visual !== consultIndex ? true : undefined} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية — اختر هدفك` : `${slides} of ${slides}: Free consultation — pick your goal`}>
             <div className="dd-pick-body">
