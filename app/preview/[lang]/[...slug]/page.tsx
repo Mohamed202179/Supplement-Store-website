@@ -8,6 +8,7 @@ import Contact from "@/app/[lang]/contact/page";
 import Returns from "@/app/[lang]/returns/page";
 import Terms from "@/app/[lang]/terms/page";
 import Shipping from "@/app/[lang]/shipping/page";
+import Privacy from "@/app/[lang]/privacy/page";
 import Checkout from "@/app/[lang]/checkout/page";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ const PAGES: Record<string, (p: PageProps) => React.ReactNode> = {
   returns: Returns,
   terms: Terms,
   shipping: Shipping,
+  privacy: Privacy,
   checkout: Checkout,
 };
 

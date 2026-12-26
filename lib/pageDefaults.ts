@@ -2,7 +2,7 @@
 // بتستخدم كقيمة افتراضية قبل ما ملف الـ SQL يتشغّل، وبعد كده بقت صفوف في web_pages بيعدّلها المالك.
 import type { L10n } from "./types";
 
-export type EditablePageSlug = "about" | "returns" | "terms" | "shipping" | "faq" | "contact";
+export type EditablePageSlug = "about" | "returns" | "terms" | "shipping" | "faq" | "contact" | "privacy";
 
 export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body: L10n }>> = {
   shipping: {
@@ -58,4 +58,64 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
     title: { ar: "تواصل معنا", en: "Contact" },
     body: { ar: "بنرد خلال ساعات العمل.", en: "We reply during opening hours." },
   },
+  privacy: {
+    title: { ar: "سياسة الخصوصية", en: "Privacy policy" },
+    body: {
+      ar: [
+        "## مين إحنا",
+        "الموقع ده بيتبعه [اسم الشركة المسجلة]، وعنوانه [العنوان]، وده المسؤول عن البيانات اللي بتتجمع عن طريق الموقع.",
+        "## البيانات اللي بنجمعها",
+        "- بيانات الطلب: الاسم، رقم التليفون، العنوان، والمحافظة.",
+        "- بيانات الحساب: الإيميل وكلمة السر لو عملت حساب، وده بيخليك تتابع طلباتك.",
+        "- تفاصيل الطلب نفسه: المنتجات، المقاس أو النكهة، والسعر.",
+        "- رسايل التواصل: أي رسالة تبعتها من صفحة التواصل أو على واتساب.",
+        "مش بنطلب منك أي بيانات عن صحتك، ومش بناخد بيانات كارت البنك على الموقع.",
+        "## بنستخدم البيانات في إيه",
+        "- تجهيز الطلب وتوصيله والتواصل معاك بخصوصه.",
+        "- خدمة العملاء والاسترجاع والاستبدال.",
+        "- الحسابات والمحاسبة والالتزامات الضريبية.",
+        "## مين بيشوف البيانات",
+        "البيانات بتوصل للي محتاجها عشان الطلب يوصلك بس: شركة الشحن اللي بتوصل الطلب، ومزود الدفع اللي بيستقبل التحويل، ومزود الاستضافة اللي الموقع شغال عليه. مش بنبيع بياناتك ولا بنشاركها مع حد للإعلانات.",
+        "## الكوكيز",
+        "بنستخدم كوكيز ضرورية بس: السلة، وتسجيل الدخول بتاع حسابك، وتفضيل اللغة. من غيرها الموقع مش هيشتغل صح. مش بنستخدم كوكيز إعلانات.",
+        "## مدة الاحتفاظ",
+        "بنحتفظ ببيانات الطلب للمدة اللي الخدمة والالتزامات المحاسبية والضريبية بتحتاجها. تقدر تطلب مسح بيانات حسابك في أي وقت.",
+        "## حقوقك",
+        "- تعرف إيه البيانات اللي عندنا عنك.",
+        "- تطلب تصحيح بيانات غلط.",
+        "- تطلب مسح بياناتك، مع مراعاة الالتزامات المحاسبية والضريبية.",
+        "## التحديثات والتواصل",
+        "لو السياسة اتغيرت بنحدّث التاريخ اللي تحت. لأي طلب بخصوص بياناتك كلّمنا على [إيميل الخصوصية].",
+        "آخر تحديث: 26 ديسمبر 2026.",
+      ].join("\n\n"),
+      en: [
+        "## Who we are",
+        "This site is run by [Registered business name], [Address], which is responsible for the data collected through it.",
+        "## What we collect",
+        "- Order details: name, phone number, address and governorate.",
+        "- Account details: email and password if you create an account, so you can follow your orders.",
+        "- The order itself: products, size or flavour, and price.",
+        "- Messages you send from the contact page or on WhatsApp.",
+        "We do not ask for health information, and we never take card details on this site.",
+        "## What we use it for",
+        "- Preparing and delivering your order and contacting you about it.",
+        "- Customer service, returns and exchanges.",
+        "- Accounting, bookkeeping and tax obligations.",
+        "## Who can see it",
+        "Only the parties needed to get your order to you: the courier delivering it, the payment provider receiving your transfer, and the hosting provider running the site. We never sell your data or share it for advertising.",
+        "## Cookies",
+        "We use essential cookies only: your cart, your account sign-in and your language choice. The site cannot work properly without them. No advertising cookies.",
+        "## How long we keep it",
+        "Order data is kept for as long as the service and our accounting and tax obligations require. You can ask us to delete your account data at any time.",
+        "## Your rights",
+        "- Ask what data we hold about you.",
+        "- Ask us to correct wrong details.",
+        "- Ask us to delete your data, subject to accounting and tax obligations.",
+        "## Changes and contact",
+        "If this policy changes we update the date below. For any request about your data, contact [privacy contact email].",
+        "Last updated: 26 December 2026.",
+      ].join("\n\n"),
+    },
+  },
 };
+

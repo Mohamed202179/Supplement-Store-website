@@ -30,6 +30,7 @@ export const LINKABLE_PAGES: { slug: string; ar: string; en: string }[] = [
   { slug: "returns", ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
   { slug: "terms", ar: "الشروط والأحكام", en: "Terms & conditions" },
   { slug: "contact", ar: "تواصل معنا", en: "Contact" },
+  { slug: "privacy", ar: "سياسة الخصوصية", en: "Privacy policy" },
   { slug: "cart", ar: "السلة", en: "Cart" },
 ];
 

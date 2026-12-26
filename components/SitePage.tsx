@@ -16,6 +16,7 @@ export const PAGE_LABEL: Record<PageSlug, L10n> = {
   shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
   faq: { ar: "الأسئلة الشائعة", en: "FAQ" },
   contact: { ar: "تواصل معنا", en: "Contact" },
+  privacy: { ar: "سياسة الخصوصية", en: "Privacy policy" },
 };
 
 export type Block = { kind: "h" | "p" | "ul"; text?: string; items?: string[] };
