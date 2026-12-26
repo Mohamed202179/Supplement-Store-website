@@ -150,7 +150,19 @@ function cairoWeekEnd(now: Date = new Date()): string {
   const d = new Date(today + "T00:00:00Z");
   const dow = d.getUTCDay(); // ٦ = السبت
   const add = dow === 6 ? 7 : 6 - dow;
-  return new Date(d.getTime() + add * 86400000).toISOString();
+  const day = new Date(d.getTime() + add * 86400000).toISOString().slice(0, 10);
+  // ٠٠:٠٠ بتوقيت القاهرة لليوم ده بالظبط (مش ٠٠:٠٠ UTC): بنظبط الفرق بين
+  // توقيت القاهرة وUTC في اللحظة دي، عشان التوقيت الصيفي يتعامل صح.
+  const target = Date.parse(day + "T00:00:00Z"); // ٠٠:٠٠ كأنها UTC
+  const offsetAt = (t: number) => {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(t));
+    const g = (k: string) => Number(parts.find((x) => x.type === k)?.value ?? 0);
+    return Date.UTC(g("year"), g("month") - 1, g("day"), g("hour") % 24, g("minute"), g("second")) - t;
+  };
+  let ts = target - offsetAt(target);
+  const again = target - offsetAt(ts);
+  if (again !== ts) ts = again;
+  return new Date(ts).toISOString();
 }
 
 export async function getSiteContent(preview?: Record<string, string> | null): Promise<SiteContent> {
