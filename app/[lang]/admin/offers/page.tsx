@@ -278,7 +278,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block"><span className="text-xs font-bold">{ar ? "مدة العرض في البانر (أيام)" : "Banner duration (days)"}</span>
+          <label className="block"><span className="text-xs font-bold">{ar ? "مدة العرض (أيام)" : "Offer duration (days)"}</span>
             <input className="input mt-1 w-full" dir="ltr" inputMode="numeric" placeholder="7" value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value.replace(/[^0-9]/g, "") })} /></label>
           <label className="flex items-center gap-2 pt-6 text-sm">
             <input type="checkbox" checked={form.banner} onChange={(e) => setForm({ ...form, banner: e.target.checked })} />
