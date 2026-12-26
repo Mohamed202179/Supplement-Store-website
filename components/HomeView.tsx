@@ -12,6 +12,7 @@ import { getSiteContent, getCategoryImages } from "@/lib/site";
 import { resolveHeroCta } from "@/lib/heroCta";
 import { waLink } from "@/lib/whatsapp";
 import { loadBundles } from "@/lib/pricing";
+import { discountPercent } from "@/lib/deal";
 import BundleCard from "@/components/BundleCard";
 import BundleCarousel from "@/components/BundleCarousel";
 import DdBrands from "@/components/DdBrands";
@@ -50,6 +51,29 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const heroCta = resolveHeroCta(site.heroCta, lang, cats, site.texts);
+  // شريحة «عرض الأسبوع» بتيجي من العرض الشغال في جدول العروض (نفس الجدول اللي
+  // بيحدد سعر المنتج والسلة والطلب). السعر والعرض من كتالوج الموقع نفسه،
+  // فالشريحة بتعرض نفس الرقم اللي العميل بيدفعه بالحرف. مفيش عرض = مفيش شريحة.
+  const ddOffer = (() => {
+    const deal = site.deal;
+    if (!deal) return null;
+    const p = all.items.find((x) => x.id === deal.productId)
+      ?? best.items.find((x) => x.id === deal.productId)
+      ?? fresh.items.find((x) => x.id === deal.productId);
+    if (!p) return null;
+    const basePrice = p.compareAt ?? 0;
+    const percent = discountPercent(basePrice, p.price);
+    if (percent <= 0) return null;
+    return {
+      name: p.name,
+      slug: p.slug,
+      image: p.image ?? p.images?.[0] ?? "",
+      basePrice,
+      salePrice: p.price,
+      percent,
+      endsAt: deal.endsAt,
+    };
+  })();
   // أكبر خصم حقيقي في الكتالوج لشريحة «عرض الأسبوع»: مفيش خصم = الشريحة ما تظهرش.
   const ddDealMax = (() => {
     const ds = all.items
@@ -179,6 +203,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         dealMaxDiscount={ddDealMax}
         dealHref={`/${lang}/collections/all`}
         whatsapp={site.whatsapp}
+        offer={ddOffer}
         spotlight={ddSpotlight}
         slides={site.ddSlides}
       />

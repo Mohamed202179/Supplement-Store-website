@@ -1,5 +1,6 @@
 import "../globals.css";
 import "../dd-skin.css";
+import "../dd-deal.css";
 import "../dd-type.css";
 import "../dd-bundles.css";
 import "../dd-home.css";

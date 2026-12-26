@@ -1,0 +1,143 @@
+/* ===== شريحة عرض الأسبوع: كارت المنتج =====
+   نفس التصميم المعتمد: إضاءة ناعمة من فوق، هالة ورا البرطمان، ظل أرضي، شريط مايل في الركن،
+   الشارة نص من غير مستطيل، والعدّاد أربع خانات بنقطتين تحت الشارة.
+   الديسكتوب: النص في الأول (يمين في العربي / شمال في الإنجليزي) والبرطمان في الناحية التانية.
+   الموبايل: البرطمان فوق في النص، والنص تحتيه. */
+
+.dd-slide-deal { padding: 0; }
+
+.dd-deal-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  flex: 1 1 100%; align-self: stretch;
+  display: flex; align-items: center; gap: 24px;
+  padding: 0 56px;
+  background: var(--brand-darker);
+  color: #fff;
+}
+
+/* الإضاءة: ناعمة من فوق، ومن غير أي شكل هندسي باين. */
+.dd-deal-card::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(1250px 460px at 50% -14%,
+    rgba(228, 235, 255, .24) 0%, rgba(228, 235, 255, .10) 34%,
+    rgba(228, 235, 255, .03) 58%, rgba(228, 235, 255, 0) 78%);
+}
+
+/* ---------- البرطمان ---------- */
+.dd-deal-shot { order: 2; position: relative; z-index: 1; flex: 1; display: flex; align-items: center; justify-content: center; }
+.dd-deal-shot img {
+  position: relative; z-index: 2; height: clamp(300px, 31vw, 392px); width: auto;
+  filter: brightness(1.07) saturate(1.03)
+          drop-shadow(0 -2px 4px rgba(208, 220, 255, .40))
+          drop-shadow(0 22px 28px rgba(0, 0, 0, .62));
+}
+.dd-deal-shot::before {
+  content: ""; position: absolute; z-index: 0; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 360px; height: 360px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand-accent) 42%, transparent) 0%, transparent 66%);
+}
+.dd-deal-shot::after {
+  content: ""; position: absolute; z-index: 0; left: 50%; bottom: 14px; transform: translateX(-50%);
+  width: 540px; height: 170px; filter: blur(20px);
+  background: radial-gradient(ellipse at 50% 50%,
+    color-mix(in srgb, var(--brand-accent) 62%, transparent) 0%,
+    color-mix(in srgb, var(--brand-accent) 22%, transparent) 42%, transparent 82%);
+}
+
+/* ---------- النص ---------- */
+.dd-deal-body {
+  order: 1; position: relative; z-index: 2;
+  width: 660px; max-width: 54%;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
+}
+.dd-deal-head { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+/* الشارة: نص من غير مستطيل ولا حدود ولا خلفية — الكلمة + النقطة بس. */
+.dd-deal-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 0; background: none; padding: 0; border-radius: 0;
+  color: color-mix(in srgb, var(--brand-accent) 55%, #fff);
+  font-size: 12.5px; font-weight: 800; letter-spacing: .2px;
+}
+.dd-deal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-accent); display: inline-block; }
+
+.dd-deal-name { margin: 0; font-size: 33px; font-weight: 900; line-height: 1.22; color: #fff; }
+.dd-deal-prices { display: flex; align-items: baseline; gap: 14px; }
+.dd-deal-new { font-size: 32px; font-weight: 900; color: #fff; }
+.dd-deal-old { font-size: 18px; font-weight: 700; color: rgba(255, 255, 255, .6); }
+.dd-deal-old s, .dd-deal-old { text-decoration-thickness: 1.5px; text-decoration-color: rgba(255, 255, 255, .55); text-decoration-skip-ink: none; }
+.dd-deal-rule { height: 1px; width: 100%; background: rgba(255, 255, 255, .14); }
+.dd-deal-foot { display: flex; align-items: center; gap: 16px; }
+.dd-deal-cta { min-width: 260px; height: 50px; padding: 0 40px; border-radius: 12px; font-size: 15px; }
+.dd-deal-sub { font-size: 13.5px; font-weight: 700; color: rgba(255, 255, 255, .72); }
+
+/* ---------- العدّاد: أربع خانات بنقطتين، أرقام بعرض ثابت ---------- */
+.dd-cd { display: flex; align-items: flex-start; direction: ltr; }
+/* العربي: الوحدات بتترتب من اليمين (يوم : ساعة : دقيقة : ثانية) والأرقام نفسها تفضل LTR
+   عشان خانة «٠٦» تظهر ٠٦ مش ٦٠، والنقطتين مكانهم ما يتلغبطش. */
+[dir="rtl"] .dd-cd { flex-direction: row-reverse; }
+.dd-cd-u { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.dd-cd-n {
+  display: block; width: 2ch; text-align: center; unicode-bidi: isolate;
+  font-size: 36px; font-weight: 900; line-height: .92; color: #fff;
+  font-variant-numeric: tabular-nums; letter-spacing: -.4px;
+}
+.dd-cd-l { font-style: normal; font-size: 7.5px; font-weight: 700; letter-spacing: .18em; color: color-mix(in srgb, var(--brand-accent) 45%, transparent); }
+.dd-cd-s {
+  display: flex; align-items: center; height: 33px; margin: 0 8px;
+  font-size: 20px; font-weight: 700; line-height: 1; color: color-mix(in srgb, var(--brand-accent) 55%, transparent);
+}
+
+/* ---------- الشريط المايل في الركن (فوق ناحية البرطمان) ---------- */
+.dd-deal-ribbon {
+  position: absolute; z-index: 4; top: 60px; inset-inline-end: 60px;
+  width: 520px; height: 40px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand-accent) 72%, #fff) 0%, var(--brand-accent) 100%);
+  color: #0b0a1f; font-weight: 900; font-size: 17px; letter-spacing: .2px; white-space: nowrap;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .42);
+  transform: translate(-50%, -50%) rotate(-45deg);
+  pointer-events: none;
+}
+[dir="ltr"] .dd-deal-ribbon { transform: translate(50%, -50%) rotate(45deg); }
+
+/* ================= الموبايل ================= */
+@media (max-width: 767px) {
+  .dd-deal-card {
+    flex-direction: column; align-items: stretch; gap: 0;
+    padding: 0; min-height: 281px;
+  }
+  .dd-deal-shot {
+    position: absolute; top: 0; inset-inline: 0; height: 142px;
+    display: flex; align-items: flex-start; justify-content: center;
+  }
+  .dd-deal-shot img { height: 142px; filter: brightness(1.08) saturate(1.03)
+      drop-shadow(0 -1.5px 3px rgba(208, 220, 255, .45))
+      drop-shadow(0 8px 12px rgba(0, 0, 0, .55)); }
+  .dd-deal-shot::before { width: 180px; height: 180px; top: 60px; }
+  .dd-deal-shot::after { width: 290px; height: 76px; bottom: auto; top: 98px; filter: blur(12px); }
+
+  .dd-deal-body {
+    width: 100%; max-width: none; gap: 8px;
+    padding: 93px 16px 14px; text-align: center;
+    align-items: center;
+  }
+  .dd-deal-head { align-self: flex-start; align-items: flex-start; gap: 5px; }
+  .dd-deal-pill { font-size: 10.5px; gap: 6px; }
+  .dd-deal-dot { width: 5px; height: 5px; }
+  .dd-deal-name { font-size: 16.5px; line-height: 1.32; }
+  .dd-deal-prices { gap: 10px; }
+  .dd-deal-new { font-size: 19px; }
+  .dd-deal-old { font-size: 12px; }
+  .dd-deal-rule, .dd-deal-sub { display: none; }
+  .dd-deal-foot { width: 100%; }
+  .dd-deal-cta { width: 100%; min-width: 0; height: 44px; min-height: 44px; padding: 0; font-size: 13.5px; }
+
+  .dd-cd-u { gap: 2px; }
+  .dd-cd-n { font-size: 16px; letter-spacing: -.2px; }
+  .dd-cd-l { font-size: 5.5px; letter-spacing: .08em; }
+  .dd-cd-s { height: 15px; margin: 0 2px; font-size: 9px; }
+
+  .dd-deal-ribbon {
+    top: 35px; inset-inline-end: 35px;
+    width: 300px; height: 30px; font-size: 11.5px; letter-spacing: 0;
+  }
+}
