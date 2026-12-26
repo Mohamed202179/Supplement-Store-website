@@ -11,6 +11,7 @@ const D = {
   search: { ar: "ابحث عن منتج...", en: "Search products..." }, cart: { ar: "السلة", en: "Cart" },
   addToCart: { ar: "أضف للسلة", en: "Add to cart" }, chooseOpts: { ar: "اختر النوع", en: "Choose options" },
   outOfStock: { ar: "نفد المخزون", en: "Out of stock" }, inStock: { ar: "متوفر", en: "In stock" },
+  lowStock: { ar: "كمية محدودة", en: "Limited quantity" },
   sale: { ar: "خصم", en: "Sale" }, newB: { ar: "جديد", en: "New" }, best: { ar: "الأكثر مبيعًا", en: "Best seller" },
   sort: { ar: "ترتيب حسب", en: "Sort by" }, filter: { ar: "فلتر", en: "Filter" },
   availability: { ar: "التوفر", en: "Availability" }, price: { ar: "السعر", en: "Price" }, brandL: { ar: "الماركة", en: "Brand" },

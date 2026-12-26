@@ -18,12 +18,14 @@ export default function ProductCard({ p, lang, texts, priority = false, prefetch
   // نفس قاعدة كارت القالب: سعر وصورة أرخص نوع متاح.
   const chosen = pickVariant(p);
   const shownPrice = chosen?.price ?? p.price;
-  const badge = out ? tr("outOfStock", lang, texts) : p.badge === "sale" ? tr("sale", lang, texts) : p.badge === "new" ? tr("newB", lang, texts) : p.badge === "best" ? tr("best", lang, texts) : null;
+  const remaining = p.variants.reduce((n, v) => n + Math.max(0, v.stock), 0);
+  const low = remaining > 0 && remaining <= 2;
+  const badge = out ? tr("outOfStock", lang, texts) : low ? tr("lowStock", lang, texts) : p.badge === "sale" ? tr("sale", lang, texts) : p.badge === "new" ? tr("newB", lang, texts) : p.badge === "best" ? tr("best", lang, texts) : null;
   return (
     <Link href={`/${lang}/products/${p.slug}${p.cardVariant ? `?v=${encodeURIComponent(p.cardVariant)}` : ""}`} prefetch={prefetch} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition lift hover:border-neutral-900">
       <div className="relative">
         <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} className="aspect-square w-full transition group-hover:scale-[1.03]" />
-        {badge && <span className={`absolute top-2 start-2 rounded px-2 py-0.5 text-[11px] font-extrabold ${out ? "bg-neutral-800 text-white" : p.badge === "sale" ? "bg-red-600 text-white" : "bg-brand-accent text-black"}`}>{badge}</span>}
+        {badge && <span className={`absolute top-2 start-2 rounded px-2 py-0.5 text-[11px] font-extrabold ${out ? "bg-neutral-800 text-white" : low ? "bg-amber-100 text-amber-800" : p.badge === "sale" ? "bg-red-600 text-white" : "bg-brand-accent text-black"}`}>{badge}</span>}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug">{t(p.name, lang)}</h3>

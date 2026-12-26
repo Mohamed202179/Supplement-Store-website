@@ -121,7 +121,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             )}
           </div>
         )}
-        <p className={`text-sm font-bold ${out ? "text-red-600" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : tr("inStock", lang)}</p>
+        <p className={`text-sm font-bold ${out ? "text-red-600" : v && v.stock <= 2 ? "text-amber-700" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : v && v.stock <= 2 ? tr("lowStock", lang) : tr("inStock", lang)}</p>
         <div ref={main} className="flex gap-3">
           {editMode ? (
             <Link href={`/${lang}/admin/products?variant=${v?.id ?? ""}`} className="btn btn-primary flex-1">

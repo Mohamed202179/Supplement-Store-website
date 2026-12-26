@@ -736,6 +736,8 @@ a.dd-pick-tile:active { transform: scale(.98); }
   background: rgb(213, 216, 253); color: rgb(25, 23, 94);
 }
 .dd-pc-badge.is-out { background: rgba(20, 18, 58, .85); color: #fff; }
+/* «كمية محدودة» في الركن المقابل لشارة الخصم، بلون تنبيه هادي. */
+.dd-pc-badge.is-low { inset-inline-start: auto; inset-inline-end: 12px; background: #fef3c7; color: #92400e; }
 .dd-pc-body { display: flex; flex: 1; flex-direction: column; gap: 9px; padding: 18px; }
 .dd-pc-brand { font-size: 12.8px; letter-spacing: .04em; text-transform: uppercase; color: rgb(74, 75, 106); }
 .dd-pc-title { font-size: 17.28px; font-weight: 700; line-height: 1.5; color: rgb(20, 18, 58); overflow-wrap: anywhere; }

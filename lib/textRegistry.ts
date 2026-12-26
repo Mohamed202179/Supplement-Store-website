@@ -23,7 +23,7 @@ export const TEXT_GROUPS: TextGroup[] = [
   {
     titleAr: "المنتجات والتصفح والبحث",
     titleEn: "Products, browsing and search",
-    keys: ["products", "of", "sort", "filter", "availability", "price", "goal", "removeAll", "s_featured", "s_best", "s_pa", "s_pd", "s_az", "s_new", "results", "noResults", "suggestions", "collections", "searchFor", "search", "sale", "newB", "best", "inStock", "outOfStock", "addToCart", "chooseOpts", "fromPrice"],
+    keys: ["products", "of", "sort", "filter", "availability", "price", "goal", "removeAll", "s_featured", "s_best", "s_pa", "s_pd", "s_az", "s_new", "results", "noResults", "suggestions", "collections", "searchFor", "search", "sale", "newB", "best", "inStock", "outOfStock", "lowStock", "addToCart", "chooseOpts", "fromPrice"],
   },
   {
     titleAr: "صفحة المنتج",

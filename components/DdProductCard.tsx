@@ -23,10 +23,17 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
   // نسبة الخصم: من السعر القديم وسعر البيع. بتظهر شارة صغيرة على الصورة بنفس
   // شكل شارات الموقع (dd-pc-badge)، والسعر القديم مشطوب جنب الجديد.
   const off = p.compareAt && p.compareAt > shownPrice ? Math.round((1 - shownPrice / p.compareAt) * 100) : 0;
+  // مؤشر «كمية محدودة»: إجمالي المتبقي من كل الأنواع ١ أو ٢. كارت النوع
+  // الواحد في «كل المنتجات» بيتحسب على نوعه بس لأنه نوعه الوحيد في الكارت.
+  const remaining = p.variants.reduce((n, v) => n + Math.max(0, v.stock), 0);
+  const low = remaining > 0 && remaining <= 2;
   return (
     <article className="dd-pc">
       <Link href={href} className="dd-pc-media" aria-label={t(p.name, lang)} tabIndex={-1}>
-        {off > 0 && <span className="dd-pc-badge">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}
+        {out
+          ? <span className="dd-pc-badge is-out">{tr("outOfStock", lang, texts)}</span>
+          : off > 0 && <span className="dd-pc-badge">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}
+        {low && <span className="dd-pc-badge is-low">{tr("lowStock", lang, texts)}</span>}
         <span className="dd-pc-visual">
           <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} className="dd-pc-img" />
         </span>

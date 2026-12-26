@@ -62,6 +62,9 @@ export function matches(p: Product, q: string) {
 
 // Same filter/sort rules as the mock adapter, over any product list (used by the live catalog and by the browser).
 export function listFrom(products: Product[], categories: Category[], q: ListQuery) {
+    // سياسة النافد (قرار محمد 2026-12-26): المنتج النافد يفضل ظاهر عادي في
+    // القوائم والبحث ومكتوب عليه «نفد المخزون» على الكارت وصفحة المنتج،
+    // مش بيختفي. فلتر التوفر بيشتغل زي ما هو للي عايز يصفّي بنفسه.
     let base = products.filter((p) => (q.category ? p.categoryId === categories.find((c) => c.slug === q.category)?.id : true));
     // البحث: أي كلمة بتحقق بتدخل، والترتيب بيرفع اللي حقّق كلمات أكتر.
     let hits: Map<string, number> | null = null;
