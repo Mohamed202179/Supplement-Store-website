@@ -14,6 +14,7 @@ import { t, num } from "@/lib/format";
 import type { Metadata } from "next";
 import { clip, shareMeta, SITE_URL } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
+import { pickVariant } from "@/lib/variantPick";
 
 export async function generateStaticParams() { const { items } = await store.listProducts({}); return ["ar", "en"].flatMap((lang) => items.map((p) => ({ lang, slug: p.slug }))); }
 export const dynamicParams = true;
@@ -60,6 +61,18 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   ].filter((g) => g.text);
   const benefits = p.benefits.map(b => b[lang]).filter(Boolean);
   const inStock = p.variants.some((v) => v.stock > 0);
+  // سعر JSON-LD لازم يطابق اللي العميل شايفه عند فتح الصفحة: أرخص نوع
+  // متاح (pickVariant، نفس الكارت وصفحة المنتج). p.price هو أرخص نوع
+  // عمومًا حتى لو نافد — Iso 100 كان بيعلن 2,400 لجوجل والمعروض 5,500.
+  // أكتر من سعر متاح = AggregateOffer أدناه هو سعر الفتح نفسه.
+  const shown = pickVariant(p);
+  const lowPrice = shown?.price ?? p.price;
+  const offerPrices = p.variants.filter((v) => v.stock > 0).map((v) => v.price);
+  const highPrice = offerPrices.length ? Math.max(...offerPrices) : lowPrice;
+  const productUrl = `${SITE_URL}/${lang}/products/${p.slug}/`;
+  // سطر الماركة فوق العنوان: الماركة لو مكتوبة، وإلا اسم القسم، وإلا مفيش
+  // سطر فاضي — من غير اختراع ماركة لمنتج بلا ماركة.
+  const eyebrow = p.brand || (cat ? t(cat.name, lang) : "");
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -67,13 +80,23 @@ export default async function ProductPage({ params }: { params: { lang: string; 
     ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
     ...(t(p.description, lang) ? { description: clip(t(p.description, lang), 500) } : {}),
     ...(p.image || p.images?.length ? { image: p.images?.length ? p.images : [p.image] } : {}),
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "EGP",
-      price: p.price,
-      availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      url: `${SITE_URL}/${lang}/products/${p.slug}/`,
-    },
+    offers: inStock && highPrice > lowPrice
+      ? {
+          "@type": "AggregateOffer",
+          priceCurrency: "EGP",
+          lowPrice,
+          highPrice,
+          offerCount: offerPrices.length,
+          availability: "https://schema.org/InStock",
+          url: productUrl,
+        }
+      : {
+          "@type": "Offer",
+          priceCurrency: "EGP",
+          price: lowPrice,
+          availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          url: productUrl,
+        },
     // No aggregateRating until real recorded reviews exist for the product.
     ...(p.reviews > 0 && p.rating > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviews } } : {}),
   };
@@ -90,7 +113,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
         )}
         <div className="rv space-y-5">
           <div>
-            <p className="text-sm font-bold text-brand-600">{p.brand}</p>
+            {eyebrow && <p className="text-sm font-bold text-brand-600">{eyebrow}</p>}
             <h1 className="dd-ptitle mt-1 text-3xl font-black">{t(p.name, lang)}</h1>
             {p.reviews > 0 && p.rating > 0 && <div className="mt-2 flex items-center gap-2 text-sm text-neutral-600"><Star size={16} className="fill-amber-400 text-amber-400" /><b>{num(p.rating, lang)}</b> ({num(p.reviews, lang)} {tr("reviews", lang)})</div>}
           </div>
@@ -109,8 +132,9 @@ export default async function ProductPage({ params }: { params: { lang: string; 
           <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("benefits", lang)}</h2>
             <ul className="space-y-2">{benefits.map((b, i) => <li key={i} className="flex items-start gap-2"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-600" />{b}</li>)}</ul></section>
         )}
-        <ProductFacts p={p} labels={{ title: tr("facts", lang), size: tr("size", lang), servings: tr("factServings", lang),
-          serving: tr("factServing", lang), protein: tr("factProtein", lang), brand: tr("factBrand", lang) }} />
+        <ProductFacts p={p} category={cat ? t(cat.name, lang) : tr("uncategorized", lang)} labels={{ title: tr("facts", lang), size: tr("size", lang), servings: tr("factServings", lang),
+          serving: tr("factServing", lang), protein: tr("factProtein", lang), brand: tr("factBrand", lang),
+          category: tr("factCategory", lang) }} />
       </div>
       </VariantPick>
       {/* المكونات وطريقة الاستخدام: بيظهروا بس لو المالك كتبهم من الـPOS. */}

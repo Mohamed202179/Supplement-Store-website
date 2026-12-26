@@ -54,6 +54,8 @@ const D = {
   factServing: { ar: "حجم الجرعة", en: "Serving size" },
   factProtein: { ar: "بروتين / جرعة", en: "Protein / serving" },
   factBrand: { ar: "الماركة", en: "Brand" },
+  factCategory: { ar: "القسم", en: "Category" },
+  uncategorized: { ar: "بدون قسم", en: "Uncategorized" },
   fromPrice: { ar: "من", en: "From" },
   freeShipNote: { ar: "ويبقى الشحن مجاني", en: "more for free shipping" },
 };

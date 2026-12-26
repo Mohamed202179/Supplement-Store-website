@@ -7,7 +7,7 @@ import { useCart } from "./CartProvider";
 import { useAdminMode } from "./AdminModeProvider";
 import { useVariantPick } from "./VariantPick";
 import { money, num, t } from "@/lib/format";
-import { flavorKey, neutralLabel, pickVariant } from "@/lib/variantPick";
+import { flavorKey, neutralLabel, normalizeSizeLabel, pickVariant, sizeOptions, type SizeOption } from "@/lib/variantPick";
 import { useTr } from "./TextProvider";
 import { flyToCart } from "@/lib/fly";
 import type { Lang, Product } from "@/lib/types";
@@ -24,7 +24,8 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const flavorKeys = Array.from(new Set(p.variants.map((v) => flavorKey(v))));
   const showFlavorRow = flavorKeys.length > 1 || (flavorKeys.length === 1 && flavorKeys[0] !== "");
   // المقاس ممكن يكون فاضي في الكتالوج، فمش بنعرضه كزر فاضي لو في مقاسات حقيقية.
-  const sizes = Array.from(new Set(p.variants.map((v) => v.size).filter((s) => s !== "")));
+  // العرض مطبّع والمكرر الوهمي («3kg»/«3 kg» بنفس السعر) اختيار واحد.
+  const sizes = sizeOptions(p);
   // منتج من غير أي نوع (بيانات ناقصة) لسه بيعرض الصفحة: السعر من المنتج نفسه والشراء مقفول.
   const [variantId, setVariantId] = useState(chosen?.id ?? p.variants[0]?.id ?? "");
   const [qty, setQty] = useState(1);
@@ -39,6 +40,9 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const main = useRef<HTMLDivElement>(null);
   const v = p.variants.find((x) => x.id === variantId) ?? chosen ?? null;
   const out = !v || v.stock <= 0;
+  // اختيار المقاس الحالي بعد الدمج، وتسميته المطبّعة للعنوان وشريط الشراء.
+  const currentSize = sizes.find((o) => o.raws.includes(v?.size ?? "")) ?? null;
+  const sizeLabel = currentSize?.label ?? sizes[0]?.label ?? "";
 
   // كارت نوع واحد في «كل المنتجات» بيفتح الصفحة بـ?v=: بنبدأ على نفس النوع
   // اللي الكارت كان بيعرضه (نفس الصورة والسعر). الاختيار اليدوي بعد كده زي ما هو.
@@ -62,7 +66,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const add = (e?: React.MouseEvent<HTMLElement>) => {
     if (!v || out) return;
     const delay = flyToCart((e?.currentTarget as HTMLElement) ?? null);
-    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), v.size].filter(Boolean).join(" / "), price: v.price, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
+    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), normalizeSizeLabel(v.size)].filter(Boolean).join(" / "), price: v.price, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
     setAdded(true); setTimeout(() => setAdded(false), 1500);
   };
   // اختيار نكهة: بنروح لأقرب نوع بالمفتاح ده وبنحافظ على المقاس المختار لو موجود.
@@ -73,11 +77,14 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
     const next = sameSize ?? cands.find((x) => x.stock > 0) ?? cands[0];
     setVariantId(next.id);
   };
-  // اختيار مقاس: بنحافظ على النكهة المختارة.
-  const pickSize = (s: string) => {
-    const cands = p.variants.filter((x) => x.size === s && flavorKey(x) === flavorKey(v));
+  // اختيار مقاس: بنحافظ على النكهة المختارة. المقاس المدموج من صيغتين
+  // («3kg»/«3 kg») بيروح لأرخص نوع متاح منهم بنفس النكهة.
+  const pickSize = (s: SizeOption) => {
+    const cands = p.variants.filter((x) => s.raws.includes(x.size) && flavorKey(x) === flavorKey(v));
     if (!cands.length) return;
-    const next = cands.find((x) => x.stock > 0) ?? cands[0];
+    const pool = cands.filter((x) => x.stock > 0);
+    const use = pool.length ? pool : cands;
+    const next = use.reduce((a, x) => (x.price < a.price ? x : a), use[0]);
     setVariantId(next.id);
   };
   const flavorLabelOf = (k: string) => {
@@ -106,11 +113,11 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         )}
         {sizes.length > 0 && (
           <div>
-            <p className="mb-2 text-sm font-bold">{tr("size", lang)}: <span className="font-normal text-neutral-600" dir="ltr">{v?.size || sizes[0]}</span></p>
+            <p className="mb-2 text-sm font-bold">{tr("size", lang)}: <span className="font-normal text-neutral-600" dir="ltr">{sizeLabel}</span></p>
             {sizes.length > 1 ? (
-              <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s} onClick={() => pickSize(s)} dir="ltr" aria-pressed={v?.size === s} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${v?.size === s ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s}</button>)}</div>
+              <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s.label}</button>)}</div>
             ) : (
-              <div className="flex flex-wrap gap-2"><span dir="ltr" className="rounded-lg border border-brand-600 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-600">{sizes[0]}</span></div>
+              <div className="flex flex-wrap gap-2"><span dir="ltr" className="rounded-lg border border-brand-600 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-600">{sizes[0].label}</span></div>
             )}
           </div>
         )}
@@ -138,7 +145,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
       {mounted && !editMode && createPortal(
         <div aria-hidden={!stuck} className={`dd-buybar fixed inset-x-0 bottom-0 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "pointer-events-none translate-y-[calc(100%+140px)]"}`}>
           <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}{(v?.size || sizes[0]) && <span className="font-semibold text-neutral-500" dir="ltr"> · {v?.size || sizes[0]}</span>}</p></div>
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}{sizeLabel && <span className="font-semibold text-neutral-500" dir="ltr"> · {sizeLabel}</span>}</p></div>
             <button tabIndex={stuck ? 0 : -1} disabled={out} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
           </div>
         </div>,

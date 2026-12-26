@@ -28,7 +28,7 @@ export const TEXT_GROUPS: TextGroup[] = [
   {
     titleAr: "صفحة المنتج",
     titleEn: "Product page",
-    keys: ["description", "benefits", "facts", "reviews", "qty", "flavor", "size", "factServings", "factServing", "factProtein", "factBrand"],
+    keys: ["description", "benefits", "facts", "reviews", "qty", "flavor", "size", "factServings", "factServing", "factProtein", "factBrand", "factCategory", "uncategorized"],
   },
   {
     titleAr: "السلة والدفع",

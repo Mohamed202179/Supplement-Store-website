@@ -163,6 +163,9 @@ async function load(ttl = 60, contentId?: string) {
     // القسم ممكن يكون فاضي في أول نوع وموجود في نوع تاني من نفس المنتج، فبناخد أول قسم
     // حقيقي في المجموعة. لو المنتج مالوش قسم خالص بيفضل فاضي وبيتعرض من غير قسم.
     const categoryId = rs.find((r) => r.category_id)?.category_id ?? "";
+    // نفس المنطق للماركة: أول ماركة مكتوبة في أي نوع من المجموعة، مش أول
+    // نوع وخلاص. لو كل الأنواع بلا ماركة بتفضل فاضية — مفيش ماركة مخترعة.
+    const productBrand = rs.map((r) => clean(r.brand)).find(Boolean) ?? "";
     // السعر القديم المشطوب بيتاخد من النوع اللي سعره هو المعروض (أرخص نوع بعد الخصم)،
     // عشان الشارة والخصم يطابقوا السعر اللي العميل بيدفعه فعلًا. نوع أرخص من غير
     // عرض معناها مفيش خصم على الكارت، حتى لو نوع تاني عليه عرض.
@@ -200,7 +203,7 @@ async function load(ttl = 60, contentId?: string) {
     const c = contentOf.get(key);
     products.push({
       id: key, slug: key, name: { ar: textOr(first.product_name), en: textOr(first.product_name) },
-      categoryId, brand: textOr(first.brand),
+      categoryId, brand: productBrand,
       price: Math.min(...variants.map((v) => v.price)),
       ...(compareAt ? { compareAt } : {}),
       rating: 0, reviews: 0, goals: [],
