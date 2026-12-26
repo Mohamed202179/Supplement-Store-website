@@ -24,13 +24,14 @@ interface Spec {
   goals: string[]; badge?: Product["badge"]; compare?: number; sold: number; rating: number; reviews: number;
   servings: string; serving: string; protein?: string; out?: boolean; day: number;
   dAr: string; dEn: string; bAr: string[]; bEn: string[];
+  img?: string; // صورة تجريبية للبريفيو المحلي بس (mock) — الإنتاج بياخد صوره من القاعدة
 }
 
 const S: Spec[] = [
   { slug: "whey-isolate-2kg", ar: "واي بروتين أيزوليت", en: "Whey Isolate", cat: "protein", brand: "Titan Labs", base: 2650, flavors: ["choc", "van", "straw", "cookies"], sizes: [["900 جم / 2 lb", 0.55], ["2 كجم / 4.4 lb", 1]], goals: ["muscle", "recovery"], badge: "best", sold: 980, rating: 4.8, reviews: 412, servings: "66", serving: "30 g", protein: "27 g", day: 5,
     dAr: "بروتين مصل اللبن المعزول سريع الامتصاص، قليل الدهون والسكر، مناسب بعد التمرين.", dEn: "Fast-absorbing isolated whey, low in fat and sugar. Ideal after training.",
     bAr: ["27 جم بروتين في الاسكوب", "سريع الامتصاص", "قليل اللاكتوز"], bEn: ["27 g protein per scoop", "Fast absorbing", "Low lactose"] },
-  { slug: "whey-protein-gold-5lb", ar: "واي بروتين جولد", en: "Whey Protein Gold", cat: "protein", brand: "Titan Labs", base: 2200, compare: 2500, flavors: ["choc", "van", "cookies"], sizes: [["2 lb", 0.5], ["5 lb", 1]], goals: ["muscle"], badge: "sale", sold: 850, rating: 4.7, reviews: 301, servings: "73", serving: "31 g", protein: "24 g", day: 20,
+  { slug: "whey-protein-gold-5lb", ar: "واي بروتين جولد", en: "Whey Protein Gold", cat: "protein", brand: "Titan Labs", base: 1870, compare: 2200, img: "/demo/whey-gold.png", flavors: ["choc", "van", "cookies"], sizes: [["2 lb", 0.5], ["5 lb", 1]], goals: ["muscle"], badge: "sale", sold: 850, rating: 4.7, reviews: 301, servings: "73", serving: "31 g", protein: "24 g", day: 20,
     dAr: "خليط بروتين مصل اللبن بنكهات غنية وقوام ناعم، أساس أي برنامج بناء عضل.", dEn: "A whey blend with rich flavors and smooth texture. The base of any muscle-building plan.",
     bAr: ["24 جم بروتين", "طعم ممتاز", "سعر اقتصادي"], bEn: ["24 g protein", "Great taste", "Value pricing"] },
   { slug: "casein-night-4lb", ar: "كازين للّيل", en: "Night Casein", cat: "protein", brand: "Titan Labs", base: 2100, flavors: ["choc", "van"], sizes: [["4 lb", 1]], goals: ["recovery", "muscle"], sold: 210, rating: 4.5, reviews: 88, servings: "56", serving: "34 g", protein: "24 g", day: 40,
@@ -94,6 +95,7 @@ export const products: Product[] = S.map((s, i) => {
   const min = Math.min(...prices);
   return {
     id: s.slug, slug: s.slug, name: { ar: s.ar, en: s.en }, categoryId: s.cat, brand: s.brand, price: min,
+    image: s.img,
     compareAt: s.compare ? Math.round((s.compare * (min / s.base)) / 5) * 5 : undefined,
     rating: s.rating, reviews: s.reviews, badge: s.badge, goals: s.goals,
     description: { ar: s.dAr, en: s.dEn },

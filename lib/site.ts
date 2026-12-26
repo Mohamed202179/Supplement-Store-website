@@ -16,6 +16,7 @@ import { parseReviews, REVIEWS_KEY, type SiteReview } from "./reviews";
 import { parseOffer, type SiteOffer } from "./offer";
 import { parseBrandLogos, BRAND_LOGOS_KEY } from "./brandLogos";
 import { parseDdSlides, DD_SLIDES_KEY, type DdSlideText } from "./ddSlides";
+import type { LiveDeal } from "./deal";
 import { parseDdCatCards, DD_CAT_CARDS_KEY, type DdCatCard } from "./ddCatCards";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -24,12 +25,12 @@ const SCHEMA = brand.data.schema;
 
 type Row = { key: string; value: string };
 
-async function view<T>(path: string): Promise<T[]> {
+async function view<T>(path: string, ttl = 30): Promise<T[]> {
   if (!URL_ || !KEY) return [];
   try {
     const r = await fetch(`${URL_}/rest/v1/${path}`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": SCHEMA },
-      next: { revalidate: 30 },
+      next: { revalidate: ttl },
     });
     if (!r.ok) return [];
     return (await r.json()) as T[];
@@ -65,6 +66,9 @@ export interface SiteContent {
   offer: SiteOffer;
   // بانرات الهيرو التلاتة: اللي المالك عدّله من الأدمن. الفاضي = النص/الصورة الافتراضية.
   ddSlides: DdSlideText[];
+  // العرض الشغال دلوقتي (المنتج + وقت نهايته) اللي شريحة «عرض الأسبوع» بتعرضه.
+  // مصدره جدول العروض نفسه اللي بيحدد سعر المنتج والسلة والطلب.
+  deal: LiveDeal | null;
   // كروت «تسوّق حسب القسم» بترتيبها ومحتواها زي ما المالك حفظها (فاضية = الوضع القديم).
   ddCatCards: DdCatCard[];
   logoUrl: string;
@@ -129,10 +133,28 @@ function parseBrandLogoBrands(raw: string | undefined): Record<string, string> {
   }
 }
 
+// معاينة محلية بس: نهاية عرض تجريبي ثابتة على مستوى السيرفر (مش بتتحسب مع كل طلب)
+// عشان العدّاد يبقى له وقت حقيقي. مش بتشتغل في الإنتاج.
+const DEMO_DEAL_ENDS = new Date(Date.now() + 6 * 86400000).toISOString();
+
 export async function getSiteContent(preview?: Record<string, string> | null): Promise<SiteContent> {
-  const rows = await view<Row>("storefront_settings?select=key,value");
+  const [rows, dealRows] = await Promise.all([
+    view<Row>("storefront_settings?select=key,value"),
+    // العرض الشغال دلوقتي من جدول العروض (sql/35_web_deal.sql). كاش ١٠ ثواني عشان
+    // الشريحة تقلب على العرض اللي بعده قريب من الصفر، من غير ما الصفحة كلها تبقى ديناميك.
+    view<{ product_id: string; ends_at: string }>("storefront_deal?select=product_id,ends_at&order=ends_at.asc&limit=1", 10),
+  ]);
+  let deal: LiveDeal | null = null;
+  const d = dealRows[0];
+  if (d && d.product_id && d.ends_at) deal = { productId: d.product_id, endsAt: d.ends_at };
+  // معاينة محلية بس: مفيش قاعدة بيانات + DD_DEMO_OFFER=1 = عرض تجريبي عشان الشريحة
+  // تبان في البريفيو. المتغير مش موجود في الإنتاج فالسطر ده مش بيتنفذ خالص.
+  if (!deal && !URL_ && process.env.DD_DEMO_OFFER === "1") {
+    deal = { productId: "whey-protein-gold-5lb", endsAt: DEMO_DEAL_ENDS };
+  }
   const m: Record<string, string> = Object.fromEntries(rows.map((r) => [r.key, r.value ?? ""]));
   if (preview) for (const [k, v] of Object.entries(preview)) if (typeof v === "string") m[k] = v;
+
   const pick = (k: string, d: string) => (m[k] ?? "").trim() || d;
 
   const stats: SiteStat[] = [];
@@ -189,6 +211,7 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),
     offer: parseOffer(m),
     ddSlides: parseDdSlides(m[DD_SLIDES_KEY]),
+    deal,
     ddCatCards: parseDdCatCards(m[DD_CAT_CARDS_KEY]),
     logoUrl: /^https?:\/\/\S+$/i.test(logoUrl) || logoUrl.startsWith("/") ? logoUrl : "",
     colors,

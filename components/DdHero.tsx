@@ -1,13 +1,26 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { num } from "@/lib/format";
+import { money, num } from "@/lib/format";
 import { useTr } from "./TextProvider";
 import type { Lang } from "@/lib/types";
 import { DD_SLIDE_IMAGES, type DdSlideText } from "@/lib/ddSlides";
+import OfferCountdown from "./OfferCountdown";
 
 // صور الهيرو الافتراضية: نفس صور القالب. أي شريحة المالك رفع لها صورة بتاخد صورته.
 const [HERO_IMG, DEAL_IMG] = DD_SLIDE_IMAGES;
+
+// العرض الشغال اللي جاي من جدول العروض (منتج + سعر بعد الخصم + وقت النهاية).
+// النسبة محسوبة من السعرين، مش مكتوبة بالإيد.
+export type HeroOffer = {
+  name: { ar: string; en: string };
+  slug: string;
+  image: string;
+  basePrice: number;
+  salePrice: number;
+  percent: number;
+  endsAt: string;
+};
 
 type Props = {
   lang: Lang;
@@ -18,6 +31,8 @@ type Props = {
   ctaLabel: string;
   dealMaxDiscount: number | null;
   dealHref: string;
+  // العرض الشغال دلوقتي. مفيش عرض = الشريحة التانية تفضل «اختيار الأسبوع» زي ما هي.
+  offer: HeroOffer | null;
   whatsapp: string;
   // منتج حقيقي بيظهر في شريحة الوسط لما مفيش أي خصم في الكتالوج:
   // سعره الحقيقي بس، من غير نسبة خصم ولا سعر مشطوب.
@@ -29,7 +44,7 @@ type Props = {
 // هيرو ديلي دوز: نفس تصميم القالب الجديد — سلايدر ٣ شرائح (الهيرو، عرض الأسبوع،
 // استشارة واتساب) — بمحتوى الموقع نفسه: العنوان والوصف من إعدادات المالك،
 // وأكبر خصم محسوب من الكتالوج الحقيقي، ورقم واتساب من الإعدادات.
-export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, dealHref, whatsapp, spotlight, slides: slidesText }: Props) {
+export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, dealHref, offer, whatsapp, spotlight, slides: slidesText }: Props) {
   const tr = useTr();
   const ar = lang === "ar";
   const slides = 3;
@@ -281,18 +296,50 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             </div>
           </article>
 
-          <article className="dd-slide dd-slide-banner" aria-hidden={visual !== dealIndex} inert={visual !== dealIndex ? true : undefined} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
-            <picture>
-              {img1d && <source media="(min-width: 768px)" srcSet={img1d} />}
-              <img className="dd-slide-img" src={img1} alt="" loading="lazy" />
-            </picture>
-            <div className="dd-slide-body">
-              <p className="dd-eyebrow dd-eyebrow-light">{badge1}</p>
-              <h2 className="dd-title">{title1}</h2>
-              <p className="dd-sub">{text1}{showCountdown && <> <strong>{countdown || "…"}</strong></>}</p>
-              <div className="dd-ctas"><Link href={href1} className="dd-btn">{btn1}</Link></div>
-            </div>
-          </article>
+          {offer ? (
+            // عرض حقيقي شغال: منتج واحد بسعره بعد الخصم والعدّاد على وقت نهايته.
+            <article className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex} inert={visual !== dealIndex ? true : undefined} aria-label={ar ? `٢ من ${num(slides, lang)}: عرض الأسبوع` : `2 of ${slides}: Deal of the week`}>
+              <div className="dd-deal-card">
+                {/* الشريط المايل في الركن: النسبة محسوبة من السعرين، مش مكتوبة. */}
+                <span className="dd-deal-ribbon">
+                  {ar ? `خصم ${num(offer.percent, lang)}٪` : `${offer.percent}% off`}
+                </span>
+                {offer.image ? (
+                  <div className="dd-deal-shot"><img src={offer.image} alt="" loading="lazy" /></div>
+                ) : null}
+                <div className="dd-deal-body">
+                  {/* الشارة نص من غير مستطيل، والعدّاد تحتها على طول: أربع خانات بنقطتين. */}
+                  <div className="dd-deal-head">
+                    <span className="dd-deal-pill"><i className="dd-deal-dot" />{badge1}</span>
+                    <OfferCountdown endsAt={offer.endsAt} lang={lang} className="dd-deal-timer" />
+                  </div>
+                  <h2 className="dd-deal-name">{ar ? offer.name.ar : offer.name.en}</h2>
+                  <div className="dd-deal-prices">
+                    <span className="dd-deal-new">{money(offer.salePrice, lang)}</span>
+                    <s className="dd-deal-old">{money(offer.basePrice, lang)}</s>
+                  </div>
+                  <span className="dd-deal-rule" />
+                  <div className="dd-deal-foot">
+                    <Link href={`/${lang}/products/${offer.slug}`} className="dd-btn dd-deal-cta">{btn1}</Link>
+                    <span className="dd-deal-sub">{tr("trust2", lang)}</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ) : (
+            <article className="dd-slide dd-slide-banner" aria-hidden={visual !== dealIndex} inert={visual !== dealIndex ? true : undefined} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
+              <picture>
+                {img1d && <source media="(min-width: 768px)" srcSet={img1d} />}
+                <img className="dd-slide-img" src={img1} alt="" loading="lazy" />
+              </picture>
+              <div className="dd-slide-body">
+                <p className="dd-eyebrow dd-eyebrow-light">{badge1}</p>
+                <h2 className="dd-title">{title1}</h2>
+                <p className="dd-sub">{text1}{showCountdown && <> <strong>{countdown || "…"}</strong></>}</p>
+                <div className="dd-ctas"><Link href={href1} className="dd-btn">{btn1}</Link></div>
+              </div>
+            </article>
+          )}
 
           <article className="dd-slide dd-slide-pick" aria-hidden={visual !== consultIndex} inert={visual !== consultIndex ? true : undefined} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية — اختر هدفك` : `${slides} of ${slides}: Free consultation — pick your goal`}>
             <div className="dd-pick-body">

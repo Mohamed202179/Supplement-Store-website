@@ -36,9 +36,12 @@ export async function generateMetadata({ params }: { params: { lang: string; slu
 export default async function ProductPage({ params }: { params: { lang: string; slug: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
-  const p = await store.getProduct(params.slug);
-  if (!p) notFound();
-  const [cats, rel, site] = await Promise.all([store.getCategories(), store.getRelated(p, 4), getSiteContent()]);
+  const p0 = await store.getProduct(params.slug);
+  if (!p0) notFound();
+  const [cats, rel, site] = await Promise.all([store.getCategories(), store.getRelated(p0, 4), getSiteContent()]);
+  // سعر المنتج (والسعر المشطوب) جاي من كتالوج الموقع اللي بيتحسب من جدول العروض
+  // (storefront_prices)، فصفحة المنتج والسلة والطلب والبانر بيقروا نفس الرقم.
+  const p = p0;
   const tr = makeTr(site.texts);
   // المنتج ممكن يكون من غير قسم في قاعدة البراند (زي منتجات B-fit اللي لسه ما اتصنّفتش).
   // بنعرض صفحته عادي، وبنشيل بس جزء القسم من المسار. مفيش قسم مخترع هنا.

@@ -12,6 +12,7 @@ import { getSiteContent, getCategoryImages } from "@/lib/site";
 import { resolveHeroCta } from "@/lib/heroCta";
 import { waLink } from "@/lib/whatsapp";
 import { loadBundles } from "@/lib/pricing";
+import { discountPercent } from "@/lib/deal";
 import BundleCard from "@/components/BundleCard";
 import BundleCarousel from "@/components/BundleCarousel";
 import DdBrands from "@/components/DdBrands";
@@ -50,18 +51,29 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const heroCta = resolveHeroCta(site.heroCta, lang, cats, site.texts);
-  // أكبر خصم حقيقي في الكتالوج لشريحة «عرض الأسبوع»: مفيش خصم = الشريحة ما تظهرش.
-  const ddDealMax = (() => {
-    const ds = all.items
-      .map((p) => (p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0))
-      .filter((d) => d > 0);
-    return ds.length ? Math.max(...ds) : null;
+  // شريحة «عرض الأسبوع» بتيجي من العرض الشغال في جدول العروض (نفس الجدول اللي
+  // بيحدد سعر المنتج والسلة والطلب). السعر والعرض من كتالوج الموقع نفسه،
+  // فالشريحة بتعرض نفس الرقم اللي العميل بيدفعه بالحرف. مفيش عرض = مفيش شريحة.
+  const ddOffer = (() => {
+    const deal = site.deal;
+    if (!deal) return null;
+    const p = all.items.find((x) => x.id === deal.productId)
+      ?? best.items.find((x) => x.id === deal.productId)
+      ?? fresh.items.find((x) => x.id === deal.productId);
+    if (!p) return null;
+    const basePrice = p.compareAt ?? 0;
+    const percent = discountPercent(basePrice, p.price);
+    if (percent <= 0) return null;
+    return {
+      name: p.name,
+      slug: p.slug,
+      image: p.image ?? p.images?.[0] ?? "",
+      basePrice,
+      salePrice: p.price,
+      percent,
+      endsAt: deal.endsAt,
+    };
   })();
-  // منتج حقيقي لشريحة وسط الهيرو لو الكتالوج مفيهوش أي خصم (الأكثر مبيعًا والمتوفّر).
-  const ddSpotlightItem = best.items.find((p) => p.price > 0) ?? all.items.find((p) => p.price > 0) ?? null;
-  const ddSpotlight = ddSpotlightItem
-    ? { name: t(ddSpotlightItem.name, lang), price: money(ddSpotlightItem.price, lang), href: `/${lang}/products/${ddSpotlightItem.slug}` }
-    : null;
   const brands = all.brands;
   // أسئلة الصفحة الشائعة نفسها: القسم بيقرا منها، مفيش سؤال بيتألف.
   const faqPage = await getSitePage("faq");
@@ -176,10 +188,8 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         shopHref={`/${lang}/collections/all`}
         ctaHref={heroCta.href}
         ctaLabel={heroCta.label}
-        dealMaxDiscount={ddDealMax}
-        dealHref={`/${lang}/collections/all`}
         whatsapp={site.whatsapp}
-        spotlight={ddSpotlight}
+        offer={ddOffer}
         slides={site.ddSlides}
       />
     ) : (

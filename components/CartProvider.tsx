@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 
 export interface CartLine { variantId: string; bundleId?: string; slug: string; name: string; variant: string; price: number; qty: number; categoryId: string; brand: string; image?: string }
 interface Ctx {
@@ -42,6 +42,35 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
   useEffect(() => { if (ready) { try { localStorage.setItem(KEY, JSON.stringify(lines)); } catch { /* ممتلئ/ممنوع: السلة تكمل في الذاكرة */ } } }, [lines, ready]);
+  // إعادة تسعير السلة من الكتالوج: أول ما السلة تتحمّل، وكل مرة تتفتح. العرض لو
+  // خلص (أو بدأ) والسلة لسه فيها، البنود بترجع لسعر المنتج الحالي بدل ما تفضل
+  // على سعر وقت الإضافة — نفس الرقم اللي صفحة المنتج والطلب بيحسبوا بيه.
+  const idsKey = lines.filter((l) => !l.bundleId).map((l) => l.variantId).sort().join(",");
+  useEffect(() => {
+    if (!ready || !idsKey) return;
+    let dead = false;
+    fetch("/api/cart-prices", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: idsKey.split(",") }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { prices?: Record<string, number> } | null) => {
+        if (dead || !d?.prices) return;
+        const prices = d.prices;
+        setLines((prev) => {
+          let changed = false;
+          const next = prev.map((l) => {
+            if (l.bundleId) return l;
+            const v = prices[l.variantId];
+            if (Number.isFinite(v) && v >= 0 && v !== l.price) { changed = true; return { ...l, price: v }; }
+            return l;
+          });
+          return changed ? next : prev;
+        });
+      })
+      .catch(() => { /* الشبكة وقعت: السلة تفضل على سعرها الحالي */ });
+    return () => { dead = true; };
+  }, [ready, open, idsKey]);
   const v = useMemo<Ctx>(() => ({
     lines, open, setOpen,
     count: lines.reduce((s, l) => s + l.qty, 0),
