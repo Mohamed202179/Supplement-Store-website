@@ -54,17 +54,17 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   // شريحة «عرض الأسبوع» بتيجي من العرض الشغال في جدول العروض (نفس الجدول اللي
   // بيحدد سعر المنتج والسلة والطلب). السعر والعرض من كتالوج الموقع نفسه،
   // فالشريحة بتعرض نفس الرقم اللي العميل بيدفعه بالحرف. مفيش عرض = مفيش شريحة.
-  const ddOffer = (() => {
-    const deal = site.deal;
-    if (!deal) return null;
+  // العروض الشغالة كلها بترتيب الأكبر خصمًا الأول (قرار المالك: مفيش حد أقصى).
+  // التعادل: اللي بيخلص الأول، وبعده بالاسم — ترتيب ثابت مش عشوائي.
+  const ddOffers = site.deals.flatMap((deal) => {
     const p = all.items.find((x) => x.id === deal.productId)
       ?? best.items.find((x) => x.id === deal.productId)
       ?? fresh.items.find((x) => x.id === deal.productId);
-    if (!p) return null;
+    if (!p) return [];
     const basePrice = p.compareAt ?? 0;
     const percent = discountPercent(basePrice, p.price);
-    if (percent <= 0) return null;
-    return {
+    if (percent <= 0) return [];
+    return [{
       name: p.name,
       slug: p.slug,
       image: p.image ?? p.images?.[0] ?? "",
@@ -72,8 +72,10 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       salePrice: p.price,
       percent,
       endsAt: deal.endsAt,
-    };
-  })();
+    }];
+  }).sort((a, b) => b.percent - a.percent
+    || Date.parse(a.endsAt) - Date.parse(b.endsAt)
+    || a.slug.localeCompare(b.slug));
   // أكبر خصم حقيقي في الكتالوج لشريحة «عرض الأسبوع»: مفيش خصم = الشريحة ما تظهرش.
   const ddDealMax = (() => {
     const ds = all.items
@@ -203,7 +205,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         dealMaxDiscount={ddDealMax}
         dealHref={`/${lang}/collections/all`}
         whatsapp={site.whatsapp}
-        offer={ddOffer}
+        offers={ddOffers}
         spotlight={ddSpotlight}
         slides={site.ddSlides}
       />

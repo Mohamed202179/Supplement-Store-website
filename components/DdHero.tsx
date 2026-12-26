@@ -31,8 +31,8 @@ type Props = {
   ctaLabel: string;
   dealMaxDiscount: number | null;
   dealHref: string;
-  // العرض الشغال دلوقتي. مفيش عرض = الشريحة التانية تفضل «اختيار الأسبوع» زي ما هي.
-  offer: HeroOffer | null;
+  // العروض الشغالة دلوقتي (واحد أو أكتر). مفيش عرض = مفيش شريحة عرض خالص.
+  offers: HeroOffer[];
   whatsapp: string;
   // منتج حقيقي بيظهر في شريحة الوسط لما مفيش أي خصم في الكتالوج:
   // سعره الحقيقي بس، من غير نسبة خصم ولا سعر مشطوب.
@@ -44,13 +44,28 @@ type Props = {
 // هيرو ديلي دوز: نفس تصميم القالب الجديد — سلايدر ٣ شرائح (الهيرو، عرض الأسبوع،
 // استشارة واتساب) — بمحتوى الموقع نفسه: العنوان والوصف من إعدادات المالك،
 // وأكبر خصم محسوب من الكتالوج الحقيقي، ورقم واتساب من الإعدادات.
-export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, dealHref, offer, whatsapp, spotlight, slides: slidesText }: Props) {
+export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, dealHref, offers, whatsapp, spotlight, slides: slidesText }: Props) {
   const tr = useTr();
   const ar = lang === "ar";
-  // شريحة «عرض الأسبوع» موجودة بس لما فيه عرض شغال (قرار المالك): مفيش عرض =
-  // الهيرو والاستشارة بس، والنقط بتقل معاها.
-  const hasOffer = !!offer;
-  const slides = hasOffer ? 3 : 2;
+  // شكلين للعرض المتعدد (تجربة للمالك، بتتغيّر من NEXT_PUBLIC_DD_DEAL_ROTATION):
+  //   slides = شريحة لكل عرض والنقط بتزيد معاهم
+  //   swap   = شريحة واحدة بتبدّل المنتج والسعر والعدّاد جواها
+  // في الحالتين الشريحة بتخرج من الدوران لوحدها لما عرض المنتج يخلص.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const live = offers.filter((o) => Date.parse(o.endsAt) > now);
+  const [swapIdx, setSwapIdx] = useState(0);
+  useEffect(() => {
+    if (live.length < 2) return;
+    const t = setInterval(() => setSwapIdx((n) => (n + 1) % live.length), 5000);
+    return () => clearInterval(t);
+  }, [live.length]);
+  // شريحة عرض واحدة بس، جواها بيتبدّل المنتج والسعر والنسبة والعدّاد كل ٥ ثواني.
+  const dealSlides: HeroOffer[] = live.length ? [live[swapIdx % live.length]] : [];
+  const slides = 1 + dealSlides.length + 1;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   // معاد الشريحة الجاية. اللمس المتكرر ما يصفّرش العد من الأول كل مرة
@@ -188,6 +203,8 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const waHref = whatsapp ? `https://wa.me/${String(whatsapp).replace(/\D/g, "")}` : "";
   const dealIndex = 1;
   const consultIndex = slides - 1;
+  // لو الشريحة الحالية اختفت (عرض خلص) بنرجع لأول شريحة.
+  useEffect(() => { if (i >= slides) setI(0); }, [slides, i]);
 
   // كل شريحة: اللي المالك كتبه، وإلا النص الافتراضي زي ما كان بالحرف.
   const [s0, s1, s2] = slidesText ?? [];
@@ -326,37 +343,37 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             </div>
           </article>
 
-          {offer ? (
-            // عرض حقيقي شغال: منتج واحد بسعره بعد الخصم والعدّاد على وقت نهايته.
-            <article className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex} inert={visual !== dealIndex ? true : undefined} aria-label={ar ? `٢ من ${num(slides, lang)}: عرض الأسبوع` : `2 of ${slides}: Deal of the week`}>
+          {dealSlides.map((o, k) => (
+            // كل عرض شغال: منتج واحد بسعره بعد الخصم والعدّاد على وقت نهايته.
+            <article key={o.slug} className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex + k} inert={visual !== dealIndex + k ? true : undefined} aria-label={ar ? `شريحة ${num(k + 2, lang)} من ${num(slides, lang)}: عرض الأسبوع` : `Deal ${k + 1} of ${slides}`}>
               <div className="dd-deal-card">
                 {/* الشريط المايل في الركن: النسبة محسوبة من السعرين، مش مكتوبة. */}
                 <span className="dd-deal-ribbon">
-                  {ar ? `خصم ${num(offer.percent, lang)}٪` : `${offer.percent}% off`}
+                  {ar ? `خصم ${num(o.percent, lang)}٪` : `${o.percent}% off`}
                 </span>
-                {offer.image ? (
-                  <div className="dd-deal-shot"><img src={offer.image} alt="" loading="lazy" /></div>
+                {o.image ? (
+                  <div className="dd-deal-shot"><img src={o.image} alt="" loading="lazy" /></div>
                 ) : null}
                 <div className="dd-deal-body">
                   {/* الشارة نص من غير مستطيل، والعدّاد تحتها على طول: أربع خانات بنقطتين. */}
                   <div className="dd-deal-head">
                     <span className="dd-deal-pill"><i className="dd-deal-dot" />{badge1}</span>
-                    <OfferCountdown endsAt={offer.endsAt} lang={lang} className="dd-deal-timer" />
+                    <OfferCountdown endsAt={o.endsAt} lang={lang} className="dd-deal-timer" />
                   </div>
-                  <h2 className="dd-deal-name">{ar ? offer.name.ar : offer.name.en}</h2>
+                  <h2 className="dd-deal-name">{ar ? o.name.ar : o.name.en}</h2>
                   <div className="dd-deal-prices">
-                    <span className="dd-deal-new">{money(offer.salePrice, lang)}</span>
-                    <s className="dd-deal-old">{money(offer.basePrice, lang)}</s>
+                    <span className="dd-deal-new">{money(o.salePrice, lang)}</span>
+                    <s className="dd-deal-old">{money(o.basePrice, lang)}</s>
                   </div>
                   <span className="dd-deal-rule" />
                   <div className="dd-deal-foot">
-                    <Link href={`/${lang}/products/${offer.slug}`} className="dd-btn dd-deal-cta">{btn1}</Link>
+                    <Link href={`/${lang}/products/${o.slug}`} className="dd-btn dd-deal-cta">{btn1}</Link>
                     <span className="dd-deal-sub">{tr("trust2", lang)}</span>
                   </div>
                 </div>
               </div>
             </article>
-          ) : null}
+          ))}
 
           <article className="dd-slide dd-slide-pick" aria-hidden={visual !== consultIndex} inert={visual !== consultIndex ? true : undefined} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية — اختر هدفك` : `${slides} of ${slides}: Free consultation — pick your goal`}>
             <div className="dd-pick-body">
