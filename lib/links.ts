@@ -86,6 +86,7 @@ export const DEFAULT_LINKS: Omit<SiteLink, "id" | "sort" | "visible">[] = [
   L("footer", "pages", "page", "shipping", "الشحن والاسترجاع", "Shipping & returns"),
   L("footer", "pages", "page", "returns", "الاسترجاع والاستبدال", "Returns & exchange"),
   L("footer", "pages", "page", "terms", "الشروط والأحكام", "Terms & conditions"),
+  L("footer", "pages", "page", "privacy", "سياسة الخصوصية", "Privacy policy"),
   L("footer", "pages", "page", "contact", "تواصل معنا", "Contact"),
 ];
 
