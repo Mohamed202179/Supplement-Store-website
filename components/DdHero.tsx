@@ -68,13 +68,12 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const [drag, setDrag] = useState(0);
   const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
-  // إيقاف التشغيل التلقائي له ٣ أسباب بس: سحب شغال، هوفر ماوس حقيقي،
-  // أو تركيز كيبورد. على الموبايل اللمسة بتولّد mouseenter وهمي بعد ما
-  // تخلص ومفيش mouseleave وراه، فكان البانر بيقف ثابت بعد أول لمسة —
-  // عشان كده الهوفر بيتحسب بس لما الجهاز عنده ماوس فعلي (hover+fine).
-  const hoverRef = useRef(false);
-  const focusRef = useRef(false);
-  const syncPaused = () => setPaused(!!dragRef.current || hoverRef.current || focusRef.current);
+  // التشغيل التلقائي بيقف بس أثناء سحب شغال فعلًا. الهوفر والتركيز
+  // اتشالوا كأسباب إيقاف (2026-12-26): على الديسكتوب المؤشر بيبقى فوق
+  // البانر طول ما العميل بيتفرج أو بعد دوسة نقطة/سحبة، فالبانر كان
+  // بيبان ثابت ومش بيتحرك خالص، وعلى الموبايل اللمسة بتولّد mouseenter
+  // وهمي من غير mouseleave وراه فالإيقاف كان بيلزق.
+  const syncPaused = () => setPaused(!!dragRef.current);
   const endDrag = (clientX: number | null) => {
     const d0 = dragRef.current;
     dragRef.current = null;
@@ -90,6 +89,23 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
       if (!(visual === 0 && step < 0)) goTo(visual + step);
     }
   };
+
+  // شبكة أمان: لو السحبة انتهت بره البانر أو الصفحة فقدت التركيز
+  // (دوسة لينك واتساب ورجوع مثلًا) من غير ما يوصل pointerup للتراك،
+  // السحب ما يفضلش لازق والتشغيل التلقائي ما يقفش للأبد.
+  const endDragRef = useRef(endDrag);
+  endDragRef.current = endDrag;
+  useEffect(() => {
+    const release = () => { if (dragRef.current) endDragRef.current(null); };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("blur", release);
+    };
+  }, []);
 
   useEffect(() => {
     if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -191,10 +207,6 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
       className="dd-hero"
       aria-roledescription={ar ? "سلايدر" : "carousel"}
       aria-label={ar ? "الهيرو وعرض الأسبوع والاستشارة المجانية" : "Hero, deal of the week, and free consultation"}
-      onMouseEnter={() => { if (matchMedia("(hover: hover) and (pointer: fine)").matches) { hoverRef.current = true; syncPaused(); } }}
-      onMouseLeave={() => { hoverRef.current = false; syncPaused(); }}
-      onFocus={(e) => { if (e.target instanceof HTMLElement && e.target.matches(":focus-visible")) { focusRef.current = true; syncPaused(); } }}
-      onBlur={() => { focusRef.current = false; syncPaused(); }}
     >
       <div className="dd-hero-viewport">
         <div
