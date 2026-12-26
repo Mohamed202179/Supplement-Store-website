@@ -59,9 +59,10 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   }, []);
   const live = offers.filter((o) => !o.endsAt || Date.parse(o.endsAt) > now);
   const [swapIdx, setSwapIdx] = useState(0);
+  // المنتج جوه شريحة العرض بيتبدّل كل ٣ ثواني (طلب المالك 2026-12-26).
   useEffect(() => {
     if (live.length < 2) return;
-    const t = setInterval(() => setSwapIdx((n) => (n + 1) % live.length), 5000);
+    const t = setInterval(() => setSwapIdx((n) => (n + 1) % live.length), 3000);
     return () => clearInterval(t);
   }, [live.length]);
   // شريحة عرض واحدة بس، جواها بيتبدّل المنتج والسعر والنسبة والعدّاد كل ٥ ثواني.
@@ -69,20 +70,29 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const slides = 1 + dealSlides.length + 1;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  // مدة الوقفة على كل شريحة: شريحة العرض بتستنى حوالي ٣٠ ثانية قبل ما البانر
+  // ينتقل للي بعدها، وباقي الشرائح زي ما هي (٦٫٥ ثانية).
+  const SLIDE_MS = 6500;
+  const DEAL_HOLD_MS = 30000;
   // معاد الشريحة الجاية. اللمس المتكرر ما يصفّرش العد من الأول كل مرة
   // (تسجيل المالك 2026-12-26: سحبات ورا بعض والبانر ما اتحركش خالص —
   // كل لمسة كانت بتعيد تشغيل مؤقت ٦٫٥ ثانية من الصفر).
   const deadlineRef = useRef(0);
   const [snap, setSnap] = useState(false);
   const visual = i % slides;
+  // المؤشر بيتقرا جوه المؤقت عشان الوقفة تتحسب على الشريحة اللي هتيجي.
+  const iRef = useRef(0);
+  iRef.current = i;
   // الرجوع من الشريحة التالتة للأولى بيعدّي على نسخة من الأولى في آخر التراك
   // (i = slides) وبعدين يرجع للأصلية من غير حركة، فمفيش لفّة عكسية تعدّي
   // على الشريحة التانية بسرعة زي ما كان بيحصل.
+  const isDealSlide = (n: number) => n >= 1 && n <= dealSlides.length;
+  const holdFor = (n: number) => (isDealSlide(n) ? DEAL_HOLD_MS : SLIDE_MS);
   const goTo = (n: number) => {
     if (i >= slides) return;
     const target = ((n % slides) + slides) % slides;
     setI(i === slides - 1 && target === 0 ? slides : target);
-    deadlineRef.current = Date.now() + 6500;
+    deadlineRef.current = Date.now() + holdFor(target);
   };
   const resetClone = () => {
     setSnap(true);
@@ -174,13 +184,14 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     // التشغيل التلقائي مش مربوط بتقليل حركة الجهاز (قرار المالك
     // 2026-12-26: البانرات لازم تتحرك على الموبايل؛ جهاز مفعّل
     // «تقليل الحركة/إزالة الرسوم المتحركة» كان بيجمّدها تمامًا).
-    if (!deadlineRef.current) deadlineRef.current = Date.now() + 6500;
+    if (!deadlineRef.current) deadlineRef.current = Date.now() + holdFor(iRef.current);
     const id = setInterval(() => {
       if (paused) return;
       if (document.hidden) { deadlineRef.current = Math.max(deadlineRef.current, Date.now() + 1500); return; }
       if (Date.now() >= deadlineRef.current) {
-        deadlineRef.current = Date.now() + 6500;
-        setI((n) => (n >= slides ? 0 : n + 1));
+        const next = iRef.current >= slides ? 0 : iRef.current + 1;
+        deadlineRef.current = Date.now() + holdFor(next);
+        setI(next);
       }
     }, 250);
     return () => clearInterval(id);
