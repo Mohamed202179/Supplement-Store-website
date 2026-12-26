@@ -144,6 +144,15 @@ const DEMO_DEALS: LiveDeal[] = [
   { productId: "pre-workout-blast", endsAt: new Date(Date.now() + 3600 * 1000).toISOString() },
 ];
 
+// آخر الأسبوع بتوقيت القاهرة: السبت الجاي ٠٠:٠٠ (الأسبوع بيبدأ السبت).
+function cairoWeekEnd(now: Date = new Date()): string {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const d = new Date(today + "T00:00:00Z");
+  const dow = d.getUTCDay(); // ٦ = السبت
+  const add = dow === 6 ? 7 : 6 - dow;
+  return new Date(d.getTime() + add * 86400000).toISOString();
+}
+
 export async function getSiteContent(preview?: Record<string, string> | null): Promise<SiteContent> {
   const [rows, dealRows] = await Promise.all([
     view<Row>("storefront_settings?select=key,value"),
@@ -151,9 +160,19 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     // الشريحة تقلب على العرض اللي بعده قريب من الصفر، من غير ما الصفحة كلها تبقى ديناميك.
     view<{ product_id: string; ends_at: string | null }>("storefront_deal?select=product_id,ends_at&order=ends_at.asc.nullslast&limit=10", 10),
   ]);
+  // كل عرض بيخلص آخر الأسبوع (السبت ٠٠:٠٠ بتوقيت القاهرة). sql/37 بيثبّت التاريخ ده
+  // في القاعدة نفسها (فالخصم والسعر بيقفوا معاه)؛ الحساب هنا ضمان إن الشريحة
+  // والعدّاد بيعرضوا نفس اللحظة حتى قبل ما الملف يتشغّل، وأي عرض فات ميعاده مش بيتعرض.
+  const weekEnd = cairoWeekEnd();
+  const weekEndMs = Date.parse(weekEnd);
   let deals: LiveDeal[] = dealRows
     .filter((d) => d && d.product_id)
-    .map((d) => ({ productId: d.product_id, endsAt: d.ends_at ?? null }));
+    .map((d) => {
+      const end = d.ends_at ? Date.parse(d.ends_at) : NaN;
+      const at = Number.isFinite(end) ? Math.min(end, weekEndMs) : weekEndMs;
+      return { productId: d.product_id, endsAt: new Date(at).toISOString() };
+    })
+    .filter((d) => Date.parse(d.endsAt as string) > Date.now());
   // معاينة محلية بس: مفيش قاعدة بيانات + DD_DEMO_OFFER=1 = عرض تجريبي عشان الشريحة
   // تبان في البريفيو. المتغير مش موجود في الإنتاج فالسطر ده مش بيتنفذ خالص.
   if (!deals.length && !URL_ && process.env.DD_DEMO_OFFER === "1") {
