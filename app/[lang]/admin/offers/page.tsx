@@ -11,14 +11,14 @@ import AdminShell from "@/components/AdminShell";
 import { adminRpc, type AdminSession } from "@/lib/admin";
 import type { Lang } from "@/lib/types";
 
-type Offer = { id: string; product_id: string; product_name: string; base_price: number; kind: "percent" | "amount"; value: number; starts_at: string | null; ends_at: string | null; is_active: boolean; group_id?: string; variant_label?: string | null };
+type Offer = { id: string; product_id: string; product_name: string; base_price: number; kind: "percent" | "amount"; value: number; starts_at: string | null; ends_at: string | null; is_active: boolean; show_in_banner?: boolean; group_id?: string; variant_label?: string | null };
 type Variant = { id: string; label: string; price: number };
 type Product = { kind: string; id: string; name: string; variants: { id: string; label: string; price: number }[] };
 
 // صف واحد في الشاشة = عرض واحد على منتج واحد، حتى لو الجدول فيه صف لكل نوع.
 type OfferRow = {
   key: string; name: string; base: number; kind: "percent" | "amount"; value: number;
-  starts: string | null; ends: string | null; active: boolean; variants: number;
+  starts: string | null; ends: string | null; active: boolean; inBanner: boolean; variants: number;
   items: { id: string; product_id: string }[];
 };
 
@@ -29,7 +29,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
-  const [form, setForm] = useState({ mode: "price" as "price" | "simple", product_id: "", kind: "percent" as "percent" | "amount", value: "10", sale_price: "", starts_at: "", ends_at: "" });
+  const [form, setForm] = useState({ mode: "price" as "price" | "simple", product_id: "", kind: "percent" as "percent" | "amount", value: "10", sale_price: "", starts_at: "", ends_at: "", days: "7", banner: true });
+  const [search, setSearch] = useState("");
+  const [needsSql, setNeedsSql] = useState(false);
 
   const flat = useMemo(() => products.flatMap((p) => p.variants.map((v) => ({ id: v.id, price: v.price, label: p.name + (v.label ? ` — ${v.label}` : "") }))), [products]);
   // المنتج كوحدة (بأنواعه) — للعرض بسعر البيع.
@@ -37,7 +39,29 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     const prices = p.variants.map((v) => Number(v.price)).filter((n) => Number.isFinite(n) && n > 0);
     return { id: p.id, name: p.name, price: prices.length ? Math.min(...prices) : 0, sizes: p.variants.length };
   }), [products]);
+  // بحث في اختيار المنتج بدل قايمة طويلة: بيدوّر بالاسم (عربي/إنجليزي) ويظهر أول ٨ نتايج.
+  const q = search.trim().toLowerCase();
+  const searchHits = useMemo(() => {
+    const src = form.mode === "price"
+      ? groups.map((g) => ({ id: g.id, label: g.name, price: g.price }))
+      : flat.map((v) => ({ id: v.id, label: v.label, price: Number(v.price) }));
+    const hit = q ? src.filter((x) => x.label.toLowerCase().includes(q)) : src;
+    return hit.slice(0, 8);
+  }, [q, form.mode, groups, flat]);
+  const pickedLabel = (() => {
+    if (!form.product_id) return "";
+    const all = form.mode === "price" ? groups.map((g) => ({ id: g.id, label: g.name })) : flat.map((v) => ({ id: v.id, label: v.label }));
+    return all.find((x) => x.id === form.product_id)?.label ?? "";
+  })();
   const pickedGroup = groups.find((g) => g.id === form.product_id) ?? null;
+  // المدة بتتحول لتاريخ نهاية: من تاريخ البداية (أو النهاردة) + عدد الأيام.
+  const endsFromDays = () => {
+    const n = Number(form.days);
+    if (!(n > 0)) return form.ends_at;
+    const base = form.starts_at ? new Date(form.starts_at + "T00:00:00") : new Date();
+    const d = new Date(base.getTime() + n * 86400000);
+    return d.toISOString().slice(0, 10);
+  };
   const saleNum = Number(form.sale_price);
   const priceOk = !!pickedGroup && saleNum > 0 && saleNum < pickedGroup.price;
   const computedPercent = priceOk && pickedGroup ? Math.round((1 - saleNum / pickedGroup.price) * 100) : 0;
@@ -55,18 +79,34 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session.token]);
 
+  // حفظ العرض مع سويتش البانر. لو ملف sql/36 لسه ما اتشغّلش على القاعدة، بنحفظ
+  // العرض من غير السويتش ونقول للمالك يشغّل الملف — بدل ما الحفظ كله يفشل.
+  async function saveWithFlag(fn: string, args: Record<string, unknown>) {
+    try {
+      await adminRpc(fn, { ...args, p_show_in_banner: form.banner }, session.token, ar);
+      setNeedsSql(false);
+    } catch (e: any) {
+      const msg = String(e?.message ?? "");
+      if (/p_show_in_banner|does not exist|Could not find|schema cache|function .* not found/i.test(msg)) {
+        await adminRpc(fn, args, session.token, ar);
+        setNeedsSql(true);
+      } else throw e;
+    }
+  }
+
   async function save() {
     // سعر البيع: العرض بينزل على المنتج كله (كل أنواعه) بنفس النسبة.
     if (form.mode === "price") {
       if (!form.product_id) { setErr(ar ? "اختار المنتج" : "Pick a product"); return; }
       if (!(saleNum > 0)) { setErr(ar ? "اكتب سعر البيع" : "Enter the sale price"); return; }
       if (!priceOk) { setErr(ar ? "سعر البيع لازم يكون أقل من سعر المنتج" : "Sale price must be below the product price"); return; }
+      const endAt = endsFromDays();
       setBusy(true); setErr(""); setOk(false);
       try {
-        await adminRpc("web_admin_offer_save_product", {
+        await saveWithFlag("web_admin_offer_save_product", {
           p_product_id: form.product_id, p_sale_price: saleNum,
-          p_starts_at: form.starts_at || null, p_ends_at: form.ends_at || null, p_is_active: true,
-        }, session.token, ar);
+          p_starts_at: form.starts_at || null, p_ends_at: endAt || null, p_is_active: true,
+        });
         setOk(true); setForm({ ...form, product_id: "", sale_price: "" });
         await load();
       } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
@@ -74,12 +114,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     }
 
     if (!form.product_id) { setErr(ar ? "اختار المنتج" : "Pick a product"); return; }
+    const endAt = endsFromDays();
     setBusy(true); setErr(""); setOk(false);
     try {
-      await adminRpc("web_admin_offer_save", {
+      await saveWithFlag("web_admin_offer_save", {
         p_id: null, p_product_id: form.product_id, p_kind: form.kind, p_value: Number(form.value),
-        p_starts_at: form.starts_at || null, p_ends_at: form.ends_at || null, p_is_active: true,
-      }, session.token, ar);
+        p_starts_at: form.starts_at || null, p_ends_at: endAt || null, p_is_active: true,
+      });
       setOk(true); setForm({ ...form, product_id: "", value: "10" });
       await load();
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
@@ -94,14 +135,24 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
   }
 
-  async function toggle(row: OfferRow) {
+  async function toggle(row: OfferRow, banner?: boolean) {
     setBusy(true); setErr("");
     try {
       for (const it of row.items) {
-        await adminRpc("web_admin_offer_save", {
+        const args = {
           p_id: it.id, p_product_id: it.product_id, p_kind: row.kind, p_value: row.value,
-          p_starts_at: row.starts, p_ends_at: row.ends, p_is_active: !row.active,
-        }, session.token, ar);
+          p_starts_at: row.starts, p_ends_at: row.ends, p_is_active: row.active,
+          p_show_in_banner: banner === undefined ? row.inBanner : banner,
+        };
+        try { await adminRpc("web_admin_offer_save", args, session.token, ar); }
+        catch (e: any) {
+          const msg = String(e?.message ?? "");
+          if (/p_show_in_banner|does not exist|Could not find|schema cache/i.test(msg)) {
+            const { p_show_in_banner, ...rest } = args as any;
+            await adminRpc("web_admin_offer_save", rest, session.token, ar);
+            setNeedsSql(true);
+          } else throw e;
+        }
       }
       await load();
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
@@ -116,10 +167,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     for (const o of offers ?? []) {
       const key = `${o.group_id ?? o.product_id}|${o.starts_at ?? ""}|${o.ends_at ?? ""}|${o.kind}|${o.value}`;
       const cur = map.get(key);
-      if (cur) { cur.items.push({ id: o.id, product_id: o.product_id }); cur.variants += 1; cur.active = cur.active || o.is_active; }
+      if (cur) { cur.items.push({ id: o.id, product_id: o.product_id }); cur.variants += 1; cur.active = cur.active || o.is_active; cur.inBanner = cur.inBanner || !!o.show_in_banner; }
       else map.set(key, {
         key, name: o.product_name, base: Number(o.base_price), kind: o.kind, value: Number(o.value),
-        starts: o.starts_at, ends: o.ends_at, active: o.is_active, variants: 1,
+        starts: o.starts_at, ends: o.ends_at, active: o.is_active, inBanner: !!o.show_in_banner, variants: 1,
         items: [{ id: o.id, product_id: o.product_id }],
       });
     }
@@ -135,13 +186,30 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             <option value="price">{ar ? "سعر البيع — السعر النهائي" : "Sale price — the final price"}</option>
             <option value="simple">{ar ? "نسبة أو مبلغ" : "Percent or amount"}</option>
           </select></label>
-        <label className="block"><span className="text-xs font-bold">{ar ? "المنتج" : "Product"}</span>
-          <select className="input mt-1 w-full" value={form.product_id} onChange={(e) => setForm({ ...form, product_id: e.target.value })}>
-            <option value="">{ar ? "اختار منتج" : "Pick a product"}</option>
-            {form.mode === "price"
-              ? groups.map((g) => <option key={g.id} value={g.id}>{g.name} — {g.price}{g.sizes > 1 ? (ar ? ` (${g.sizes} أنواع)` : ` (${g.sizes} sizes)`) : ""}</option>)
-              : flat.map((v) => <option key={v.id} value={v.id}>{v.label} — {v.price}</option>)}
-          </select></label>
+        <div className="block"><span className="text-xs font-bold">{ar ? "المنتج" : "Product"}</span>
+          {form.product_id ? (
+            <div className="mt-1 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+              <b className="truncate">{pickedLabel}</b>
+              <button type="button" className="text-xs text-neutral-500 underline" onClick={() => { setForm({ ...form, product_id: "" }); setSearch(""); }}>
+                {ar ? "تغيير" : "Change"}
+              </button>
+            </div>
+          ) : (
+            <>
+              <input className="input mt-1 w-full" placeholder={ar ? "دوّر على اسم المنتج…" : "Search a product…"} value={search} onChange={(e) => setSearch(e.target.value)} />
+              <div className="mt-1 max-h-56 overflow-auto rounded-lg border">
+                {searchHits.length === 0 ? (
+                  <p className="p-3 text-xs text-neutral-500">{ar ? "مفيش منتج بالاسم ده." : "No product matches."}</p>
+                ) : searchHits.map((h) => (
+                  <button key={h.id} type="button" className="flex w-full items-center justify-between gap-2 border-b px-3 py-2 text-start text-sm last:border-0 hover:bg-neutral-50"
+                    onClick={() => { setForm({ ...form, product_id: h.id }); setSearch(""); }}>
+                    <span className="truncate">{h.label}</span>
+                    <b className="shrink-0 text-xs text-neutral-500">{h.price}</b>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}</div>
         {form.mode === "price" ? (
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block"><span className="text-xs font-bold">{ar ? "سعر البيع" : "Sale price"}</span>
@@ -169,6 +237,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block"><span className="text-xs font-bold">{ar ? "مدة العرض في البانر (أيام)" : "Banner duration (days)"}</span>
+            <input className="input mt-1 w-full" dir="ltr" inputMode="numeric" placeholder="7" value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value.replace(/[^0-9]/g, "") })} /></label>
+          <label className="flex items-center gap-2 pt-6 text-sm">
+            <input type="checkbox" checked={form.banner} onChange={(e) => setForm({ ...form, banner: e.target.checked })} />
+            <span>{ar ? "يظهر في شريحة «عرض الأسبوع»" : "Show in the deal slide"}</span>
+          </label>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="text-xs font-bold">{ar ? "من (اختياري)" : "From (optional)"}</span>
             <input type="date" className="input mt-1 w-full" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
           <label className="block"><span className="text-xs font-bold">{ar ? "إلى (اختياري)" : "To (optional)"}</span>
@@ -179,6 +255,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             ? "لو حددت تاريخ نهاية، العرض بيظهر في شريحة «عرض الأسبوع» في الرئيسية بالعدّاد، وبيختفي لوحده لما يخلص."
             : "With an end date the offer also shows in the “deal of the week” slide with the countdown, and disappears by itself when it ends."}
         </p>
+        {needsSql && <p className="text-xs font-bold text-amber-700">{ar ? "العرض اتحفظ، بس سويتش البانر محتاج تشغيل sql/36_web_offer_banner_flag.sql على القاعدة." : "Saved, but the banner switch needs sql/36_web_offer_banner_flag.sql on the database."}</p>}
         {err && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{err}</p>}
         <div className="flex items-center gap-3">
           <button className="btn btn-primary" onClick={save} disabled={busy}><Plus size={16} />{busy ? "…" : (ar ? "إضافة العرض" : "Add offer")}</button>
@@ -201,6 +278,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                   {r.ends ? ` · ${ar ? "لحد" : "until"} ${String(r.ends).slice(0, 10)}` : ""}
                 </p>
               </div>
+              <button className={`rounded-full px-3 py-1 text-xs font-bold ${r.inBanner ? "bg-brand-100 text-brand-700" : "bg-neutral-100 text-neutral-500"}`} onClick={() => toggle(r, !r.inBanner)} disabled={busy} title={ar ? "ظهور في شريحة عرض الأسبوع" : "Show in the deal slide"}>
+                {r.inBanner ? (ar ? "في البانر" : "In banner") : (ar ? "مش في البانر" : "Not in banner")}
+              </button>
               <button className={`rounded-full px-3 py-1 text-xs font-bold ${r.active ? "bg-green-100 text-green-800" : "bg-neutral-200 text-neutral-600"}`} onClick={() => toggle(r)} disabled={busy}>
                 {r.active ? (ar ? "شغّال" : "Live") : (ar ? "متوقف" : "Paused")}
               </button>
