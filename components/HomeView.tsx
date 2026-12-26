@@ -74,6 +74,18 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       endsAt: deal.endsAt,
     };
   })();
+  // أكبر خصم حقيقي في الكتالوج لشريحة «عرض الأسبوع»: مفيش خصم = الشريحة ما تظهرش.
+  const ddDealMax = (() => {
+    const ds = all.items
+      .map((p) => (p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0))
+      .filter((d) => d > 0);
+    return ds.length ? Math.max(...ds) : null;
+  })();
+  // منتج حقيقي لشريحة وسط الهيرو لو الكتالوج مفيهوش أي خصم (الأكثر مبيعًا والمتوفّر).
+  const ddSpotlightItem = best.items.find((p) => p.price > 0) ?? all.items.find((p) => p.price > 0) ?? null;
+  const ddSpotlight = ddSpotlightItem
+    ? { name: t(ddSpotlightItem.name, lang), price: money(ddSpotlightItem.price, lang), href: `/${lang}/products/${ddSpotlightItem.slug}` }
+    : null;
   const brands = all.brands;
   // أسئلة الصفحة الشائعة نفسها: القسم بيقرا منها، مفيش سؤال بيتألف.
   const faqPage = await getSitePage("faq");
@@ -188,8 +200,11 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         shopHref={`/${lang}/collections/all`}
         ctaHref={heroCta.href}
         ctaLabel={heroCta.label}
+        dealMaxDiscount={ddDealMax}
+        dealHref={`/${lang}/collections/all`}
         whatsapp={site.whatsapp}
         offer={ddOffer}
+        spotlight={ddSpotlight}
         slides={site.ddSlides}
       />
     ) : (
