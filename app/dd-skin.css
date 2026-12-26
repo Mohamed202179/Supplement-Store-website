@@ -165,6 +165,9 @@
 @media (min-width: 1024px) {
   /* الزر لسه ملزوق في آخر المستطيل من تحت بنفس الهامش الصغير (١٠px). */
   .dd-slide:not(.dd-slide-banner) .dd-ctas { bottom: 10px; inset-inline: 10px; }
+  /* طلب المالك: زرار الهيرو يبقى أعرض (أطول) على الديسكتوب بس. الارتفاع
+     والحواف والخط زي ما هما، والموبايل مش متأثر لأن القاعدة جوه 1024px. */
+  .dd-slide:not(.dd-slide-banner) .dd-ctas .dd-btn { min-width: 260px; padding-inline: 40px; }
 }
 .dd-slide-body { position: relative; padding: clamp(22px, 4vw, 52px); max-width: 640px; color: #14123a; }
 .dd-eyebrow {
