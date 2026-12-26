@@ -104,10 +104,14 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             </div>
           </div>
         )}
-        {sizes.length > 1 && (
+        {sizes.length > 0 && (
           <div>
-            <p className="mb-2 text-sm font-bold">{tr("size", lang)}</p>
-            <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s} onClick={() => pickSize(s)} dir="ltr" className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${v?.size === s ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s}</button>)}</div>
+            <p className="mb-2 text-sm font-bold">{tr("size", lang)}: <span className="font-normal text-neutral-600" dir="ltr">{v?.size || sizes[0]}</span></p>
+            {sizes.length > 1 ? (
+              <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s} onClick={() => pickSize(s)} dir="ltr" aria-pressed={v?.size === s} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${v?.size === s ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s}</button>)}</div>
+            ) : (
+              <div className="flex flex-wrap gap-2"><span dir="ltr" className="rounded-lg border border-brand-600 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-600">{sizes[0]}</span></div>
+            )}
           </div>
         )}
         <p className={`text-sm font-bold ${out ? "text-red-600" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : tr("inStock", lang)}</p>
@@ -134,7 +138,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
       {mounted && !editMode && createPortal(
         <div aria-hidden={!stuck} className={`dd-buybar fixed inset-x-0 bottom-0 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "pointer-events-none translate-y-[calc(100%+140px)]"}`}>
           <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}</p></div>
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}{(v?.size || sizes[0]) && <span className="font-semibold text-neutral-500" dir="ltr"> · {v?.size || sizes[0]}</span>}</p></div>
             <button tabIndex={stuck ? 0 : -1} disabled={out} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
           </div>
         </div>,

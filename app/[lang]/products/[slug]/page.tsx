@@ -106,7 +106,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
           <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("benefits", lang)}</h2>
             <ul className="space-y-2">{benefits.map((b, i) => <li key={i} className="flex items-start gap-2"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-600" />{b}</li>)}</ul></section>
         )}
-        <ProductFacts p={p} labels={{ title: tr("facts", lang), servings: tr("factServings", lang),
+        <ProductFacts p={p} labels={{ title: tr("facts", lang), size: tr("size", lang), servings: tr("factServings", lang),
           serving: tr("factServing", lang), protein: tr("factProtein", lang), brand: tr("factBrand", lang) }} />
       </div>
       </VariantPick>
