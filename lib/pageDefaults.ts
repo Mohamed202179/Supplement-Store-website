@@ -63,7 +63,7 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
     body: {
       ar: [
         "## مين إحنا",
-        "الموقع ده بيتبعه Daily Dose Group، وعنوانه [العنوان]، وده المسؤول عن البيانات اللي بتتجمع عن طريق الموقع.",
+        "الموقع ده بيتبعه Daily Dose Group، وهو المسؤول عن البيانات اللي بتتجمع عن طريق الموقع.",
         "## البيانات اللي بنجمعها",
         "- بيانات الطلب: الاسم، رقم التليفون، العنوان، والمحافظة.",
         "- بيانات الحساب: الإيميل وكلمة السر لو عملت حساب، وده بيخليك تتابع طلباتك.",
@@ -90,7 +90,7 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
       ].join("\n\n"),
       en: [
         "## Who we are",
-        "This site is run by Daily Dose Group, [Address], which is responsible for the data collected through it.",
+        "This site is run by Daily Dose Group, which is responsible for the data collected through it.",
         "## What we collect",
         "- Order details: name, phone number, address and governorate.",
         "- Account details: email and password if you create an account, so you can follow your orders.",
