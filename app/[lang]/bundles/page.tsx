@@ -6,11 +6,22 @@ import BundleCarousel from "@/components/BundleCarousel";
 import { getSiteContent } from "@/lib/site";
 import { loadBundles } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
+import { t } from "@/lib/format";
+import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo";
+import type { Lang } from "@/lib/types";
 
 // صفحة الباكدجات: كل الباكدجات المنشورة على الموقع في مكان واحد.
 // الباكدج المسودة (is_active = false) مش بتظهر هنا، والـview بيرجّع المنشور بس.
 // التصميم من القالب الجديد: عنوان الصفحة، وكاروسيل الكروت اللي بيتحرك بالكارت الكامل.
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
+  const lang: Lang = isLang(params.lang) ? params.lang : "ar";
+  const site = await getSiteContent();
+  const title = lang === "ar" ? "الباكدجات" : "Bundles";
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, t(site.tagline, lang), "bundles");
+}
 
 export default async function BundlesPage({ params }: { params: { lang: string } }) {
   if (!isLang(params.lang)) notFound();

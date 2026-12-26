@@ -91,7 +91,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
       <div className="space-y-5">
         <div className="flex items-baseline gap-3">
           <span className="dd-price text-3xl font-black">{money(v?.price ?? p.price, lang)}</span>
-          {p.compareAt && <span className="dd-price-old text-lg text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
+          {p.compareAt && p.compareAt > (v?.price ?? p.price) && <span className="dd-price-old text-lg text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
           {p.compareAt && p.compareAt > (v?.price ?? p.price) && (
             <span className="dd-save-chip">−{num(Math.round((1 - (v?.price ?? p.price) / p.compareAt) * 100), lang)}{lang === "ar" ? "٪" : "%"}</span>
           )}
@@ -121,7 +121,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
               <div className="flex items-center rounded-lg border">
                 <button className="p-3" aria-label="-" onClick={() => setQty(Math.max(1, qty - 1))}><Minus size={16} /></button>
                 <span key={qty} className="badge-pop w-8 text-center font-bold">{qty}</span>
-                <button className="p-3" aria-label="+" onClick={() => setQty(Math.min(20, qty + 1))}><Plus size={16} /></button>
+                <button className="p-3" aria-label="+" onClick={() => setQty(Math.min(20, v?.stock ?? 20, qty + 1))}><Plus size={16} /></button>
               </div>
               <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓</> : out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
             </>

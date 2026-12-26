@@ -6,9 +6,22 @@ import { store } from "@/lib/data";
 import { isLang, makeTr } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
 import { t } from "@/lib/format";
+import type { Metadata } from "next";
+import { shareMeta } from "@/lib/seo";
+import type { Lang } from "@/lib/types";
 
 export async function generateStaticParams() { const cats = await store.getCategories(); return ["ar", "en"].flatMap((lang) => ["all", ...cats.map((c) => c.slug)].map((slug) => ({ lang, slug }))); }
 export const dynamicParams = true;
+
+export async function generateMetadata({ params }: { params: { lang: string; slug: string } }): Promise<Metadata> {
+  const lang: Lang = isLang(params.lang) ? params.lang : "ar";
+  const [cats, site] = await Promise.all([store.getCategories(), getSiteContent()]);
+  const tr = makeTr(site.texts);
+  const cat = cats.find((c) => c.slug === params.slug);
+  const title = cat ? t(cat.name, lang) : tr("all", lang);
+  const desc = lang === "ar" ? `تسوّق ${title} من ${t(site.storeName, lang)} — ${t(site.tagline, lang)}` : `Shop ${title} at ${t(site.storeName, lang)} — ${t(site.tagline, lang)}`;
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, `collections/${params.slug}`);
+}
 
 export default async function Collection({ params }: { params: { lang: string; slug: string } }) {
   if (!isLang(params.lang)) notFound();

@@ -94,6 +94,7 @@
   background: #fff; color: var(--brand-darker);
   border-radius: 14px; box-shadow: 0 26px 50px -18px rgba(9, 8, 32, .45);
   animation: ddpopin .22s ease both;
+  max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain;
 }
 .dd-menu a, .dd-menu-cart, .dd-menu-lang {
   display: flex; align-items: center; gap: 10px;

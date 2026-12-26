@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import SitePage from "@/components/SitePage";
+import SitePage, { sitePageMetadata } from "@/components/SitePage";
 import { isLang } from "@/lib/i18n";
 
 export default function About({ params }: { params: { lang: string } }) {
@@ -15,4 +15,8 @@ export default function About({ params }: { params: { lang: string } }) {
       </div>
     </SitePage>
   );
+}
+
+export async function generateMetadata({ params }: { params: { lang: string } }) {
+  return sitePageMetadata(isLang(params.lang) ? params.lang : "ar", "about");
 }

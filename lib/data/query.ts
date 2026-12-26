@@ -51,7 +51,7 @@ export function score(p: Product, q: string) {
   let n = 0;
   for (const w of words) {
     if (h.includes(w)) { n += 1; continue; }
-    const alias = AR_ALIASES[w];
+    const alias = AR_ALIASES[w] ?? Object.entries(AR_ALIASES).find(([k]) => norm(k) === w)?.[1];
     if (alias && alias.split(" ").some((a) => a && h.includes(a))) n += 1;
   }
   return n;

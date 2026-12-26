@@ -275,7 +275,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     best: <Rail key="best" title={tr("bestSellers", lang)} viewAll={tr("viewAll", lang)} href={`/${lang}/collections/all?sort=best-selling`} lang={lang} texts={site.texts} dd={brand.slug === "daily_dose"} items={best.items.slice(0, brand.slug === "daily_dose" ? 4 : 8)} />,
     // ديلي دوز: قسم «حسب هدفك» بقى نسخة القالب (بانر + ستة كروت). باقي البراندات زي ما هي.
     goals: brand.slug === "daily_dose" ? (
-      <DdGoals key="goals" lang={lang} />
+      <DdGoals key="goals" lang={lang} availableGoals={Array.from(new Set(all.items.flatMap((p) => p.goals)))} />
     ) : (
       <section key="goals" className="container-x mt-14">
         <h2 className="h-section rv mb-5">{tr("shopByGoal", lang)}</h2>

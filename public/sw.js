@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261220-1";
+const VERSION = "dd-20261226-1";
 const PAGES = VERSION + "-pages";
 const FILES = VERSION + "-files";
 
@@ -34,6 +34,7 @@ self.addEventListener("fetch", (event) => {
 
   // الصفحات: الشبكة الأول، والكاش بس لو الشبكة وقعت.
   if (req.mode === "navigate") {
+    if (/^\/(ar|en)\/(admin|account|checkout|cart)(\/|$)/.test(url.pathname)) return;
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req, { cache: "no-store" });

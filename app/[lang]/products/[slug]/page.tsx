@@ -11,6 +11,9 @@ import { store } from "@/lib/data";
 import { isLang, makeTr, goals as G } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
 import { t, num } from "@/lib/format";
+import type { Metadata } from "next";
+import { clip, shareMeta, SITE_URL } from "@/lib/seo";
+import type { Lang } from "@/lib/types";
 
 export async function generateStaticParams() { const { items } = await store.listProducts({}); return ["ar", "en"].flatMap((lang) => items.map((p) => ({ lang, slug: p.slug }))); }
 export const dynamicParams = true;
@@ -19,6 +22,16 @@ export const dynamicParams = true;
 // مش شغالة). القراءة نفسها fresh (getProduct) فالنسخة الجديدة بتتبني من الداتا
 // الحالية مش من كاش أقدم.
 export const revalidate = 5;
+
+export async function generateMetadata({ params }: { params: { lang: string; slug: string } }): Promise<Metadata> {
+  const lang: Lang = isLang(params.lang) ? params.lang : "ar";
+  const p = await store.getProduct(params.slug);
+  if (!p) return {};
+  const site = await getSiteContent();
+  const name = t(p.name, lang);
+  const desc = clip(t(p.description, lang) || `${name}${p.brand ? ` — ${p.brand}` : ""} | ${t(site.storeName, lang)}`);
+  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `products/${p.slug}`, p.image || p.images?.[0]);
+}
 
 export default async function ProductPage({ params }: { params: { lang: string; slug: string } }) {
   if (!isLang(params.lang)) notFound();
@@ -43,22 +56,40 @@ export default async function ProductPage({ params }: { params: { lang: string; 
     ...(p.goalsText ?? []).map((g, i) => ({ key: `content-${i}`, text: g[lang] })),
   ].filter((g) => g.text);
   const benefits = p.benefits.map(b => b[lang]).filter(Boolean);
+  const inStock = p.variants.some((v) => v.stock > 0);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: t(p.name, lang),
+    ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
+    ...(t(p.description, lang) ? { description: clip(t(p.description, lang), 500) } : {}),
+    ...(p.image || p.images?.length ? { image: p.images?.length ? p.images : [p.image] } : {}),
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "EGP",
+      price: p.price,
+      availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      url: `${SITE_URL}/${lang}/products/${p.slug}/`,
+    },
+    // No aggregateRating until real recorded reviews exist for the product.
+    ...(p.reviews > 0 && p.rating > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviews } } : {}),
+  };
   return (
     <div className="container-x py-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <p className="dd-crumb mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
       <VariantPick p={p}>
       <div className="grid gap-8 md:grid-cols-2">
         {gallery || hasVariantImages ? <ProductGallery p={p} images={fallback} variantImages={variantImages} lang={lang} /> : (
           <div className="rv grid gap-3">
             <ProductImage p={p} size="hero" priority className="aspect-square w-full rounded-2xl" />
-            <div className="grid grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <ProductImage key={i} p={p} size="card" className={`aspect-square rounded-lg [&>span]:hidden ${i === 0 ? "" : "opacity-70"}`} />)}</div>
           </div>
         )}
         <div className="rv space-y-5">
           <div>
             <p className="text-sm font-bold text-brand-600">{p.brand}</p>
             <h1 className="dd-ptitle mt-1 text-3xl font-black">{t(p.name, lang)}</h1>
-            <div className="mt-2 flex items-center gap-2 text-sm text-neutral-600"><Star size={16} className="fill-amber-400 text-amber-400" /><b>{num(p.rating, lang)}</b> ({num(p.reviews, lang)} {tr("reviews", lang)})</div>
+            {p.reviews > 0 && p.rating > 0 && <div className="mt-2 flex items-center gap-2 text-sm text-neutral-600"><Star size={16} className="fill-amber-400 text-amber-400" /><b>{num(p.rating, lang)}</b> ({num(p.reviews, lang)} {tr("reviews", lang)})</div>}
           </div>
           {t(p.description, lang) && <p className="whitespace-pre-line leading-7 text-neutral-700">{t(p.description, lang)}</p>}
           <AddToCart p={p} lang={lang} />

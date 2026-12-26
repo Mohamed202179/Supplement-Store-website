@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { MessageCircle, Mail, Phone, Clock } from "lucide-react";
-import SitePage from "@/components/SitePage";
+import SitePage, { sitePageMetadata } from "@/components/SitePage";
 import ContactForm from "@/components/ContactForm";
 import { getSiteContent } from "@/lib/site";
 import { waLink } from "@/lib/whatsapp";
@@ -27,4 +27,8 @@ export default async function Contact({ params }: { params: { lang: string } }) 
       </div>
     </SitePage>
   );
+}
+
+export async function generateMetadata({ params }: { params: { lang: string } }) {
+  return sitePageMetadata(isLang(params.lang) ? params.lang : "ar", "contact");
 }

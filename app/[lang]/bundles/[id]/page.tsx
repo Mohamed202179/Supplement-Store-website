@@ -7,16 +7,20 @@ import { getSiteContent } from "@/lib/site";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
 import { money, t } from "@/lib/format";
+import { clip, shareMeta } from "@/lib/seo";
+import type { Lang } from "@/lib/types";
 
 // صفحة باندل واحدة: الصور، اللي جواه، السعر القديم مشطوب، والتوفير.
 // بتقرا مباشرة من غير كاش، فأي تغيير من شاشة الإدارة بيبان على طول.
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { lang: string; id: string } }) {
-  const b = await loadBundle(params.id);
+  const lang: Lang = isLang(params.lang) ? params.lang : "ar";
+  const [b, site] = await Promise.all([loadBundle(params.id), getSiteContent()]);
   if (!b) return {};
-  const name = params.lang === "ar" ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
-  return { title: name };
+  const name = lang === "ar" ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
+  const desc = clip((lang === "ar" ? (b.description_ar || b.description_en) : (b.description_en || b.description_ar)) || t(site.tagline, lang));
+  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `bundles/${b.id}`, bundleImages(b)[0]);
 }
 
 export default async function BundlePage({ params }: { params: { lang: string; id: string } }) {

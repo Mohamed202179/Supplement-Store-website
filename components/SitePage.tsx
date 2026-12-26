@@ -8,6 +8,8 @@ import { fixPaymentWording } from "@/lib/paymentWording";
 import { t } from "@/lib/format";
 import { fillShippingNumbers } from "@/lib/shipping";
 import type { Lang, L10n } from "@/lib/types";
+import type { Metadata } from "next";
+import { clip, shareMeta } from "@/lib/seo";
 
 export const PAGE_LABEL: Record<PageSlug, L10n> = {
   about: { ar: "من نحن", en: "About us" },
@@ -88,4 +90,12 @@ export default async function SitePage({
       </div>
     </>
   );
+}
+
+export async function sitePageMetadata(lang: Lang, slug: PageSlug): Promise<Metadata> {
+  const [page, site] = await Promise.all([getSitePage(slug), getSiteContent()]);
+  const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
+  const first = parseBody(page?.body[lang] ?? "").find((b) => b.kind === "p")?.text ?? "";
+  const desc = clip(first.replace(/\{[^}]+\}/g, "").trim() || t(site.tagline, lang));
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, slug);
 }

@@ -1,3 +1,5 @@
+import { NOINDEX } from "@/lib/seo";
+export const metadata = NOINDEX;
 // السلة بتترندر لكل زيارة عشان أرقام الشحن والإجمالي تيجي من إعدادات المالك
 // الحالية، مش من نسخة ثابتة وقت النشر. الشاشة في components/CartClient.tsx.
 import { cookies } from "next/headers";

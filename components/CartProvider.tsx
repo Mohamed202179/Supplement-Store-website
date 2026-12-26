@@ -17,13 +17,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
   useEffect(() => { setOpen(false); }, [path]);
   const [ready, setReady] = useState(false);
-  useEffect(() => { try { setLines(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch {} setReady(true); }, []);
+  useEffect(() => { try { const raw = JSON.parse(localStorage.getItem(KEY) || "[]"); setLines(Array.isArray(raw) ? raw.filter((l) => l && typeof l.variantId === "string" && Number.isFinite(l.price) && Number.isInteger(l.qty) && l.qty > 0).map((l) => ({ ...l, qty: Math.min(l.qty, 20) })) : []); } catch {} setReady(true); }, []);
   useEffect(() => { if (ready) localStorage.setItem(KEY, JSON.stringify(lines)); }, [lines, ready]);
   const v = useMemo<Ctx>(() => ({
     lines, open, setOpen,
     count: lines.reduce((s, l) => s + l.qty, 0),
     subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
-    add: (l, qty = 1, openDelay = 0) => { setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => x.variantId === l.variantId ? { ...x, qty: x.qty + qty } : x) : [...p, { ...l, qty }]); if (openDelay > 0) setTimeout(() => setOpen(true), openDelay); else setOpen(true); },
+    add: (l, qty = 1, openDelay = 0) => { setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => x.variantId === l.variantId ? { ...x, qty: Math.min(20, x.qty + qty) } : x) : [...p, { ...l, qty: Math.min(20, Math.max(1, Math.floor(qty))) }]); if (openDelay > 0) setTimeout(() => setOpen(true), openDelay); else setOpen(true); },
     setQty: (id, q) => setLines((p) => q <= 0 ? p.filter((x) => x.variantId !== id) : p.map((x) => x.variantId === id ? { ...x, qty: Math.min(q, 20) } : x)),
     remove: (id) => setLines((p) => p.filter((x) => x.variantId !== id)),
     clear: () => setLines([]),

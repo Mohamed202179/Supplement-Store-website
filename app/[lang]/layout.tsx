@@ -14,6 +14,7 @@ import { getSiteContent } from "@/lib/site";
 import { isLang } from "@/lib/i18n";
 import { t } from "@/lib/format";
 import SiteLayout from "@/components/SiteLayout";
+import { SITE_URL } from "@/lib/seo";
 
 export function generateStaticParams() { return [{ lang: "ar" }, { lang: "en" }]; }
 // كل صفحة في الموقع بتقرا إعدادات المتجر (الشحن، أرقام التواصل، شريط الإعلان…).
@@ -37,9 +38,21 @@ const headExtras: Partial<Metadata> = brand.logo ? {
 export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
   const lang = isLang(params.lang) ? params.lang : "ar";
   const site = await getSiteContent();
+  const title = `${t(site.storeName, lang)} | ${t(site.tagline, lang)}`;
+  const description = t(site.heroText, lang);
   return {
-    title: `${t(site.storeName, lang)} | ${t(site.tagline, lang)}`,
-    description: t(site.heroText, lang),
+    ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      locale: lang === "ar" ? "ar_EG" : "en_US",
+      siteName: t(site.storeName, lang),
+      title,
+      description,
+      ...(brand.logo ? { images: [{ url: brand.logo.lockup, alt: t(site.storeName, lang) }] } : {}),
+    },
+    twitter: { card: "summary_large_image", title, description, ...(brand.logo ? { images: [brand.logo.lockup] } : {}) },
     ...headExtras,
     ...(brand.slug === "daily_dose"
       ? {

@@ -38,9 +38,9 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
     <div ref={box} className="relative w-full">
       <form onSubmit={go} role="search" className="relative">
         <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => res && setOpen(true)} autoFocus={autoFocus}
-          placeholder={tr("search", lang)} className="w-full rounded-full border-0 bg-white py-2.5 ps-4 pe-20 text-sm text-neutral-900 outline-none ring-2 ring-transparent focus:ring-brand-accent" />
-        {q && <button type="button" aria-label="clear" onClick={() => { setQ(""); setRes(null); }} className="absolute end-11 top-1/2 -translate-y-1/2 text-neutral-400"><X size={16} /></button>}
-        <button aria-label="search" className="absolute end-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-white"><Search size={16} /></button>
+          type="search" name="q" autoComplete="off" aria-label={tr("search", lang)} placeholder={tr("search", lang)} className="w-full rounded-full border-0 bg-white py-2.5 ps-4 pe-20 text-sm text-neutral-900 outline-none ring-2 ring-transparent focus:ring-brand-accent" />
+        {q && <button type="button" aria-label={lang === "ar" ? "مسح البحث" : "Clear search"} onClick={() => { setQ(""); setRes(null); }} className="absolute end-11 top-1/2 -translate-y-1/2 text-neutral-400"><X size={16} /></button>}
+        <button aria-label={tr("search", lang)} className="absolute end-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-white"><Search size={16} /></button>
       </form>
       {open && res && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border bg-white p-4 text-neutral-900 shadow-2xl md:min-w-[640px] md:end-0 md:start-auto">

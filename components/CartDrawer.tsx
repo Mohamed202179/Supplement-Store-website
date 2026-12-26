@@ -57,7 +57,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                 <li key={l.variantId} className="item-in flex gap-3 py-4">
                   <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: imageOf(l.slug, l.image) }} size="card" className="h-20 w-20 shrink-0 rounded-lg [&>span]:hidden" />
                   <div className="flex-1 text-sm">
-                    <Link href={`/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{l.name}</Link>
+                    <Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{l.name}</Link>
                     <p className="text-neutral-500">{l.variant}</p>
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center rounded-lg border">

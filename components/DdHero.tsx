@@ -124,7 +124,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             if (Math.abs(d) > 40) setI((n) => (n + (d < 0 ? 1 : -1) + slides) % slides);
           }}
         >
-          <article className="dd-slide" aria-hidden={i !== 0} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
+          <article className="dd-slide" aria-hidden={i !== 0} inert={i !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
             <picture>
               {img0d && <source media="(min-width: 768px)" srcSet={img0d} />}
               <img className="dd-slide-img" src={img0} alt="" fetchPriority="high" />
@@ -139,7 +139,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             </div>
           </article>
 
-          <article className="dd-slide dd-slide-banner" aria-hidden={i !== dealIndex} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
+          <article className="dd-slide dd-slide-banner" aria-hidden={i !== dealIndex} inert={i !== dealIndex ? true : undefined} aria-label={ar ? `٢ من ${num(slides, lang)}: ${dealMaxDiscount !== null ? "عرض الأسبوع" : "اختيار الأسبوع"}` : `2 of ${slides}: ${dealMaxDiscount !== null ? "Deal of the week" : "Pick of the week"}`}>
             <picture>
               {img1d && <source media="(min-width: 768px)" srcSet={img1d} />}
               <img className="dd-slide-img" src={img1} alt="" loading="lazy" />
@@ -152,7 +152,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             </div>
           </article>
 
-          <article className="dd-slide dd-slide-banner" aria-hidden={i !== consultIndex} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية` : `${slides} of ${slides}: Free consultation`}>
+          <article className="dd-slide dd-slide-banner" aria-hidden={i !== consultIndex} inert={i !== consultIndex ? true : undefined} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية` : `${slides} of ${slides}: Free consultation`}>
             <picture>
               {img2d && <source media="(min-width: 768px)" srcSet={img2d} />}
               <img className="dd-slide-img" src={img2} alt="" loading="lazy" />

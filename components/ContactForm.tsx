@@ -10,9 +10,9 @@ export default function ContactForm({ lang }: { lang: Lang }) {
   if (sent) return <p className="rounded-xl bg-brand-50 p-6 font-bold text-brand-700">{tr("contactFormThanks", lang)}</p>;
   return (
     <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); setSent(true); }}>
-      <input required className="input" placeholder={tr("contactFormName", lang)} />
-      <input required className="input" dir="ltr" placeholder={tr("contactFormEmail", lang)} />
-      <textarea required rows={5} className="input" placeholder={tr("contactFormMessage", lang)} />
+      <input required name="name" autoComplete="name" aria-label={tr("contactFormName", lang)} className="input" placeholder={tr("contactFormName", lang)} />
+      <input required name="email" type="email" autoComplete="email" aria-label={tr("contactFormEmail", lang)} className="input" dir="ltr" placeholder={tr("contactFormEmail", lang)} />
+      <textarea required name="message" aria-label={tr("contactFormMessage", lang)} rows={5} className="input" placeholder={tr("contactFormMessage", lang)} />
       <button className="btn btn-primary">{tr("contactFormSend", lang)}</button>
     </form>
   );

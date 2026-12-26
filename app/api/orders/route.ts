@@ -33,13 +33,14 @@ export async function POST(req: NextRequest) {
   const rawItems: any[] = Array.isArray(body?.items) ? body.items : [];
   const items: Item[] = rawItems
     .map((i) => ({ product_id: String(i?.product_id ?? ""), qty: Number(i?.qty) }))
-    .filter((i) => /^[0-9a-f-]{36}$/i.test(i.product_id) && Number.isFinite(i.qty) && i.qty > 0 && i.qty <= 20);
+    .filter((i) => /^[0-9a-f-]{36}$/i.test(i.product_id) && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 20);
   // الباكدجات بتيجي كبنود لوحدها
   const rawBundles: any[] = Array.isArray(body?.bundles) ? body.bundles : [];
   const bundles = rawBundles
     .map((b) => ({ bundle_id: String(b?.bundle_id ?? ""), qty: Number(b?.qty) }))
-    .filter((b) => /^[0-9a-f-]{36}$/i.test(b.bundle_id) && Number.isFinite(b.qty) && b.qty > 0 && b.qty <= 10);
+    .filter((b) => /^[0-9a-f-]{36}$/i.test(b.bundle_id) && Number.isInteger(b.qty) && b.qty > 0 && b.qty <= 10);
   if (items.length === 0 && bundles.length === 0) return fail("السلة فاضية");
+  if (items.length !== rawItems.length || bundles.length !== rawBundles.length) return fail("كمية غير صحيحة");
 
   const method = String(body?.payment_method ?? "");
   if (!["instapay", "vodafone_cash", "cod"].includes(method)) return fail("اختار طريقة الدفع");

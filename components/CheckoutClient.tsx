@@ -199,15 +199,15 @@ export default function CheckoutClient() {
         <div>
           {step === 1 ? (
             <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); setStep(2); window.scrollTo({ top: 0 }); }}>
-              <input required minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
-              <input required className="input" type="tel" dir="ltr" minLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
-              <select required className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
+              <input required name="name" autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
+              <input required name="phone" autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" minLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
+              <select required name="governorate" autoComplete="address-level1" aria-label={ar ? "المحافظة" : "Governorate"} className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
                 <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
                 {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}
               </select>
-              <input className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
-              <input required minLength={6} className="input sm:col-span-2" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
-              <textarea className="input sm:col-span-2" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} />
+              <input name="city" autoComplete="address-level2" aria-label={ar ? "المدينة / المنطقة" : "City / area"} className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
+              <input required name="address" autoComplete="street-address" aria-label={ar ? "العنوان بالتفصيل" : "Street address"} minLength={6} className="input sm:col-span-2" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
+              <textarea name="notes" aria-label={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} className="input sm:col-span-2" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} />
               <button className="btn btn-primary sm:col-span-2">{ar ? "المتابعة للدفع" : "Continue to payment"}</button>
             </form>
           ) : (
@@ -267,7 +267,7 @@ export default function CheckoutClient() {
               {method && method !== "cod" && (
                 <div className="space-y-2 rounded-xl border-2 border-brand-100 bg-brand-50/40 p-4">
                   <p className="text-sm font-bold">{ar ? "بعد ما تحوّل، قولنا إنك دفعت" : "Once you have transferred, tell us you paid"}</p>
-                  <input className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} />
+                  <input name="transfer-reference" autoComplete="off" aria-label={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} />
                   <p className="text-xs text-neutral-600">
                     {ar ? "الطلب بيتسجل «بانتظار تأكيد الدفع» لحد ما نتأكد من التحويل، وبعدها بنجهّزه."
                         : "The order is held as awaiting payment until we confirm the transfer, then we prepare it."}
@@ -292,7 +292,7 @@ export default function CheckoutClient() {
           <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {l.qty}</span><br /><span className="text-xs text-neutral-500">{l.variant}</span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           <div className="flex gap-2">
-            <input className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
           </div>
           {couponMsg && <p className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}

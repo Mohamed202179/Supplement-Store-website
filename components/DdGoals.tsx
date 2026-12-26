@@ -44,8 +44,10 @@ function GoalIcon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-export default function DdGoals({ lang }: { lang: string }) {
+export default function DdGoals({ lang, availableGoals }: { lang: string; availableGoals?: string[] }) {
   const ar = lang === "ar";
+  const cards = availableGoals ? CARDS.filter((c) => availableGoals.includes(c.key)) : CARDS;
+  if (!cards.length) return null;
   return (
     <section className="dd-goals">
       <div className="dd-goal-banner">
@@ -71,7 +73,7 @@ export default function DdGoals({ lang }: { lang: string }) {
       </div>
 
       <div className="dd-goal-grid" id="dd-goals">
-        {CARDS.map((c) => (
+        {cards.map((c) => (
           <Link key={c.label} href={`/${lang}/collections/all?goal=${c.key}`} className="dd-goal-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

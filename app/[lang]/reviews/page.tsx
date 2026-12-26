@@ -3,10 +3,19 @@ import Link from "next/link";
 import { getSiteContent } from "@/lib/site";
 import { isLang } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
+import { t } from "@/lib/format";
+import { shareMeta } from "@/lib/seo";
 
 // صفحة «كل الآراء»: نفس كروت قسم «آراء حقيقية» بس كلها.
 // بتقرأ من نفس مصدر القسم (آراء المالك). فاضية = رسالة قصيرة، مفيش كروت متألفة.
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: { lang: string } }) {
+  const lang: Lang = isLang(params.lang) ? params.lang : "ar";
+  const site = await getSiteContent();
+  const title = lang === "ar" ? "آراء العملاء" : "Customer reviews";
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, t(site.tagline, lang), "reviews");
+}
 
 export default async function ReviewsPage({ params }: { params: { lang: string } }) {
   if (!isLang(params.lang)) notFound();

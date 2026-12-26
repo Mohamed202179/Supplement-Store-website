@@ -28,13 +28,13 @@ export default function DdBrands({ lang, logos, brands }: Props) {
     const art = (
       <span className="dd-bl-plate" style={h ? ({ "--lh-d": `${h.d}px`, "--lh-m": `${h.m}px` } as React.CSSProperties) : undefined}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="" loading="eager" decoding="async" draggable={false} />
+        <img src={src} alt={brand || ""} loading="lazy" decoding="async" draggable={false} />
       </span>
     );
     return (
       <span key={`${src}-${i}`} className="dd-bl">
         {brand && !dup ? (
-          <Link href={`/${lang}/collections/all?brand=${encodeURIComponent(brand)}`} className="dd-bl-link" draggable={false} onDragStart={(e) => e.preventDefault()}>
+          <Link href={`/${lang}/collections/all?brand=${encodeURIComponent(brand)}`} aria-label={ar ? `منتجات ${brand}` : `${brand} products`} className="dd-bl-link" draggable={false} onDragStart={(e) => e.preventDefault()}>
             {art}
           </Link>
         ) : art}

@@ -1,3 +1,5 @@
+import { NOINDEX } from "@/lib/seo";
+export const metadata = NOINDEX;
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import SearchPage from "@/components/SearchPage";
