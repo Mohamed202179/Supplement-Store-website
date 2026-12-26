@@ -19,7 +19,8 @@ export type HeroOffer = {
   basePrice: number;
   salePrice: number;
   percent: number;
-  endsAt: string;
+  // null = عرض من غير تاريخ نهاية: الشريحة بتظهر من غير عدّاد.
+  endsAt: string | null;
 };
 
 type Props = {
@@ -56,7 +57,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const live = offers.filter((o) => Date.parse(o.endsAt) > now);
+  const live = offers.filter((o) => !o.endsAt || Date.parse(o.endsAt) > now);
   const [swapIdx, setSwapIdx] = useState(0);
   useEffect(() => {
     if (live.length < 2) return;
@@ -358,7 +359,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                   {/* الشارة نص من غير مستطيل، والعدّاد تحتها على طول: أربع خانات بنقطتين. */}
                   <div className="dd-deal-head">
                     <span className="dd-deal-pill"><i className="dd-deal-dot" />{badge1}</span>
-                    <OfferCountdown endsAt={o.endsAt} lang={lang} className="dd-deal-timer" />
+                    {o.endsAt ? <OfferCountdown endsAt={o.endsAt} lang={lang} className="dd-deal-timer" /> : null}
                   </div>
                   <h2 className="dd-deal-name">{ar ? o.name.ar : o.name.en}</h2>
                   <div className="dd-deal-prices">

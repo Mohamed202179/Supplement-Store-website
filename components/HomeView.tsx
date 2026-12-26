@@ -74,7 +74,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       endsAt: deal.endsAt,
     }];
   }).sort((a, b) => b.percent - a.percent
-    || Date.parse(a.endsAt) - Date.parse(b.endsAt)
+    || (a.endsAt ? Date.parse(a.endsAt) : Number.POSITIVE_INFINITY) - (b.endsAt ? Date.parse(b.endsAt) : Number.POSITIVE_INFINITY)
     || a.slug.localeCompare(b.slug));
   // أكبر خصم حقيقي في الكتالوج لشريحة «عرض الأسبوع»: مفيش خصم = الشريحة ما تظهرش.
   const ddDealMax = (() => {

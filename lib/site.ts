@@ -149,11 +149,11 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     view<Row>("storefront_settings?select=key,value"),
     // العرض الشغال دلوقتي من جدول العروض (sql/35_web_deal.sql). كاش ١٠ ثواني عشان
     // الشريحة تقلب على العرض اللي بعده قريب من الصفر، من غير ما الصفحة كلها تبقى ديناميك.
-    view<{ product_id: string; ends_at: string }>("storefront_deal?select=product_id,ends_at&order=ends_at.asc&limit=10", 10),
+    view<{ product_id: string; ends_at: string | null }>("storefront_deal?select=product_id,ends_at&order=ends_at.asc.nullslast&limit=10", 10),
   ]);
   let deals: LiveDeal[] = dealRows
-    .filter((d) => d && d.product_id && d.ends_at)
-    .map((d) => ({ productId: d.product_id, endsAt: d.ends_at }));
+    .filter((d) => d && d.product_id)
+    .map((d) => ({ productId: d.product_id, endsAt: d.ends_at ?? null }));
   // معاينة محلية بس: مفيش قاعدة بيانات + DD_DEMO_OFFER=1 = عرض تجريبي عشان الشريحة
   // تبان في البريفيو. المتغير مش موجود في الإنتاج فالسطر ده مش بيتنفذ خالص.
   if (!deals.length && !URL_ && process.env.DD_DEMO_OFFER === "1") {
