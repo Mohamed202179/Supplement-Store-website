@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Star, Truck, ShieldCheck, RotateCcw } from "lucide-react";
+import { Star, Truck, ShieldCheck, RotateCcw, TriangleAlert } from "lucide-react";
 import ProductFacts from "@/components/ProductFacts";
 import AddToCart from "@/components/AddToCart";
 import ProductImage from "@/components/ProductImage";
@@ -149,6 +149,17 @@ export default async function ProductPage({ params }: { params: { lang: string; 
               <p className="whitespace-pre-line leading-7 text-neutral-700">{t(p.usage, lang)}</p></section>
           )}
         </div>
+      )}
+      {/* التحذيرات: قسم مستقل باين لوحده (قرار محمد 2026-12-26)، بيظهر بس
+          لو التحذير مكتوب في محتوى الموقع — منتج من غير تحذير مفيش قسم فاضي. */}
+      {p.warnings && t(p.warnings, lang) && (
+        <section className="rv mt-10 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+          <h2 className="mb-2 flex items-center gap-2 text-xl font-black text-amber-800">
+            <TriangleAlert size={22} className="shrink-0 text-amber-600" aria-hidden />
+            {tr("warnings", lang)}
+          </h2>
+          <p className="whitespace-pre-line leading-7 text-neutral-800">{t(p.warnings, lang)}</p>
+        </section>
       )}
       <section className="mt-12">
         <h2 className="h-section mb-5">{tr("related", lang)}</h2>

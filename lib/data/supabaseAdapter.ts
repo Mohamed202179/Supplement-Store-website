@@ -27,6 +27,9 @@ type ContentRow = {
   benefits_ar: string | null; benefits_en: string | null;
   ingredients_ar: string | null; ingredients_en: string | null;
   usage_ar: string | null; usage_en: string | null;
+  // حقل التحذيرات من محتوى الموقع (web_product_content). لو غايب،
+  // select=* بيرجّع الصف من غيره والقسم ما بيظهرش — من غير كسر.
+  warnings_ar?: string | null; warnings_en?: string | null;
   goals_ar: string | null; goals_en: string | null;
 };
 
@@ -214,6 +217,7 @@ async function load(ttl = 60, contentId?: string) {
       facts: { servings: "", serving: "" },
       ...(clean(c?.ingredients_ar) || clean(c?.ingredients_en) ? { ingredients: l10n(c?.ingredients_ar, c?.ingredients_en) } : {}),
       ...(clean(c?.usage_ar) || clean(c?.usage_en) ? { usage: l10n(c?.usage_ar, c?.usage_en) } : {}),
+      ...(clean(c?.warnings_ar) || clean(c?.warnings_en) ? { warnings: l10n(c?.warnings_ar, c?.warnings_en) } : {}),
       ...(lines(c?.goals_ar, c?.goals_en).length ? { goalsText: lines(c?.goals_ar, c?.goals_en) } : {}),
       variants, createdAt: textOr(first.created_at), sold: 0,
       // درجة ترتيب الأكثر مبيعًا (أعلى = أشهر). منتج بلا مبيعات = صفر.
