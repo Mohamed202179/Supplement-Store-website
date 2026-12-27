@@ -98,10 +98,21 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
       <div className="space-y-5">
         <div className="flex items-baseline gap-3">
           <span className="dd-price text-3xl font-black">{money(v?.price ?? p.price, lang)}</span>
-          {p.compareAt && p.compareAt > (v?.price ?? p.price) && <span className="dd-price-old text-lg text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
-          {p.compareAt && p.compareAt > (v?.price ?? p.price) && (
-            <span className="dd-save-chip">−{num(Math.round((1 - (v?.price ?? p.price) / p.compareAt) * 100), lang)}{lang === "ar" ? "٪" : "%"}</span>
-          )}
+          {(() => {
+            // السعر المشطوب والشارة من النوع اللي العميل واقف عليه، مش من سعر المنتج
+            // كوحدة: العرض ممكن يكون على نوع مش الأرخص (Big man creatine: الأرخص ٤٠٠
+            // من غير عرض). لو النوع نفسه مش عليه عرض، بنرجع لسعر المنتج بس لما يكون
+            // هو الأرخص المعروض — عشان ما نعرضش شطب لسعر مش بتاع النوع ده.
+            const now = v?.price ?? p.price;
+            const was = v?.compareAt ?? (v && v.price === p.price ? p.compareAt : undefined);
+            if (!was || was <= now) return null;
+            return (
+              <>
+                <span className="dd-price-old text-lg text-neutral-400 line-through">{money(was, lang)}</span>
+                <span className="dd-save-chip">−{num(Math.round((1 - now / was) * 100), lang)}{lang === "ar" ? "٪" : "%"}</span>
+              </>
+            );
+          })()}
         </div>
         {showFlavorRow && (
           <div>
