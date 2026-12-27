@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
-import { money, num } from "@/lib/format";
+import { money, moneyExact, num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
 import BundleArt from "@/components/BundleArt";
@@ -69,12 +69,28 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
       <div className="dd-bc-body">
         <h3 className="dd-bc-title"><Link href={href}>{name}</Link></h3>
         <ul className="dd-bc-items">
-          {b.items.map((it) => (
-            <li key={it.product_id}>
-              <span className="dd-bc-itemname">{it.name}</span>
-              <span className="dd-bc-itemprice">{Number(it.price ?? 0) > 0 ? money(Number(it.price) * Number(it.qty), lang) : ""}</span>
-            </li>
-          ))}
+          {b.items.map((it) => {
+            // نفس حساب صفحة الباكدج بالحرف: سعر السطر = سعر المنتج × الكمية،
+            // والنوع بعد خصمه = سعر السطر − خصم المنتج اللي في web_bundle_items.
+            const line = Number(it.price ?? 0) * Number(it.qty);
+            const disc = Math.min(Math.max(Number(it.discount ?? 0) || 0, 0), line);
+            const net = Math.max(0, line - disc);
+            return (
+              <li key={it.product_id}>
+                <span className="dd-bc-itemname">{it.name}</span>
+                <span className="dd-bc-itemprice">
+                  {line > 0 ? (
+                    disc > 0 ? (
+                      <>
+                        <s className="dd-bc-itemold">{moneyExact(line, lang)}</s>
+                        <b className="dd-bc-itemnet">{moneyExact(net, lang)}</b>
+                      </>
+                    ) : money(line, lang)
+                  ) : ""}
+                </span>
+              </li>
+            );
+          })}
         </ul>
         <div className="dd-bc-buy">
           <div className="dd-bc-price">

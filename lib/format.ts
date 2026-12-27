@@ -8,3 +8,11 @@ export function money(n: number, lang: Lang) {
   return lang === "ar" ? `${s} ج.م` : `LE ${s}`;
 }
 export const num = (n: number, lang: Lang) => safe(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
+// زي money بس بيسيب القروش لو الرقم مش صحيح (٦٥٧٫٠٣)، عشان سطور الباكدج
+// (قبل/بعد لكل منتج) تجمع للباكدل بالظبط في الكارت وصفحة الباكدج.
+export function moneyExact(n: number, lang: Lang) {
+  const v = Math.round(safe(n) * 100) / 100;
+  const loc = lang === "ar" ? "ar-EG" : "en-US";
+  const s = Number.isInteger(v) ? v.toLocaleString(loc) : v.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return lang === "ar" ? `${s} ج.م` : `LE ${s}`;
+}

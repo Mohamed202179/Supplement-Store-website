@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
 import type { BundlePart } from "@/lib/pricing";
+import { moneyExact } from "@/lib/format";
 
 // «اللي جوه الباندل» على صفحة الباكدج.
 // كل منتج بيوري سعره قبل الخصم مشطوب وجنبه سعره بعد خصمه هو (خصم المنتج
@@ -18,16 +19,8 @@ export default function BundleInside({
   price: number;
 }) {
   const ar = lang === "ar";
-  // أرقام سطور الباندل بتتكتب بالقروش لو مش رقم صحيح (٦٥٧٫٠٣ مش ٦٥٧)،
-  // عشان التوفير والنت بتوع السطور يجمعوا للباندل بالظبط.
-  const exact = (n: number) => {
-    const v = Math.round(n * 100) / 100;
-    const loc = lang === "ar" ? "ar-EG" : "en-US";
-    const str = Number.isInteger(v)
-      ? v.toLocaleString(loc)
-      : v.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return lang === "ar" ? `${str} ج.م` : `LE ${str}`;
-  };
+  // نفس تنسيق أرقام كارت الباكدج (moneyExact) عشان الكارت والصفحة ما يختلفوش.
+  const exact = (n: number) => moneyExact(n, lang);
 
   const lineOf = (it: BundlePart) => Number(it.price ?? 0) * Number(it.qty);
   const discOf = (it: BundlePart) => Math.min(Math.max(Number(it.discount ?? 0) || 0, 0), lineOf(it));
