@@ -8,11 +8,12 @@ export default function BundleArt({
   size = "card",
 }: {
   items: BundlePart[];
-  size?: "card" | "hero";
+  size?: "card" | "hero" | "cart";
 }) {
   const packs = items.slice(0, 3);
+  const cls = size === "hero" ? " dd-bc-packs--hero" : size === "cart" ? " dd-bc-packs--cart" : "";
   return (
-    <span className={`dd-bc-packs${size === "hero" ? " dd-bc-packs--hero" : ""}`}>
+    <span className={`dd-bc-packs${cls}`}>
       {packs.map((it) => (
         <span key={it.product_id} className="dd-bc-pack">
           {it.image_url ? (

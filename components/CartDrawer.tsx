@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useExit } from "./useExit";
 import { X, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "./CartProvider";
-import { cartLineImage } from "@/lib/cartImage";
+import BundleArt from "@/components/BundleArt";
+import { cartLineImage, useBundleCollage } from "@/lib/cartImage";
 import { useStoreSettings } from "./SettingsProvider";
 import { freeShippingProgress, leftForFreeShipping, shippingFor } from "@/lib/shipping";
 import { useCatalog } from "./CatalogProvider";
@@ -97,7 +98,11 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             <ul className="flex-1 divide-y overflow-y-auto px-4">
               {c.lines.map((l) => (
                 <li key={l.variantId} className="item-in flex gap-3 py-4">
-                  <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: imageOf(l) }} size="card" priority className="h-20 w-20 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
+                  {useBundleCollage(l, products) ? (
+                    <span className="dd-cart-art h-20 w-20 shrink-0"><BundleArt items={useBundleCollage(l, products)!} size="cart" /></span>
+                  ) : (
+                    <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: imageOf(l) }} size="card" priority className="h-20 w-20 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
+                  )}
                   <div className="flex-1 text-sm">
                     <Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{l.name}</Link>
                     <p className="text-neutral-500"><bdi>{l.variant}</bdi></p>

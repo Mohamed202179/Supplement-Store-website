@@ -136,6 +136,12 @@
   border-bottom: 1px solid rgba(20, 18, 58, .08);
 }
 [data-brand="daily_dose"] .dd-bc-items li:last-child { border-bottom: 0; }
+/* كولاج الباكدج في السلة: نفس تركيبة الكارت بحجم صغير جوه مربع الصورة. */
+[data-brand="daily_dose"] .dd-cart-art { display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: #fff; border: 1px solid rgba(20,18,58,.08); }
+[data-brand="daily_dose"] .dd-bc-packs--cart { width: 100%; align-items: center; justify-content: center; }
+[data-brand="daily_dose"] .dd-bc-packs--cart .dd-bc-pack { flex: 1 1 0; margin-inline: -5px; }
+[data-brand="daily_dose"] .dd-bc-packs--cart .dd-bc-packimg { height: 52px; }
+[data-brand="daily_dose"] .dd-bc-packs--cart .dd-bc-packph { width: 20px; height: 34px; border-radius: 4px; font-size: 10px; }
 [data-brand="daily_dose"] .dd-bc-itemname { color: rgb(20, 18, 58); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 [data-brand="daily_dose"] .dd-bc-itemprice { white-space: nowrap; text-align: end; unicode-bidi: isolate; }
 /* قبل/بعد لكل منتج على كارت الباكدج: القديم مشطوب وخفيف، والجديد بعد خصمه bold.
