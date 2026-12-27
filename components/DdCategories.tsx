@@ -127,28 +127,61 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
           <Link key={c.href} href={c.href} className="dd-cat-card">
             <span className="dd-cat-stage" aria-hidden="true">
               <span className="dd-cat-ring" />
-              {c.orbit && c.orbit.length === 3 ? (
-                <span className="dd-cat-orbit" aria-hidden="true">
-                  {c.orbit.map((src, i) => (
+              {c.orbit && c.orbit.length >= 3 ? (() => {
+                // طلب المالك: ٦ كروت ظاهرة في الحلقة في نفس الوقت، وكل كارت بيبدّل
+                // صورته من بوردة صور منتجات الباكدجات (كل صور المنتجات المختلفة)،
+                // فالكل بيعدّي على الحلقة مع الوقت من غير ما العدد الظاهر يتغيّر.
+                const pool = c.orbit!;
+                const slots = Math.min(6, pool.length);
+                const per = pool.length > slots ? 2 : 1;
+                // مقاس الكارت ونصف قطر الحلقة على حسب عدد الكروت: ٦ كروت محتاجة
+                // كروت أصغر ودايرة أوسع عشان مفيش كارتين يتلامسوا في أي نقطة من اللفة.
+                const geo = slots >= 6
+                  ? { wPx: 40, wCqw: 18.8, rPx: 82, rCqw: 41.3, front: 2.7, back: 0.75 }
+                  : slots === 5
+                    ? { wPx: 58, wCqw: 27, rPx: 64, rCqw: 32, front: 1.25, back: 0.75 }
+                    : slots === 4
+                      ? { wPx: 72, wCqw: 30, rPx: 58, rCqw: 26, front: 1.25, back: 0.75 }
+                      : { wPx: 84, wCqw: 33, rPx: 50, rCqw: 22, front: 1.25, back: 0.75 };
+                return (
+                <span
+                  className="dd-cat-orbit dd-cat-orbit--many dd-cat-orbit--pool"
+                  aria-hidden="true"
+                  // كل ما الصور تزيد: الصورة بتصغر شوية والدايرة بتكبر شوية، والمساحة
+                  // كلها بتترفع فوق شريط الاسم عشان مفيش صورة تتقطع تحته.
+                  style={{
+                    ["--orb-w" as string]: `min(${geo.wPx}px, ${geo.wCqw}cqw)`,
+                    ["--orb-r" as string]: `min(${geo.rPx}px, ${geo.rCqw}cqw)`,
+                    ["--orb-front" as string]: `${geo.front}`,
+                    ["--orb-back" as string]: `${geo.back}`,
+                  }}
+                >
+                  {Array.from({ length: slots }, (_, i) => (
                     <span
                       key={i}
                       className="dd-orbit-arm"
-                      style={{ animationDelay: `${-3.5 * i}s` }}
+                      style={{ ["--arm-d" as string]: `${(-(10.5 / slots) * i).toFixed(3)}s` }}
                     >
-                      <span className="dd-orbit-pos" style={{ animationDelay: `${-3.5 * i}s` }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={src}
-                          alt=""
-                          loading="lazy"
-                          className="dd-orbit-tub"
-                          style={{ animationDelay: `${-3.5 * i}s` }}
-                        />
+                      <span className="dd-orbit-pos">
+                        <span className="dd-orbit-tub">
+                          {Array.from({ length: per }, (_, k) => (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              key={k}
+                              src={pool[(i + slots * k) % pool.length]}
+                              alt=""
+                              loading="lazy"
+                              className="dd-orbit-img"
+                              style={{ ["--swap-d" as string]: k === 0 ? "0s" : `-${(10.5 * k).toFixed(1)}s` }}
+                            />
+                          ))}
+                        </span>
                       </span>
                     </span>
                   ))}
                 </span>
-              ) : c.imgs && c.imgs.length > 1 ? (
+                );
+              })() : c.imgs && c.imgs.length > 1 ? (
                 <span className="dd-cat-packs" aria-hidden="true">
                   {c.imgs.slice(0, 3).map((src, i) => (
                     // eslint-disable-next-line @next/next/no-img-element

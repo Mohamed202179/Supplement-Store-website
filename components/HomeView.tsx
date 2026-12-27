@@ -192,13 +192,24 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       .filter((src) => !picked.includes(src));
     return [...picked, ...rest].slice(0, 3);
   })();
-  // صور حركة كارت «Bundles offers» (طلب المالك): التلات تيوبات اللي في صورة الكارت الأصلية
-  // مقطوعة لصور شفافة لوحدها عشان يلفّوا على دايرة.
-  const DD_BUNDLES_ORBIT = [
-    "/dd-cards/bundles-tub-1.png",
-    "/dd-cards/bundles-tub-2.png",
-    "/dd-cards/bundles-tub-3.png",
-  ];
+  // صور حركة كارت «Bundles offers»: بتتجاب من منتجات الباكدجات الشغالة نفسها
+  // (كل صور المنتجات المختلفة)، فالكارت بيتغيّر لوحده لما المالك يغيّر منتجات أي باكدج.
+  // مفيش باكدجات أو صور = بنرجع لصور الكارت الأصلية.
+  const DD_BUNDLES_ORBIT = (() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const b of bundles) {
+      for (const it of b.items ?? []) {
+        const u = it.image_url;
+        if (u && !seen.has(u)) { seen.add(u); out.push(u); }
+        if (out.length >= 12) break;
+      }
+      if (out.length >= 12) break;
+    }
+    return out.length >= 3
+      ? out
+      : ["/dd-cards/bundles-tub-1.png", "/dd-cards/bundles-tub-2.png", "/dd-cards/bundles-tub-3.png"];
+  })();
   const ddCards = site.ddCatCards.length
     ? site.ddCatCards.map((card) => ({
         href: ddCatHref(lang, card.target),
