@@ -869,8 +869,8 @@ a.dd-pick-tile:active { transform: scale(.98); }
   font-size: 16px; line-height: 20.8px; font-weight: 800;
   color: rgb(25, 23, 94); text-decoration: none; white-space: nowrap;
 }
-/* اللينك اللي جانب «الأكثر مبيعًا» كان من غير سهم — بنضيف نفس سهم الأغلبية. */
-[data-brand="daily_dose"] .page-in .rv.mb-5 a::after { content: "←"; margin-inline-start: 4px; }
+/* سهم «عرض الكل» بيترسم في الكود حسب اللغة (← عربي / → إنجليزي) — قاعدة
+   ::after بسهم ثابت كانت بتزوّد سهم تاني في العربي وسهم معكوس في الإنجليزي. */
 [data-brand="daily_dose"] .page-in .dd-cats-link:hover,
 [data-brand="daily_dose"] .page-in .dd-hb-link:hover,
 [data-brand="daily_dose"] .page-in .dd-rev-link:hover,

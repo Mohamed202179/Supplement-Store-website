@@ -92,7 +92,7 @@ html.js .rv.in, html.js .stagger > *.in { opacity: 1; translate: 0 0; }
 /* images: skeleton + fade in */
 @keyframes skel { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 @keyframes imgpop { from { opacity: 0; transform: scale(.88) translateY(10px); } to { opacity: 1; transform: none; } }
-.img-skel { position: absolute; inset: 0; overflow: hidden; background: #e5e5e5; animation: skel .5s ease .55s both; }
+.img-skel { position: absolute; inset: 0; overflow: hidden; background: #e5e5e5; }
 .img-skel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: shimmer 1s linear infinite; }
 .img-pop { animation: imgpop .7s var(--ease); }
 /* whatsapp pulse */

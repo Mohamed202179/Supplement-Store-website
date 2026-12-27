@@ -48,7 +48,9 @@ export default function ProductImage({ p, className = "", size, priority = false
   const acc = p.categoryId === "accessories";
   return (
     <div className={`relative flex items-center justify-center overflow-hidden bg-white ${className}`}>
-      <span className="img-skel" aria-hidden />
+      {/* الهيكل بيفضل ظاهر لحد ما الصورة تتحمّل فعلًا — كان بيختفي بعد
+          نص ثانية بتوقيت ثابت فالصورة البطيئة تسيب مربع أبيض فاضي. */}
+      {!loaded && !failed && <span className="img-skel" aria-hidden />}
       {src && !failed ? <img ref={imgRef} src={src} alt={p.name.ar} {...(srcSet ? { srcSet, sizes: "(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw" } : {})}
         loading={priority ? "eager" : "lazy"}
         decoding="async"

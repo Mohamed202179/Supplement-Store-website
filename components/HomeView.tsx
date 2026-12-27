@@ -20,6 +20,7 @@ import DdStats from "@/components/DdStats";
 import DdReviews from "@/components/DdReviews";
 import DdAccordion from "@/components/DdAccordion";
 import { ddCatHref, BUNDLES_CARD, NEW_ARRIVALS_CARD } from "@/lib/ddCatCards";
+import { categoryNameAr } from "@/lib/displayOverrides";
 import DdOffer from "@/components/DdOffer";
 import { fixPaymentWording } from "@/lib/paymentWording";
 import { getSitePage } from "@/lib/site";
@@ -171,7 +172,9 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   const ddCards = site.ddCatCards.length
     ? site.ddCatCards.map((card) => ({
         href: ddCatHref(lang, card.target),
-        label: (lang === "ar" ? card.name_ar || card.name_en : card.name_en || card.name_ar) || card.target,
+        // طبقة عرض موقع بس: كروت محفوظة في الأدمن باسم قسم إنجليزي في خانة
+        // العربي بتتعرب هنا، والإنجليزي والـPOS زي ما هما.
+        label: (lang === "ar" ? categoryNameAr(card.name_ar || card.name_en) : card.name_en || card.name_ar) || card.target,
         count: catCount(card.target),
         img: card.img || catImage(card.target),
         imgs: undefined,
@@ -180,8 +183,8 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     : [
         // أول كارتين في القسم (طلب المالك): «Bundles offers» ← الباكدجات،
         // و«New arrivals» ← أحدث المنتجات.
-        { href: `/${lang}${BUNDLES_CARD.target}`, label: BUNDLES_CARD.name_ar, count: null, img: BUNDLES_CARD.img, orbit: DD_BUNDLES_ORBIT },
-        { href: `/${lang}${NEW_ARRIVALS_CARD.target}`, label: NEW_ARRIVALS_CARD.name_ar, count: null, img: NEW_ARRIVALS_CARD.img },
+        { href: `/${lang}${BUNDLES_CARD.target}`, label: lang === "ar" ? BUNDLES_CARD.name_ar : BUNDLES_CARD.name_en, count: null, img: BUNDLES_CARD.img, orbit: DD_BUNDLES_ORBIT },
+        { href: `/${lang}${NEW_ARRIVALS_CARD.target}`, label: lang === "ar" ? NEW_ARRIVALS_CARD.name_ar : NEW_ARRIVALS_CARD.name_en, count: null, img: NEW_ARRIVALS_CARD.img },
         ...cats.map((c) => ({
           href: `/${lang}/collections/${c.slug}`,
           label: t(c.name, lang),

@@ -108,7 +108,8 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
       <div className="dd-cats-head">
         <h2>{title}</h2>
         <Link href={linkHref} className="dd-cats-link">
-          {linkLabel} <span aria-hidden="true">{ar ? "←" : "→"}</span>
+          {/* أي سهم محفوظ في نص الأدمن بيتمسح والسهم الصح بيترسم حسب اللغة */}
+          {linkLabel.replace(/[←→]/g, "").trim()} <span aria-hidden="true">{ar ? "←" : "→"}</span>
         </Link>
       </div>
       <div

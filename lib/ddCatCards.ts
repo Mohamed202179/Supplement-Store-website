@@ -1,5 +1,7 @@
 // كروت «تسوّق حسب القسم» في الرئيسية: المالك بيضيف كروت ويغيّر ترتيبها من الأدمن،
 // وبنحفظ القايمة كـ JSON في إعدادات الموقع (مفتاح ui_ مسموح في web_admin_settings_save).
+import { categoryNameAr } from "./displayOverrides";
+
 export const DD_CAT_CARDS_KEY = "ui_dd_cat_cards_json";
 
 export type DdCatCard = {
@@ -51,7 +53,7 @@ export function ddCatHref(lang: string, target: string): string {
 // الباكدجات، وبيظهر أول واحد لحد ما المالك يحفظ ترتيبه من الأدمن.
 export const BUNDLES_CARD: DdCatCard = {
   slug: "bundles-offers",
-  name_ar: "Bundles offers",
+  name_ar: "عروض الباكدجات",
   name_en: "Bundles offers",
   target: "/bundles",
   img: "/dd-cards/bundles-offers.png",
@@ -60,7 +62,7 @@ export const BUNDLES_CARD: DdCatCard = {
 // كارت «New arrivals» تاني كارت (طلب المالك): بيوصل لأحدث المنتجات.
 export const NEW_ARRIVALS_CARD: DdCatCard = {
   slug: "new-arrivals",
-  name_ar: "New arrivals",
+  name_ar: "وصل حديثًا",
   name_en: "New arrivals",
   target: "/collections/all?sort=created-descending",
   img: "/dd-cards/new-arrivals.png",
@@ -70,6 +72,6 @@ export function seedCatCards(cats: { slug: string; name: string }[]): DdCatCard[
   return [
     { ...BUNDLES_CARD },
     { ...NEW_ARRIVALS_CARD },
-    ...cats.map((c) => ({ slug: c.slug, name_ar: c.name, name_en: "", target: c.slug, img: "" })),
+    ...cats.map((c) => ({ slug: c.slug, name_ar: categoryNameAr(c.name), name_en: c.name, target: c.slug, img: "" })),
   ];
 }

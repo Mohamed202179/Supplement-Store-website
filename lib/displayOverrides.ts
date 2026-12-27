@@ -97,9 +97,20 @@ const CATEGORY_AR: Record<string, string> = {
   "joint support": "دعم المفاصل",
   "sleep": "نوم",
   "bundles": "باكدجات",
+  "bundles offers": "عروض الباكدجات",
   "offers": "عروض",
   "new arrivals": "وصل حديثًا",
   "best sellers": "الأكثر مبيعًا",
+  // أقسام المتجر الفعلية اللي كانت لسه بتظهر بالإنجليزي في العربي
+  // (بلاطات الرئيسية وفتات التنقل وصفحة القسم) — دفعة آمنة رابعة 2026-12-27.
+  "iso protein": "بروتين آيزو",
+  "l-arginine": "إل-أرجينين",
+  "l-carnitine": "إل-كارنيتين",
+  "l-citrulline": "إل-سيترولين",
+  "l-glutamine": "إل-جلوتامين",
+  "mass gainers": "ماس جينر",
+  "multivitamins": "مالتي فيتامين",
+  "omega3": "أوميجا 3",
 };
 
 export function categoryNameAr(name: string): string {
