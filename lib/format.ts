@@ -16,3 +16,11 @@ export function moneyExact(n: number, lang: Lang) {
   const s = Number.isInteger(v) ? v.toLocaleString(loc) : v.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return lang === "ar" ? `${s} ج.م` : `LE ${s}`;
 }
+// عدد المنتجات بصياغة عربية صح: منتج / منتجان / ٣–١٠ منتجات / ١١+ منتجًا
+// (قبل كده «٢٢ منتجات» و«١٧٠ منتجات» على بلاطات الأقسام).
+export function productCount(n: number, lang: Lang) {
+  const c = Math.round(safe(n));
+  if (lang !== "ar") return `${num(c, lang)} ${c === 1 ? "product" : "products"}`;
+  const noun = c === 1 ? "منتج" : c === 2 ? "منتجان" : c >= 3 && c <= 10 ? "منتجات" : "منتجًا";
+  return `${num(c, lang)} ${noun}`;
+}

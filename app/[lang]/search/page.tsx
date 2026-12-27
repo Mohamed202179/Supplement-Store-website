@@ -1,5 +1,13 @@
-import { NOINDEX } from "@/lib/seo";
-export const metadata = NOINDEX;
+import type { Metadata } from "next";
+
+// عنوان تبويب مخصص للصفحة بدل عنوان الرئيسية العام، وnoindex زي ما كان.
+export function generateMetadata({ params }: { params: { lang: string } }): Metadata {
+  const ar = params.lang !== "en";
+  return {
+    title: ar ? "البحث | ديلي دوز" : "Search | Daily Dose",
+    robots: { index: false, follow: false },
+  };
+}
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import SearchPage from "@/components/SearchPage";

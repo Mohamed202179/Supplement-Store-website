@@ -238,7 +238,27 @@ export default function CheckoutClient() {
               <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "المدينة / المنطقة" : "City / area"}</span><input name="city" autoComplete="address-level2" aria-label={ar ? "المدينة / المنطقة" : "City / area"} className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} /></label>
               <label className="block sm:col-span-2"><span className="mb-1 block text-sm font-bold">{ar ? "العنوان بالتفصيل" : "Street address"}</span><input required name="address" aria-invalid={tried && !form.address ? true : undefined} autoComplete="street-address" aria-label={ar ? "العنوان بالتفصيل" : "Street address"} minLength={6} className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} /></label>
               <label className="block sm:col-span-2"><span className="mb-1 block text-sm font-bold">{ar ? "ملاحظات (اختياري)" : "Notes (optional)"}</span><textarea name="notes" aria-label={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} className="input" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} /></label>
-              <button aria-disabled={!(form.name.trim().length >= 3 && form.phone && form.governorate && form.address.trim().length >= 6)} className={`btn btn-primary sm:col-span-2 ${form.name.trim().length >= 3 && form.phone && form.governorate && form.address.trim().length >= 6 ? "" : "opacity-50 saturate-50"}`}>{ar ? "المتابعة للدفع" : "Continue to payment"}</button>
+              {(() => {
+                // الزرار باهت لحد ما الأساسيات تكتمل، وسطر تحته بيقول إيه
+                // الناقص بالظبط بدل ما العميل يخمّن. الزرار لسه قابل للضغط
+                // قصدًا عشان رسائل التحقق تظهر عند المحاولة.
+                const missing = [
+                  ...(form.name.trim().length >= 3 ? [] : [ar ? "الاسم بالكامل" : "full name"]),
+                  ...(form.phone ? [] : [ar ? "رقم الموبايل" : "mobile number"]),
+                  ...(form.governorate ? [] : [ar ? "المحافظة" : "governorate"]),
+                  ...(form.address.trim().length >= 6 ? [] : [ar ? "العنوان بالتفصيل" : "street address"]),
+                ];
+                return (
+                  <div className="sm:col-span-2">
+                    <button aria-disabled={missing.length > 0} aria-describedby={missing.length ? "dd-checkout-missing" : undefined} className={`btn btn-primary w-full ${missing.length ? "opacity-50 saturate-50" : ""}`}>{ar ? "المتابعة للدفع" : "Continue to payment"}</button>
+                    {missing.length > 0 && (
+                      <p id="dd-checkout-missing" className="mt-2 text-center text-sm text-neutral-600">
+                        {ar ? `كمّل ${missing.join(" و")} عشان تكمل للدفع.` : `Add your ${missing.join(", ")} to continue to payment.`}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
             </form>
           ) : (
             <div className="space-y-5">

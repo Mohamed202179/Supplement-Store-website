@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { num } from "@/lib/format";
+import { productCount } from "@/lib/format";
 import CategoryFit from "./CategoryFit";
 import type { Lang } from "@/lib/types";
 
@@ -167,8 +167,8 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                 <strong>{c.label}</strong>
                 {c.count !== null && (
                   // عدد المنتجات مش بيتعرض للعميل (طلب المالك 2026-12-28) — سايبينه
-                  // لقارئ الشاشة بس، ومن غير أي مساحة في البلاطة.
-                  <small className="sr-only">{`${num(c.count, lang)} ${ar ? (c.count === 1 ? "منتج" : "منتجات") : (c.count === 1 ? "product" : "products")}`}</small>
+                  // لقارئ الشاشة بس، ومن غير أي مساحة في البلاطة، وبصياغة عدد صح.
+                  <small className="sr-only">{productCount(c.count, lang)}</small>
                 )}
               </span>
               <span className="dd-cat-arrow" aria-hidden="true">

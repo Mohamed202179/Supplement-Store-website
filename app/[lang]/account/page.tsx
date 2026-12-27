@@ -13,6 +13,17 @@ import {
   validSession, setPassword as saveNewPassword, takeHashSession, loadAuthUser, type CustomerProfile, type CustomerOrder,
 } from "@/lib/customer";
 
+
+// حقل بعنوان ظاهر فوقه زي صفحة الدفع، مش placeholder بس بيختفي أول ما العميل يكتب.
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-bold">{label}</span>
+      {children}
+    </label>
+  );
+}
+
 export default function AccountPage() {
   const lang = (useParams().lang as Lang) || "ar";
   const ar = lang === "ar";
@@ -185,8 +196,8 @@ export default function AccountPage() {
           <h1 className="mb-2 text-2xl font-black">{ar ? "باسورد جديد" : "New password"}</h1>
           <p className="mb-4 text-sm text-neutral-600">{ar ? "اكتب باسورد جديد لحسابك." : "Choose a new password for your account."}</p>
           <form onSubmit={doSetPassword} className="space-y-3">
-            <input required minLength={6} className="input" type="password" dir="ltr" value={newPass} onChange={(e) => setNewPass(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} />
-            <input required minLength={6} className="input" type="password" dir="ltr" value={newPass2} onChange={(e) => setNewPass2(e.target.value)} placeholder={ar ? "اكتبه تاني" : "Repeat it"} />
+            <Field label={ar ? "الباسورد الجديد" : "New password"}><input required minLength={6} name="new-password" autoComplete="new-password" className="input" type="password" dir="ltr" value={newPass} onChange={(e) => setNewPass(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} /></Field>
+            <Field label={ar ? "اكتب الباسورد تاني" : "Repeat the password"}><input required minLength={6} name="new-password-2" autoComplete="new-password" className="input" type="password" dir="ltr" value={newPass2} onChange={(e) => setNewPass2(e.target.value)} placeholder={ar ? "اكتبه تاني" : "Repeat it"} /></Field>
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <button className="btn btn-primary w-full" disabled={busy}>{ar ? "احفظ الباسورد" : "Save password"}</button>
           </form>
@@ -224,8 +235,8 @@ export default function AccountPage() {
 
           {tab === "login" ? (
             <form className="space-y-3" onSubmit={doLogin}>
-              <input required className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} />
-              <input required className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "الباسورد" : "Password"} />
+              <Field label={ar ? "الإيميل" : "Email"}><input required name="email" autoComplete="email" className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} /></Field>
+              <Field label={ar ? "الباسورد" : "Password"}><input required name="password" autoComplete="current-password" className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "الباسورد" : "Password"} /></Field>
               {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
               {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
               <button className="btn btn-primary w-full" disabled={busy}>{busy ? "…" : (ar ? "دخول" : "Sign in")}</button>
@@ -233,10 +244,10 @@ export default function AccountPage() {
             </form>
           ) : (
             <form className="space-y-3" onSubmit={doSignup}>
-              <input required minLength={3} className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
-              <input required className="input" type="tel" dir="ltr" minLength={10} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
-              <input required className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} />
-              <input required minLength={6} className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} />
+              <Field label={ar ? "الاسم بالكامل" : "Full name"}><input required minLength={3} name="name" autoComplete="name" className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></Field>
+              <Field label={ar ? "رقم الموبايل" : "Mobile number"}><input required name="phone" autoComplete="tel" inputMode="tel" className="input" type="tel" dir="ltr" minLength={10} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></Field>
+              <Field label={ar ? "الإيميل" : "Email"}><input required name="email" autoComplete="email" className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} /></Field>
+              <Field label={ar ? "الباسورد" : "Password"}><input required minLength={6} name="password" autoComplete="new-password" className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} /></Field>
               {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
               {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
               <button className="btn btn-primary w-full" disabled={busy}>{busy ? "…" : (ar ? "إنشاء الحساب" : "Create account")}</button>

@@ -149,6 +149,17 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             </>
           )}
         </div>
+        {!editMode && !out && v && qty >= Math.min(20, v.stock) && (
+          // زرار الزيادة معطل عند آخر كمية متاحة — سطر بيقول السبب بدل
+          // ما العميل يدوس على زرار ساكت (مخزون ١ كان بيبان عطل).
+          <p className="text-xs font-bold text-amber-700">
+            {v.stock <= 1
+              ? (ar ? "آخر قطعة متاحة من النوع ده." : "Last one available of this option.")
+              : v.stock === 2
+                ? (ar ? "وصلت لأقصى كمية متاحة: قطعتين بس." : "That is all that is available: only 2 left.")
+                : (ar ? `وصلت لأقصى كمية متاحة: ${num(Math.min(20, v.stock), lang)}.` : `That is the maximum available: ${Math.min(20, v.stock)}.`)}
+          </p>
+        )}
         {editMode && <p className="text-xs text-amber-800">{ar ? "أنت في وضع التعديل، الشراء مقفول. من الشريط اللي تحت تقدر تعاين الموقع كعميل." : "You are in edit mode, buying is off. Use the bar below to preview as a customer."}</p>}
       </div>
       {/* Sticky buy bar on mobile, shown once the main buy box scrolls out of view.

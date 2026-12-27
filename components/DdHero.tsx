@@ -59,12 +59,14 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   }, []);
   const live = offers.filter((o) => !o.endsAt || Date.parse(o.endsAt) > now);
   const [swapIdx, setSwapIdx] = useState(0);
-  // المنتج جوه شريحة العرض بيتبدّل كل ٣ ثواني (طلب المالك 2026-12-26).
-  useEffect(() => {
-    if (live.length < 2) return;
-    const t = setInterval(() => setSwapIdx((n) => (n + 1) % live.length), 3000);
-    return () => clearInterval(t);
-  }, [live.length]);
+  // المنتج جوه شريحة العرض بيتبدّل كل ٣ ثواني (طلب المالك 2026-12-26)،
+  // بس التبديل بيبدأ من أول ما الشريحة تظهر وبيبدأ دايمًا من أكبر خصم،
+  // مش من تحميل الصفحة — قبل كده كل تحديث كان بيوري منتج مختلف حسب
+  // الوقت اللي عدى قبل ما الشريحة توصل، فالعرض كان بيبان عشوائي.
+  // ولو المؤشر أو تركيز الكيبورد جوه كارت العرض التبديل بيقف، عشان
+  // المنتج ما يتبدلش بين ما العميل قراه وداس عليه. ده إيقاف لتبديل
+  // المنتج بس، مش لحركة الشرائح نفسها.
+  const [dealHold, setDealHold] = useState(false);
   // شريحة عرض واحدة بس، جواها بيتبدّل المنتج والسعر والنسبة والعدّاد كل ٥ ثواني.
   const dealSlides: HeroOffer[] = live.length ? [live[swapIdx % live.length]] : [];
   const slides = 1 + dealSlides.length + 1;
@@ -80,6 +82,13 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const deadlineRef = useRef(0);
   const [snap, setSnap] = useState(false);
   const visual = i % slides;
+  const onDealSlide = visual === 1 && dealSlides.length > 0;
+  useEffect(() => {
+    if (!onDealSlide) { setSwapIdx(0); return; }
+    if (live.length < 2 || dealHold) return;
+    const t = setInterval(() => setSwapIdx((n) => (n + 1) % live.length), 3000);
+    return () => clearInterval(t);
+  }, [onDealSlide, live.length, dealHold]);
   // المؤشر بيتقرا جوه المؤقت عشان الوقفة تتحسب على الشريحة اللي هتيجي.
   const iRef = useRef(0);
   iRef.current = i;
@@ -357,7 +366,9 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
 
           {dealSlides.map((o, k) => (
             // كل عرض شغال: منتج واحد بسعره بعد الخصم والعدّاد على وقت نهايته.
-            <article key={o.slug} className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex + k} inert={visual !== dealIndex + k ? true : undefined} aria-label={ar ? `شريحة ${num(k + 2, lang)} من ${num(slides, lang)}: عرض الأسبوع` : `Deal ${k + 1} of ${slides}`}>
+            <article key={o.slug} className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex + k} inert={visual !== dealIndex + k ? true : undefined} aria-label={ar ? `شريحة ${num(k + 2, lang)} من ${num(slides, lang)}: عرض الأسبوع` : `Deal ${k + 1} of ${slides}`}
+              onMouseEnter={() => setDealHold(true)} onMouseLeave={() => setDealHold(false)}
+              onFocus={() => setDealHold(true)} onBlur={() => setDealHold(false)}>
               <div className="dd-deal-card">
                 {/* الشريط المايل في الركن: النسبة محسوبة من السعرين، مش مكتوبة. */}
                 <span className="dd-deal-ribbon">

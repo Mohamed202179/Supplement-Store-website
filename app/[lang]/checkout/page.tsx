@@ -1,5 +1,13 @@
-import { NOINDEX } from "@/lib/seo";
-export const metadata = NOINDEX;
+import type { Metadata } from "next";
+
+// عنوان تبويب مخصص للصفحة بدل عنوان الرئيسية العام، وnoindex زي ما كان.
+export function generateMetadata({ params }: { params: { lang: string } }): Metadata {
+  const ar = params.lang !== "en";
+  return {
+    title: ar ? "إتمام الطلب | ديلي دوز" : "Checkout | Daily Dose",
+    robots: { index: false, follow: false },
+  };
+}
 // صفحة الدفع بتترندر لكل زيارة (مش نسخة ثابتة وقت البناء): طرق الدفع وأرقام
 // التحويل لازم تيجي من إعدادات المالك وقت الزيارة. قراءة الكوكيز هنا بتجبر
 // الرندر يكون ديناميكي، وبعدها الشاشة نفسها في components/CheckoutClient.tsx.
