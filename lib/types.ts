@@ -2,7 +2,13 @@ export type Lang = "ar" | "en";
 export type L10n = { ar: string; en: string };
 
 export interface Category { id: string; slug: string; name: L10n; tint: string }
-export interface Variant { id: string; flavor: L10n | null; size: string; price: number; stock: number; facts?: { servings: string; serving: string } }
+export interface Variant {
+  id: string; flavor: L10n | null; size: string; price: number; stock: number;
+  facts?: { servings: string; serving: string };
+  // سعر القايمة قبل خصم النوع نفسه (من storefront_prices)، وهل النوع عليه عرض شغّال.
+  // بيتستخدموا في شريحة «عرض الأسبوع»: العرض ممكن يكون على نوع مش الأرخص.
+  compareAt?: number; onOffer?: boolean;
+}
 export interface Product {
   id: string; slug: string; name: L10n; categoryId: string; brand: string;
   price: number; compareAt?: number; rating: number; reviews: number;

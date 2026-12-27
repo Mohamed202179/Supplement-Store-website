@@ -62,6 +62,36 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       ?? best.items.find((x) => x.id === deal.productId)
       ?? fresh.items.find((x) => x.id === deal.productId);
     if (!p) return [];
+    // العرض ممكن يكون على نوع مش أرخص نوع في المنتج (Big man creatine: الأرخص ٤٠٠
+    // من غير عرض، والعرض على النوع التاني). فبنبني الكارت من النوع اللي عليه عرض
+    // فعلًا وبسعره وسعر قايمته هو — مش من سعر المنتج الأرخص. مفيش نوع عليه عرض
+    // = مفيش كارت، ومفيش نسبة مخترعة ولا كارت ٠٪.
+    const onOffer = (p.variants ?? []).filter((v) => v.onOffer && Number(v.compareAt) > Number(v.price));
+    if (onOffer.length) {
+      // لو الأرخص نفسه عليه عرض، نفضل على الأرخص زي ما الكارت كان بيعمل قبل كده
+      // بالظبط. لو الأرخص من غير عرض (Big man creatine)، ناخد النوع اللي عليه
+      // العرض — وأكتره خصمًا لو أكتر من نوع.
+      const cheapestVariant = (p.variants ?? []).reduce((a, b) => (b.price < a.price ? b : a));
+      const best = onOffer.includes(cheapestVariant)
+        ? cheapestVariant
+        : onOffer.reduce((a, b) =>
+            discountPercent(Number(b.compareAt), b.price) > discountPercent(Number(a.compareAt), a.price) ? b : a);
+      const base = Number(best.compareAt);
+      const sale = Number(best.price);
+      const pct = discountPercent(base, sale);
+      if (pct <= 0) return [];
+      const shot = p.variantImages?.[best.id]?.[0] ?? p.image ?? p.images?.[0] ?? "";
+      return [{
+        name: p.name,
+        // ?v= بيفتح صفحة المنتج على نفس النوع اللي في الكارت.
+        slug: `${p.slug}?v=${best.id}`,
+        image: shot,
+        basePrice: base,
+        salePrice: sale,
+        percent: pct,
+        endsAt: deal.endsAt,
+      }];
+    }
     const basePrice = p.compareAt ?? 0;
     const percent = discountPercent(basePrice, p.price);
     if (percent <= 0) return [];
