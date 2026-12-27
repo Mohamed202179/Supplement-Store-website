@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import type { Product } from "@/lib/types";
 import { categories } from "@/lib/data/mock";
 import { variantCandidates, cardCandidates, cardSrcSet, type ImgSize } from "@/lib/images";
@@ -15,6 +16,9 @@ export default function ProductImage({ p, className = "", size, priority = false
   size?: ImgSize;
   priority?: boolean;
 }) {
+  // النص البديل بلغة الصفحة: الإنجليزي كان بيقرأ اسم المنتج بالعربي.
+  const pathname = usePathname();
+  const alt = pathname?.startsWith("/en") ? (p.name.en || p.name.ar) : p.name.ar;
   const tint = categories.find((c) => c.id === p.categoryId)?.tint ?? "#334155";
   const full = p.image;
   // webp، وبعدين jpg، وبعدين الأصل. الكارت بيفضل 600 وصفحة المنتج 1200 في
@@ -51,7 +55,7 @@ export default function ProductImage({ p, className = "", size, priority = false
       {/* الهيكل بيفضل ظاهر لحد ما الصورة تتحمّل فعلًا — كان بيختفي بعد
           نص ثانية بتوقيت ثابت فالصورة البطيئة تسيب مربع أبيض فاضي. */}
       {!loaded && !failed && <span className="img-skel" aria-hidden />}
-      {src && !failed ? <img ref={imgRef} src={src} alt={p.name.ar} {...(srcSet ? { srcSet, sizes: "(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw" } : {})}
+      {src && !failed ? <img ref={imgRef} src={src} alt={alt} {...(srcSet ? { srcSet, sizes: "(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw" } : {})}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         {...(priority ? ({ fetchpriority: "high" } as Record<string, string>) : {})}

@@ -15,7 +15,7 @@ export default function Shell({ lang, brand, nav, footer, children }: { lang: La
     <CartProvider>
       {/* براند ديلي دوز بيركب هيدر التصميم الجديد؛ باقي البراندات على الهيدر القديم زي ما هو */}
       {brand.slug === "daily_dose" ? <DdHeader lang={lang} brand={brand} nav={nav} /> : <Header lang={lang} brand={brand} nav={nav} />}
-      <main className="min-h-[60vh]">{children}</main>
+      <main id="main" tabIndex={-1} className="min-h-[60vh]">{children}</main>
       {footer}
       {brand.slug === "daily_dose" && <DdDock lang={lang} whatsapp={brand.whatsapp} />}
       <CartDrawer lang={lang} />

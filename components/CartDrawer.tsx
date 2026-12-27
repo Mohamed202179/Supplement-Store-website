@@ -92,7 +92,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             <ul className="flex-1 divide-y overflow-y-auto px-4">
               {c.lines.map((l) => (
                 <li key={l.variantId} className="item-in flex gap-3 py-4">
-                  <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: imageOf(l.slug, l.image) }} size="card" priority className="h-20 w-20 shrink-0 rounded-lg [&>span]:hidden" />
+                  <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: imageOf(l.slug, l.image) }} size="card" priority className="h-20 w-20 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
                   <div className="flex-1 text-sm">
                     <Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{l.name}</Link>
                     <p className="text-neutral-500"><bdi>{l.variant}</bdi></p>

@@ -84,6 +84,7 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} data-brand={brand.slug} className={fontVars}>
       <head><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
       <body className="font-sans">
+        <a href="#main" className="skip-link">{lang === "ar" ? "تخطي للمحتوى" : "Skip to content"}</a>
         <CatalogProvider products={items} categories={cats}>
         <TextProvider texts={site.texts}>
         <AdminModeProvider forceCustomer={preview}>
@@ -99,7 +100,7 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
         </AdminModeProvider>
         </TextProvider>
         </CatalogProvider>
-        <WhatsAppButton number={brandView.whatsapp} />
+        <WhatsAppButton number={brandView.whatsapp} lang={lang} />
         {brand.slug === "daily_dose" ? <SwRegister /> : null}
       </body>
     </html>

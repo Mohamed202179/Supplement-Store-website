@@ -12,6 +12,9 @@ body { @apply bg-white text-neutral-900 antialiased; }
 .input { @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100; }
 /* keyboard focus + selection follow the brand palette */
 :focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+/* رابط تخطي للمحتوى: مخفي لحد ما ياخد تركيز الكيبورد، فيظهر فوق الهيدر */
+.skip-link { position: absolute; inset-inline-start: 1rem; top: -100px; z-index: 100; border-radius: 999px; background: #090820; color: #fff; padding: .6rem 1.1rem; font-size: .85rem; font-weight: 800; transition: top .15s ease; }
+.skip-link:focus-visible { top: .75rem; }
 ::selection { background: var(--brand-accent); color: #090820; }
 .h-section { @apply text-2xl font-extrabold sm:text-3xl; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
