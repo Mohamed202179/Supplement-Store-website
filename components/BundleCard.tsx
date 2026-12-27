@@ -43,7 +43,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
         price,
         categoryId: "",
         brand: "",
-        image: images[0] ?? "",
+        image: images[0] || (b.items.find((i) => i.image_url)?.image_url ?? ""),
       },
       1,
     );

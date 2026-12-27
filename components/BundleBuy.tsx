@@ -27,7 +27,7 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
         price: Number(b.price),
         categoryId: "",
         brand: "",
-        image: images[0] ?? "",
+        image: images[0] || (b.items.find((i) => i.image_url)?.image_url ?? ""),
       },
       1,
     );
