@@ -93,7 +93,9 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         {total > 0 && <button className="btn btn-outline py-2 lg:hidden" aria-expanded={open} aria-controls="dd-filters-drawer" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>}
-        <p aria-live="polite" className="text-sm text-neutral-600">{total === all ? `${num(all, lang)} ${tr("products", lang)}` : `${num(total, lang)} ${tr("of", lang)} ${num(all, lang)} ${tr("products", lang)}`}</p>
+        {/* عدد المنتجات مش بيتعرض للعميل (طلب المالك 2026-12-28). سايبينه لقارئ الشاشة
+            بس عشان التنبيه بالنتايج يفضل شغال، ومن غير أي مساحة في الصفحة. */}
+        <p aria-live="polite" className="sr-only">{total === all ? `${num(all, lang)} ${tr("products", lang)}` : `${num(total, lang)} ${tr("of", lang)} ${num(all, lang)} ${tr("products", lang)}`}</p>
         {total > 0 && (
         <label className="ms-auto flex items-center gap-2 text-sm">
           <span className="hidden sm:inline">{tr("sort", lang)}</span>
@@ -120,7 +122,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
           <div id="dd-filters-drawer" role="dialog" aria-modal="true" aria-label={tr("filter", lang)} className="drawer absolute inset-y-0 start-0 w-80 max-w-[90%] overflow-y-auto bg-white p-5" style={{ ["--from" as string]: lang === "ar" ? "100%" : "-100%" }}>
             <div className="mb-4 flex items-center justify-between"><b className="text-lg">{tr("filter", lang)}</b><button ref={closeRef} aria-label={lang === "ar" ? "إغلاق الفلاتر" : "Close filters"} className="p-2" onClick={() => setOpen(false)}><X /></button></div>
             {panel}
-            <button className="btn btn-primary mt-6 w-full" onClick={() => setOpen(false)}>{num(total, lang)} {tr("products", lang)}</button>
+            <button className="btn btn-primary mt-6 w-full" onClick={() => setOpen(false)}>{lang === "ar" ? "اعرض النتائج" : "Show results"}</button>
           </div>
         </div>
       )}
