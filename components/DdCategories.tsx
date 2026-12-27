@@ -152,7 +152,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                 <span className="dd-cat-packs" aria-hidden="true">
                   {c.imgs.slice(0, 3).map((src, i) => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={src} alt="" loading="lazy" className="dd-cat-packimg" />
+                    <img key={i} src={src} alt="" loading="lazy" decoding="async" className="dd-cat-packimg" />
                   ))}
                 </span>
               ) : c.img ? (

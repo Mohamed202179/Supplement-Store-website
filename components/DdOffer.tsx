@@ -79,7 +79,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
           {image ? (
             // صورة المالك: بتغطي البلوك بالكامل بتقص (cover) من غير تشويه.
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="dd-offer-photo" src={image} alt="" />
+            <img className="dd-offer-photo" src={image} alt="" loading="lazy" decoding="async" />
           ) : null}
         </div>
         <div className="dd-offer-body">

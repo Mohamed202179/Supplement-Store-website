@@ -59,7 +59,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
         )}
         {art ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={art} alt={name} loading="lazy" className="dd-bc-art" />
+          <img src={art} alt={name} loading="lazy" decoding="async" className="dd-bc-art" />
         ) : (
           <BundleArt items={b.items} />
         )}

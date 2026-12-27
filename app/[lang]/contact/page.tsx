@@ -6,7 +6,7 @@ import { getSiteContent } from "@/lib/site";
 import { waLink } from "@/lib/whatsapp";
 import { telLink } from "@/lib/phone";
 import { isLang } from "@/lib/i18n";
-import { t } from "@/lib/format";
+import { arDigits, t } from "@/lib/format";
 
 // صفحة التواصل: النص من لوحة التحكم، وبيانات الاتصال من إعدادات المتجر، والنموذج تجريبي.
 export default async function Contact({ params }: { params: { lang: string } }) {
@@ -17,7 +17,7 @@ export default async function Contact({ params }: { params: { lang: string } }) 
     [MessageCircle, "WhatsApp", waLink(site.whatsapp), true],
     [Phone, site.phone, telLink(site.phone)],
     [Mail, site.email, `mailto:${site.email}`],
-    [Clock, t(site.hours, lang), ""],
+    [Clock, arDigits(t(site.hours, lang), lang), ""],
   ] as const;
   return (
     <SitePage lang={lang} slug="contact">

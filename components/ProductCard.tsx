@@ -18,6 +18,8 @@ export default function ProductCard({ p, lang, texts, priority = false, prefetch
   // نفس قاعدة كارت القالب: سعر وصورة أرخص نوع متاح.
   const chosen = pickVariant(p);
   const shownPrice = chosen?.price ?? p.price;
+  // نفس قاعدة كارت ديلي دوز وصفحة المنتج: مشطوب النوع المعروض.
+  const was = chosen?.compareAt ?? (chosen && chosen.price === p.price ? p.compareAt : undefined);
   const remaining = p.variants.reduce((n, v) => n + Math.max(0, v.stock), 0);
   const low = remaining > 0 && remaining <= 2;
   const badge = out ? tr("outOfStock", lang, texts) : low ? tr("lowStock", lang, texts) : p.badge === "sale" ? tr("sale", lang, texts) : p.badge === "new" ? tr("newB", lang, texts) : p.badge === "best" ? tr("best", lang, texts) : null;
@@ -33,7 +35,7 @@ export default function ProductCard({ p, lang, texts, priority = false, prefetch
         <div className="mt-auto flex items-baseline gap-2 pt-1">
           {multi && <span className="text-xs text-neutral-500">{tr("fromPrice", lang, texts)}</span>}
           <span className="text-base font-extrabold">{money(shownPrice, lang)}</span>
-          {p.compareAt && <span className="text-xs text-neutral-400 line-through">{money(p.compareAt, lang)}</span>}
+          {was && was > shownPrice && <span className="text-xs text-neutral-400 line-through">{money(was, lang)}</span>}
         </div>
         <span className={`btn mt-2 w-full py-2 text-xs ${out ? "bg-neutral-200 text-neutral-500" : "btn-primary"}`}>{out ? tr("outOfStock", lang, texts) : multi ? tr("chooseOpts", lang, texts) : tr("addToCart", lang, texts)}</span>
       </div>

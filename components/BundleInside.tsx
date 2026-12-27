@@ -37,7 +37,7 @@ export default function BundleInside({
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-white">
                 {it.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={it.image_url} alt="" loading="lazy" className="h-full w-full object-contain" />
+                  <img src={it.image_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center text-lg font-black text-neutral-300">
                     {it.name.slice(0, 1)}

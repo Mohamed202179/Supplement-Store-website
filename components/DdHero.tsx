@@ -63,10 +63,15 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // بس التبديل بيبدأ من أول ما الشريحة تظهر وبيبدأ دايمًا من أكبر خصم،
   // مش من تحميل الصفحة — قبل كده كل تحديث كان بيوري منتج مختلف حسب
   // الوقت اللي عدى قبل ما الشريحة توصل، فالعرض كان بيبان عشوائي.
-  // ولو المؤشر أو تركيز الكيبورد جوه كارت العرض التبديل بيقف، عشان
+  // ولو المؤشر أو تركيز الكيبورد أو لمسة جوه كارت العرض التبديل بيقف، عشان
   // المنتج ما يتبدلش بين ما العميل قراه وداس عليه. ده إيقاف لتبديل
   // المنتج بس، مش لحركة الشرائح نفسها.
-  const [dealHold, setDealHold] = useState(false);
+  // مصادر الإيقاف منفصلة (مؤشر/تركيز/لمس) عشان رفع الصباع ما يلغي
+  // إيقاف المؤشر اللي لسه جوه الكارت، والعكس.
+  const [dealHoldSrc, setDealHoldSrc] = useState({ hover: false, focus: false, touch: false });
+  const dealHold = dealHoldSrc.hover || dealHoldSrc.focus || dealHoldSrc.touch;
+  const setDealHold = (src: "hover" | "focus" | "touch", v: boolean) =>
+    setDealHoldSrc((s) => (s[src] === v ? s : { ...s, [src]: v }));
   // شريحة عرض واحدة بس، جواها بيتبدّل المنتج والسعر والنسبة والعدّاد كل ٥ ثواني.
   const dealSlides: HeroOffer[] = live.length ? [live[swapIdx % live.length]] : [];
   const slides = 1 + dealSlides.length + 1;
@@ -84,7 +89,10 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const visual = i % slides;
   const onDealSlide = visual === 1 && dealSlides.length > 0;
   useEffect(() => {
-    if (!onDealSlide) { setSwapIdx(0); return; }
+    // الخروج من شريحة العرض بيصفّر المنتج والإيقاف معًا: لمسة موبايل ممكن
+    // تولّد mouseenter وهمي من غير mouseleave، فالإيقاف كان ممكن يلزق
+    // والتبديل يقف للأبد في الزيارة الجاية للشريحة.
+    if (!onDealSlide) { setSwapIdx(0); setDealHoldSrc({ hover: false, focus: false, touch: false }); return; }
     if (live.length < 2 || dealHold) return;
     const t = setInterval(() => setSwapIdx((n) => (n + 1) % live.length), 3000);
     return () => clearInterval(t);
@@ -352,7 +360,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           <article className="dd-slide" aria-hidden={visual !== 0} inert={visual !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
             <picture>
               {img0d && <source media="(min-width: 768px)" srcSet={img0d} />}
-              <img className="dd-slide-img" src={img0} alt="" fetchPriority="high" />
+              <img className="dd-slide-img" src={img0} alt="" fetchPriority="high" decoding="async" />
             </picture>
             {/* مفيش كلام فوق الصورة: الشارة والعنوان والوصف اتشالوا بطلب المالك.
                 العنوان لسه موجود كـ h1 مخفي بصريًا عشان الصفحة متبقاش من غير h1. */}
@@ -367,15 +375,19 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           {dealSlides.map((o, k) => (
             // كل عرض شغال: منتج واحد بسعره بعد الخصم والعدّاد على وقت نهايته.
             <article key={o.slug} className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex + k} inert={visual !== dealIndex + k ? true : undefined} aria-label={ar ? `شريحة ${num(k + 2, lang)} من ${num(slides, lang)}: عرض الأسبوع` : `Deal ${k + 1} of ${slides}`}
-              onMouseEnter={() => setDealHold(true)} onMouseLeave={() => setDealHold(false)}
-              onFocus={() => setDealHold(true)} onBlur={() => setDealHold(false)}>
+              onMouseEnter={() => setDealHold("hover", true)} onMouseLeave={() => setDealHold("hover", false)}
+              onFocus={() => setDealHold("focus", true)}
+              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDealHold("focus", false); }}
+              onPointerDown={(e) => { if (e.pointerType !== "mouse") setDealHold("touch", true); }}
+              onPointerUp={(e) => { if (e.pointerType !== "mouse") setDealHold("touch", false); }}
+              onPointerCancel={() => setDealHold("touch", false)}>
               <div className="dd-deal-card">
                 {/* الشريط المايل في الركن: النسبة محسوبة من السعرين، مش مكتوبة. */}
                 <span className="dd-deal-ribbon">
                   {ar ? `خصم ${num(o.percent, lang)}٪` : `${o.percent}% off`}
                 </span>
                 {o.image ? (
-                  <div className="dd-deal-shot"><img src={o.image} alt="" loading="lazy" /></div>
+                  <div className="dd-deal-shot"><img src={o.image} alt="" loading="lazy" decoding="async" /></div>
                 ) : null}
                 <div className="dd-deal-body">
                   {/* الشارة نص من غير مستطيل، والعدّاد تحتها على طول: أربع خانات بنقطتين. */}
@@ -429,7 +441,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           <article className="dd-slide" aria-hidden="true" inert>
             <picture>
               {img0d && <source media="(min-width: 768px)" srcSet={img0d} />}
-              <img className="dd-slide-img" src={img0} alt="" loading="lazy" />
+              <img className="dd-slide-img" src={img0} alt="" loading="lazy" decoding="async" />
             </picture>
             <div className="dd-ctas">
               <Link href={href0} className="dd-btn" tabIndex={-1}>{btn0}</Link>

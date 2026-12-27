@@ -36,8 +36,8 @@ const D = {
   freeShipLeft: { ar: "فاضل", en: "Add" }, freeShipTail: { ar: "ويبقى الشحن مجاني", en: "more for free shipping" },
   popupTitle: { ar: "خصم 10% على أول طلب", en: "10% off your first order" }, popupText: { ar: "اشترك واحصل على كود الخصم (تجريبي).", en: "Subscribe to get your code (demo)." },
   rights: { ar: "جميع الحقوق محفوظة", en: "All rights reserved" }, language: { ar: "اللغة", en: "Language" }, region: { ar: "اختر المنطقة", en: "Choose your region" },
-  trust1: { ar: "منتجات أصلية 100%", en: "100% authentic" }, trust2: { ar: "توصيل لكل المحافظات", en: "Nationwide delivery" },
-  trust3: { ar: "استرجاع خلال 14 يوم", en: "14-day returns" }, trust4: { ar: "دعم واتساب", en: "WhatsApp support" },
+  trust1: { ar: "منتجات أصلية ١٠٠٪", en: "100% authentic" }, trust2: { ar: "توصيل لكل المحافظات", en: "Nationwide delivery" },
+  trust3: { ar: "استرجاع خلال ١٤ يوم", en: "14-day returns" }, trust4: { ar: "دعم واتساب", en: "WhatsApp support" },
   payPending: { ar: "طرق الدفع", en: "Payment methods" },
   // نصوص كانت مكتوبة جوه الكومبوننتس، بقت مفاتيح من الشاشة.
   returnsTitle: { ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },

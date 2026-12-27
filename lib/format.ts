@@ -18,6 +18,11 @@ export function moneyExact(n: number, lang: Lang) {
 }
 // عدد المنتجات بصياغة عربية صح: منتج / منتجان / ٣–١٠ منتجات / ١١+ منتجًا
 // (قبل كده «٢٢ منتجات» و«١٧٠ منتجات» على بلاطات الأقسام).
+// أرقام عربية-هندية لنص جاي من الإعدادات/الأدمن (مواعيد التواصل
+// «يوميًا من 9 ص إلى 3 ص»): العرض بس بيتحوّل، والنص المخزّن وقيمته
+// ما بيتلمسوش. الإنجليزي يفضل زي ما هو.
+export const arDigits = (s: string, lang: Lang) =>
+  lang === "ar" ? s.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]) : s;
 export function productCount(n: number, lang: Lang) {
   const c = Math.round(safe(n));
   if (lang !== "ar") return `${num(c, lang)} ${c === 1 ? "product" : "products"}`;

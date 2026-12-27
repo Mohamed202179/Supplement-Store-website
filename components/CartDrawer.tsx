@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useExit } from "./useExit";
 import { X, Minus, Plus, ShoppingBag } from "lucide-react";
@@ -18,6 +19,7 @@ import type { Lang } from "@/lib/types";
 
 export default function CartDrawer({ lang }: { lang: Lang }) {
   const tr = useTr();
+  const router = useRouter();
   const c = useCart();
   const settings = useStoreSettings();
   const { products } = useCatalog();
@@ -136,7 +138,10 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
               ) : (
                 <Link href={`/${lang}/checkout`} onClick={() => c.setOpen(false)} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
               )}
-              <Link href={`/${lang}/cart`} onClick={() => c.setOpen(false)} className="btn btn-outline w-full">{tr("cart", lang)}</Link>
+              {/* «عرض السلة» ينقّل فعلًا لصفحة السلة: التنقّل صريح هنا،
+                  مش معتمد على قفل الدرج وبس (فحص 2026-12-27: الدرج قفل
+                  والصفحة ما اتحركتش). الرابط نفسه سليم للي يفتحه في تاب. */}
+              <Link href={`/${lang}/cart/`} onClick={(e) => { e.preventDefault(); c.setOpen(false); router.push(`/${lang}/cart/`); }} className="btn btn-outline w-full">{tr("cart", lang)}</Link>
             </div>
           </>
         )}

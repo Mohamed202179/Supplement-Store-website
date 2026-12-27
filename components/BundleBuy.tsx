@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Check, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
-import { money } from "@/lib/format";
+import { money, num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import { bundleImages, type SiteBundle } from "@/lib/pricing";
 
@@ -47,7 +47,7 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
       </button>
       {!out && available <= 3 && (
         <p className="text-center text-xs font-bold text-amber-700">
-          {lang === "ar" ? `فاضل ${available} باندل بس` : `Only ${available} left`}
+          {lang === "ar" ? `فاضل ${num(available, lang)} باندل بس` : `Only ${available} left`}
         </p>
       )}
     </div>

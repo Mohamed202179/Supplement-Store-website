@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Instagram, MessageCircle, Mail, Phone } from "lucide-react";
 import { makeTr, type TextOverrides } from "@/lib/i18n";
-import { t } from "@/lib/format";
+import { arDigits, t } from "@/lib/format";
 import type { Lang, L10n } from "@/lib/types";
 import type { StoreBrand } from "@/lib/brand";
 import type { ResolvedLink } from "@/lib/links";
@@ -51,12 +51,12 @@ export default function Footer({
         <div><h4 className="mb-3 font-extrabold">{tr("contact", lang)}</h4><ul className={col}>
           <li className="flex items-center gap-2"><Phone size={14} /><a href={`tel:${String(brand.phone).replace(/[^+0-9]/g, "")}`} dir="ltr" className="hover:underline">{brand.phone}</a></li>
           <li className="flex items-center gap-2"><Mail size={14} /><a href={`mailto:${brand.email}`} className="hover:underline">{brand.email}</a></li>
-          <li>{t(brand.hours, lang)}</li>
+          <li>{arDigits(t(brand.hours, lang), lang)}</li>
         </ul>
         <h4 className="mb-2 mt-5 font-extrabold">{tr("region", lang)}</h4>
         <LangSwitch lang={lang} /></div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">{`© ${new Date().getFullYear()} ${t(brand.name, lang)}. ${t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.`}</div>
+      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">{`© ${arDigits(String(new Date().getFullYear()), lang)} ${t(brand.name, lang)}. ${t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.`}</div>
     </footer>
   );
 }

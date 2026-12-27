@@ -79,9 +79,9 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
           </button>
           <Link href={`/${lang}`} className="dd-logo">
             {brand.header
-              ? <img src={brand.header.mark} alt={t(brand.name, lang)} width={40} height={26} className="dd-logo-mark" />
+              ? <img src={brand.header.mark} alt={t(brand.name, lang)} width={40} height={26} decoding="async" className="dd-logo-mark" />
               : brand.logo
-                ? <img src={brand.logo.mark} alt={t(brand.name, lang)} width={44} height={28} className="dd-logo-mark" />
+                ? <img src={brand.logo.mark} alt={t(brand.name, lang)} width={44} height={28} decoding="async" className="dd-logo-mark" />
                 : <span className="dd-logo-letter">{brand.logoLetter}</span>}
             {brand.header
               ? <span className="dd-logo-name">{brand.header.word}</span>

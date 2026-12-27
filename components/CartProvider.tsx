@@ -16,6 +16,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // درج السلة بيتقفل مع أي انتقال لصفحة تانية (كان بيفضل مفتوح فوق صفحة الدفع على الديسكتوب).
   const path = usePathname();
   useEffect(() => { setOpen(false); }, [path]);
+  // الدرج ما يفتحش فوق صفحة السلة نفسها: زرار سلة الهيدر/الدوك وانت واقف
+  // على السلة كان بيفتح الدرج فوقها (فحص 2026-12-27). الحارس هنا مركزي
+  // عشان أي زرار يفتح الدرج يخضع لنفس القاعدة.
+  const onCartPage = /^\/(ar|en)\/cart\/?$/.test(path ?? "");
+  const setOpenGuarded = (v: boolean) => { if (v && onCartPage) return; setOpen(v); };
   const [ready, setReady] = useState(false);
   useEffect(() => {
     try {
@@ -72,14 +77,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => { dead = true; };
   }, [ready, open, idsKey]);
   const v = useMemo<Ctx>(() => ({
-    lines, open, setOpen,
+    lines, open, setOpen: setOpenGuarded,
     count: lines.reduce((s, l) => s + l.qty, 0),
     subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
-    add: (l, qty = 1, openDelay = 0) => { setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => x.variantId === l.variantId ? { ...x, qty: Math.min(20, x.qty + qty) } : x) : [...p, { ...l, qty: Math.min(20, Math.max(1, Math.floor(qty))) }]); if (openDelay > 0) setTimeout(() => setOpen(true), openDelay); else setOpen(true); },
+    add: (l, qty = 1, openDelay = 0) => { setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => x.variantId === l.variantId ? { ...x, qty: Math.min(20, x.qty + qty) } : x) : [...p, { ...l, qty: Math.min(20, Math.max(1, Math.floor(qty))) }]); if (openDelay > 0) setTimeout(() => setOpenGuarded(true), openDelay); else setOpenGuarded(true); },
     setQty: (id, q) => setLines((p) => !Number.isFinite(q) || q <= 0 ? p.filter((x) => x.variantId !== id) : p.map((x) => x.variantId === id ? { ...x, qty: Math.min(Math.floor(q), 20) } : x)),
     remove: (id) => setLines((p) => p.filter((x) => x.variantId !== id)),
     clear: () => setLines([]),
-  }), [lines, open]);
+  }), [lines, open, onCartPage]);
   return <C.Provider value={v}>{children}</C.Provider>;
 }
 export const useCart = () => { const c = useContext(C); if (!c) throw new Error("CartProvider missing"); return c; };

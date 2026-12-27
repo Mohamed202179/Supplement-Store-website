@@ -18,7 +18,7 @@ export default function BundleArt({
         <span key={it.product_id} className="dd-bc-pack">
           {it.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={it.image_url} alt="" loading="lazy" className="dd-bc-packimg" />
+            <img src={it.image_url} alt="" loading="lazy" decoding="async" className="dd-bc-packimg" />
           ) : (
             <span className="dd-bc-packph">{it.name.slice(0, 1)}</span>
           )}

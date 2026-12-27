@@ -12,9 +12,10 @@ export function variantCards(products: Product[]): Product[] {
         ...p,
         id: `${p.id}:${v.id}`,
         price: v.price,
-        // الخصم في المنتج بيخص أرخص نوع. بنعرضه على النوع اللي سعره هو السعر ده بس،
-        // عشان ما نعرضش سعر قديم مش بتاع النوع.
-        compareAt: p.compareAt && v.price === p.price ? p.compareAt : undefined,
+        // مشطوب الكارت من النوع نفسه لو عليه عرض، وإلا مشطوب المنتج بس
+        // لما النوع ده هو الأرخص المعروض — نفس قاعدة صفحة المنتج وكارت
+        // الكتالوج، عشان البحث المفلتر ما يوريش سعر غير اللي جوه.
+        compareAt: v.compareAt ?? (p.compareAt && v.price === p.price ? p.compareAt : undefined),
         image: p.variantImages?.[v.id]?.[0] || p.image,
         variants: [v],
         cardVariant: v.id,

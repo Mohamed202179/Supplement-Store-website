@@ -7,7 +7,7 @@ import BundleArt from "@/components/BundleArt";
 import { getSiteContent } from "@/lib/site";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
-import { money, t } from "@/lib/format";
+import { money, num, productCount, t } from "@/lib/format";
 import { clip, shareMeta } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
 
@@ -56,13 +56,13 @@ export default async function BundlePage({ params }: { params: { lang: string; i
           <div className="relative aspect-square overflow-hidden rounded-2xl border-2 border-neutral-200 bg-neutral-50">
             {images[0] ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={images[0]} alt={name} className="h-full w-full object-cover" />
+              <img src={images[0]} alt={name} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
             ) : (
               <BundleArt items={b.items} size="hero" />
             )}
             {saving > 0 && (
               <span className="absolute end-3 top-3 rounded-full bg-brand-accent px-3 py-1.5 text-xs font-black text-black shadow">
-                {ar ? `وفّر ${pct}%` : `Save ${pct}%`}
+                {ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}
               </span>
             )}
             {available <= 0 && (
@@ -79,6 +79,8 @@ export default async function BundlePage({ params }: { params: { lang: string; i
                   key={url}
                   src={url}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className={`aspect-square w-full rounded-lg border-2 object-cover ${i === 0 ? "border-brand-600" : "border-neutral-200"}`}
                 />
               ))}
@@ -106,7 +108,7 @@ export default async function BundlePage({ params }: { params: { lang: string; i
               )}
             </div>
             <p className="mt-1 text-xs text-neutral-500">
-              {ar ? `${b.items.length} منتجات مع بعض بسعر واحد.` : `${b.items.length} products together at one price.`}
+              {ar ? `${productCount(b.items.length, lang)} مع بعض بسعر واحد.` : `${b.items.length} products together at one price.`}
             </p>
           </div>
 

@@ -36,7 +36,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
           <a href={`/${lang}/collections/all`} className="btn btn-primary">{lang === "ar" ? "شوف كل المنتجات" : "Browse all products"}</a>
         </div>
       ) : (
-        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{items.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i === 0} prefetch={i < 4} />)}</div>
+        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{items.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i < 2 /* أول صف موبايل بأولوية عالية، والباقي lazy */} prefetch={i < 4} />)}</div>
       )}
     </Filters>
   );

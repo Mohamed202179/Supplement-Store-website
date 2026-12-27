@@ -22,7 +22,13 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
   const href = `/${lang}/products/${p.slug}${p.cardVariant ? `?v=${encodeURIComponent(p.cardVariant)}` : ""}`;
   // نسبة الخصم: من السعر القديم وسعر البيع. بتظهر شارة صغيرة على الصورة بنفس
   // شكل شارات الموقع (dd-pc-badge)، والسعر القديم مشطوب جنب الجديد.
-  const off = p.compareAt && p.compareAt > shownPrice ? Math.round((1 - shownPrice / p.compareAt) * 100) : 0;
+  // المشطوب والشارة من النوع المعروض نفسه، بنفس قاعدة صفحة المنتج
+  // (AddToCart): عرض النوع أولًا، وسعر المنتج بس لما النوع هو الأرخص
+  // المعروض. قبل كده الكارت كان بيقرأ مشطوب المنتج بس، فمنتج عرضه على
+  // نوع مش الأرخص كان بيبان في الكتالوج من غير مشطوب/شارة وصفحة المنتج
+  // توريهم (Big Man Creatine، فحص 2026-12-27). الأسعار ما اتغيرتش.
+  const was = chosen?.compareAt ?? (chosen && chosen.price === p.price ? p.compareAt : undefined);
+  const off = was && was > shownPrice ? Math.round((1 - shownPrice / was) * 100) : 0;
   // مؤشر «كمية محدودة»: إجمالي المتبقي من كل الأنواع ١ أو ٢. كارت النوع
   // الواحد في «كل المنتجات» بيتحسب على نوعه بس لأنه نوعه الوحيد في الكارت.
   const remaining = p.variants.reduce((n, v) => n + Math.max(0, v.stock), 0);
@@ -43,7 +49,7 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
         <Link href={href} className="dd-pc-title">{t(p.name, lang)}</Link>
         <div className="dd-pc-price">
           <strong>{money(shownPrice, lang)}</strong>
-          {p.compareAt && p.compareAt > shownPrice ? <del>{money(p.compareAt, lang)}</del> : null}
+          {was && was > shownPrice ? <del>{money(was, lang)}</del> : null}
         </div>
         {metaParts.length ? <small className="dd-pc-meta">{metaParts.map((seg, i) => <span key={i} className="dd-pc-seg" dir={seg.ltr ? "ltr" : undefined}>{i > 0 ? " · " : ""}{seg.text}</span>)}</small> : null}
         <span className={`dd-pc-btn${out ? " is-out" : ""}`}>
