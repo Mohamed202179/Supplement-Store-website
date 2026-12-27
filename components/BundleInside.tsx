@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { money } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import type { BundlePart } from "@/lib/pricing";
 
@@ -19,6 +18,16 @@ export default function BundleInside({
   price: number;
 }) {
   const ar = lang === "ar";
+  // أرقام سطور الباندل بتتكتب بالقروش لو مش رقم صحيح (٦٥٧٫٠٣ مش ٦٥٧)،
+  // عشان التوفير والنت بتوع السطور يجمعوا للباندل بالظبط.
+  const exact = (n: number) => {
+    const v = Math.round(n * 100) / 100;
+    const loc = lang === "ar" ? "ar-EG" : "en-US";
+    const str = Number.isInteger(v)
+      ? v.toLocaleString(loc)
+      : v.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return lang === "ar" ? `${str} ج.م` : `LE ${str}`;
+  };
 
   const lineOf = (it: BundlePart) => Number(it.price ?? 0) * Number(it.qty);
   const discOf = (it: BundlePart) => Math.min(Math.max(Number(it.discount ?? 0) || 0, 0), lineOf(it));
@@ -50,21 +59,20 @@ export default function BundleInside({
                 </p>
                 <p className="text-xs text-neutral-500">
                   {ar ? "الكمية" : "Qty"}: {it.qty}
-                  {Number(it.price ?? 0) > 0 && <> · {money(Number(it.price), lang)}</>}
                 </p>
                 {disc > 0 && (
                   <p className="text-[11px] font-bold text-emerald-600">
-                    {ar ? `وفّرت ${money(disc, lang)}` : `You save ${money(disc, lang)}`}
+                    {ar ? `وفّرت ${exact(disc)}` : `You save ${exact(disc)}`}
                   </p>
                 )}
               </div>
               {line > 0 && (
                 <div className="shrink-0 text-end">
                   {disc > 0 && (
-                    <div className="text-xs text-neutral-400 line-through">{money(line, lang)}</div>
+                    <div className="text-xs text-neutral-400 line-through">{exact(line)}</div>
                   )}
                   <div className={`text-sm font-bold ${disc > 0 ? "text-brand-700" : "text-neutral-400 line-through"}`}>
-                    {money(net, lang)}
+                    {exact(net)}
                   </div>
                 </div>
               )}
@@ -74,8 +82,8 @@ export default function BundleInside({
       </ul>
       <p className="mt-2 text-xs text-neutral-500">
         {ar ? "سعر المنتجات دي لوحدها " : "These products on their own cost "}
-        <b>{money(parts, lang)}</b>
-        {ar ? `، والباندل ب ${money(price, lang)}.` : `, the bundle is ${money(price, lang)}.`}
+        <b>{exact(parts)}</b>
+        {ar ? `، والباندل ب ${exact(price)}.` : `, the bundle is ${exact(price)}.`}
       </p>
     </>
   );
