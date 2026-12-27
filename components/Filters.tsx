@@ -68,7 +68,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       <div>
         <h4 className="mb-2 font-extrabold">{tr("price", lang)}</h4>
         <input type="range" dir="ltr" min={0} max={maxPrice} step={50} value={shownMax} aria-label={tr("price", lang)} className="w-full accent-[var(--brand-600)]" onChange={(e) => setSlider(Number(e.target.value))} onPointerUp={commitSlider} onKeyUp={commitSlider} onBlur={commitSlider} />
-        <div dir="ltr" className="flex justify-between gap-2 px-0.5 text-xs text-neutral-500"><span dir="auto" className="whitespace-nowrap">{money(0, lang)}</span><span dir="auto" className="whitespace-nowrap">{money(shownMax, lang)}</span></div>
+        <div dir="ltr" className="flex justify-between gap-2 px-1.5 text-[11px] leading-5 text-neutral-500"><span dir="auto" className="whitespace-nowrap">{money(0, lang)}</span><span dir="auto" className="whitespace-nowrap">{money(shownMax, lang)}</span></div>
       </div>
       <div>
         <h4 className="mb-2 font-extrabold">{tr("brandL", lang)}</h4>

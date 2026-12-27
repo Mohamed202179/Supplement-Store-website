@@ -4,10 +4,12 @@ import { useParams } from "next/navigation";
 import { Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { useStoreSettings } from "@/components/SettingsProvider";
-import { shippingFor } from "@/lib/shipping";
+import { freeShippingProgress, leftForFreeShipping, shippingFor } from "@/lib/shipping";
+import { checkCoupon } from "@/lib/pricing";
+import { useEffect, useState } from "react";
 import ProductImage from "@/components/ProductImage";
 import { useCatalog } from "@/components/CatalogProvider";
-import { money } from "@/lib/format";
+import { money, num } from "@/lib/format";
 import { useTr } from "@/components/TextProvider";
 import type { Lang } from "@/lib/types";
 
@@ -20,6 +22,34 @@ export default function CartClient() {
   // نفس الدالة ونفس الإعدادات اللي صفحة الدفع بتحسب بيها، فالسلة والدفع ما يختلفوش.
   // null = الإعدادات ما وصلتش، فبنقول «يتحسب عند الدفع» بدل ما نعرض رقم من عندنا.
   const ship = settings.shipping ? shippingFor(c.subtotal, settings.shipping) : null;
+  const ar = lang === "ar";
+  // كوبون صفحة السلة: نفس فحص الدرج وصفحة الدفع (web_coupon_check)،
+  // والكود بيتحفظ للجلسة عشان الدفع يلاقيه. تغيير السلة بيلغي الخصم المعروض.
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const [checking, setChecking] = useState(false);
+  useEffect(() => { setCoupon(null); setCouponMsg(""); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } }, [c.subtotal]);
+  async function applyCoupon() {
+    const code = couponInput.trim();
+    setCouponMsg("");
+    if (!code) { setCoupon(null); return; }
+    setChecking(true);
+    try {
+      const r = await Promise.race([
+        checkCoupon(code, c.subtotal),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error(ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
+      ]);
+      setCoupon(r);
+      try { sessionStorage.setItem("dd-coupon", r.code); } catch { /* ignore */ }
+      setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
+    } catch (e: any) {
+      setCoupon(null);
+      setCouponMsg(String(e?.message || (ar ? "الكوبون غير صحيح" : "Invalid coupon")));
+    } finally { setChecking(false); }
+  }
+  const left = settings.shipping ? leftForFreeShipping(c.subtotal, settings.shipping) : null;
+  const pct = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
   if (c.lines.length === 0) return (
     <div className="container-x flex flex-col items-center gap-4 py-24 text-neutral-500"><ShoppingBag size={56} /><p className="text-lg font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>
   );
@@ -36,7 +66,7 @@ export default function CartClient() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center rounded-lg border">
                     <button className="p-2" aria-label="-" onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
-                    <span className="w-8 text-center font-bold">{l.qty}</span>
+                    <span className="w-8 text-center font-bold">{num(l.qty, lang)}</span>
                     <button className="p-2" aria-label="+" onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                   </div>
                   <button className="text-xs underline" onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
@@ -47,9 +77,21 @@ export default function CartClient() {
           ))}
         </ul>
         <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5">
+          {left !== null && (
+            <div className="rounded-lg bg-brand-50 p-3 text-sm">
+              <p className="font-semibold">{left > 0 ? `${tr("freeShipLeft", lang)} ${money(left, lang)} ${tr("freeShipTail", lang)}` : tr("free", lang) + " " + tr("shippingL", lang)}</p>
+              <div className="mt-2 h-1.5 overflow-hidden rounded bg-white"><div className="h-full rounded bg-brand-600 transition-all" style={{ width: `${pct}%` }} /></div>
+            </div>
+          )}
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
+          {coupon && <div className="flex justify-between text-green-700"><span>{ar ? "خصم الكوبون" : "Coupon discount"} ({coupon.code})</span><span>−{money(coupon.discount, lang)}</span></div>}
+          <div className="flex gap-2">
+            <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <button type="button" onClick={() => void applyCoupon()} disabled={checking} className="btn btn-outline shrink-0 !py-2 text-sm">{checking ? "…" : ar ? "تطبيق" : "Apply"}</button>
+          </div>
+          {couponMsg && <p className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
           <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{ship === null ? tr("shipAtCheckout", lang) : ship === 0 ? tr("free", lang) : money(ship, lang)}</b></div>
-          <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(c.subtotal + (ship ?? 0), lang)}</b></div>
+          <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(Math.max(0, c.subtotal - (coupon?.discount ?? 0)) + (ship ?? 0), lang)}</b></div>
           <Link href={`/${lang}/checkout`} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
           <Link href={`/${lang}/collections/all`} className="btn btn-outline w-full">{tr("continue", lang)}</Link>
         </aside>
