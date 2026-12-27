@@ -56,7 +56,8 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
   display: flex; align-items: center; justify-content: center;
   background: none; border: 0; box-shadow: none; padding: 0;
 }
-[data-brand="daily_dose"] .dd-bl-plate img { height: var(--lh-d, 68px); width: auto; max-width: none; object-fit: contain; display: block; }
+[data-brand="daily_dose"] .dd-bl-plate img { height: var(--lh-d, 68px); width: auto; max-width: 180px; object-fit: contain; display: block; }
+@media (max-width: 767px) { [data-brand="daily_dose"] .dd-bl-plate img { max-width: 128px; } }
 [data-brand="daily_dose"] .dd-bl-word { font-size: 17.92px; font-weight: 800; letter-spacing: 1.0752px; color: rgb(20, 18, 58); }
 [data-brand="daily_dose"] .dd-bl small { margin-top: 2px; font-size: 13.12px; font-weight: 700; color: rgb(90, 91, 120); }
 

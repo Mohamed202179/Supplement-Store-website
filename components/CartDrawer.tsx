@@ -11,6 +11,7 @@ import { useAdminMode } from "./AdminModeProvider";
 import ProductImage from "./ProductImage";
 import { money, num } from "@/lib/format";
 import { useTr } from "./TextProvider";
+import { checkCoupon } from "@/lib/pricing";
 import type { Lang } from "@/lib/types";
 
 export default function CartDrawer({ lang }: { lang: Lang }) {
@@ -23,6 +24,33 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   const imageOf = (slug: string, image?: string) => image || products.find((p) => p.slug === slug)?.image;
   const m = useExit(c.open, 300);
   const [pct, setPct] = useState(0);
+  const ar = lang === "ar";
+  // كوبون الدرج: نفس فحص صفحة الدفع (web_coupon_check)، والكود بيتحفظ
+  // للجلسة عشان صفحة الدفع تلاقيه مطبق. الخصم المعروض هنا تقديري بنفس
+  // حساب السيرفر، والتأكيد النهائي عند إنشاء الطلب زي ما هو.
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const [checking, setChecking] = useState(false);
+  useEffect(() => { setCoupon(null); setCouponMsg(""); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } }, [c.subtotal]);
+  async function applyCoupon() {
+    const code = couponInput.trim();
+    setCouponMsg("");
+    if (!code) { setCoupon(null); return; }
+    setChecking(true);
+    try {
+      const r = await Promise.race([
+        checkCoupon(code, c.subtotal),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error(ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
+      ]);
+      setCoupon(r);
+      try { sessionStorage.setItem("dd-coupon", r.code); } catch { /* ignore */ }
+      setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
+    } catch (e: any) {
+      setCoupon(null);
+      setCouponMsg(String(e?.message || (ar ? "الكوبون غير صحيح" : "Invalid coupon")));
+    } finally { setChecking(false); }
+  }
   // الحد والنسبة من نفس الإعدادات اللي صفحة الدفع بتحسب بيها.
   const target = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
   useEffect(() => {
@@ -84,7 +112,13 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             <div className="space-y-3 border-t p-4">
               <div className="flex justify-between text-sm"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
               <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{ship === null ? tr("shipAtCheckout", lang) : ship === 0 ? tr("free", lang) : money(ship, lang)}</span></div>
-              {ship !== null && <div className="flex justify-between border-t pt-3 text-base"><b>{tr("total", lang)}</b><b>{money(c.subtotal + ship, lang)}</b></div>}
+              {coupon && <div className="flex justify-between text-sm text-green-700"><span>{ar ? "خصم الكوبون" : "Coupon discount"} ({coupon.code})</span><span>−{money(coupon.discount, lang)}</span></div>}
+              <div className="flex gap-2">
+                <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+                <button type="button" onClick={() => void applyCoupon()} disabled={checking} className="btn btn-outline shrink-0 !py-2 text-sm">{checking ? "…" : ar ? "تطبيق" : "Apply"}</button>
+              </div>
+              {couponMsg && <p className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
+              {ship !== null && <div className="flex justify-between border-t pt-3 text-base"><b>{tr("total", lang)}</b><b>{money(Math.max(0, c.subtotal - (coupon?.discount ?? 0)) + ship, lang)}</b></div>}
               {editMode ? (
                 <p className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
                   {rtl ? "أنت في وضع التعديل، الشراء مقفول. من الشريط اللي تحت اضغط عرض كالعميل لو عايز تجرب الشراء." : "You are in edit mode, buying is off. Use Preview as customer in the bar below to try a purchase."}

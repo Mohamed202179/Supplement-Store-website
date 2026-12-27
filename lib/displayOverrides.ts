@@ -63,3 +63,45 @@ export function displaySize(productId: string, rawSize: string): string {
   if (o.sizeReplaces && raw === o.sizeReplaces) return o.size;
   return rawSize;
 }
+
+// أسماء الأقسام بالعربي لعرض الموقع بس: اسم القسم في الـPOS إنجليزي وبيظهر
+// زي ما هو في الإنجليزي، وفي العربي بيتبدل بالاسم العربي هنا. حذف أي سطر
+// بيرجّع الاسم الإنجليزي في العربي زي ما كان. الـPOS ما بيتلمسش.
+const CATEGORY_AR: Record<string, string> = {
+  "accessories": "إكسسوارات",
+  "amino acids": "أحماض أمينية",
+  "beta-alanine": "بيتا ألانين",
+  "carbohydrates": "كربوهيدرات",
+  "creatine": "كرياتين",
+  "fat burner": "حارق دهون",
+  "protein": "بروتين",
+  "whey protein": "واي بروتين",
+  "mass gainer": "ماس جينر",
+  "pre-workout": "قبل التمرين",
+  "pre workout": "قبل التمرين",
+  "vitamins": "فيتامينات",
+  "vitamins & minerals": "فيتامينات ومعادن",
+  "omega 3": "أوميجا 3",
+  "omega-3": "أوميجا 3",
+  "glutamine": "جلوتامين",
+  "bcaa": "BCAA",
+  "eaa": "EAA",
+  "energy": "طاقة",
+  "recovery": "استشفاء",
+  "weight loss": "خسارة وزن",
+  "muscle gain": "زيادة عضل",
+  "snacks": "سناكس",
+  "protein bars": "بار بروتين",
+  "collagen": "كولاجين",
+  "testosterone": "تستوستيرون",
+  "joint support": "دعم المفاصل",
+  "sleep": "نوم",
+  "bundles": "باكدجات",
+  "offers": "عروض",
+  "new arrivals": "وصل حديثًا",
+  "best sellers": "الأكثر مبيعًا",
+};
+
+export function categoryNameAr(name: string): string {
+  return CATEGORY_AR[name.trim().toLowerCase()] ?? name;
+}

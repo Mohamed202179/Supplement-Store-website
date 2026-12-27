@@ -87,8 +87,9 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <button className="btn btn-outline py-2 lg:hidden" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>
+        {total > 0 && <button className="btn btn-outline py-2 lg:hidden" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>}
         <p className="text-sm text-neutral-600">{total === all ? `${num(all, lang)} ${tr("products", lang)}` : `${num(total, lang)} ${tr("of", lang)} ${num(all, lang)} ${tr("products", lang)}`}</p>
+        {total > 0 && (
         <label className="ms-auto flex items-center gap-2 text-sm">
           <span className="hidden sm:inline">{tr("sort", lang)}</span>
           <select aria-label={tr("sort", lang)} value={sort} onChange={(e) => push((p) => p.set("sort", e.target.value))} className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold">
@@ -96,6 +97,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
             {SORTS.map(([v, k]) => <option key={v} value={v}>{tr(k, lang)}</option>)}
           </select>
         </label>
+        )}
       </div>
       {tags.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -103,8 +105,8 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
           <button onClick={clearAll} className="text-xs font-bold underline">{tr("removeAll", lang)}</button>
         </div>
       )}
-      <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-      <aside className="hidden lg:block">{panel}</aside>
+      <div className={total > 0 ? "grid gap-8 lg:grid-cols-[240px_1fr]" : ""}>
+      {total > 0 && <aside className="hidden lg:block">{panel}</aside>}
       <div>{children}</div>
       </div>
       {open && (

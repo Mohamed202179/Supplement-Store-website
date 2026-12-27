@@ -141,7 +141,7 @@ export default async function BundlePage({ params }: { params: { lang: string; i
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold">{it.name}</p>
+                <p className="truncate text-sm font-bold"><Link href={`/${lang}/search?q=${encodeURIComponent(it.name)}`} className="hover:text-brand-600 hover:underline">{it.name}</Link></p>
                 <p className="text-xs text-neutral-500">
                   {ar ? "الكمية" : "Qty"}: {it.qty}
                   {Number(it.price ?? 0) > 0 && <> · {money(Number(it.price), lang)}</>}

@@ -4,7 +4,7 @@ import type { StoreAdapter } from "./adapter";
 import type { Category, L10n, ListQuery, Product, Variant } from "../types";
 import { brand } from "../brand";
 import { listFrom, suggestFrom } from "./query";
-import { displayBrand, displaySize, productOverride } from "../displayOverrides";
+import { categoryNameAr, displayBrand, displaySize, productOverride } from "../displayOverrides";
 
 type Row = { variant_id: string; group_id: string | null; product_name: string; flavor: string | null; size: string | null; brand: string | null; category_id: string | null; price: number | string; stock: number | string; image_url: string | null; created_at: string };
 type CatRow = { id: string; name: string; image_url: string | null };
@@ -154,7 +154,7 @@ async function load(ttl = 60, contentId?: string) {
     if (r.image_url && !list.includes(r.image_url)) list.push(r.image_url);
     variantPhotosOf.set(r.variant_id, list);
   }
-  const categories: Category[] = cats.map((c, i) => ({ id: c.id, slug: c.id, name: { ar: c.name, en: c.name }, tint: tints[i % tints.length] }));
+  const categories: Category[] = cats.map((c, i) => ({ id: c.id, slug: c.id, name: { ar: categoryNameAr(c.name), en: c.name }, tint: tints[i % tints.length] }));
   const groups = new Map<string, Row[]>();
   for (const r of rows) { const k = r.group_id ?? r.variant_id; groups.set(k, [...(groups.get(k) ?? []), r]); }
   const products: Product[] = [];

@@ -45,11 +45,13 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
       {open && res && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border bg-white p-4 text-neutral-900 shadow-2xl md:min-w-[640px] md:end-0 md:start-auto">
           <button onClick={go} className="mb-3 block w-full text-start text-sm font-bold text-brand-600">{tr("searchFor", lang)} &quot;{q}&quot;</button>
-          <div className="grid gap-4 md:grid-cols-[1fr_2fr_1fr]">
+          <div className={`grid gap-4 ${res.terms.length && res.categories.length ? "md:grid-cols-[1fr_2fr_1fr]" : res.terms.length || res.categories.length ? "md:grid-cols-[1fr_2fr]" : ""}`}>
+            {res.terms.length > 0 && (
             <div>
               <h4 className="mb-2 text-xs font-extrabold uppercase text-neutral-500">{tr("suggestions", lang)}</h4>
               <ul className="space-y-1 text-sm">{res.terms.map((s) => <li key={s}><Link onClick={() => setOpen(false)} href={`/${lang}/search?q=${encodeURIComponent(s)}`} className="hover:underline">{s}</Link></li>)}</ul>
             </div>
+            )}
             <div>
               <h4 className="mb-2 text-xs font-extrabold uppercase text-neutral-500">{tr("products", lang)}</h4>
               <ul className="space-y-2">
@@ -62,10 +64,12 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
                 {res.products.length === 0 && <li className="text-sm text-neutral-500">{tr("noResults", lang)}</li>}
               </ul>
             </div>
+            {res.categories.length > 0 && (
             <div>
               <h4 className="mb-2 text-xs font-extrabold uppercase text-neutral-500">{tr("collections", lang)}</h4>
               <ul className="space-y-1 text-sm">{res.categories.map((c) => <li key={c.id}><Link onClick={() => setOpen(false)} href={`/${lang}/collections/${c.slug}`} className="hover:underline">{t(c.name, lang)}</Link></li>)}</ul>
             </div>
+            )}
           </div>
         </div>
       )}

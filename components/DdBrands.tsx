@@ -33,8 +33,8 @@ export default function DdBrands({ lang, logos, brands }: Props) {
     );
     return (
       <span key={`${src}-${i}`} className="dd-bl">
-        {brand && !dup ? (
-          <Link href={`/${lang}/collections/all?brand=${encodeURIComponent(brand)}`} aria-label={ar ? `منتجات ${brand}` : `${brand} products`} className="dd-bl-link" draggable={false} onDragStart={(e) => e.preventDefault()}>
+        {brand ? (
+          <Link href={`/${lang}/collections/all?brand=${encodeURIComponent(brand)}`} aria-label={ar ? `منتجات ${brand}` : `${brand} products`} className="dd-bl-link" draggable={false} tabIndex={dup ? -1 : undefined} onDragStart={(e) => e.preventDefault()}>
             {art}
           </Link>
         ) : art}
@@ -60,12 +60,16 @@ export default function DdBrands({ lang, logos, brands }: Props) {
             start.current = { x: e.clientX, base: dx, moved: false };
             draggingRef.current = true;
             setDragging(true);
-            (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+            // الالتقاط بيحصل بس بعد ما السحب يبدأ فعلًا: الالتقاط من أول
+            // لمسة كان بيخطف الضغطة من لينك اللوجو فالماوس ما بينقّلش.
           }}
           onPointerMove={(e) => {
             if (!draggingRef.current) return;
             const d = e.clientX - start.current.x;
-            if (Math.abs(d) > 3) start.current.moved = true;
+            if (Math.abs(d) > 3 && !start.current.moved) {
+              start.current.moved = true;
+              (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+            }
             // حد للسحب: نص عرض الشريط، عشان اللوجوهات ما تترميش بره الشاشة
             const limit = Math.max(300, ((e.currentTarget as HTMLElement).scrollWidth || 1200) / 2);
             setDx(Math.max(-limit, Math.min(limit, start.current.base + d)));

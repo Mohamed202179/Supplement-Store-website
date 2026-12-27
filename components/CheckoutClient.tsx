@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Check, Lock, Truck, Wallet, Banknote, AlertCircle } from "lucide-react";
@@ -70,6 +70,21 @@ export default function CheckoutClient() {
   const discount = coupon?.discount ?? 0;
   // لازم كل الـ hooks تتنفذ قبل أي return بدري، وإلا الصفحة بتقع (React #300).
   useEffect(() => { setCoupon(null); setCouponMsg(""); }, [c.subtotal]);
+  // كوبون اتطبق في درج السلة: بيتلقط هنا مرة واحدة ويتفحص من جديد على
+  // مجموع السلة الحالي، فمفيش خصم بيعدي من غير فحص السيرفر.
+  const pickedCoupon = useRef(false);
+  useEffect(() => {
+    if (pickedCoupon.current || c.subtotal <= 0) return;
+    let code = "";
+    try { code = sessionStorage.getItem("dd-coupon") || ""; } catch { /* ignore */ }
+    if (!code) return;
+    pickedCoupon.current = true;
+    setCouponInput(code);
+    checkCoupon(code, c.subtotal)
+      .then((r) => { setCoupon(r); setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`); })
+      .catch(() => { try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.subtotal]);
 
   // null = الإعدادات ما وصلتش: بنحسب صفر للعرض بس، والسطر بيقول «يتحسب عند الدفع».
   const shipping = useMemo(() => (settings.shipping ? shippingFor(c.subtotal, settings.shipping) : 0), [c.subtotal, settings]);
