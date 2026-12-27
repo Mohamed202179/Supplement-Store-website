@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Boxes, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import BundleBuy from "@/components/BundleBuy";
+import BundleInside from "@/components/BundleInside";
 import BundleArt from "@/components/BundleArt";
 import { getSiteContent } from "@/lib/site";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
@@ -129,36 +130,7 @@ export default async function BundlePage({ params }: { params: { lang: string; i
       {/* اللي جوه الباندل */}
       <section className="mt-10">
         <h2 className="h-section mb-4 !text-xl">{ar ? "اللي جوه الباندل" : "What's inside"}</h2>
-        <ul className="divide-y rounded-2xl border">
-          {b.items.map((it) => (
-            <li key={it.product_id} className="flex items-center gap-3 p-3">
-              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-white">
-                {it.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={it.image_url} alt="" loading="lazy" className="h-full w-full object-contain" />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center text-lg font-black text-neutral-300">{it.name.slice(0, 1)}</span>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold"><Link href={`/${lang}/search?q=${encodeURIComponent(it.name)}`} className="hover:text-brand-600 hover:underline">{it.name}</Link></p>
-                <p className="text-xs text-neutral-500">
-                  {ar ? "الكمية" : "Qty"}: {it.qty}
-                  {Number(it.price ?? 0) > 0 && <> · {money(Number(it.price), lang)}</>}
-                </p>
-              </div>
-              {Number(it.price ?? 0) > 0 && (
-                <span className="shrink-0 text-sm text-neutral-400 line-through">{money(Number(it.price) * Number(it.qty), lang)}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs text-neutral-500">
-          {ar
-            ? "سعر المنتجات دي لوحدها " : "These products on their own cost "}
-          <b>{money(parts, lang)}</b>
-          {ar ? `، والباندل ب ${money(price, lang)}.` : `, the bundle is ${money(price, lang)}.`}
-        </p>
+        <BundleInside items={b.items} lang={lang} parts={parts} price={price} />
       </section>
 
       <div className="mt-8">

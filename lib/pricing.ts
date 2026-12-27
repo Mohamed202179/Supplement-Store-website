@@ -8,7 +8,14 @@ const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const schema = brand.data.schema;
 
-export interface BundlePart { product_id: string; name: string; qty: number; price?: number | string; image_url: string | null }
+export interface BundlePart {
+  product_id: string; name: string; qty: number;
+  price?: number | string; image_url: string | null;
+  // خصم المنتج جوه الباكدج بالجنيه (من الـ POS). مش موجود على الباكدجات القديمة = صفر.
+  discount?: number | string;
+  // سعر السطر بعد خصمه، بترجع من الـview كمان (net) لو موجودة.
+  net?: number | string;
+}
 export interface BundleImage { image_url: string; is_main: boolean }
 export interface SiteBundle {
   id: string; name_ar: string; name_en: string;
