@@ -166,7 +166,9 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
               <span className="dd-cat-text">
                 <strong>{c.label}</strong>
                 {c.count !== null && (
-                  <small>{`${num(c.count, lang)} ${ar ? (c.count === 1 ? "منتج" : "منتجات") : (c.count === 1 ? "product" : "products")}`}</small>
+                  // عدد المنتجات مش بيتعرض للعميل (طلب المالك 2026-12-28) — سايبينه
+                  // لقارئ الشاشة بس، ومن غير أي مساحة في البلاطة.
+                  <small className="sr-only">{`${num(c.count, lang)} ${ar ? (c.count === 1 ? "منتج" : "منتجات") : (c.count === 1 ? "product" : "products")}`}</small>
                 )}
               </span>
               <span className="dd-cat-arrow" aria-hidden="true">
