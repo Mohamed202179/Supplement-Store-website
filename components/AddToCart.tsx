@@ -107,7 +107,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
           <div>
             <p className="mb-2 text-sm font-bold">{tr("flavor", lang)}: <span className="font-normal text-neutral-600">{flavorLabelOf(flavorKey(v))}</span></p>
             <div className="flex flex-wrap gap-2">
-              {flavorKeys.map((k) => <button key={k || "__none"} onClick={() => pickFlavor(k)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${!stockOf(k, v?.size ?? "") ? "text-neutral-400 line-through" : ""}`}>{flavorLabelOf(k)}</button>)}
+              {flavorKeys.map((k) => <button key={k || "__none"} aria-pressed={flavorKey(v) === k} onClick={() => pickFlavor(k)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${!stockOf(k, v?.size ?? "") ? "text-neutral-400 line-through" : ""}`}>{flavorLabelOf(k)}</button>)}
             </div>
           </div>
         )}
@@ -134,7 +134,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
                 <span key={qty} className="badge-pop w-8 text-center font-bold">{num(qty, lang)}</span>
                 <button className="p-3 disabled:opacity-40" disabled={out || qty >= Math.min(20, v?.stock ?? 20)} aria-label={ar ? "زيادة الكمية" : "Increase quantity"} onClick={() => setQty(Math.min(20, v?.stock ?? 20, qty + 1))}><Plus size={16} /></button>
               </div>
-              <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓</> : out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
+              <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓<span className="sr-only">{ar ? "اتضاف للسلة" : "Added to cart"}</span></> : out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
             </>
           )}
         </div>

@@ -38,8 +38,8 @@ export default function Footer({
           <p className="text-sm text-white/70">{t(brand.tagline, lang)}</p>
           <div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل بيانات المتجر" : "Edit store details"} /></div>
           <div className="mt-4 flex gap-3">
-            <a aria-label="instagram" href={`https://instagram.com/${brand.instagram}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white/10 p-2.5 hover:bg-white/20"><Instagram size={18} /></a>
-            <a aria-label="whatsapp" href={waLink(brand.whatsapp)} target="_blank" rel="noopener noreferrer" className="dd-wa-social rounded-full bg-white/10 p-2.5 hover:bg-white/20"><MessageCircle size={18} /></a>
+            <a aria-label={lang === "ar" ? "إنستجرام ديلي دوز" : "Daily Dose on Instagram"} href={`https://instagram.com/${brand.instagram}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white/10 p-2.5 hover:bg-white/20"><Instagram size={18} /></a>
+            <a aria-label={lang === "ar" ? "كلمنا واتساب" : "Chat on WhatsApp"} href={waLink(brand.whatsapp)} target="_blank" rel="noopener noreferrer" className="dd-wa-social rounded-full bg-white/10 p-2.5 hover:bg-white/20"><MessageCircle size={18} /></a>
           </div>
         </div>
         <div><h4 className="mb-3 font-extrabold">{tr("shop", lang)}</h4><ul className={col}>

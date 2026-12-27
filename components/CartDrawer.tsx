@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useExit } from "./useExit";
 import { X, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "./CartProvider";
@@ -23,6 +23,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   // السلة القديمة اتخزنت من غير صورة، فبندور على المنتج بالـ slug.
   const imageOf = (slug: string, image?: string) => image || products.find((p) => p.slug === slug)?.image;
   const m = useExit(c.open, 300);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const [pct, setPct] = useState(0);
   const ar = lang === "ar";
   // كوبون الدرج: نفس فحص صفحة الدفع (web_coupon_check)، والكود بيتحفظ
@@ -55,11 +56,14 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   const target = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
   useEffect(() => {
     if (!c.open) return;
+    // التركيز يدخل درج السلة عند الفتح ويرجع لمكانه عند القفل.
+    const prevFocus = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const f = (e: KeyboardEvent) => { if (e.key === "Escape") c.setOpen(false); };
     window.addEventListener("keydown", f);
-    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); };
+    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); prevFocus?.focus?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c.open]);
   useEffect(() => { if (!c.open) { setPct(0); return; } const id = setTimeout(() => setPct(target), 250); return () => clearTimeout(id); }, [c.open, target]);
@@ -74,7 +78,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
       <aside role="dialog" aria-modal="true" aria-label={tr("cart", lang)} className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="text-lg font-extrabold">{tr("cart", lang)} ({num(c.count, lang)})</h2>
-          <button aria-label={lang === "ar" ? "إغلاق السلة" : "Close cart"} className="p-2" onClick={() => c.setOpen(false)}><X /></button>
+          <button ref={closeRef} aria-label={lang === "ar" ? "إغلاق السلة" : "Close cart"} className="p-2" onClick={() => c.setOpen(false)}><X /></button>
         </div>
         {c.lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-neutral-500">
@@ -117,7 +121,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                 <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
                 <button type="button" onClick={() => void applyCoupon()} disabled={checking} className="btn btn-outline shrink-0 !py-2 text-sm">{checking ? "…" : ar ? "تطبيق" : "Apply"}</button>
               </div>
-              {couponMsg && <p className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
+              {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
               {ship !== null && <div className="flex justify-between border-t pt-3 text-base"><b>{tr("total", lang)}</b><b>{money(Math.max(0, c.subtotal - (coupon?.discount ?? 0)) + ship, lang)}</b></div>}
               {editMode ? (
                 <p className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">

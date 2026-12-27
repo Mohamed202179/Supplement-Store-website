@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { goals as G } from "@/lib/i18n";
@@ -15,6 +15,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   const tr = useTr();
   const sp = useSearchParams(); const router = useRouter(); const path = usePathname();
   const [open, setOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
   // الشريط العايم تحت بيظهر فيه زر الفلتر في الصفحات دي، وبيفتح نفس اللوحة دي
   useEffect(() => {
     document.documentElement.dataset.ddFilter = "1";
@@ -38,11 +39,15 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   const commitSlider = () => { if (slider === null) return; const v = slider; setSlider(null); push((p) => v >= maxPrice ? p.delete("max") : p.set("max", String(v))); };
   useEffect(() => {
     if (!open) return;
+    // التركيز يدخل الدرج عند الفتح ويرجع لزرار الفلاتر عند القفل،
+    // بدل ما يفضل ورا الطبقة المعتمة والكيبورد يمشي في الصفحة اللي وراها.
+    const prevFocus = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const f = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", f);
-    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); };
+    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); prevFocus?.focus?.(); };
   }, [open]);
 
   const tags: { k: string; v: string; label: string }[] = [];
@@ -87,8 +92,8 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        {total > 0 && <button className="btn btn-outline py-2 lg:hidden" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>}
-        <p className="text-sm text-neutral-600">{total === all ? `${num(all, lang)} ${tr("products", lang)}` : `${num(total, lang)} ${tr("of", lang)} ${num(all, lang)} ${tr("products", lang)}`}</p>
+        {total > 0 && <button className="btn btn-outline py-2 lg:hidden" aria-expanded={open} aria-controls="dd-filters-drawer" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>}
+        <p aria-live="polite" className="text-sm text-neutral-600">{total === all ? `${num(all, lang)} ${tr("products", lang)}` : `${num(total, lang)} ${tr("of", lang)} ${num(all, lang)} ${tr("products", lang)}`}</p>
         {total > 0 && (
         <label className="ms-auto flex items-center gap-2 text-sm">
           <span className="hidden sm:inline">{tr("sort", lang)}</span>
@@ -101,7 +106,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       </div>
       {tags.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          {tags.map((t) => <button key={t.k + t.v} onClick={() => rm(t)} className="flex items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold hover:bg-neutral-200">{t.label}<X size={12} /></button>)}
+          {tags.map((t) => <button key={t.k + t.v} aria-label={`${lang === "ar" ? "إزالة فلتر" : "Remove filter"}: ${t.label}`} onClick={() => rm(t)} className="flex items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold hover:bg-neutral-200">{t.label}<X size={12} /></button>)}
           <button onClick={clearAll} className="text-xs font-bold underline">{tr("removeAll", lang)}</button>
         </div>
       )}
@@ -112,8 +117,8 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       {open && (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <div className="drawer absolute inset-y-0 start-0 w-80 max-w-[90%] overflow-y-auto bg-white p-5" style={{ ["--from" as string]: lang === "ar" ? "100%" : "-100%" }}>
-            <div className="mb-4 flex items-center justify-between"><b className="text-lg">{tr("filter", lang)}</b><button aria-label={lang === "ar" ? "إغلاق الفلاتر" : "Close filters"} className="p-2" onClick={() => setOpen(false)}><X /></button></div>
+          <div id="dd-filters-drawer" role="dialog" aria-modal="true" aria-label={tr("filter", lang)} className="drawer absolute inset-y-0 start-0 w-80 max-w-[90%] overflow-y-auto bg-white p-5" style={{ ["--from" as string]: lang === "ar" ? "100%" : "-100%" }}>
+            <div className="mb-4 flex items-center justify-between"><b className="text-lg">{tr("filter", lang)}</b><button ref={closeRef} aria-label={lang === "ar" ? "إغلاق الفلاتر" : "Close filters"} className="p-2" onClick={() => setOpen(false)}><X /></button></div>
             {panel}
             <button className="btn btn-primary mt-6 w-full" onClick={() => setOpen(false)}>{num(total, lang)} {tr("products", lang)}</button>
           </div>

@@ -187,7 +187,7 @@ export default function AccountPage() {
           <form onSubmit={doSetPassword} className="space-y-3">
             <input required minLength={6} className="input" type="password" dir="ltr" value={newPass} onChange={(e) => setNewPass(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} />
             <input required minLength={6} className="input" type="password" dir="ltr" value={newPass2} onChange={(e) => setNewPass2(e.target.value)} placeholder={ar ? "اكتبه تاني" : "Repeat it"} />
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <button className="btn btn-primary w-full" disabled={busy}>{ar ? "احفظ الباسورد" : "Save password"}</button>
           </form>
         </div>
@@ -217,8 +217,8 @@ export default function AccountPage() {
                 onClick={async () => { setBusy(true); try { await resendConfirmation(confirmEmail, ar, lang); setNote(ar ? "بعتناها تاني." : "Sent again."); } catch (err: any) { setError(String(err?.message || "")); } finally { setBusy(false); } }}>
                 {ar ? "ابعت الرسالة تاني" : "Resend the email"}
               </button>
-              {note && <p className="mt-2 font-bold text-green-800">{note}</p>}
-              {error && <p className="mt-2 font-bold text-red-800">{error}</p>}
+              {note && <p role="status" className="mt-2 font-bold text-green-800">{note}</p>}
+              {error && <p role="alert" className="mt-2 font-bold text-red-800">{error}</p>}
             </div>
           ) : null}
 
@@ -226,8 +226,8 @@ export default function AccountPage() {
             <form className="space-y-3" onSubmit={doLogin}>
               <input required className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} />
               <input required className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "الباسورد" : "Password"} />
-              {error && <div className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
-              {note && <div className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
+              {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
+              {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
               <button className="btn btn-primary w-full" disabled={busy}>{busy ? "…" : (ar ? "دخول" : "Sign in")}</button>
               <button type="button" className="w-full text-sm text-brand-600 underline" onClick={doForgot}>{ar ? "نسيت الباسورد؟" : "Forgot password?"}</button>
             </form>
@@ -237,8 +237,8 @@ export default function AccountPage() {
               <input required className="input" type="tel" dir="ltr" minLength={10} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
               <input required className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} />
               <input required minLength={6} className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} />
-              {error && <div className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
-              {note && <div className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
+              {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
+              {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
               <button className="btn btn-primary w-full" disabled={busy}>{busy ? "…" : (ar ? "إنشاء الحساب" : "Create account")}</button>
             </form>
           )}
@@ -300,8 +300,8 @@ export default function AccountPage() {
             <input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
           </label>
           {!profileReady && <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{ar ? "حفظ البيانات هيتفعّل بعد تحديث قاعدة البيانات. لحد ساعتها بياناتك بتفضل على الجهاز، وتقدر تطلب عادي." : "Saving turns on after the database update. Until then your details stay on this device, and you can still order."}</div>}
-          {note && <div className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
-          {error && <div className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
+          {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
+          {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
           <div className="flex items-center gap-3">
             <button className="btn btn-primary" disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
             {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}

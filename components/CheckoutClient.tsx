@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Check, Lock, Truck, Wallet, Banknote, AlertCircle } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
-import { money } from "@/lib/format";
+import { money, num } from "@/lib/format";
 import { useTr } from "@/components/TextProvider";
 import type { Lang } from "@/lib/types";
 import { brand } from "@/lib/brand";
@@ -305,7 +305,7 @@ export default function CheckoutClient() {
                 </div>
               )}
 
-              {error && <div className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
+              {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
 
               <div className="flex gap-3">
                 <button className="btn btn-outline" onClick={() => setStep(1)} disabled={sending}>{ar ? "رجوع" : "Back"}</button>
@@ -319,13 +319,13 @@ export default function CheckoutClient() {
           )}
         </div>
         <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5 text-sm">
-          <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {l.qty}</span><br /><span className="text-xs text-neutral-500"><bdi>{l.variant}</bdi></span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
+          <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {num(l.qty, lang)}</span><br /><span className="text-xs text-neutral-500"><bdi>{l.variant}</bdi></span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           <div className="flex gap-2">
             <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
           </div>
-          {couponMsg && <p className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
+          {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
           {discount > 0 && <div className="flex justify-between text-green-700"><span>{ar ? "الخصم" : "Discount"}</span><b>-{money(discount, lang)}</b></div>}
           <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{!settings.shipping ? tr("shipAtCheckout", lang) : shipping === 0 ? tr("free", lang) : money(shipping, lang)}</b></div>
           <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(total, lang)}</b></div>

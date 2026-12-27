@@ -16,8 +16,8 @@ export default function LangSwitch({ lang }: { lang: Lang }) {
   const cls = (active: boolean) => `rounded border px-3 py-1 ${active ? "border-brand-accent text-brand-accent" : "border-white/30"}`;
   return (
     <div className="flex gap-2 text-sm">
-      <button type="button" onClick={() => go("ar")} className={cls(lang === "ar")}>العربية</button>
-      <button type="button" onClick={() => go("en")} className={cls(lang === "en")}>English</button>
+      <button type="button" lang="ar" aria-pressed={lang === "ar"} onClick={() => go("ar")} className={cls(lang === "ar")}>العربية</button>
+      <button type="button" lang="en" aria-pressed={lang === "en"} onClick={() => go("en")} className={cls(lang === "en")}>English</button>
     </div>
   );
 }

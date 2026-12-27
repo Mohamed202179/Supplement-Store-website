@@ -65,9 +65,9 @@ export default function CartClient() {
                 <div><Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} className="font-bold hover:underline">{l.name}</Link><p className="text-sm text-neutral-500"><bdi>{l.variant}</bdi></p></div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center rounded-lg border">
-                    <button className="p-2" aria-label="-" onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
+                    <button className="p-2" aria-label={lang === "ar" ? "تقليل الكمية" : "Decrease quantity"} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
                     <span className="w-8 text-center font-bold">{num(l.qty, lang)}</span>
-                    <button className="p-2" aria-label="+" onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
+                    <button className="p-2" aria-label={lang === "ar" ? "زيادة الكمية" : "Increase quantity"} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                   </div>
                   <button className="text-xs underline" onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
                   <b>{money(l.qty * l.price, lang)}</b>
@@ -89,7 +89,7 @@ export default function CartClient() {
             <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" onClick={() => void applyCoupon()} disabled={checking} className="btn btn-outline shrink-0 !py-2 text-sm">{checking ? "…" : ar ? "تطبيق" : "Apply"}</button>
           </div>
-          {couponMsg && <p className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
+          {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
           <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{ship === null ? tr("shipAtCheckout", lang) : ship === 0 ? tr("free", lang) : money(ship, lang)}</b></div>
           <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(Math.max(0, c.subtotal - (coupon?.discount ?? 0)) + (ship ?? 0), lang)}</b></div>
           <Link href={`/${lang}/checkout`} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>

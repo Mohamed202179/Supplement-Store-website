@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
@@ -19,6 +19,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
+  const panelId = useId().replace(/[^a-zA-Z0-9]/g, "");
 
   useEffect(() => {
     if (q.trim().length < 2) { setRes(null); return; }
@@ -37,13 +38,13 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
   return (
     <div ref={box} className="relative w-full">
       <form onSubmit={go} role="search" className="relative">
-        <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => res && setOpen(true)} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} autoFocus={autoFocus} aria-expanded={open && !!res}
+        <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => res && setOpen(true)} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} autoFocus={autoFocus} aria-expanded={open && !!res} aria-controls={panelId} aria-autocomplete="list"
           type="search" name="q" autoComplete="off" aria-label={tr("search", lang)} placeholder={tr("search", lang)} className="w-full rounded-full border-0 bg-white py-2.5 ps-4 pe-20 text-sm text-neutral-900 outline-none ring-2 ring-transparent focus:ring-brand-accent" />
         {q && <button type="button" aria-label={lang === "ar" ? "مسح البحث" : "Clear search"} onClick={() => { setQ(""); setRes(null); }} className="absolute end-11 top-1/2 -translate-y-1/2 text-neutral-400"><X size={16} /></button>}
         <button aria-label={tr("search", lang)} className="absolute end-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-white"><Search size={16} /></button>
       </form>
       {open && res && (
-        <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border bg-white p-4 text-neutral-900 shadow-2xl md:min-w-[640px] md:end-0 md:start-auto">
+        <div id={panelId} className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border bg-white p-4 text-neutral-900 shadow-2xl md:min-w-[640px] md:end-0 md:start-auto">
           <button onClick={go} className="mb-3 block w-full text-start text-sm font-bold text-brand-600">{tr("searchFor", lang)} &quot;{q}&quot;</button>
           <div className={`grid gap-4 ${res.terms.length && res.categories.length ? "md:grid-cols-[1fr_2fr_1fr]" : res.terms.length || res.categories.length ? "md:grid-cols-[1fr_2fr]" : ""}`}>
             {res.terms.length > 0 && (
