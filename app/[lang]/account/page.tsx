@@ -47,6 +47,12 @@ export default function AccountPage() {
   const [phone, setPhone] = useState("");
 
   const [form, setForm] = useState({ full_name: "", phone: "", governorate: "", city: "", address: "" });
+  // خانات العميل كتب فيها أثناء التحميل ما تتمسحش لما البروفايل يوصل.
+  const formDirty = useRef<Set<string>>(new Set());
+  const editForm = (patch: Partial<typeof form>) => {
+    Object.keys(patch).forEach((k) => formDirty.current.add(k));
+    setForm((f) => ({ ...f, ...patch }));
+  };
   const [emailShown, setEmailShown] = useState("");
   // الإيميل اتأكد؟ كود عرض الترحيب ما يظهرش غير بعد التأكيد.
   const [confirmed, setConfirmed] = useState(false);
@@ -122,12 +128,18 @@ export default function AccountPage() {
         })();
       }
     } else setOfferCode("");
-    setForm({
-      full_name: p?.full_name || u?.full_name || "",
-      phone: cleanPhone(p?.phone || u?.phone || ""),
-      governorate: GOVERNORATES.find((g) => g.ar === p?.governorate || g.en.toLowerCase() === String(p?.governorate ?? "").trim().toLowerCase())?.ar || "",
-      city: p?.city || "",
-      address: p?.address || "",
+    setForm((prev) => {
+      const loaded = {
+        full_name: p?.full_name || u?.full_name || "",
+        phone: cleanPhone(p?.phone || u?.phone || ""),
+        governorate: GOVERNORATES.find((g) => g.ar === p?.governorate || g.en.toLowerCase() === String(p?.governorate ?? "").trim().toLowerCase())?.ar || "",
+        city: p?.city || "",
+        address: p?.address || "",
+      };
+      (Object.keys(loaded) as (keyof typeof loaded)[]).forEach((k) => {
+        if (formDirty.current.has(k)) loaded[k] = prev[k];
+      });
+      return loaded;
     });
     setProfileReady(Boolean(p));
     if (oRes.status === "fulfilled") {
@@ -212,7 +224,7 @@ export default function AccountPage() {
   async function doLogout() {
     refreshGen.current++;
     await signOut();
-    setSignedIn(false); setOrders(null); setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" }); setEmailShown("");
+    setSignedIn(false); setOrders(null); formDirty.current.clear(); setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" }); setEmailShown("");
     // الخروج ما يسيبش بيانات الدخول في النموذج (جهاز مشترك): الباسورد
     // والإيميل والحالات المؤقتة بتتصفّر مع الخروج.
     setEmail(""); setPassword(""); setConfirmed(false); setOfferCode(""); setCopied(false); setNote(""); setError(""); setSaved(false);
@@ -345,26 +357,26 @@ export default function AccountPage() {
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "الاسم بالكامل" : "Full name"}</span>
-            <input required minLength={3} name="name" autoComplete="name" className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
+            <input required minLength={3} name="name" autoComplete="name" className="input" value={form.full_name} onChange={(e) => editForm({ full_name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "رقم الموبايل" : "Mobile number"}</span>
-            <input required minLength={10} name="phone" autoComplete="tel" inputMode="tel" className="input" type="tel" dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: cleanPhone(e.target.value) })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
+            <input required minLength={10} name="phone" autoComplete="tel" inputMode="tel" className="input" type="tel" dir="ltr" value={form.phone} onChange={(e) => editForm({ phone: cleanPhone(e.target.value) })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "المحافظة" : "Governorate"}</span>
-            <select name="governorate" autoComplete="address-level1" className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
+            <select name="governorate" autoComplete="address-level1" className="input" value={form.governorate} onChange={(e) => editForm({ governorate: e.target.value })}>
               <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
               {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}
             </select>
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "المدينة / المنطقة" : "City / area"}</span>
-            <input name="city" autoComplete="address-level2" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
+            <input name="city" autoComplete="address-level2" className="input" value={form.city} onChange={(e) => editForm({ city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "العنوان بالتفصيل" : "Street address"}</span>
-            <input name="address" autoComplete="street-address" className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
+            <input name="address" autoComplete="street-address" className="input" value={form.address} onChange={(e) => editForm({ address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
           </label>
           {!profileReady && <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{ar ? "حفظ البيانات هيتفعّل بعد تحديث قاعدة البيانات. لحد ساعتها اللي تكتبه هنا مش هيتحفظ، وتقدر تطلب عادي." : "Saving turns on after the database update. Until then what you type here will not be saved, and you can still order."}</div>}
           {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}

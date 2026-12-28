@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: { params: { lang: string } })
       description,
       ...(brand.logo ? { images: [{ url: brand.logo.lockup, alt: t(site.storeName, lang) }] } : {}),
     },
-    twitter: { card: "summary_large_image", title, description, ...(brand.logo ? { images: [brand.logo.lockup] } : {}) },
+    twitter: { card: "summary_large_image", title, description, ...(brand.logo ? { images: [{ url: brand.logo.lockup, alt: t(site.storeName, lang) }] } : {}) },
     ...headExtras,
     ...(brand.slug === "daily_dose"
       ? {

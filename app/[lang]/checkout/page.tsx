@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getSiteContent } from "@/lib/site";
 import { t } from "@/lib/format";
 import type { Lang } from "@/lib/types";
-import { pageAlternates } from "@/lib/seo";
+import { NOINDEX, shareMeta } from "@/lib/seo";
 import { brand } from "@/lib/brand";
 
 // عنوان تبويب مخصص للصفحة بدل عنوان الرئيسية العام، وnoindex زي ما كان.
@@ -11,13 +11,8 @@ import { brand } from "@/lib/brand";
 export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
   const lang: Lang = params.lang === "en" ? "en" : "ar";
   const site = await getSiteContent();
-  return {
-    title: `${lang === "ar" ? "إتمام الطلب" : "Checkout"} | ${t(site.storeName, lang)}`,
-    openGraph: { title: `${lang === "ar" ? "إتمام الطلب" : "Checkout"} | ${t(site.storeName, lang)}`, images: brand.logo?.lockup ? [{ url: brand.logo.lockup }] : undefined },
-    twitter: { card: "summary_large_image", title: `${lang === "ar" ? "إتمام الطلب" : "Checkout"} | ${t(site.storeName, lang)}`, images: brand.logo?.lockup ? [brand.logo.lockup] : undefined },
-    alternates: pageAlternates(lang, "checkout"),
-    robots: { index: false, follow: false },
-  };
+  const title = `${lang === "ar" ? "إتمام الطلب" : "Checkout"} | ${t(site.storeName, lang)}`;
+  return { ...shareMeta(lang, title, lang === "ar" ? "إتمام طلبك في ديلي دوز" : "Complete your Daily Dose order", "checkout", brand.logo?.lockup, "website", t(site.storeName, lang)), ...NOINDEX };
 }
 // صفحة الدفع بتترندر لكل زيارة (مش نسخة ثابتة وقت البناء): طرق الدفع وأرقام
 // التحويل لازم تيجي من إعدادات المالك وقت الزيارة. قراءة الكوكيز هنا بتجبر

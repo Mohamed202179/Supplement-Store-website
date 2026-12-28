@@ -5,7 +5,7 @@
 // المالك يقدر يمسك الشريط بإيده: بيتوقف تحت صباعه/الماوس، بيتسحب يمين وشمال،
 // ويفضل واقف مكان ما سابه، وبعدها اللف بيكمل لوحده.
 // لو اللوجو مربوط بماركة من الأدمن، الضغط عليه بيفتح منتجات الماركة دي.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { balancedBrandLogo, balancedBrandLogoSize, DEFAULT_BRAND_LOGOS } from "@/lib/brandLogos";
 
@@ -21,6 +21,16 @@ export default function DdBrands({ lang, logos, brands }: Props) {
   const dragEl = useRef<HTMLDivElement>(null);
   const dxRef = useRef(0);
   const [dragging, setDragging] = useState(false);
+  // الشريط يفضل واقف لحظة بعد رفع الصباع لحد ما الضغطة تعدي، فالضغطة
+  // ما تهبطش على لوجو تاني اتحرك تحتها.
+  const [hold, setHold] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
+  const releaseHold = () => {
+    setHold(true);
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = setTimeout(() => setHold(false), 350);
+  };
   const start = useRef({ x: 0, base: 0, moved: false, limit: 1200, width: 0 });
   const applyDx = (px: number) => {
     dxRef.current = px;
@@ -88,7 +98,7 @@ export default function DdBrands({ lang, logos, brands }: Props) {
             const limit = start.current.limit;
             applyDx(Math.max(-limit, Math.min(limit, start.current.base + d)));
           }}
-          onPointerUp={() => { draggingRef.current = false; setDragging(false); const w = start.current.width; if (w > 0) applyDx(dxRef.current % w); }}
+          onPointerUp={() => { draggingRef.current = false; setDragging(false); releaseHold(); const w = start.current.width; if (w > 0) applyDx(dxRef.current % w); }}
           onPointerCancel={() => { draggingRef.current = false; setDragging(false); const w = start.current.width; if (w > 0) applyDx(dxRef.current % w); }}
           // السحب مش بيفتح لينك: بنلغي ضغطة السحب مرة واحدة بس، وضغطة
           // الكيبورد (detail=0) ما بتتلغيش أبدًا. الإزاحة بتتطبّع modulo
@@ -98,7 +108,7 @@ export default function DdBrands({ lang, logos, brands }: Props) {
           {/* مدة اللف بتزيد مع عدد الصور: 3.2 ثانية لكل لوجو — أسرع من الأول بشكل
               ملحوظ (كانت 5.5) ولسه مقروء. */}
           <div className="dd-bm-track"
-            style={{ animationDuration: `${Math.round(list.length * 3.2)}s`, animationPlayState: dragging ? "paused" : undefined }}>
+            style={{ animationDuration: `${Math.round(list.length * 3.2)}s`, animationPlayState: dragging || hold ? "paused" : undefined }}>
             {set(false)}
             {set(true)}
           </div>

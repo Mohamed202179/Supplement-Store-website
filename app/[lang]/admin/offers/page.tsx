@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2, Plus, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { adminRpc, type AdminSession } from "@/lib/admin";
+import { cairoDayEnd, cairoDayStart } from "@/lib/cairoDay";
 import type { Lang } from "@/lib/types";
 
 type Offer = { id: string; product_id: string; product_name: string; base_price: number; kind: "percent" | "amount"; value: number; starts_at: string | null; ends_at: string | null; is_active: boolean };
@@ -61,7 +62,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     try {
       await adminRpc("web_admin_offer_save", {
         p_id: null, p_product_id: form.product_id, p_kind: form.kind, p_value: value,
-        p_starts_at: form.starts_at || null, p_ends_at: form.ends_at || null, p_is_active: true,
+        p_starts_at: cairoDayStart(form.starts_at), p_ends_at: cairoDayEnd(form.ends_at), p_is_active: true,
       }, session.token, ar);
       setOk(true); setForm({ ...form, product_id: "", value: "10" });
       if (!(await load())) setErr(ar ? "العرض اتضاف، بس إعادة تحميل القايمة فشلت — ما تضيفهوش تاني، حدّث الصفحة." : "The offer was added, but reloading the list failed — do not add it again, refresh the page.");

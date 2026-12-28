@@ -152,6 +152,6 @@ html { overflow-x: clip; }
   html.js .rv, html.js .stagger > * { opacity: 1 !important; translate: none !important; }
   .dd-acc-panel { grid-template-rows: 1fr !important; }
   .dd-acc-inner { overflow: visible !important; }
-  .dd-dock, .dd-wa, .marquee, .dd-announce { display: none !important; }
+  .dd-dock, .dd-wa, .wa-pulse, .marquee, .dd-announce { display: none !important; }
   .page-in { animation: none !important; }
 }

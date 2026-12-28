@@ -16,8 +16,18 @@ export async function readJsonLimitedResult(req: Request, maxBytes: number): Pro
   }
   const chunks: Uint8Array[] = [];
   let total = 0;
+  // سقف زمني لقراءة الجسم: حد البايتات وحده ما بيوقفش جسم بيتبعت
+  // ببطء شديد (slow-loris) ويعلّق الطلب.
+  const deadline = Date.now() + 10000;
   for (;;) {
-    const { done, value } = await reader.read();
+    const left = deadline - Date.now();
+    if (left <= 0) { try { await reader.cancel(); } catch { /* ignore */ } return { ok: false, tooLarge: false }; }
+    const raced = await Promise.race([
+      reader.read(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), left)),
+    ]);
+    if (!raced) { try { await reader.cancel(); } catch { /* ignore */ } return { ok: false, tooLarge: false }; }
+    const { done, value } = raced;
     if (done) break;
     if (!value) continue;
     total += value.byteLength;

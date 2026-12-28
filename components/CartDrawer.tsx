@@ -7,6 +7,7 @@ import { X, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "./CartProvider";
 import BundleArt from "@/components/BundleArt";
 import { cartLineImage, useBundleCollage } from "@/lib/cartImage";
+import { cartVariantLabel } from "@/lib/cartVariant";
 import { useStoreSettings } from "./SettingsProvider";
 import { freeShippingProgress, leftForFreeShipping, shippingFor } from "@/lib/shipping";
 import { useCatalog } from "./CatalogProvider";
@@ -52,6 +53,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   // السلة الحالي، فالخصم ما يختفيش من العرض لما العميل يتنقل بين الشاشات.
   const pickedCoupon = useRef(false);
   const couponSeq = useRef(0);
+  const recheckCode = useRef("");
   useEffect(() => {
     if (c.open === false || pickedCoupon.current || couponRef.current || c.subtotal <= 0) return;
     let code = "";
@@ -81,8 +83,9 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   useEffect(() => {
     // تغيّر المجموع: الكوبون بيتعاد فحصه على المجموع الجديد بدل مسح صامت،
     // وعند الرفض رسالة واضحة وتصفير علم الالتقاط.
-    const applied = couponRef.current;
+    const applied = couponRef.current ?? (recheckCode.current ? { code: recheckCode.current } : null);
     if (!applied) return;
+    recheckCode.current = applied.code;
     const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
     setCoupon(null);
@@ -90,11 +93,13 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     checkCoupon(applied.code, subtotalAtStart)
       .then((r) => {
         if (couponSeq.current !== seq || subtotalRef.current !== subtotalAtStart) return;
+        recheckCode.current = "";
         setCoupon(r);
         setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
       })
       .catch((e: any) => {
         if (couponSeq.current !== seq) return;
+        recheckCode.current = "";
         pickedCoupon.current = false;
         if (!couponUnavailable(e)) try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
         setCoupon(null);
@@ -124,7 +129,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
       setCoupon(null);
       if (!couponUnavailable(e)) try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
-    } finally { if (couponSeq.current === seq) setChecking(false); }
+    } finally { setChecking(false); }
   }
   useEffect(() => { if (!c.open) pickedCoupon.current = false; }, [c.open]);
   // الحد والنسبة من نفس الإعدادات اللي صفحة الدفع بتحسب بيها.
@@ -179,7 +184,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                   )}
                   <div className="flex-1 text-sm">
                     <Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{l.name}</Link>
-                    <p className="text-neutral-500"><bdi>{l.variant}</bdi></p>
+                    <p className="text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></p>
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center rounded-lg border">
                         <button className="flex min-h-11 min-w-11 items-center justify-center p-2.5" aria-label={lang === "ar" ? `تقليل كمية ${l.name}` : `Decrease quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>

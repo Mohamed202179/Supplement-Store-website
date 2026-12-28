@@ -708,6 +708,9 @@ a.dd-pick-tile:active { transform: scale(.98); }
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(270deg, rgba(11, 10, 34, .92), rgba(11, 10, 34, .7) 45%, rgba(11, 10, 34, .26) 78%, rgba(11, 10, 34, .12));
 }
+html[dir="ltr"] .dd-goal-banner::after {
+  background: linear-gradient(90deg, rgba(11, 10, 34, .92), rgba(11, 10, 34, .7) 45%, rgba(11, 10, 34, .26) 78%, rgba(11, 10, 34, .12));
+}
 .dd-goal-copy {
   position: relative; z-index: 1; width: 100%; max-width: 600px;
   padding: clamp(30px, 4.5vw, 54px); color: #fff; text-shadow: 0 2px 18px rgba(0, 0, 0, .5);
@@ -804,7 +807,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
 .dd-pc-brand { font-size: 12.8px; letter-spacing: .04em; text-transform: uppercase; color: rgb(74, 75, 106); }
 .dd-pc-title { font-size: 17.28px; font-weight: 700; line-height: 1.5; color: rgb(20, 18, 58); overflow-wrap: anywhere; }
 /* الكارت كله لينك لصفحة المنتج، مش الصورة والاسم بس */
-.dd-pc-title::after { content: ""; position: absolute; inset: 0; }
+.dd-pc-title a::after { content: ""; position: absolute; inset: 0; }
 .dd-pc-price { display: flex; align-items: baseline; gap: 8px; margin-block: 3px 1px; }
 .dd-pc-price strong { font-size: 21.12px; font-weight: 800; line-height: 1.45; color: rgb(25, 23, 94); }
 .dd-pc-price del { font-size: 14px; color: rgb(90, 91, 120); }
@@ -813,7 +816,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
 .dd-pc-rating { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; white-space: nowrap; }
 .dd-pc-star { fill: #f59e0b; color: #f59e0b; }
 .dd-pc-btn {
-  /* فوق طبقة لينك الكارت كله (.dd-pc-title::after) عشان الزرار نفسه يستقبل
+  /* فوق طبقة لينك الكارت كله (.dd-pc-title a::after) عشان الزرار نفسه يستقبل
      الضغطة: إضافة حقيقية أو اختيار نوع، مش فتح صفحة المنتج بالغلط. */
   position: relative; z-index: 1;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;

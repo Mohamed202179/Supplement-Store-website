@@ -241,19 +241,21 @@ async function callRpc(fn: string, body: unknown, token: string, ar = true) {
 
 export async function adminRpc<T>(fn: string, body: unknown, token: string, ar = true): Promise<T> {
   const start = loadSession();
-  const expected = start && start.token === token ? start.email.toLowerCase() : null;
+  // توكن البدء مش هو المخزّن = هوية البدء مش معروفة، فإعادة النداء بعد
+  // 401 بأي هوية مخزنة ممنوعة: العملية ما تكملش بحساب تاني (continue12).
+  const expected = start && start.token === token ? start.email.toLowerCase() : "";
   let res = await callRpc(fn, body, token, ar);
   // 401 = التوكن خلص. بنجدده مرة واحدة ونعيد نفس النداء بدل ما نقول له «الجلسة انتهت».
   if (res.status === 401) {
     const cur = loadSession();
-    if (cur && cur.token !== token && (!expected || cur.email.toLowerCase() === expected)) {
+    if (cur && cur.token !== token && (expected && cur.email.toLowerCase() === expected)) {
       // نداء تاني جدّد الجلسة أصلًا لنفس الحساب: بنعيد بالتوكن الجديد.
       // جلسة حساب آخر ما تكملش عملية بدأت بهوية مختلفة.
       res = await callRpc(fn, body, cur.token, ar);
-    } else if (cur && (!expected || cur.email.toLowerCase() === expected)) {
+    } else if (cur && (expected && cur.email.toLowerCase() === expected)) {
       const next = await refreshSessionShared(cur);
       const fresh = loadSession();
-      const retryToken = fresh && fresh.token !== token && (!expected || fresh.email.toLowerCase() === expected) ? fresh.token : next?.token;
+      const retryToken = fresh && fresh.token !== token && expected && fresh.email.toLowerCase() === expected ? fresh.token : (expected ? next?.token : undefined);
       if (retryToken) res = await callRpc(fn, body, retryToken, ar);
     }
   }

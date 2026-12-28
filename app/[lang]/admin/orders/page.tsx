@@ -43,7 +43,7 @@ export default function AdminOrders() {
     } catch (e: any) {
       if (seq !== loadSeq.current) return;
       setError(e.message || "error");
-      if (String(e.message).includes("انتهت") || String(e.message).includes("expired")) { clearSession(); setSession(null); setOrders([]); setQ(""); setFilter(""); }
+      if (/انتهت|expired|has ended|session/i.test(String(e.message))) { clearSession(); setSession(null); setOrders([]); setQ(""); setFilter(""); }
     } finally { if (seq === loadSeq.current) setLoading(false); }
   }, [rpc]);
 

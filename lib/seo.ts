@@ -37,7 +37,7 @@ export function shareMeta(lang: Lang, title: string, description: string, path =
       // عرضها 1200 وارتفاعها على نسبة الأصل)، فما بنعلنش رقم ممكن يطلع غلط.
       ...(img ? { images: [{ url: img, alt: title.replace(/\s*\|[^|]*$/, ""), ...(/\.webp(\?|$)/i.test(img) ? { type: "image/webp" } : /\.png(\?|$)/i.test(img) ? { type: "image/png" } : /\.jpe?g(\?|$)/i.test(img) ? { type: "image/jpeg" } : {}) }] } : {}),
     },
-    twitter: { card: img ? "summary_large_image" : "summary", title, description, ...(img ? { images: [img] } : {}) },
+    twitter: { card: img ? "summary_large_image" : "summary", title, description, ...(img ? { images: [{ url: img, alt: title.replace(/\s*\|[^|]*$/, "") }] } : {}) },
   };
 }
 

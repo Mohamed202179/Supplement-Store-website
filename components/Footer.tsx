@@ -44,18 +44,18 @@ export default function Footer({
             {wa && <a aria-label={lang === "ar" ? "كلمنا واتساب" : "Chat on WhatsApp"} href={wa} target="_blank" rel="noopener noreferrer" className="dd-wa-social rounded-full bg-white/10 p-2.5 hover:bg-white/20"><MessageCircle size={18} /></a>}
           </div>
         </div>
-        <div><h3 className="mb-3 font-extrabold">{tr("shop", lang)}</h3><ul className={col}>
+        <div><h2 className="mb-3 font-extrabold">{tr("shop", lang)}</h2><ul className={col}>
           {shop.map((l) => <li key={l.key}><Link href={l.href}>{l.label}</Link></li>)}
         </ul></div>
-        <div><h3 className="mb-3 font-extrabold">{brand.name[lang]}</h3><ul className={col}>
+        <div><h2 className="mb-3 font-extrabold">{brand.name[lang]}</h2><ul className={col}>
           {pages.map((l) => <li key={l.key}><Link href={l.href}>{l.label}</Link></li>)}
         </ul></div>
-        <div><h3 className="mb-3 font-extrabold">{tr("contact", lang)}</h3><ul className={col}>
+        <div><h2 className="mb-3 font-extrabold">{tr("contact", lang)}</h2><ul className={col}>
           {brand.phone?.trim() && <li className="flex items-center gap-2"><Phone size={14} /><a href={`tel:${String(brand.phone).replace(/[^+0-9]/g, "")}`} dir="ltr" className="hover:underline">{brand.phone}</a></li>}
           {brand.email?.trim() && <li className="flex items-center gap-2"><Mail size={14} /><a href={`mailto:${brand.email.trim()}`} className="hover:underline">{brand.email}</a></li>}
           {t(brand.hours, lang).trim() && <li>{arDigits(t(brand.hours, lang), lang)}</li>}
         </ul>
-        <h3 className="mb-2 mt-5 font-extrabold">{tr("region", lang)}</h3>
+        <h2 className="mb-2 mt-5 font-extrabold">{tr("region", lang)}</h2>
         <LangSwitch lang={lang} /></div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">{`© ${arDigits(String(new Date().getFullYear()), lang)} ${t(brand.name, lang)}. ${t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.`}</div>

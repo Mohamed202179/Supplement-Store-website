@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2, Plus, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { adminRpc, type AdminSession } from "@/lib/admin";
+import { cairoDayEnd, cairoDayStart } from "@/lib/cairoDay";
 import type { Lang } from "@/lib/types";
 
 type Coupon = { code: string; kind: "percent" | "amount"; value: number; min_total: number; max_uses: number | null; used_count: number; starts_at: string | null; ends_at: string | null; is_active: boolean };
@@ -63,7 +64,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_code: code, p_kind: form.kind, p_value: value,
         p_min_total: minTotal,
         p_max_uses: maxUses,
-        p_starts_at: form.starts_at || null, p_ends_at: form.ends_at || null,
+        p_starts_at: cairoDayStart(form.starts_at), p_ends_at: cairoDayEnd(form.ends_at),
         p_is_active: true, p_original_code: null,
       }, session.token, ar);
       setOk(true); setForm(EMPTY);

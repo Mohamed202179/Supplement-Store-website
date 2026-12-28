@@ -92,6 +92,8 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // كل لمسة كانت بتعيد تشغيل مؤقت ٦٫٥ ثانية من الصفر).
   const deadlineRef = useRef(0);
   const [snap, setSnap] = useState(false);
+  // صورة الديسكتوب لو فشلت، بنشيل <source> فصورة الموبايل السليمة تظهر.
+  const [desktopImgFailed, setDesktopImgFailed] = useState(false);
   const visual = i % slides;
   const onDealSlide = visual === 1 && dealSlides.length > 0;
   useEffect(() => {
@@ -381,11 +383,11 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
         >
           <article className="dd-slide" aria-hidden={visual !== 0} inert={visual !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
             <picture>
-              {img0d && <source media="(min-width: 768px)" srcSet={heroSrcSet(img0d) ?? img0d} sizes="100vw" />}
+              {img0d && !desktopImgFailed && <source media="(min-width: 768px)" srcSet={heroSrcSet(img0d) ?? img0d} sizes="100vw" />}
               {/* الهيرو كان بيطلب الأصل الخام (253KB) رغم إن نسختيه w600/w1200
                   موجودتين على التخزين؛ VariantImg بيختار على قد الشاشة وبيرجع
                   للأصل في صمت لو نسخة ناقصة. */}
-              <VariantImg src={img0} size="hero" sizes="100vw" priority className="dd-slide-img" />
+              <VariantImg key={desktopImgFailed ? "m" : "d"} src={img0} size="hero" sizes="100vw" priority className="dd-slide-img" onFinalError={() => setDesktopImgFailed(true)} />
             </picture>
             {/* مفيش كلام فوق الصورة: الشارة والعنوان والوصف اتشالوا بطلب المالك.
                 العنوان لسه موجود كـ h1 مخفي بصريًا عشان الصفحة متبقاش من غير h1. */}
@@ -465,8 +467,8 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           </article>
           <article className="dd-slide" aria-hidden="true" inert>
             <picture>
-              {img0d && <source media="(min-width: 768px)" srcSet={heroSrcSet(img0d) ?? img0d} sizes="100vw" />}
-              <VariantImg src={img0} size="hero" sizes="100vw" className="dd-slide-img" />
+              {img0d && !desktopImgFailed && <source media="(min-width: 768px)" srcSet={heroSrcSet(img0d) ?? img0d} sizes="100vw" />}
+              <VariantImg key={desktopImgFailed ? "m" : "d"} src={img0} size="hero" sizes="100vw" className="dd-slide-img" onFinalError={() => setDesktopImgFailed(true)} />
             </picture>
             <div className="dd-ctas">
               <Link href={href0} className="dd-btn" tabIndex={-1}>{btn0}</Link>

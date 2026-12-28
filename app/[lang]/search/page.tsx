@@ -2,22 +2,19 @@ import type { Metadata } from "next";
 import { getSiteContent } from "@/lib/site";
 import { t } from "@/lib/format";
 import type { Lang } from "@/lib/types";
-import { pageAlternates } from "@/lib/seo";
+import { NOINDEX, shareMeta } from "@/lib/seo";
 import { brand } from "@/lib/brand";
 
 // عنوان تبويب مخصص للصفحة بدل عنوان الرئيسية العام، وnoindex زي ما كان.
 // اسم المتجر من إعدادات الأدمن زي باقي الصفحات، مش ثابت في الكود —
 // لو الاسم اتغير من الأدمن التاب بيتبعه.
-export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: { lang: string }; searchParams?: { q?: string } }): Promise<Metadata> {
   const lang: Lang = params.lang === "en" ? "en" : "ar";
   const site = await getSiteContent();
-  return {
-    title: `${lang === "ar" ? "البحث" : "Search"} | ${t(site.storeName, lang)}`,
-    openGraph: { title: `${lang === "ar" ? "البحث" : "Search"} | ${t(site.storeName, lang)}`, images: brand.logo?.lockup ? [{ url: brand.logo.lockup }] : undefined },
-    twitter: { card: "summary_large_image", title: `${lang === "ar" ? "البحث" : "Search"} | ${t(site.storeName, lang)}`, images: brand.logo?.lockup ? [brand.logo.lockup] : undefined },
-    alternates: pageAlternates(lang, "search"),
-    robots: { index: false, follow: false },
-  };
+  const q = String(searchParams?.q || "").trim().slice(0, 60);
+  const label = lang === "ar" ? "البحث" : "Search";
+  const title = `${q ? `${label}: ${q}` : label} | ${t(site.storeName, lang)}`;
+  return { ...shareMeta(lang, title, lang === "ar" ? "ابحث في منتجات ديلي دوز" : "Search Daily Dose products", "search", brand.logo?.lockup, "website", t(site.storeName, lang)), ...NOINDEX };
 }
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
