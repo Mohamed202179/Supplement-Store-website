@@ -59,7 +59,8 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   }, []);
   const live = offers.filter((o) => !o.endsAt || Date.parse(o.endsAt) > now);
   const [swapIdx, setSwapIdx] = useState(0);
-  // المنتج جوه شريحة العرض بيتبدّل كل ٣ ثواني (طلب المالك 2026-12-26)،
+  // المنتج جوه شريحة العرض بيتبدّل كل ثانيتين (قرار المالك 2026-12-28،
+  // كان ٣ ثواني)،
   // بس التبديل بيبدأ من أول ما الشريحة تظهر وبيبدأ دايمًا من أكبر خصم،
   // مش من تحميل الصفحة — قبل كده كل تحديث كان بيوري منتج مختلف حسب
   // الوقت اللي عدى قبل ما الشريحة توصل، فالعرض كان بيبان عشوائي.
@@ -72,7 +73,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const dealHold = dealHoldSrc.hover || dealHoldSrc.focus || dealHoldSrc.touch;
   const setDealHold = (src: "hover" | "focus" | "touch", v: boolean) =>
     setDealHoldSrc((s) => (s[src] === v ? s : { ...s, [src]: v }));
-  // شريحة عرض واحدة بس، جواها بيتبدّل المنتج والسعر والنسبة والعدّاد كل ٥ ثواني.
+  // شريحة عرض واحدة بس، جواها بيتبدّل المنتج والسعر والنسبة والعدّاد كل ثانيتين.
   const dealSlides: HeroOffer[] = live.length ? [live[swapIdx % live.length]] : [];
   const slides = 1 + dealSlides.length + 1;
   const [i, setI] = useState(0);
@@ -94,7 +95,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     // والتبديل يقف للأبد في الزيارة الجاية للشريحة.
     if (!onDealSlide) { setSwapIdx(0); setDealHoldSrc({ hover: false, focus: false, touch: false }); return; }
     if (live.length < 2 || dealHold) return;
-    const t = setInterval(() => setSwapIdx((n) => (n + 1) % live.length), 3000);
+    const t = setInterval(() => setSwapIdx((n) => (n + 1) % live.length), 2000);
     return () => clearInterval(t);
   }, [onDealSlide, live.length, dealHold]);
   // المؤشر بيتقرا جوه المؤقت عشان الوقفة تتحسب على الشريحة اللي هتيجي.

@@ -28,7 +28,7 @@ import { TextProvider } from "@/components/TextProvider";
 import { SettingsProvider } from "@/components/SettingsProvider";
 import AdminBar from "@/components/AdminBar";
 import { tr } from "@/lib/i18n";
-import { fillShippingNumbers } from "@/lib/shipping";
+import { fillShippingNumbers, fixFreeShippingWording } from "@/lib/shipping";
 import type { Lang } from "@/lib/types";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap" });
@@ -46,8 +46,8 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
   // وقت العرض، فمش ممكن النص يفضل على رقم قديم. لو مفيش نص مكتوب، الافتراضي من lib/i18n.
   const announceSet = Boolean(site.announce.ar.trim() || site.announce.en.trim());
   const announce = {
-    ar: fixPaymentWording(fillShippingNumbers(announceSet ? site.announce.ar : tr("announce", "ar"), site, "ar"), "ar"),
-    en: fixPaymentWording(fillShippingNumbers(announceSet ? site.announce.en : tr("announce", "en"), site, "en"), "en"),
+    ar: fixFreeShippingWording(fixPaymentWording(fillShippingNumbers(announceSet ? site.announce.ar : tr("announce", "ar"), site, "ar"), "ar"), "ar"),
+    en: fixFreeShippingWording(fixPaymentWording(fillShippingNumbers(announceSet ? site.announce.en : tr("announce", "en"), site, "en"), "en"), "en"),
   };
   // What the owner set in the admin overrides the build-time brand; anything he left empty keeps the default.
   const brandView: StoreBrand = {

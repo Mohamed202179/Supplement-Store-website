@@ -11,14 +11,14 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
       // أرقام الشحن بتتحسب من إعدادات المتجر: {flat} = سعر الشحن، {free} = حد الشحن المجاني.
       ar: [
         "## الشحن",
-        "رسوم الشحن {flat} ج.م، ومجاني للطلبات فوق {free} ج.م.",
+        "رسوم الشحن {flat} ج.م، ومجاني للطلبات من {free} ج.م.",
         "## الاسترجاع",
         "استرجاع خلال 14 يوم للمنتجات المقفولة وبحالتها الأصلية.",
         "الأرقام والسياسات هنا مؤقتة وتتعدل حسب سياسة كل براند.",
       ].join("\n\n"),
       en: [
         "## Shipping",
-        "Shipping is LE {flat}, free over LE {free}.",
+        "Shipping is LE {flat}, free from LE {free}.",
         "## Returns",
         "14-day returns for sealed products in original condition.",
         "Numbers and policies here are placeholders to be set per brand.",
@@ -30,7 +30,7 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
     body: {
       ar: [
         "## هل المنتجات أصلية؟",
-        "أيوه، كل المنتجات من موزعين معتمدين وبتحمل تاريخ صلاحية واضح.",
+        "أيوه، كل المنتجات من موزعين معتمدين.",
         "## مدة التوصيل؟",
         "من 3 إلى 7 أيام عمل لكل المحافظات.",
         "## هل في دفع عند الاستلام؟",
@@ -42,7 +42,7 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
       ].join("\n\n"),
       en: [
         "## Are the products authentic?",
-        "Yes. Everything comes from authorized distributors with clear expiry dates.",
+        "Yes. Everything comes from authorized distributors.",
         "## How long is delivery?",
         "3 to 7 business days everywhere.",
         "## Is cash on delivery available?",

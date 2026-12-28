@@ -8,7 +8,8 @@ import { telLink } from "@/lib/phone";
 import { isLang } from "@/lib/i18n";
 import { arDigits, t } from "@/lib/format";
 
-// صفحة التواصل: النص من لوحة التحكم، وبيانات الاتصال من إعدادات المتجر، والنموذج تجريبي.
+// صفحة التواصل: النص من لوحة التحكم، وبيانات الاتصال من إعدادات المتجر،
+// والنموذج بيفتح واتساب برقم المتجر والرسالة جاهزة (قرار 2026-12-28).
 export default async function Contact({ params }: { params: { lang: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
@@ -23,7 +24,7 @@ export default async function Contact({ params }: { params: { lang: string } }) 
     <SitePage lang={lang} slug="contact">
       <div className="mt-8 grid gap-10 md:grid-cols-2">
         <ul className="space-y-4">{rows.map(([I, label, href, wa], i) => <li key={i} className="flex items-center gap-3 rounded-xl border p-4"><I className={wa ? "dd-wa-ico" : "text-brand-600"} />{href ? <a href={href} dir="ltr" className={`font-bold hover:underline${wa ? " dd-wa-link" : ""}`}>{label}</a> : <span className="font-bold">{label}</span>}</li>)}</ul>
-        <ContactForm lang={lang} />
+        <ContactForm lang={lang} whatsapp={site.whatsapp} email={site.email} />
       </div>
     </SitePage>
   );

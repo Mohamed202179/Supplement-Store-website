@@ -5,8 +5,9 @@ import PageHero from "./PageHero";
 import { getSiteContent, getSitePage, type PageSlug } from "@/lib/site";
 import { readPreviewDraft } from "@/lib/preview";
 import { fixPaymentWording } from "@/lib/paymentWording";
+import { fixExpiryClaimWording } from "@/lib/claimWording";
 import { t } from "@/lib/format";
-import { fillShippingNumbers } from "@/lib/shipping";
+import { fillShippingNumbers, fixFreeShippingWording } from "@/lib/shipping";
 import type { Lang, L10n } from "@/lib/types";
 import type { Metadata } from "next";
 import { clip, shareMeta } from "@/lib/seo";
@@ -76,11 +77,11 @@ export default async function SitePage({
   const [page, site] = await Promise.all([getSitePage(slug, readPreviewDraft()), getSiteContent(readPreviewDraft())]);
   const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
   // نفس فكرة الشريط المتحرك: {free} و{flat} بيتحولوا لأرقام إعدادات المتجر قبل الرسم.
-  const blocks = parseBody(fixPaymentWording(fillShippingNumbers(page?.body[lang] ?? "", site, lang), lang));
+  const blocks = parseBody(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(fillShippingNumbers(page?.body[lang] ?? "", site, lang), lang), lang), lang));
   return (
     <>
       <PageHero title={title} sub={t(site.tagline, lang)} />
-      <div className="container-x py-12">
+      <div className="container-x pb-12 pt-6">
         <div className="max-w-3xl space-y-4 leading-8 text-neutral-700">
           {blocks.length === 0
             ? <p className="text-neutral-400">{lang === "ar" ? "الصفحة دي لسه فاضية." : "This page is empty."}</p>

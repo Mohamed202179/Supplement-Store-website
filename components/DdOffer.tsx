@@ -35,7 +35,11 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const prevFocus = document.activeElement as HTMLElement | null;
-    cardRef.current?.querySelector<HTMLInputElement>("#dd-offer-email")?.focus();
+    // التركيز التلقائي على الديسكتوب بس: على الموبايل كان بيفتح الكيبورد
+    // أول ما النافذة تظهر وبيغطيها. العميل يدوس الخانة بنفسه لو عايز يكتب.
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      cardRef.current?.querySelector<HTMLInputElement>("#dd-offer-email")?.focus();
+    }
     const f = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
       if (e.key === "Tab" && cardRef.current) {

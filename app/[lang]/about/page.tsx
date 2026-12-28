@@ -6,8 +6,8 @@ export default function About({ params }: { params: { lang: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang; const ar = lang === "ar";
   const vals = ar
-    ? [["أصالة مضمونة", "كل منتج من موزع معتمد وبتاريخ صلاحية واضح."], ["أسعار واضحة", "من غير مفاجآت. السعر اللي بتشوفه هو اللي بتدفعه."], ["نصيحة من ناس بتتمرن", "فريقنا بيرشحلك على حسب هدفك مش على حسب الأغلى."]]
-    : [["Guaranteed authentic", "Every product comes from an authorized distributor with clear expiry dates."], ["Clear pricing", "No surprises. The price you see is the price you pay."], ["Advice from lifters", "Our team recommends by your goal, not by price tag."]];
+    ? [["أصالة مضمونة", "كل منتج من موزع معتمد."], ["أسعار واضحة", "من غير مفاجآت. السعر اللي بتشوفه هو اللي بتدفعه."], ["نصيحة من ناس بتتمرن", "فريقنا بيرشحلك على حسب هدفك مش على حسب الأغلى."]]
+    : [["Guaranteed authentic", "Every product comes from an authorized distributor."], ["Clear pricing", "No surprises. The price you see is the price you pay."], ["Advice from lifters", "Our team recommends by your goal, not by price tag."]];
   return (
     <SitePage lang={lang} slug="about">
       <div className="mt-10 grid gap-3 md:grid-cols-3">

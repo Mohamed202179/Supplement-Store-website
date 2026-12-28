@@ -4,7 +4,7 @@ import type { Lang } from "./types";
 // بيوصل من قاعدة البيانات ويغلب القيمة اللي هنا. فاضي = القيمة اللي تحت.
 const D = {
   // الرقم مش مكتوب هنا: {free} بيتحول لرقم free_shipping_from وقت العرض (lib/shipping.ts).
-  announce: { ar: "شحن مجاني للطلبات فوق {free} ج.م • الدفع عند الاستلام قريبًا", en: "Free shipping over LE {free} • Cash on delivery coming soon" },
+  announce: { ar: "شحن مجاني للطلبات من {free} ج.م • الدفع عند الاستلام قريبًا", en: "Free shipping from LE {free} • Cash on delivery coming soon" },
   home: { ar: "الرئيسية", en: "Home" }, shop: { ar: "تسوّق", en: "Shop" }, all: { ar: "كل المنتجات", en: "All products" },
   about: { ar: "من نحن", en: "About us" }, contact: { ar: "تواصل معنا", en: "Contact" }, stores: { ar: "فروعنا", en: "Our stores" },
   faq: { ar: "الأسئلة الشائعة", en: "FAQ" }, shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
@@ -49,8 +49,8 @@ const D = {
   contactFormName: { ar: "الاسم", en: "Name" },
   contactFormEmail: { ar: "الإيميل أو الموبايل", en: "Email / Phone" },
   contactFormMessage: { ar: "رسالتك", en: "Your message" },
-  contactFormSend: { ar: "إرسال", en: "Send" },
-  contactFormThanks: { ar: "شكرًا! (نموذج تجريبي، الرسالة لم تُرسل)", en: "Thanks! (demo form, nothing was sent)" },
+  contactFormSend: { ar: "إرسال عبر واتساب", en: "Send via WhatsApp" },
+  contactFormThanks: { ar: "فتحنا واتساب برسالتك — دوس إرسال هناك عشان توصلنا.", en: "We opened WhatsApp with your message — press send there to reach us." },
   factServings: { ar: "عدد الجرعات", en: "Servings" },
   factServing: { ar: "حجم الجرعة", en: "Serving size" },
   factProtein: { ar: "بروتين / جرعة", en: "Protein / serving" },
@@ -59,6 +59,8 @@ const D = {
   uncategorized: { ar: "بدون قسم", en: "Uncategorized" },
   fromPrice: { ar: "من", en: "From" },
   freeShipNote: { ar: "ويبقى الشحن مجاني", en: "more for free shipping" },
+  loadMore: { ar: "حمّل المزيد", en: "Load more" },
+  addedToCart: { ar: "تمت الإضافة", en: "Added" },
 };
 export type Key = keyof typeof D;
 export const DEFAULTS = D as Record<Key, { ar: string; en: string }>;

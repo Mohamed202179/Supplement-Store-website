@@ -7,7 +7,9 @@ import type { Lang } from "./types";
 
 export interface ShippingNumbers { shippingFlat: number; freeFrom: number }
 
-// الشحن اللي بيتحسب على مجموع معين: السلة الفاضية والشحن فوق الحد ببلاش.
+// الشحن اللي بيتحسب على مجموع معين: السلة الفاضية ببلاش، والطلب اللي يوصل
+// لحد الشحن المجاني بالظبط أو يعدّيه شحنه مجاني (قرار المالك 2026-12-28:
+// «من أول 3000» يعني >= الحد، مش فوقه). نفس قاعدة حساب قاعدة البيانات.
 export function shippingFor(subtotal: number, s: ShippingNumbers): number {
   return subtotal <= 0 || subtotal >= s.freeFrom ? 0 : s.shippingFlat;
 }
@@ -60,4 +62,21 @@ export function fillShippingNumbers(text: string, s: ShippingNumbers, lang: Lang
     // العناوين والنقط في صفحات الموقع، ولو اتشالت الصفحة بتطلع فقرة واحدة
     // وعلامات «##» بتظهر نص عادي (زي صفحة الأسئلة الشائعة).
     .replace(/[ \t]{2,}/g, " ");
+}
+
+// صياغة «فوق الحد» القديمة لسه محفوظة في نصوص المالك (الشريط المتحرك وصفحة
+// الشحن)، والحساب نفسه من زمان >= الحد. بنصلّح الصياغة وقت العرض بس —
+// النص المخزّن ما بيتلمسش، ولو المالك كتب صياغته بنفسه ما بتتطابقش فبتظهر
+// زي ما كتبها. نفس فكرة lib/paymentWording.
+export function fixFreeShippingWording(text: string, lang: Lang): string {
+  if (!text) return text;
+  if (lang === "ar") {
+    return text
+      .replace(/للطلبات فوق (?=[\d٠-٩{])/g, "للطلبات من ")
+      .replace(/شحن مجاني فوق (?=[\d٠-٩{])/g, "شحن مجاني من ");
+  }
+  const keepCase = (m: string) => (m[0] === m[0].toUpperCase() ? "Free shipping from " : "free shipping from ");
+  return text
+    .replace(/free shipping over (?=(?:LE\s*)?[\d{])/gi, keepCase)
+    .replace(/free over (?=(?:LE\s*)?[\d{])/gi, (m) => (m[0] === m[0].toUpperCase() ? "Free from " : "free from "));
 }

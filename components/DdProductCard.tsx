@@ -2,7 +2,8 @@ import Link from "next/link";
 import ProductImage from "./ProductImage";
 import { money, num, t } from "@/lib/format";
 import { tr, type TextOverrides } from "@/lib/i18n";
-import { cardLabel, pickVariant, variantImage } from "@/lib/variantPick";
+import { cardLabel, neutralLabel, normalizeSizeLabel, pickVariant, variantImage } from "@/lib/variantPick";
+import CardAddButton, { type CardAddLine } from "./CardAddButton";
 import type { Lang, Product } from "@/lib/types";
 
 // كارت «الأكثر مبيعًا» بشكل القالب الجديد: إطار أبيض بحواف ٢٤، صورة على ستيدج فاتح
@@ -33,6 +34,20 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
   // الواحد في «كل المنتجات» بيتحسب على نوعه بس لأنه نوعه الوحيد في الكارت.
   const remaining = p.variants.reduce((n, v) => n + Math.max(0, v.stock), 0);
   const low = remaining > 0 && remaining <= 2;
+  // هجين الزرار: نوع واحد متاح = إضافة حقيقية بنفس نوع الكارت وسعره وصورته
+  // (نفس سطر سلة صفحة المنتج). أكتر من نوع متاح = «اختر النوع» لصفحة المنتج.
+  const available = p.variants.filter((v) => v.stock > 0);
+  const only = available.length === 1 ? available[0] : null;
+  const line: CardAddLine | null = only ? {
+    variantId: only.id,
+    slug: p.slug,
+    name: t(p.name, lang),
+    variant: [only.flavor ? t(only.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), normalizeSizeLabel(only.size)].filter(Boolean).join(" / "),
+    price: only.price,
+    categoryId: p.categoryId,
+    brand: p.brand,
+    image: variantImage(p, only) || undefined,
+  } : null;
   return (
     <article className="dd-pc">
       <Link href={href} className="dd-pc-media" aria-label={t(p.name, lang)} tabIndex={-1}>
@@ -52,12 +67,14 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
           {was && was > shownPrice ? <del>{money(was, lang)}</del> : null}
         </div>
         {metaParts.length ? <small className="dd-pc-meta">{metaParts.map((seg, i) => <span key={i} className="dd-pc-seg" dir={seg.ltr ? "ltr" : undefined}>{i > 0 ? " · " : ""}{seg.text}</span>)}</small> : null}
-        <span className={`dd-pc-btn${out ? " is-out" : ""}`}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 3h2l2.4 12.4A2 2 0 0 0 9.4 17h7.9a2 2 0 0 0 2-1.6L21 7H6M9 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" />
-          </svg>
-          {out ? tr("outOfStock", lang, texts) : tr("addToCart", lang, texts)}
-        </span>
+        <CardAddButton
+          href={href}
+          line={line}
+          addLabel={tr("addToCart", lang, texts)}
+          chooseLabel={tr("chooseOpts", lang, texts)}
+          outLabel={out ? tr("outOfStock", lang, texts) : null}
+          addedLabel={tr("addedToCart", lang, texts)}
+        />
       </div>
     </article>
   );

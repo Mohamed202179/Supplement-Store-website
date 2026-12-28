@@ -804,6 +804,9 @@ a.dd-pick-tile:active { transform: scale(.98); }
 .dd-pc-rating { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; white-space: nowrap; }
 .dd-pc-star { fill: #f59e0b; color: #f59e0b; }
 .dd-pc-btn {
+  /* فوق طبقة لينك الكارت كله (.dd-pc-title::after) عشان الزرار نفسه يستقبل
+     الضغطة: إضافة حقيقية أو اختيار نوع، مش فتح صفحة المنتج بالغلط. */
+  position: relative; z-index: 1;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   margin-top: auto; min-height: 48px; padding: 13px 26px; border-radius: 999px;
   font-size: 16px; font-weight: 800; color: #fff;
@@ -811,6 +814,8 @@ a.dd-pick-tile:active { transform: scale(.98); }
   box-shadow: 0 10px 24px rgba(42, 40, 160, .22);
 }
 .dd-pc-btn.is-out { background: #e6e8fd; color: rgb(90, 91, 120); box-shadow: none; }
+button.dd-pc-btn { border: 0; cursor: pointer; font-family: inherit; width: 100%; }
+a.dd-pc-btn { text-decoration: none; }
 @media (max-width: 767px) {
   .dd-pc { border-radius: 22px; }
   .dd-pc-badge { top: 8px; inset-inline-start: 8px; padding: 2px 7px; font-size: 10px; }

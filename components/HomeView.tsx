@@ -23,6 +23,8 @@ import { ddCatHref, BUNDLES_CARD, NEW_ARRIVALS_CARD } from "@/lib/ddCatCards";
 import { categoryNameAr } from "@/lib/displayOverrides";
 import DdOffer from "@/components/DdOffer";
 import { fixPaymentWording } from "@/lib/paymentWording";
+import { fixExpiryClaimWording } from "@/lib/claimWording";
+import { fixFreeShippingWording } from "@/lib/shipping";
 import { getSitePage } from "@/lib/site";
 import { parseQa } from "@/lib/qa";
 import { checkCoupon } from "@/lib/pricing";
@@ -122,7 +124,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   const brands = all.brands;
   // أسئلة الصفحة الشائعة نفسها: القسم بيقرا منها، مفيش سؤال بيتألف.
   const faqPage = await getSitePage("faq");
-  const faqItems = parseQa(fixPaymentWording(faqPage ? t(faqPage.body, lang) : "", lang)).slice(0, 4);
+  const faqItems = parseQa(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(faqPage ? t(faqPage.body, lang) : "", lang), lang), lang)).slice(0, 4);
 
   // نافذة عرض الترحيب: بتفتح بس لو فيه كود خصم شغال فعلاً في الكوبونات.
   // النسبة اللي تظهر هي اللي هتتطبق عند الدفع.
@@ -441,8 +443,8 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
           <DdAccordion
             lang={lang}
             items={[
-              { q: lang === "ar" ? "منتجات أصلية" : "Authentic products", a: lang === "ar" ? "كل منتج عندنا من موزع معتمد وبتاريخ صلاحية واضح." : "Everything comes from an authorized distributor with a clear expiry date.", icon: <ShieldIco size={24} strokeWidth={1.8} /> },
-              { q: lang === "ar" ? "توصيل لكل المحافظات" : "Delivery nationwide", a: site.shippingFlat > 0 && site.freeFrom > 0 ? (lang === "ar" ? `الشحن ${money(site.shippingFlat, lang)}، ومجاني للطلبات فوق ${money(site.freeFrom, lang)}.` : `Shipping ${money(site.shippingFlat, lang)}, free over ${money(site.freeFrom, lang)}.`) : (lang === "ar" ? "بنوصّل لكل المحافظات." : "We deliver nationwide."), icon: <TruckIco size={24} strokeWidth={1.8} /> },
+              { q: lang === "ar" ? "منتجات أصلية" : "Authentic products", a: lang === "ar" ? "كل منتج عندنا من موزع معتمد." : "Everything comes from an authorized distributor.", icon: <ShieldIco size={24} strokeWidth={1.8} /> },
+              { q: lang === "ar" ? "توصيل لكل المحافظات" : "Delivery nationwide", a: site.shippingFlat > 0 && site.freeFrom > 0 ? (lang === "ar" ? `الشحن ${money(site.shippingFlat, lang)}، ومجاني للطلبات من ${money(site.freeFrom, lang)}.` : `Shipping ${money(site.shippingFlat, lang)}, free from ${money(site.freeFrom, lang)}.`) : (lang === "ar" ? "بنوصّل لكل المحافظات." : "We deliver nationwide."), icon: <TruckIco size={24} strokeWidth={1.8} /> },
               { q: lang === "ar" ? "استرجاع سهل" : "Easy returns", a: lang === "ar" ? "استرجاع خلال ١٤ يوم للمنتج المقفول وبحالته الأصلية." : "Returns within 14 days for a sealed product in its original condition.", icon: <RotateIco size={24} strokeWidth={1.8} /> },
               { q: lang === "ar" ? "استشارة على واتساب" : "Advice on WhatsApp", a: lang === "ar" ? "قولنا هدفك وميزانيتك على واتساب، ونرشحلك اللي ينفعك." : "Tell us your goal and budget on WhatsApp and we recommend what fits.", icon: <ChatIco size={24} strokeWidth={1.8} />, tone: "wa" as const },
             ]}
