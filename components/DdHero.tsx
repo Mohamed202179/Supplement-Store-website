@@ -419,7 +419,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                   {ar ? `خصم ${num(o.percent, lang)}٪` : `${o.percent}% off`}
                 </span>
                 {o.image ? (
-                  <div className="dd-deal-shot"><VariantImg src={o.image} size="card" eager sizes="(min-width: 768px) 480px, 112px" alt={ar ? o.name.ar : o.name.en} /></div>
+                  <div className="dd-deal-shot"><VariantImg src={o.image} size="card" eager sizes="33vw" alt={ar ? o.name.ar : o.name.en} /></div>
                 ) : null}
                 <div className="dd-deal-body">
                   {/* الشارة نص من غير مستطيل، والعدّاد تحتها على طول: أربع خانات بنقطتين. */}
