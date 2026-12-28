@@ -233,9 +233,10 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         );
         const pick = cands.find((u) => CAN_ALPHA.test(u));
         if (pick && !out.includes(pick)) out.push(pick);
-        if (out.length >= 12) break;
+        // مفيش سقف ١٢ خلاص: القايمة كلها بتروح للحلقة، والحلقة نفسها بتلف عليها.
+        if (out.length >= 240) break;
       }
-      if (out.length >= 12) break;
+      if (out.length >= 240) break;
     }
     return out.length >= 3
       ? out

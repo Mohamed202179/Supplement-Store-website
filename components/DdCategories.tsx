@@ -109,14 +109,35 @@ function OrbitImage({ src, swapDelay, fallback }: { src: string; swapDelay: stri
 }
 
 function OrbitImages({ pool }: { pool: string[] }) {
-  // طلب المالك: ٦ خانات ظاهرة، الصغير ورا واللي بيجي عليها الدور بتكبر وتظهر.
-  // صورتين لكل خانة بس لما يكون فيه ١٢ صورة مختلفة فعلًا؛ لو العدد بين ٧ و١١
-  // التوزيع القديم بالـmodulo كان بيكرر نفس الصورة في أكتر من خانة فتبان
-  // ملزوقة/متلخبطة مع نفسها، فبنعرض ٦ مختلفة من غير تكرار.
+  // طلب المالك: ٦ صور ظاهرة في أي لحظة (نفس المقاسات والحركة)، بس النافذة
+  // بتلف على كل منتجات الكارت — مش أول ٦ ولا أول ١٢. كل ثانية النافذة
+  // بتتقدم صورة واحدة، ولما توصل لآخر القايمة بترجع من الأول، فأي عدد
+  // منتجات (حتى ١٠٠) بيظهر كله مع الوقت.
   const unique = [...new Set(pool.filter(Boolean))];
   const slots = Math.min(6, unique.length);
-  const per = unique.length >= slots * 2 ? 2 : 1;
-  const usable = unique.slice(0, slots * per);
+  const [start, setStart] = useState(0);
+
+  useEffect(() => {
+    if (unique.length <= slots) {
+      setStart(0);
+      return;
+    }
+    const id = setInterval(() => setStart((s) => (s + 1) % unique.length), 1000);
+    return () => clearInterval(id);
+  }, [unique.length, slots]);
+
+  // تحميل مسبق للدورة الجاية عشان الصورة ما تبانش فاضية لحظة التبديل.
+  useEffect(() => {
+    if (unique.length <= slots) return;
+    for (let k = 0; k < slots; k++) {
+      const u = unique[(start + slots + k) % unique.length];
+      if (u) {
+        const im = new Image();
+        im.src = u;
+      }
+    }
+  }, [start, unique, slots]);
+
   const geo = slots >= 6
     ? { wPx: 42, wCqw: 21.7, rPx: 78, rCqw: 37.7, front: 2.7, back: 0.6 }
     : slots === 5
@@ -145,14 +166,11 @@ function OrbitImages({ pool }: { pool: string[] }) {
         >
           <span className="dd-orbit-pos">
             <span className="dd-orbit-tub">
-              {Array.from({ length: per }, (_, k) => (
-                <OrbitImage
-                  key={k}
-                  src={usable[i + slots * k]}
-                  swapDelay={k === 0 ? "0s" : `-${(6 * k).toFixed(1)}s`}
-                  fallback={`/dd-cards/bundles-tub-${(i % 3) + 1}.png`}
-                />
-              ))}
+              <OrbitImage
+                src={unique[(start + i) % unique.length]}
+                swapDelay="0s"
+                fallback={`/dd-cards/bundles-tub-${(i % 3) + 1}.png`}
+              />
             </span>
           </span>
         </span>
