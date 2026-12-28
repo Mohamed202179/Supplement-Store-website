@@ -11,24 +11,30 @@ export default function BundleArt({
   items: BundlePart[];
   size?: "card" | "hero" | "cart";
 }) {
-  // لحد ٤ عبوات: باندل الـ٤ منتجات (Yava labs Bundle) كان بيبان بـ٣ صور بس
-  // والرابع مكتوب في القايمة من غير صورة في أي كولاج (اتقاس ٢٠٢٦-١٢-٢٨).
-  const packs = items.slice(0, 4);
-  const cls = (size === "hero" ? " dd-bc-packs--hero" : size === "cart" ? " dd-bc-packs--cart" : "") + (packs.length >= 4 ? " dd-bc-packs--4" : "");
+  // كل منتجات الباكدج بتظهر، مش ٣ بس. لو الباكدج فيه أكتر من ٥ منتجات
+  // بنعرض أول ٤ وبعدهم شارة +عدد الباقي، عشان الكارت مايتزحمش والصور تفضل مقروءة.
+  const MAX = 5;
+  const total = items.length;
+  const shown = total > MAX ? items.slice(0, MAX - 1) : items;
+  const more = total > MAX ? total - (MAX - 1) : 0;
+  const count = Math.min(Math.max(total, 1), MAX);
+  const cls = size === "hero" ? " dd-bc-packs--hero" : size === "cart" ? " dd-bc-packs--cart" : "";
   return (
-    <span className={`dd-bc-packs${cls}`}>
-      {packs.map((it) => (
+    <span className={`dd-bc-packs${cls}`} data-count={count} data-more={more > 0 ? "1" : undefined}>
+      {shown.map((it) => (
         <span key={it.product_id} className="dd-bc-pack">
           {it.image_url ? (
-            // eager (مش lazy): كروت الكاروسيل اللي برّه الشاشة أفقيًا على
-            // الموبايل صورها الـlazy ما بتتحمّلش، فالقلبة تلاقي فراغ.
-            // درج السلة بس بيبقى lazy عشان ما يحمّلش على كل صفحة.
-            <VariantImg src={it.image_url} size="card" sizes="(min-width: 768px) 300px, 50vw" alt={it.name} eager={size !== "cart"} className="dd-bc-packimg" />
+            <VariantImg src={it.image_url} size="card" sizes="(min-width: 768px) 300px, 50vw" className="dd-bc-packimg" />
           ) : (
             <span className="dd-bc-packph">{it.name.slice(0, 1)}</span>
           )}
         </span>
       ))}
+      {more > 0 && (
+        <span className="dd-bc-pack dd-bc-packmore">
+          <span className="dd-bc-packmore-in">+{more}</span>
+        </span>
+      )}
     </span>
   );
 }
