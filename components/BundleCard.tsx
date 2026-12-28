@@ -59,7 +59,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
           <span className="dd-bc-badge">{ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>
         )}
         {art ? (
-          <VariantImg src={art} size="card" sizes="(min-width: 768px) 480px, 100vw" alt={name} className="dd-bc-art" />
+          <VariantImg src={art} size="card" sizes="(min-width: 768px) 480px, 100vw" alt={name} eager className="dd-bc-art" />
         ) : (
           <BundleArt items={b.items} />
         )}

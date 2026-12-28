@@ -18,7 +18,10 @@ export default function BundleArt({
       {packs.map((it) => (
         <span key={it.product_id} className="dd-bc-pack">
           {it.image_url ? (
-            <VariantImg src={it.image_url} size="card" sizes="(min-width: 768px) 300px, 50vw" className="dd-bc-packimg" />
+            // eager (مش lazy): كروت الكاروسيل اللي برّه الشاشة أفقيًا على
+            // الموبايل صورها الـlazy ما بتتحمّلش، فالقلبة تلاقي فراغ.
+            // درج السلة بس بيبقى lazy عشان ما يحمّلش على كل صفحة.
+            <VariantImg src={it.image_url} size="card" sizes="(min-width: 768px) 300px, 50vw" alt={it.name} eager={size !== "cart"} className="dd-bc-packimg" />
           ) : (
             <span className="dd-bc-packph">{it.name.slice(0, 1)}</span>
           )}

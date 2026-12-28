@@ -6,6 +6,14 @@ import { cardCandidates, cardSrcSet, variantCandidates, type ImgSize } from "@/l
 // الكارت بيطلب w400/w600 WebP على حسب الشاشة، والكبير w1200، ولو النسخة
 // مش موجودة بنرجع للأصل في صمت بدل أيقونة صورة مكسورة. اللينك الخارجي
 // (مش على تخزين Supabase) بيعدي زي ما هو، فصور الأدمن من أي موقع ما بتتكسرش.
+//
+// eager: تحميل فوري بأولوية منخفضة. لازم لصور كروت الباندلز: الكروت اللي
+// برّه الشاشة أفقيًا في الكاروسيل على الموبايل ما بيتحمّلش الـlazy بتاعها
+// خالص (اتقاس: ٥ من ٩ صور ما خلّصتش تحميل بعد ١٥ ثانية)، فالعميل لما
+// يقلّب للكارت يلاقي مكان الصورة فاضي. الـeager بيحمّلها من الأول في
+// الخلفية من غير ما يزاحم صورة الهيرو (fetchPriority منخفض).
+// is-loaded: كلاس بيتحط لما الصورة تخلّص تحميل فعلًا، عشان مكانها يبان
+// بهيكل تحميل خفيف قبل ما توصل بدل فراغ شكله «الصورة مش ظاهرة».
 export default function VariantImg({
   src: full,
   size = "card",
@@ -14,6 +22,7 @@ export default function VariantImg({
   style,
   sizes,
   priority = false,
+  eager = false,
 }: {
   src: string;
   size?: ImgSize;
@@ -22,18 +31,22 @@ export default function VariantImg({
   style?: CSSProperties & Record<string, string | number>;
   sizes?: string;
   priority?: boolean;
+  eager?: boolean;
 }) {
   const candidates = size === "card" ? cardCandidates(full) : variantCandidates(full, size);
   const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
-  useEffect(() => { setAttempt(0); }, [full, size]);
+  useEffect(() => { setAttempt(0); setLoaded(false); }, [full, size]);
   const src = candidates[Math.min(attempt, candidates.length - 1)] ?? full;
   const srcSet = attempt === 0 && size === "card" ? cardSrcSet(full) : undefined;
   // النسخة ممكن تفشل قبل ما React يركّب onError (تحميل مع أول HTML)،
-  // فبنقرأ حالة الصورة بنفسنا ونكمّل سلسلة الرجوع للأصل.
+  // فبنقرأ حالة الصورة بنفسنا ونكمّل سلسلة الرجوع للأصل. ونفس الفحص
+  // بيعلّم الصورة اللي خلّصت قبل الـhydration إنها محمّلة.
   useEffect(() => {
     const el = imgRef.current;
-    if (!el || !el.complete || el.naturalWidth > 0) return;
+    if (!el || !el.complete) return;
+    if (el.naturalWidth > 0) { setLoaded(true); return; }
     if (attempt < candidates.length - 1) setAttempt(attempt + 1);
   }, [src, attempt, candidates.length]);
   return (
@@ -43,12 +56,17 @@ export default function VariantImg({
       src={src}
       {...(srcSet ? { srcSet, sizes: sizes ?? "(min-width: 768px) 300px, 50vw" } : {})}
       alt={alt}
-      className={className}
+      className={loaded ? `${className ?? ""} is-loaded`.trim() : className}
       style={style}
-      loading={priority ? "eager" : "lazy"}
+      loading={priority || eager ? "eager" : "lazy"}
       decoding="async"
-      {...(priority ? ({ fetchPriority: "high" } as Record<string, string>) : {})}
-      onError={() => { if (attempt < candidates.length - 1) setAttempt(attempt + 1); }}
+      {...(priority
+        ? ({ fetchPriority: "high" } as Record<string, string>)
+        : eager
+          ? ({ fetchPriority: "low" } as Record<string, string>)
+          : {})}
+      onLoad={() => setLoaded(true)}
+      onError={() => { setLoaded(false); if (attempt < candidates.length - 1) setAttempt(attempt + 1); }}
     />
   );
 }
