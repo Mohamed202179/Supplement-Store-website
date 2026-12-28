@@ -55,7 +55,7 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
     : (ar ? "فتح السلة" : "Open cart");
   return (
     <nav ref={dockRef} className={`dd-dock${hasFilter ? " has-filter" : ""}`} dir="ltr" aria-label={ar ? "التنقل السفلي" : "Bottom navigation"}>
-      <button type="button" className="dd-dock-item" aria-label={ar ? "فتح القائمة" : "Open menu"} title={ar ? "فتح القائمة" : "Open menu"} aria-expanded="false" aria-controls="site-menu" onClick={openMenu}>
+      <button type="button" className="dd-dock-item" aria-label={ar ? "فتح القائمة" : "Open menu"} title={ar ? "فتح القائمة" : "Open menu"} onClick={openMenu}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 6.5h16M4 12h16M4 17.5h16" />

@@ -58,6 +58,17 @@ export function arContentUnits(s: string, lang: Lang): string {
     .replace(/([٠-٩0-9]+(?:[.,٫][٠-٩0-9]+)?)\s*g\b/gi, "$1 جم")
     .replace(/([٠-٩0-9]+)\s*mesh\b/gi, "$1 مش");
 }
+// طبقة توحيد عرض للنصوص القصيرة الجاية من إعدادات/محتوى محفوظ (شريط ثقة،
+// وصف ميتا، عناوين أقسام، FAQ الرئيسية): أرقام مشرقية و٪ وإملاء «أسعار
+// مميزة». عرض فقط — النص المحفوظ ما بيتلمسش، والإنجليزي زي ما هو.
+export function arDisplayText(s: string, lang: Lang): string {
+  if (lang !== "ar" || !s) return s;
+  return arDigitsText(s, lang)
+    .replace(/([٠-٩])\s*%/g, "$1٪")
+    .replace(/اسعار\s+مميزه/g, "أسعار مميزة")
+    .replace(/أسعار\s+مميزه/g, "أسعار مميزة")
+    .replace(/اسعار\s+مميزة/g, "أسعار مميزة");
+}
 export function productCount(n: number, lang: Lang) {
   const c = Math.round(safe(n));
   if (lang !== "ar") return `${num(c, lang)} ${c === 1 ? "product" : "products"}`;

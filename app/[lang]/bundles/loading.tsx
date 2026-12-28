@@ -3,7 +3,10 @@
 export default function Loading() {
   return (
     <div className="container-x py-6" aria-busy="true" aria-live="polite">
-      <span className="sr-only">جاري التحميل… / Loading…</span>
+      {/* رسالة بلغة الصفحة بس: html lang بيحسم أي نسخة تظهر/تتقرا. */}
+      <style>{"html[lang='en'] .dd-load-ar{display:none}html[lang='ar'] .dd-load-en{display:none}"}</style>
+      <span className="sr-only dd-load-ar">جاري التحميل…</span>
+      <span className="sr-only dd-load-en" lang="en">Loading…</span>
       <div aria-hidden="true">
         <div className="mb-6 h-9 w-52 animate-pulse rounded bg-neutral-100" />
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">

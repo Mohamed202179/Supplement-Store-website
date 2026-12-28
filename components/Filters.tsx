@@ -31,7 +31,10 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
     };
   }, []);
   const get = (k: string) => sp.getAll(k);
-  const push = (mut: (p: URLSearchParams) => void) => { const p = new URLSearchParams(sp.toString()); mut(p); router.push(`${path}?${p.toString()}`, { scroll: false }); };
+  // أحدث params في ref: تبديل فلترين بسرعة قبل اكتمال navigation ما يفقدش الأول.
+  const paramsRef = useRef(sp.toString());
+  useEffect(() => { paramsRef.current = sp.toString(); }, [sp]);
+  const push = (mut: (p: URLSearchParams) => void) => { const p = new URLSearchParams(paramsRef.current); mut(p); paramsRef.current = p.toString(); router.push(`${path}?${p.toString()}`, { scroll: false }); };
   const toggle = (k: string, v: string) => push((p) => { const cur = p.getAll(k); p.delete(k); (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]).forEach((x) => p.append(k, x)); });
   const VALID_SORTS = ["featured", "relevance", "best-selling", "created-descending", "price-ascending", "price-descending", "title-ascending"];
   const sortParam = sp.get("sort") || "";

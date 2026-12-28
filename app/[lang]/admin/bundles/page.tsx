@@ -61,6 +61,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // ترتيب المالك اليدوي للباكدجات (ui_bundles_order) — نفس الترتيب اللي الموقع بيستخدمه.
   const [order, setOrder] = useState<string[]>([]);
   const [ordBusy, setOrdBusy] = useState(false);
+  const [orderFailed, setOrderFailed] = useState(false);
   const [ordOk, setOrdOk] = useState(false);
 
   const flat = useMemo(
@@ -89,11 +90,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       setRows(Array.isArray(b) ? b : []);
       setProducts(Array.isArray(p) ? p : []);
     } catch (e: any) { setErr(e?.message || "error"); setRows([]); }
-    // ترتيب الباكدجات: لو القراءة فشلت بنكمل بالترتيب بالسعر زي الأصل.
+    // ترتيب الباكدجات: فشل القراءة بيقفل الحركة والحفظ، عشان ترتيب
+    // افتراضي ما يكتبش فوق ترتيب المالك اليدوي.
     try {
       const v = await adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar);
       setOrder(parseBundleOrder(v?.[BUNDLE_ORDER_KEY] ?? ""));
-    } catch { setOrder([]); }
+      setOrderFailed(false);
+    } catch { setOrderFailed(true); }
     // صور الباكدجات: لو الملف لسه مش متشغّل في القاعدة، بنكمّل من غير صور.
     try {
       const list = await adminRpc<{ bundle_id: string; image_url: string; position: number | string; is_main: boolean }[]>(
@@ -114,6 +117,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const list = useMemo(() => sortBundlesByOrder(rows ?? [], order), [rows, order]);
 
   async function saveOrder(next: string[]) {
+    if (orderFailed) return;
     setOrdBusy(true); setErr(""); setOrdOk(false);
     try {
       await adminRpc("web_admin_settings_save", { p_values: { [BUNDLE_ORDER_KEY]: next.length ? JSON.stringify(next) : "" } }, session.token, ar);
@@ -125,6 +129,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   // سهم فوق/تحت: بنبدّل مكانين في القايمة اللي شايفها وبنحفظها كلها.
   function move(id: string, dir: -1 | 1) {
+    if (orderFailed || ordBusy) return;
     const ids = list.map((b) => b.id);
     const i = ids.indexOf(id);
     const j = i + dir;
@@ -364,12 +369,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <button className="btn btn-primary" onClick={() => { setOpen(blank()); setPriceText(""); setErr(""); setOk(false); }}><Plus size={16} />{ar ? "باكدج جديد" : "New bundle"}</button>
         <Link href={`/${lang}/bundles`} target="_blank" className="btn border text-xs"><ExternalLink size={14} />{ar ? "صفحة الباكدجات على الموقع" : "Bundles page on the site"}</Link>
         {order.length > 0 && (
-          <button className="btn border text-xs" onClick={() => saveOrder([])} disabled={ordBusy}>
+          <button className="btn border text-xs" onClick={() => saveOrder([])} disabled={ordBusy || orderFailed}>
             <RotateCcw size={14} />{ar ? "ترتيب افتراضي (بالسعر)" : "Default order (by price)"}
           </button>
         )}
         {ordOk && <span className="flex items-center gap-1 text-xs font-bold text-green-700"><Check size={14} />{ar ? "الترتيب اتحفظ" : "Order saved"}</span>}
       </div>
+      {orderFailed && (
+        <Banner>
+          {ar ? "مش قادرين نحمّل ترتيب الباكدجات المحفوظ، فالحركة مقفولة عشان الترتيب اليدوي ما يتمسحش. " : "Could not load the saved bundle order, so moving is locked. "}
+          <button type="button" className="font-bold underline" onClick={() => void load()}>{ar ? "حاول تاني" : "Try again"}</button>
+        </Banner>
+      )}
       {rows && rows.length > 1 && (
         <p className="rounded-lg bg-neutral-50 p-2 text-[11px] text-neutral-600">
           {ar
@@ -404,9 +415,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                 </span>
                 <span className="flex items-center gap-1">
                   <button className="rounded border p-1 text-neutral-600 disabled:opacity-30" title={ar ? "طلّعه فوق" : "Move up"}
-                    onClick={() => move(b.id, -1)} disabled={ordBusy || bi === 0}><ArrowUp size={14} /></button>
+                    onClick={() => move(b.id, -1)} disabled={ordBusy || orderFailed || bi === 0}><ArrowUp size={14} /></button>
                   <button className="rounded border p-1 text-neutral-600 disabled:opacity-30" title={ar ? "نزّله تحت" : "Move down"}
-                    onClick={() => move(b.id, 1)} disabled={ordBusy || bi === list.length - 1}><ArrowDown size={14} /></button>
+                    onClick={() => move(b.id, 1)} disabled={ordBusy || orderFailed || bi === list.length - 1}><ArrowDown size={14} /></button>
                 </span>
                 <button className="text-neutral-500 hover:text-red-700" onClick={() => remove(b.id)} disabled={busy}><Trash2 size={16} /></button>
               </li>

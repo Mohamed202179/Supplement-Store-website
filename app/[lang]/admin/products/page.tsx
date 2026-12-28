@@ -52,9 +52,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [saved, setSaved] = useState(false);
   // صور المنتجات: product_id ← صوره مرتّبة. null = لسه بتتحمّل.
   const [imgs, setImgs] = useState<Record<string, Img[]> | null>(null);
+  const [imgsFailed, setImgsFailed] = useState(false);
   const [imgNeedsSql, setImgNeedsSql] = useState(false);
   // صور الأنواع: variant_id ← صوره مرتّبة (sql/22_web_variant_images.sql).
   const [vImgs, setVImgs] = useState<Record<string, Img[]> | null>(null);
+  const [vImgsFailed, setVImgsFailed] = useState(false);
   const [vNeedsSql, setVNeedsSql] = useState(false);
   // الخصومات: variant_id ← عروضه. ومسودة خانة الخصم لكل نوع قبل الحفظ.
   const [offers, setOffers] = useState<Record<string, Offer[]> | null>(null);
@@ -82,6 +84,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // صور المنتجات كلها مرة واحدة: الشاشة بتجمّعها بالمنتج اللي بيفتح.
   useEffect(() => {
     let live = true;
+    setImgsFailed(false);
     adminRpc<{ product_id: string; image_url: string; position: number | string; is_main: boolean }[]>("web_admin_product_images", {}, session.token, ar)
       .then((rows) => {
         if (!live) return;
@@ -94,16 +97,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       })
       .catch((e: any) => {
         if (!live) return;
-        setImgs({});
+        // فشل القراءة مش قائمة فارغة: القائمة بتتقفل لحد إعادة محاولة.
+        setImgsFailed(true);
         if (isMissingFn(e)) setImgNeedsSql(true);
         else setError(e?.message || "error");
       });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, retry]);
 
   // صور الأنواع كلها مرة واحدة، بنفس طريقة صور المنتجات.
   useEffect(() => {
     let live = true;
+    setVImgsFailed(false);
     adminRpc<{ variant_id: string; image_url: string; position: number | string; is_main: boolean }[]>("web_admin_variant_images", {}, session.token, ar)
       .then((rows) => {
         if (!live) return;
@@ -116,12 +121,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       })
       .catch((e: any) => {
         if (!live) return;
-        setVImgs({});
+        setVImgsFailed(true);
         if (isMissingFn(e)) setVNeedsSql(true);
         else setError(e?.message || "error");
       });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, retry]);
 
   useEffect(() => {
     let live = true;
@@ -164,6 +169,19 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // الخصم الشغّال على النوع: نسبة لو موجودة، وإلا مبلغ ثابت (من صفحة العروض).
   function offerOf(vid: string) {
     return pctOf(vid) ?? amountOf(vid) ?? null;
+  }
+  // حالة العرض المحفوظ في المعاينة: فعّال/مجدول/منتهٍ حسب نافذته،
+  // من غير أي تغيير لسياسة الخصم أو توقيته.
+  function offerStatus(vid: string): string {
+    const o = offerOf(vid);
+    if (!o) return "";
+    const now = Date.now();
+    const start = o.starts_at ? Date.parse(o.starts_at) : NaN;
+    const end = o.ends_at ? Date.parse(o.ends_at) : NaN;
+    const fmt = (ms: number) => new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
+    if (Number.isFinite(start) && start > now) return ar ? `العرض مجدول ويبدأ ${fmt(start)}` : `Offer scheduled, starts ${fmt(start)}`;
+    if (Number.isFinite(end) && end <= now) return ar ? `العرض منتهٍ (${fmt(end)})` : `Offer ended (${fmt(end)})`;
+    return ar ? "العرض فعّال دلوقتي" : "Offer is live now";
   }
   // نوع الخصم اللي في الخانة: المسودة، وإلا المحفوظ، وإلا نسبة.
   function discKind(v: Variant): "percent" | "amount" {
@@ -393,7 +411,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               </div>
             )}
 
-            <ImageList ar={ar} list={imgs === null ? null : (imgs[open.id] ?? [])}
+            <ImageList ar={ar} loadFailed={imgsFailed} onRetry={() => setRetry((n) => n + 1)} list={imgs === null ? null : (imgs[open.id] ?? [])}
               empty={ar ? "مفيش صور زيادة للمنتج ده. اللي فوق هي الصورة الوحيدة." : "No extra photos for this product. The URL above is the only image."}
               sqlFile="sql/17_web_product_images.sql"
               onChange={(next) => saveImgs(open.id, next)}
@@ -449,6 +467,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                       {discPreview(v)}
                     </p>
                   )}
+                  {offerStatus(v.id) && (
+                    <p className="mt-1 text-[11px] font-bold text-neutral-600">{offerStatus(v.id)}</p>
+                  )}
                   {amountOf(v.id) && (
                     <p className="mt-1 text-[11px] text-neutral-500">
                       {ar ? "عليه كمان عرض بمبلغ ثابت من صفحة العروض." : "Also has a fixed-amount offer from the Offers page."}
@@ -458,7 +479,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                     <p className="text-[11px] font-bold text-brand-700">
                       {ar ? "صور النوع ده (اختياري)" : "Photos for this variant (optional)"}
                     </p>
-                    <ImageList ar={ar} list={vImgs === null ? null : (vImgs[v.id] ?? [])}
+                    <ImageList ar={ar} loadFailed={vImgsFailed} onRetry={() => setRetry((n) => n + 1)} list={vImgs === null ? null : (vImgs[v.id] ?? [])}
                       empty={ar ? "من غير صور خاصة، النوع ده بياخد صور المنتج." : "No photos of its own, so this variant uses the product photos."}
                       sqlFile="sql/22_web_variant_images.sql"
                       onChange={(next) => saveVImgs(v.id, next)}

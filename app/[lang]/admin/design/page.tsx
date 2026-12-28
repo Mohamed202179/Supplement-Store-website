@@ -18,14 +18,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [missing, setMissing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     let live = true;
+    setLoadFailed(false);
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setFont(isSiteFont((v?.font_family ?? "").trim()) ? ((v.font_family).trim() as SiteFont) : "cairo"); })
       .catch((e) => {
         if (!live) return;
+        setLoadFailed(true);
         // الملف ناقص فعلًا = بانر الـ SQL. أي سبب تاني (جلسة، صلاحية، خطأ من الدالة)
         // بيتعرض زي ما هو بدل ما يتلبّس على إنه ملف ناقص.
         setMissing(isMissingFn(e));
@@ -33,10 +37,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         setFont("cairo");
       });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, retry]);
 
   async function save() {
-    if (!font) return;
+    if (!font || loadFailed) return;
     setBusy(true); setError(""); setSaved(false);
     try {
       await adminRpc("web_admin_settings_save", { p_values: { font_family: font } }, session.token, ar);
@@ -51,6 +55,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   return (
     <div className="max-w-2xl space-y-4">
       {missing && <Banner>{dbNotReadyMessage(ar)}</Banner>}
+      {loadFailed && (
+        <Banner>
+          {ar ? "مش قادرين نحمّل الخط المحفوظ، فالتغيير والحفظ مقفولين عشان ما يمسحوش اختيارك. " : "Could not load the saved font, so changing and saving are locked. "}
+          <button type="button" className="font-bold underline" onClick={() => setRetry((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>
+        </Banner>
+      )}
       <p className="text-sm text-neutral-600">
         {ar
           ? "الخط بيطبّق على الموقع كله. الأربعة بيقروا عربي وإنجليزي كويس، والخطوط نفسها محمّلة مع الموقع مش من جوجل."
@@ -59,7 +69,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       <div className="space-y-2">
         {SITE_FONTS.map((f) => (
           <label key={f.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${font === f.id ? "border-brand-600 bg-brand-50" : ""}`}>
-            <input type="radio" name="font" checked={font === f.id} onChange={() => { setFont(f.id); setSaved(false); }} />
+            <input type="radio" name="font" disabled={loadFailed} checked={font === f.id} onChange={() => { setFont(f.id); setSaved(false); }} />
             <span className="flex-1">
               <span className="block text-sm font-black">{ar ? f.ar : f.en}</span>
               <span className="mt-1 block text-lg" style={{ fontFamily: `var(${f.cssVar})` }}>{f.sample}</span>
@@ -69,7 +79,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       </div>
       {error && <ErrorLine>{error}</ErrorLine>}
       <div className="flex items-center gap-3">
-        <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+        <button className="btn btn-primary" onClick={save} disabled={busy || loadFailed}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
         {saved && <SavedLine ar={ar} />}
       </div>
       <p className="text-xs text-neutral-500">

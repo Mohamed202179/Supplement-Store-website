@@ -115,9 +115,9 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
           </button>
           <Link href={`/${lang}`} className="dd-logo">
             {brand.header
-              ? <img src={brand.header.mark} alt={t(brand.name, lang)} width={40} height={26} decoding="async" className="dd-logo-mark" />
+              ? <img src={brand.header.mark} alt="" width={40} height={26} decoding="async" className="dd-logo-mark" />
               : brand.logo
-                ? <img src={brand.logo.mark} alt={t(brand.name, lang)} width={44} height={28} decoding="async" className="dd-logo-mark" />
+                ? <img src={brand.logo.mark} alt={brand.logoHasName ? t(brand.name, lang) : ""} width={44} height={28} decoding="async" className="dd-logo-mark" />
                 : <span className="dd-logo-letter">{brand.logoLetter}</span>}
             {brand.header
               ? <span className="dd-logo-name">{brand.header.word}</span>
@@ -142,9 +142,9 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
               {s ? <X size={19} /> : <Search size={19} />}
             </button>
             <Link href={`/${lang}/account`} className="dd-icon" aria-label={accountLabel} title={accountLabel}><User size={19} /></Link>
-            <button className="dd-icon dd-cart" data-cart-icon aria-label={tr("cart", lang)} onClick={() => cart.setOpen(true)}>
+            <button className="dd-icon dd-cart" data-cart-icon aria-label={cart.count > 0 ? (lang === "ar" ? `فتح السلة، عدد المنتجات ${num(cart.count, lang)}` : `Open cart, ${cart.count} items`) : tr("cart", lang)} onClick={() => cart.setOpen(true)}>
               <ShoppingBag size={20} />
-              {cart.count > 0 && <span className="dd-cart-badge">{num(cart.count, lang)}</span>}
+              {cart.count > 0 && <span className="dd-cart-badge" aria-hidden="true">{num(cart.count, lang)}</span>}
             </button>
           </div>
         </div>

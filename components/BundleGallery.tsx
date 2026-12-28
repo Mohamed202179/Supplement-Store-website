@@ -4,7 +4,7 @@
 // المصغّرات كانت صور ساكتة شكلها تفاعلي والدوس عليها ما بيعملش حاجة.
 // الشارات (وفّر/نفد المخزون) بتيجي children من الصفحة زي ما هي،
 // والباندل اللي ملهوش صور مرفوعة بيوري كولاج منتجاته (fallback).
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import VariantImg from "./VariantImg";
 import type { Lang } from "@/lib/types";
 
@@ -22,7 +22,10 @@ export default function BundleGallery({
   children?: ReactNode;
 }) {
   const [pick, setPick] = useState(0);
-  const shown = images[pick] ?? images[0];
+  // قائمة أقصر بعد تحديث: pick بيتثبت جوه حدودها بدل ما يشاور لصورة غلط.
+  useEffect(() => { if (pick >= images.length) setPick(0); }, [images.length, pick]);
+  const safePick = pick < images.length ? pick : 0;
+  const shown = images[safePick] ?? images[0];
   const thumbs = images.slice(0, 8);
   return (
     <div className="space-y-3">
@@ -42,15 +45,15 @@ export default function BundleGallery({
               type="button"
               onClick={() => setPick(i)}
               aria-label={lang === "ar" ? `${name} — صورة ${i + 1}` : `${name} — photo ${i + 1}`}
-              aria-current={i === pick ? "true" : undefined}
-              className={`block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${i === pick ? "" : "opacity-70 hover:opacity-100"}`}
+              aria-current={i === safePick ? "true" : undefined}
+              className={`block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${i === safePick ? "" : "opacity-70 hover:opacity-100"}`}
             >
               <VariantImg
                 src={url}
                 size="card"
                 sizes="(min-width: 768px) 160px, 25vw"
                 alt=""
-                className={`aspect-square w-full rounded-lg border-2 object-cover ${i === pick ? "border-brand-600" : "border-neutral-200"}`}
+                className={`aspect-square w-full rounded-lg border-2 object-cover ${i === safePick ? "border-brand-600" : "border-neutral-200"}`}
               />
             </button>
           ))}

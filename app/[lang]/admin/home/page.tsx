@@ -45,14 +45,14 @@ function toNum(v: string | undefined, fallback: number) {
   return raw !== "" && Number.isFinite(n) ? n : fallback;
 }
 
-function Field({ label, value, onChange, area, dir, hint }: { label: string; value: string; onChange: (v: string) => void; area?: boolean; dir?: "ltr"; hint?: string }) {
+function Field({ label, value, onChange, area, dir, hint, maxLength }: { label: string; value: string; onChange: (v: string) => void; area?: boolean; dir?: "ltr"; hint?: string; maxLength?: number }) {
   return (
     <label className="block">
       <span className="text-xs font-bold text-neutral-700">{label}</span>
       {area ? (
         <textarea className="input mt-1 min-h-[90px] w-full" value={value} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input className="input mt-1 w-full" dir={dir} value={value} onChange={(e) => onChange(e.target.value)} />
+        <input className="input mt-1 w-full" dir={dir} maxLength={maxLength} value={value} onChange={(e) => onChange(e.target.value)} />
       )}
       {hint && <span className="mt-1 block text-[11px] text-neutral-500">{hint}</span>}
     </label>
@@ -139,6 +139,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (!values) return;
+    if ((values.ui_offer_code ?? "").trim().length > 40) {
+      setError(ar ? "كود عرض الترحيب أطول من ٤٠ حرف، وطلب الشراء هيرفضه. قصّره قبل الحفظ." : "The welcome offer code is longer than 40 characters and checkout will refuse it. Shorten it before saving.");
+      return;
+    }
     setBusy(true); setError("");
     const base: Values = {};
     for (const k of [
@@ -520,8 +524,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <Field
           label={ar ? "كود الكوبون" : "Coupon code"}
           dir="ltr"
+          maxLength={40}
           value={values.ui_offer_code ?? ""}
-          onChange={(v) => set("ui_offer_code", v.toUpperCase())}
+          onChange={(v) => set("ui_offer_code", v.toUpperCase().slice(0, 40))}
           hint={ar ? "لازم يكون نفس الكود اللي عملته في «الكوبونات». سيبه فاضي لو مش عايز النافذة." : "Must match a coupon you created under Coupons. Leave empty to keep the popup off."}
         />
         <Field

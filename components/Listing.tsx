@@ -31,7 +31,10 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
   const r = listFrom(source, categories, { category, q: sp.get("q") || undefined, sort: sp.get("sort") || undefined, inStock: stock === "in", outOfStock: stock === "out", min: num("min"), max: num("max"), brands: sp.getAll("brand"), goals: sp.getAll("goal") });
   // «وصل حديثًا» (كل المنتجات مرتّبة بالأحدث) بيقف عند ٤٥ كارت — كل كارت منتج
   // بيشوفه ويقدر يدوس عليه.
-  const newestView = flatVariants && !category && !sp.get("q") && (sp.get("sort") || "") === "created-descending";
+  // حد الأحدث للعرض غير المفلتر بس: أي فلتر (ماركة/هدف/مخزون/سعر) يلغيه
+  // عشان العدد ما يبقاش مضللًا.
+  const newestView = flatVariants && !category && !sp.get("q") && (sp.get("sort") || "") === "created-descending"
+    && !sp.getAll("brand").length && !sp.getAll("goal").length && !stock && !sp.get("min") && !sp.get("max");
   const items = newestView ? r.items.slice(0, NEWEST_LIMIT) : r.items;
   const total = newestView ? items.length : r.total;
   const all = newestView ? Math.min(r.all, NEWEST_LIMIT) : r.all;
@@ -60,7 +63,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
         </div>
       ) : (
         <>
-          <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{shown.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i < 2 /* أول صف موبايل بأولوية عالية، والباقي lazy */} prefetch={i < 4} />)}</div>
+          <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{shown.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i < 2 /* أول صف موبايل بأولوية عالية، والباقي lazy */} prefetch={false} />)}</div>
           <div className="mt-8 grid justify-items-center gap-2">
             <p ref={statusRef} tabIndex={-1} className="text-sm text-neutral-500 outline-none" aria-live="polite">
               {lang === "ar"

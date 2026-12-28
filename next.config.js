@@ -19,8 +19,9 @@ module.exports = {
       { source: "/favicon.ico", destination: "/brand/dd-favicon.ico", permanent: false },
       // مسارات معروفة بلا بادئة لغة (رابط مكتوب أو خارجي قديم) بتروح
       // لنظيرها العربي بدل 404، زي /shop بالظبط. الـquery بيعدي.
-      ...["collections", "products", "bundles", "cart", "checkout", "account", "search", "about", "faq", "contact", "reviews", "admin"]
+      ...["collections", "products", "bundles", "cart", "checkout", "account", "search", "about", "faq", "contact", "reviews", "admin", "privacy", "shipping", "returns", "terms"]
         .map((p) => ({ source: `/${p}`, destination: `/ar/${p}/`, permanent: false })),
+      { source: "/admin/:path+", destination: "/ar/admin/:path+/", permanent: false },
       { source: "/collections/:slug", destination: "/ar/collections/:slug/", permanent: false },
       { source: "/products/:slug", destination: "/ar/products/:slug/", permanent: false },
       { source: "/bundles/:id", destination: "/ar/bundles/:id/", permanent: false },

@@ -12,7 +12,7 @@ import { notFound } from "next/navigation";
 import { brand } from "@/lib/brand";
 import { getSiteContent } from "@/lib/site";
 import { isLang } from "@/lib/i18n";
-import { t } from "@/lib/format";
+import { t, arDisplayText } from "@/lib/format";
 import SiteLayout from "@/components/SiteLayout";
 import { SITE_URL } from "@/lib/seo";
 
@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: { params: { lang: string } })
   const lang = isLang(params.lang) ? params.lang : "ar";
   const site = await getSiteContent();
   const title = `${t(site.storeName, lang)} | ${t(site.tagline, lang)}`;
-  const description = t(site.heroText, lang);
+  const description = arDisplayText(t(site.heroText, lang), lang);
   return {
     ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
     title,

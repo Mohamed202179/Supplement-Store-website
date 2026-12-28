@@ -34,7 +34,7 @@ import { brand } from "@/lib/brand";
 import { isLang, makeTr, goals as G, type TextOverrides } from "@/lib/i18n";
 import DdGoals from "@/components/DdGoals";
 import DdProductCard from "@/components/DdProductCard";
-import { t, money } from "@/lib/format";
+import { t, money, arDisplayText } from "@/lib/format";
 import type { HomeSectionId } from "@/lib/homeSections";
 
 // preview (اختياري): مسودة الأدمن اللي لسه ما اتحفظتش. بتوصل من /preview/{lang}
@@ -126,9 +126,9 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   const faqPage = await getSitePage("faq");
   // FAQ الرئيسية من نفس صفحة الأسئلة: {free}/{flat} بيتحولوا لأرقام الإعدادات
   // زي صفحة FAQ نفسها (SitePage)، بدل ما يظهروا حرفيًا في الأكورديون.
-  const faqItems = parseQa(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(
+  const faqItems = parseQa(arDisplayText(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(
     fillShippingNumbers(faqPage ? t(faqPage.body, lang) : "", { shippingFlat: site.shippingFlat, freeFrom: site.freeFrom }, lang),
-    lang), lang), lang)).slice(0, 4);
+    lang), lang), lang), lang)).slice(0, 4);
 
   // نافذة عرض الترحيب: بتفتح بس لو فيه كود خصم شغال فعلاً في الكوبونات.
   // الفحص لصلاحية الكوبون بس من غير حد أدنى مصطنع (الفحص القديم بمجموع
@@ -337,7 +337,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
                     return (
                       <span key={`${rep}-${k}`} className="dd-trust-item group" aria-hidden={rep > 0}>
                         <Icon size={24} className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />
-                        <span>{t(site.trust[idx], lang) || tr(k as "trust1", lang)}</span>
+                        <span>{arDisplayText(t(site.trust[idx], lang) || tr(k as "trust1", lang), lang)}</span>
                         <span className="dd-trust-sep" aria-hidden="true" />
                       </span>
                     );
@@ -354,7 +354,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         <div className="stagger container-x grid grid-cols-2 gap-4 py-5 md:grid-cols-4">
           {[[ShieldCheck, "trust1"], [Truck, "trust2"], [RotateCcw, "trust3"], [MessageCircle, "trust4"]].map(([I, k], idx) => {
             const Icon = I as typeof ShieldCheck;
-            return <div key={k as string} className="group flex items-center gap-3 text-sm font-bold"><Icon className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />{t(site.trust[idx], lang) || tr(k as "trust1", lang)}</div>;
+            return <div key={k as string} className="group flex items-center gap-3 text-sm font-bold"><Icon className="text-brand-600 transition duration-300 group-hover:scale-125 group-hover:-rotate-12" />{arDisplayText(t(site.trust[idx], lang) || tr(k as "trust1", lang), lang)}</div>;
           })}
           <div className="col-span-2 md:col-span-4"><EditChip to="template" label={lang === "ar" ? "تعديل الجمل دي" : "Edit these"} /></div>
         </div>

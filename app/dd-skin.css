@@ -440,6 +440,11 @@ a.dd-pick-tile:active { transform: scale(.98); }
      بيصغر ورا، فمحتاجين نستغل عرض الكارت كله ونسيب مساحة تحت. */
   bottom: 2px; inset-inline: -7px;
 }
+/* أوربت برّه الشاشة/تبويب مخفي: الأنيميشن بيقف مكانه وبيكمل من نفس الطور. */
+.dd-cat-orbit.is-paused .dd-orbit-arm,
+.dd-cat-orbit.is-paused .dd-orbit-pos,
+.dd-cat-orbit.is-paused .dd-orbit-tub,
+.dd-cat-orbit.is-paused .dd-orbit-img { animation-play-state: paused; }
 .dd-orbit-arm {
   position: absolute; left: 50%; top: calc(50% - 10px); width: 0; height: 0;
   animation: dd-orbit-spin 6s linear infinite, dd-orbit-z 6s linear infinite;

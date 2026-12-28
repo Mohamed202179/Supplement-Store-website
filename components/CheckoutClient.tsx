@@ -152,6 +152,17 @@ export default function CheckoutClient() {
   // null = الإعدادات ما وصلتش: بنحسب صفر للعرض بس، والسطر بيقول «يتحسب عند الدفع».
   const shipping = useMemo(() => (settings.shipping ? shippingFor(c.subtotal, settings.shipping) : 0), [c.subtotal, settings]);
   const total = Math.max(0, c.subtotal - discount) + shipping;
+  // طرق الدفع من إعدادات المالك (ui_pay_*): مفيش طريقة ثابتة في الكود.
+  // وطريقة التحويل مش بتظهر كجاهزة غير لما رقم الحساب يكون متسجل في الإعدادات.
+  const options = payOptions(settings.pay, { instapay: settings.instapay, vodafoneCash: settings.vodafoneCash });
+  const methods: PaymentMethod[] = options.filter((o) => o.available).map((o) => o.method);
+  const methodsKey = methods.join(",");
+  // طريقة مختارة بقت غير متاحة (إعدادات اتغيرت والصفحة مفتوحة): الاختيار
+  // بيتصفر وما بيتبعتش، والعميل يختار طريقة ظاهرة بنفسه.
+  useEffect(() => {
+    if (method && !methodsKey.split(",").includes(method)) setMethod("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [methodsKey]);
 
   async function applyCoupon() {
     const code = couponInput.trim();
@@ -248,7 +259,7 @@ export default function CheckoutClient() {
     if (sending) return;
     setError("");
     setSessionChoice(false);
-    if (!method) { setError(ar ? "اختار طريقة الدفع" : "Choose a payment method"); return; }
+    if (!method || !methods.includes(method)) { setMethod(""); setError(ar ? "اختار طريقة الدفع" : "Choose a payment method"); return; }
     setSending(true);
     // مفتاح الطلب مربوط بمحتوى المحاولة: لو السلة/البيانات/الدفع اتغيروا بعد
     // محاولة فاشلة، مفتاح جديد — عشان ما يرجعش طلب قديم بـ duplicate ويتمسح
@@ -256,11 +267,22 @@ export default function CheckoutClient() {
     // الملاحظات ومرجع التحويل بره البصمة: تعديلهم بعد محاولة فاشلة ما
     // يولّدش طلبًا مكررًا. والمفتاح محفوظ في sessionStorage فـreload بعد
     // نجاح خفي أو انقطاع رد بيكمّل بنفس المفتاح بدل مفتاح جديد وطلب مكرر.
+    // البصمة مرتبة ومطبعة: إعادة ترتيب نفس السلة أو مسافة زائدة أو صيغة
+    // هاتف مختلفة لنفس الرقم ما تولّدش مفتاحًا جديدًا وطلبًا مكررًا.
+    // التطبيع للبصمة بس، بيانات الطلب المرسلة زي ما هي.
+    const normText = (v: string) => v.trim().replace(/\s+/g, " ");
+    const normPhone = (v: string) => {
+      let d = cleanPhone(v).replace(/\D/g, "");
+      if (d.startsWith("0020")) d = d.slice(4);
+      else if (d.startsWith("20") && d.length === 12) d = d.slice(2);
+      if (d.startsWith("0")) d = d.slice(1);
+      return d;
+    };
     const fingerprint = JSON.stringify([
-      c.lines.map((l) => [l.variantId, l.bundleId ?? "", l.qty]),
-      [form.name, form.phone, form.governorate, form.city, form.address],
+      c.lines.map((l) => [l.variantId, l.bundleId ?? "", l.qty]).sort((a, b) => String(a[0]).localeCompare(String(b[0])) || String(a[1]).localeCompare(String(b[1]))),
+      [normText(form.name), normPhone(form.phone), normText(form.governorate), normText(form.city), normText(form.address)],
       method,
-      coupon?.code ?? "",
+      (coupon?.code ?? "").trim().toUpperCase(),
     ]);
     let key = "";
     try {
@@ -322,7 +344,16 @@ export default function CheckoutClient() {
         setError(localizeStoreError(j?.error, lang, "order"));
         return;
       }
-      setPlaced(j.order as PlacedOrder);
+      // تحقق صارم من شكل النجاح قبل مسح السلة/الكوبون/المفتاح: رد ناقص
+      // الحقول حالة عدم تأكد، والسلة والمفتاح بيفضلوا زي ما هما.
+      const ord = j.order as PlacedOrder | null;
+      if (!ord || typeof ord.invoice_number !== "number" || !Number.isFinite(ord.invoice_number)
+        || typeof ord.total !== "number" || !Number.isFinite(ord.total) || ord.total < 0
+        || typeof ord.state !== "string" || !ord.state.trim()) {
+        setError(ar ? "مش متأكدين إن الطلب وصل ولا لأ. ما تكررش الطلب قبل ما تتأكد مننا أو من «طلباتي»." : "We could not confirm whether your order went through. Please do not place it again before checking with us or in “My orders”.");
+        return;
+      }
+      setPlaced(ord);
       setPlacedUnlinked(Boolean(session) && j.linked === false);
       // الطلب اتأكد: مفتاح المحاولة وكوبونها ما يتلقطوش في طلب جديد.
       try { sessionStorage.removeItem("dd-order-key"); } catch { /* ignore */ }
@@ -336,11 +367,6 @@ export default function CheckoutClient() {
       }
     } finally { clearTimeout(timer); setSending(false); }
   }
-
-  // طرق الدفع من إعدادات المالك (ui_pay_*): مفيش طريقة ثابتة في الكود.
-  // وطريقة التحويل مش بتظهر كجاهزة غير لما رقم الحساب يكون متسجل في الإعدادات.
-  const options = payOptions(settings.pay, { instapay: settings.instapay, vodafoneCash: settings.vodafoneCash });
-  const methods: PaymentMethod[] = options.filter((o) => o.available).map((o) => o.method);
 
   return (
     <div className="container-x py-8">
@@ -495,7 +521,7 @@ export default function CheckoutClient() {
           <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {num(l.qty, lang)}</span><br /><span className="text-xs text-neutral-500"><bdi>{l.variant}</bdi></span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           <div className="flex gap-2">
-            <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if (coupon && v.trim() !== coupon.code) { couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
           </div>
           {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}

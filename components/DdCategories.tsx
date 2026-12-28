@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { productCount } from "@/lib/format";
+import { productCount, arDisplayText } from "@/lib/format";
 import { cardCandidates } from "@/lib/images";
 import CategoryFit from "./CategoryFit";
 import VariantImg from "./VariantImg";
@@ -125,6 +125,20 @@ function OrbitImages({ pool }: { pool: string[] }) {
   const nextRef = useRef(slots);
   const armRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const swappedRef = useRef<(number | null)[]>([]);
+  // الأوربت بيشتغل وهو ظاهر بس: برّه الشاشة أو تبويب مخفي المؤقت
+  // والأنيميشن بيقفوا، فمفيش صور بتتحمل على الفاضي.
+  const rootRef = useRef<HTMLSpanElement>(null);
+  const [active, setActive] = useState(true);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    let intersecting = true;
+    const update = () => setActive(intersecting && !document.hidden);
+    const io = new IntersectionObserver(([e]) => { intersecting = e.isIntersecting; update(); }, { threshold: 0.05 });
+    io.observe(el);
+    document.addEventListener("visibilitychange", update);
+    return () => { io.disconnect(); document.removeEventListener("visibilitychange", update); };
+  }, []);
 
   // القايمة اتغيرت (باندل اتعدل): نبدأ من الأول بنفس ترتيبها.
   useEffect(() => {
@@ -136,9 +150,10 @@ function OrbitImages({ pool }: { pool: string[] }) {
   }, [unique, slots]);
 
   useEffect(() => {
-    if (unique.length <= slots) return;
+    if (!active || unique.length <= slots) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const tick = () => {
+      if (document.hidden) return;
       for (let i = 0; i < slots; i++) {
         const arm = armRefs.current[i];
         if (!arm) continue;
@@ -181,12 +196,12 @@ function OrbitImages({ pool }: { pool: string[] }) {
     const id = window.setInterval(tick, 120);
     tick();
     return () => window.clearInterval(id);
-  }, [unique, slots]);
+  }, [unique, slots, active]);
 
   // تحميل مسبق للصورة الجاية بس، بنسختها الخفيفة اللي هتتعرض فعلًا
   // (مش الأصل الخام)، عشان ما تبانش فاضية لحظة دخولها ورا.
   useEffect(() => {
-    if (unique.length <= slots) return;
+    if (!active || unique.length <= slots) return;
     let idx = nextRef.current % unique.length;
     let guard = 0;
     while (displayed.includes(unique[idx]) && guard < unique.length) {
@@ -196,7 +211,7 @@ function OrbitImages({ pool }: { pool: string[] }) {
     if (guard >= unique.length) return;
     const im = new Image();
     im.src = cardCandidates(unique[idx])[0] ?? unique[idx];
-  }, [displayed, unique, slots]);
+  }, [displayed, unique, slots, active]);
 
   const geo = slots >= 6
     ? { wPx: 42, wCqw: 21.7, rPx: 78, rCqw: 37.7, front: 2.7, back: 0.6 }
@@ -208,7 +223,8 @@ function OrbitImages({ pool }: { pool: string[] }) {
 
   return (
     <span
-      className="dd-cat-orbit dd-cat-orbit--many dd-cat-orbit--pool"
+      ref={rootRef}
+      className={`dd-cat-orbit dd-cat-orbit--many dd-cat-orbit--pool${active ? "" : " is-paused"}`}
       aria-hidden="true"
       style={{
         ["--orb-w" as string]: `calc(min(${geo.wPx}px, ${geo.wCqw}cqw) * ${geo.front})`,
@@ -320,7 +336,12 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
   const pause = () => { window.clearTimeout(resume.current); setPaused(true); };
   const resumeSoon = () => {
     window.clearTimeout(resume.current);
-    resume.current = window.setTimeout(() => setPaused(false), 7000);
+    resume.current = window.setTimeout(() => {
+      // الاستئناف ما يغلبش تركيز كيبورد أو hover لسه جوه السكة.
+      const track = rail.current;
+      if (track && (track.contains(document.activeElement) || track.matches(":hover"))) { resumeSoon(); return; }
+      setPaused(false);
+    }, 7000);
   };
 
   if (!cards.length) return null;
@@ -343,6 +364,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
         onMouseLeave={resumeSoon}
         onTouchStart={pause}
         onTouchEnd={resumeSoon}
+        onTouchCancel={resumeSoon}
         onFocus={pause}
         onBlur={resumeSoon}
       >
@@ -367,7 +389,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
             </span>
             <span className="dd-cat-foot">
               <span className="dd-cat-text">
-                <strong>{c.label}</strong>
+                <strong>{arDisplayText(c.label, lang)}</strong>
                 {c.count !== null && (
                   // عدد المنتجات مش بيتعرض للعميل (طلب المالك 2026-12-28) — سايبينه
                   // لقارئ الشاشة بس، ومن غير أي مساحة في البلاطة، وبصياغة عدد صح.

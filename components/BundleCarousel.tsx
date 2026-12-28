@@ -39,14 +39,18 @@ export default function BundleCarousel({ count, lang, children }: { count: numbe
     const max = measureMax();
     setMaxIdx(max);
     const target = Math.max(0, Math.min(max, i));
-    t.scrollTo({ left: (rtl ? -1 : 1) * target * stepSize(), behavior: "smooth" });
+    const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    t.scrollTo({ left: (rtl ? -1 : 1) * target * stepSize(), behavior: reduced ? "auto" : "smooth" });
     setIdx(target);
   }
 
   useEffect(() => {
     const t = track.current;
     if (!t) return;
-    const sync = () => {
+    // تجميع القياس في rAF: أحداث سكرول كتيرة في فريم واحد = قياس واحد.
+    let syncRaf = 0;
+    const syncNow = () => {
+      syncRaf = 0;
       const max = measureMax();
       setMaxIdx(max);
       const s = stepSize();
@@ -54,7 +58,8 @@ export default function BundleCarousel({ count, lang, children }: { count: numbe
       const i = Math.min(max, Math.max(0, Math.round(Math.abs(t.scrollLeft) / s)));
       setIdx((prev) => (prev === i ? prev : i));
     };
-    sync();
+    const sync = () => { if (!syncRaf) syncRaf = requestAnimationFrame(syncNow); };
+    syncNow();
     // القياس الأول ممكن يسبق اكتمال التخطيط/الخطوط فالنقط تفضل بعدد الكروت؛
     // إعادة قياس بعد فريم وبعد لحظة بتظبطها من غير ما المستخدم يضغط حاجة.
     const raf = requestAnimationFrame(sync);
@@ -65,6 +70,7 @@ export default function BundleCarousel({ count, lang, children }: { count: numbe
     ro?.observe(t);
     window.addEventListener("resize", sync);
     return () => {
+      if (syncRaf) cancelAnimationFrame(syncRaf);
       cancelAnimationFrame(raf);
       timers.forEach(clearTimeout);
       t.removeEventListener("scroll", sync);

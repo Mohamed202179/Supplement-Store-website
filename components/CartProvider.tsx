@@ -13,6 +13,40 @@ interface Ctx {
 const C = createContext<Ctx | null>(null);
 const KEY = "store_cart_v1";
 
+// سقوف API الطلبات الحالية: كمية باندل ≤١٠ وسطور باندل ≤٢٠ (منتج ≤٢٠/٥٠ سطر).
+// الواجهة والسلة بيقفوا عند نفس الحدود برسالة واضحة بدل رفض عند الدفع.
+const BUNDLE_QTY_CAP = 10;
+const BUNDLE_LINES_CAP = 20;
+
+// تحقق واحد للسلة المحفوظة، بيستخدم عند التحميل ومزامنة التبويبات.
+function parseCart(rawText: string | null): CartLine[] {
+  try {
+    const raw = JSON.parse(rawText || "[]");
+    const merged = new Map<string, CartLine>();
+    if (Array.isArray(raw)) for (const l of raw.slice(0, 50)) {
+      if (!l || typeof l.variantId !== "string" || !l.variantId || l.variantId.length > 64) continue;
+      if (!Number.isFinite(l.price) || l.price < 0 || l.price > 1000000) continue;
+      if (!Number.isInteger(l.qty) || l.qty <= 0) continue;
+      const isBundle = typeof l.bundleId === "string" && !!l.bundleId;
+      const qtyCap = isBundle ? BUNDLE_QTY_CAP : 20;
+      const line: CartLine = {
+        variantId: l.variantId,
+        ...(isBundle ? { bundleId: l.bundleId.slice(0, 64) } : {}),
+        slug: String(l.slug ?? "").slice(0, 64), name: String(l.name ?? "").slice(0, 200),
+        variant: String(l.variant ?? "").slice(0, 200), price: l.price,
+        qty: Number.isInteger(l.maxQty) && l.maxQty === 0 ? Math.min(l.qty, qtyCap) : Math.min(l.qty, qtyCap, Number.isInteger(l.maxQty) && l.maxQty > 0 ? l.maxQty : qtyCap),
+        ...(Number.isInteger(l.maxQty) && l.maxQty >= 0 ? { maxQty: Math.min(l.maxQty, qtyCap) } : {}), categoryId: String(l.categoryId ?? "").slice(0, 64),
+        brand: String(l.brand ?? "").slice(0, 100),
+        ...(typeof l.image === "string" && /^https?:\/\//.test(l.image) ? { image: l.image.slice(0, 500) } : {}),
+      };
+      const prev = merged.get(line.variantId);
+      merged.set(line.variantId, prev ? { ...prev, qty: prev.maxQty === 0 ? Math.min(qtyCap, prev.qty + line.qty) : Math.min(qtyCap, prev.maxQty ?? qtyCap, prev.qty + line.qty) } : line);
+    }
+    let bundles = 0;
+    return [...merged.values()].filter((l) => !l.bundleId || ++bundles <= BUNDLE_LINES_CAP);
+  } catch { return []; }
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [open, setOpen] = useState(false);
@@ -40,34 +74,28 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const onCartPage = /^\/(ar|en)\/cart\/?$/.test(path ?? "");
   const setOpenGuarded = (v: boolean) => { if (v && onCartPage) return; setOpen(v); };
   const [ready, setReady] = useState(false);
+  const lastWritten = useRef<string | null>(null);
   useEffect(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(KEY) || "[]");
-      const merged = new Map<string, CartLine>();
-      if (Array.isArray(raw)) for (const l of raw.slice(0, 50)) {
-        if (!l || typeof l.variantId !== "string" || !l.variantId || l.variantId.length > 64) continue;
-        if (!Number.isFinite(l.price) || l.price < 0 || l.price > 1000000) continue;
-        if (!Number.isInteger(l.qty) || l.qty <= 0) continue;
-        const line: CartLine = {
-          variantId: l.variantId,
-          ...(typeof l.bundleId === "string" && l.bundleId ? { bundleId: l.bundleId.slice(0, 64) } : {}),
-          slug: String(l.slug ?? "").slice(0, 64), name: String(l.name ?? "").slice(0, 200),
-          variant: String(l.variant ?? "").slice(0, 200), price: l.price,
-          // maxQty صفر = بقى غير متاح: السطر بيفضل بكمّيته ومتعلّم،
-          // حذفه قرار المالك/العميل مش حذف صامت عند التحميل.
-          qty: Number.isInteger(l.maxQty) && l.maxQty === 0 ? Math.min(l.qty, 20) : Math.min(l.qty, 20, Number.isInteger(l.maxQty) && l.maxQty > 0 ? l.maxQty : 20),
-          ...(Number.isInteger(l.maxQty) && l.maxQty >= 0 ? { maxQty: Math.min(l.maxQty, 20) } : {}), categoryId: String(l.categoryId ?? "").slice(0, 64),
-          brand: String(l.brand ?? "").slice(0, 100),
-          ...(typeof l.image === "string" && /^https?:\/\//.test(l.image) ? { image: l.image.slice(0, 500) } : {}),
-        };
-        const prev = merged.get(line.variantId);
-        merged.set(line.variantId, prev ? { ...prev, qty: prev.maxQty === 0 ? Math.min(20, prev.qty + line.qty) : Math.min(20, prev.maxQty ?? 20, prev.qty + line.qty) } : line);
-      }
-      applyLines([...merged.values()]);
-    } catch { /* سلة تالفة = سلة فاضية */ }
+    applyLines(parseCart(localStorage.getItem(KEY)));
     setReady(true);
+    // مزامنة بين التبويبات: أحدث سلة محفوظة بتتطبق بنفس التحقق، فتبويب
+    // قديم ما يكتبش فوق سلة أحدث ولا يعيد سلة بعد checkout في تبويب تاني.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== KEY) return;
+      lastWritten.current = e.newValue;
+      applyLines(parseCart(e.newValue));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (ready) { try { localStorage.setItem(KEY, JSON.stringify(lines)); } catch { /* ممتلئ/ممنوع: السلة تكمل في الذاكرة */ } } }, [lines, ready]);
+  useEffect(() => {
+    if (!ready) return;
+    const text = JSON.stringify(lines);
+    if (text === lastWritten.current) return;
+    lastWritten.current = text;
+    try { localStorage.setItem(KEY, text); } catch { /* ممتلئ/ممنوع: السلة تكمل في الذاكرة */ }
+  }, [lines, ready]);
   // إعادة تسعير السلة من الكتالوج: أول ما السلة تتحمّل، وكل مرة تتفتح. العرض لو
   // خلص (أو بدأ) والسلة لسه فيها، البنود بترجع لسعر المنتج الحالي بدل ما تفضل
   // على سعر وقت الإضافة — نفس الرقم اللي صفحة المنتج والطلب بيحسبوا بيه.
@@ -76,12 +104,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // ما يتجمّدوا وقت الإضافة. باندل اختفى من المصدر بيفضل زي ما هو لحد قرار
   // المالك في إزالته — هنا تحديث سعر/سقف بس، مفيش حذف صامت.
   const bundleIdsKey = lines.filter((l) => l.bundleId).map((l) => l.bundleId as string).sort().join(",");
+  const wasOpen = useRef(false);
+  const repriceDone = useRef(false);
   useEffect(() => {
+    // إعادة التسعير عند التحميل الأول وعند الانتقال للفتح فقط، مش عند الغلق.
+    const justOpened = open && !wasOpen.current;
+    wasOpen.current = open;
     if (!ready || (!idsKey && !bundleIdsKey)) return;
+    if (!justOpened && repriceDone.current) return;
+    repriceDone.current = true;
     let dead = false;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
     fetch("/api/cart-prices/", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: idsKey ? idsKey.split(",") : [], bundleIds: bundleIdsKey ? bundleIdsKey.split(",") : [] }),
+      signal: ctrl.signal,
     })
       .then((r) => r.json().catch(() => null))
       .then((d: { ok?: boolean; prices?: Record<string, number>; bundles?: Record<string, { price: number; max?: number }>; stock?: Record<string, number> } | null) => {
@@ -93,13 +131,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const prices = d.prices ?? {};
         const bundles = d.bundles ?? {};
         const stock = d.stock ?? {};
-        setLines((prev) => {
+        // applyLines عشان linesRef يفضل على أحدث حالة فورًا.
+        const prev = linesRef.current;
+        {
           let changed = false;
           const next = prev.map((l) => {
             if (l.bundleId) {
               const b = bundles[l.bundleId];
               if (!b || !Number.isFinite(b.price) || b.price < 0) return l;
-              const maxQty = Number.isInteger(b.max) && (b.max as number) >= 0 ? Math.min(b.max as number, 20) : l.maxQty;
+              const maxQty = Number.isInteger(b.max) && (b.max as number) >= 0 ? Math.min(b.max as number, BUNDLE_QTY_CAP) : (l.maxQty !== undefined ? Math.min(l.maxQty, BUNDLE_QTY_CAP) : undefined);
               // صفر = غير متاح: السطر بيفضل بكمّيته ومتعلّم «غير متاح»،
               // من غير حذف صامت (قرار الحذف للمالك).
               const qty = maxQty && maxQty > 0 ? Math.min(l.qty, maxQty) : l.qty;
@@ -118,10 +158,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
             changed = true;
             return { ...l, price, qty, ...(maxQty !== undefined ? { maxQty } : {}) };
           });
-          return changed ? next : prev;
-        });
+          if (changed) applyLines(next);
+        }
       })
-      .catch(() => { console.error("[dd-cart] price refresh request failed; keeping current cart prices"); });
+      .catch(() => { console.error("[dd-cart] price refresh request failed; keeping current cart prices"); })
+      .finally(() => clearTimeout(timer));
     return () => { dead = true; };
   }, [ready, open, idsKey, bundleIdsKey]);
   const v = useMemo<Ctx>(() => ({
@@ -130,8 +171,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
     add: (l, qty = 1, openDelay = 0) => {
       const ar = !/^\/en(\/|$)/.test(path ?? "");
-      const freshCap = l.maxQty !== undefined && l.maxQty !== null && Number.isFinite(l.maxQty) ? Math.min(20, Math.max(0, Math.floor(l.maxQty))) : undefined;
-      const cap = freshCap ?? 20;
+      const lineCap = l.bundleId ? BUNDLE_QTY_CAP : 20;
+      const freshCap = l.maxQty !== undefined && l.maxQty !== null && Number.isFinite(l.maxQty) ? Math.min(lineCap, Math.max(0, Math.floor(l.maxQty))) : undefined;
+      const cap = freshCap ?? lineCap;
       const want = Math.max(1, Math.floor(Number.isFinite(qty) ? qty : 1));
       const prev = linesRef.current;
       const existing = prev.find((x) => x.variantId === l.variantId);
@@ -148,7 +190,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // الصفحة الحالية، مش الكمية والسقف بس — فالسلة ما تفضلش على اسم
         // أو سعر قديم. السقف الطازج بيكسب على المحفوظ، فإعادة الإضافة
         // بعد ما المخزون يزيد بتفتح السقف بدل ما تفضل قافلة عند الأقل.
-        const keep = freshCap ?? existing.maxQty ?? 20;
+        const keep = Math.min(lineCap, freshCap ?? existing.maxQty ?? lineCap);
         applyLines(prev.map((x) => x.variantId === l.variantId ? {
           ...x,
           ...(l.bundleId ? { bundleId: l.bundleId } : {}),
@@ -167,6 +209,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // حد ٥٠ سطرًا مميزًا (نفس حد التحميل وAPI الطلبات): الزيادة
         // بتترفض هنا برسالة واضحة بدل ما العميل يكتشف عند الدفع إن
         // الطلب مرفوض أو سطور ضاعت بعد إعادة التحميل.
+        if (l.bundleId && prev.filter((x) => x.bundleId).length >= BUNDLE_LINES_CAP) {
+          showNotice(ar ? "السلة وصلت أقصى عدد باكدجات (٢٠). احذف باكدج الأول عشان تضيف غيره" : "Your cart has the maximum of 20 bundles. Remove one to add another");
+          return;
+        }
         if (prev.length >= 50) {
           showNotice(ar ? "السلة وصلت أقصى عدد أصناف (٥٠). احذف صنف الأول عشان تضيف غيره" : "Your cart has the maximum of 50 different items. Remove one to add another");
           return;
@@ -175,7 +221,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       if (openDelay > 0) setTimeout(() => setOpenGuarded(true), openDelay); else setOpenGuarded(true);
     },
-    setQty: (id, q) => applyLines(!Number.isFinite(q) || q <= 0 ? linesRef.current.filter((x) => x.variantId !== id) : linesRef.current.map((x) => x.variantId === id ? { ...x, qty: x.maxQty === 0 ? Math.min(Math.floor(q), x.qty) : Math.min(Math.floor(q), 20, x.maxQty ?? 20) } : x)),
+    setQty: (id, q) => applyLines(!Number.isFinite(q) || q <= 0 ? linesRef.current.filter((x) => x.variantId !== id) : linesRef.current.map((x) => x.variantId === id ? { ...x, qty: x.maxQty === 0 ? Math.min(Math.floor(q), x.qty) : Math.min(Math.floor(q), x.bundleId ? BUNDLE_QTY_CAP : 20, x.maxQty ?? (x.bundleId ? BUNDLE_QTY_CAP : 20)) } : x)),
     remove: (id) => applyLines(linesRef.current.filter((x) => x.variantId !== id)),
     clear: () => applyLines([]),
   }), [lines, open, onCartPage, path]);

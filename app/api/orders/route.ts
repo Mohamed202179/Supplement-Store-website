@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
   let body: any;
   try {
     const text = await req.text();
-    if (text.length > MAX_BODY_BYTES) return fail("طلب غير صالح", 413);
+    if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) return fail("طلب غير صالح", 413);
     body = JSON.parse(text);
   } catch { return fail("طلب غير صالح"); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail("طلب غير صالح");

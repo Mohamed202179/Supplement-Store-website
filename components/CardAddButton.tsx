@@ -46,7 +46,7 @@ export default function CardAddButton({
   }
   if (!line) {
     return (
-      <Link href={href} className="dd-pc-btn">
+      <Link href={href} prefetch={false} className="dd-pc-btn">
         {CartIco}
         {chooseLabel}
       </Link>
@@ -65,10 +65,11 @@ export default function CardAddButton({
     );
   }
   return (
+    <>
+    <span aria-live="polite" className="sr-only">{added ? addedLabel : ""}</span>
     <button
       type="button"
       className="dd-pc-btn"
-      aria-live="polite"
       onClick={(e) => {
         const delay = flyToCart(e.currentTarget);
         cart.add(line, 1, delay ? delay - 150 : 0);
@@ -80,5 +81,6 @@ export default function CardAddButton({
       {CartIco}
       {added ? addedLabel : addLabel}
     </button>
+    </>
   );
 }

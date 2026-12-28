@@ -8,17 +8,24 @@ export function langPath(path: string, target: StoreLang, search = ""): string {
   return `${mapped}${search ? `?${search}` : ""}`;
 }
 
-// بيتأكد إن الصفحة موجودة قبل ما ينقل؛ مش موجودة = الرئيسية الإنجليزي/العربي.
+// بيتأكد إن الصفحة موجودة قبل ما ينقل؛ مش موجودة فعلًا (404) = الرئيسية
+// الإنجليزي/العربي. عطل عابر في الفحص نفسه (مهلة/شبكة/5xx) ما يطردش العميل
+// من صفحة صالحة: بنروح للمسار المكافئ المتوقع. الـhash بيعدي زي ما هو.
 export async function switchLang(
   push: (href: string) => void,
   path: string,
   target: StoreLang,
   search = ""
 ) {
-  const href = langPath(path, target, search);
+  const hash = typeof window !== "undefined" ? window.location.hash : "";
+  const href = langPath(path, target, search) + hash;
   try {
-    const r = await fetch(href, { method: "HEAD" });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const r = await fetch(langPath(path, target, search), { method: "HEAD", signal: ctrl.signal });
+    clearTimeout(timer);
     if (r.ok) { push(href); return; }
-  } catch { /* الشبكة وقعت: الرئيسية أأمن من 404 */ }
-  push(`/${target}`);
+    if (r.status === 404) { push(`/${target}`); return; }
+    push(href);
+  } catch { push(href); }
 }

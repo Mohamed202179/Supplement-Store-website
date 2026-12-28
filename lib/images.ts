@@ -37,7 +37,8 @@ export type VariantFormat = "webp" | "jpg";
 // والمسار المحفوظ في الأدمن ما بيتلمسش — التحويل طبقة عرض بس.
 export function localCardWebp(url: string): string | null {
   const m = /^\/dd-cards\/([a-z0-9-]+)\.png$/i.exec(url || "");
-  return m ? `/dd-cards/${m[1]}.svg` : null;
+  // ملف WebP مباشرة (موجود جنب الـPNG): أخف من SVG ملفوف base64.
+  return m ? `/dd-cards/${m[1]}.webp` : null;
 }
 
 export function variantCandidates(url: string, size: ImgSize): string[] {

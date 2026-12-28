@@ -42,17 +42,17 @@ export function Select({ label, value, onChange, options }: {
   );
 }
 
-export function RowTools({ ar, index, count, onUp, onDown, onDelete }: {
-  ar: boolean; index: number; count: number; onUp: () => void; onDown: () => void; onDelete: () => void;
+export function RowTools({ ar, index, count, onUp, onDown, onDelete, disabled = false }: {
+  ar: boolean; index: number; count: number; onUp: () => void; onDown: () => void; onDelete: () => void; disabled?: boolean;
 }) {
   return (
     <div className="flex items-center gap-1">
-      <button type="button" onClick={onUp} disabled={index === 0} title={ar ? "طلع" : "Move up"}
+      <button type="button" onClick={onUp} disabled={disabled || index === 0} title={ar ? "طلع" : "Move up"}
         className="rounded border p-1.5 disabled:opacity-30"><ArrowUp size={14} /></button>
-      <button type="button" onClick={onDown} disabled={index === count - 1} title={ar ? "نزّل" : "Move down"}
+      <button type="button" onClick={onDown} disabled={disabled || index === count - 1} title={ar ? "نزّل" : "Move down"}
         className="rounded border p-1.5 disabled:opacity-30"><ArrowDown size={14} /></button>
-      <button type="button" onClick={onDelete} title={ar ? "احذف" : "Delete"}
-        className="rounded border p-1.5 text-red-600"><Trash2 size={14} /></button>
+      <button type="button" onClick={onDelete} disabled={disabled} title={ar ? "احذف" : "Delete"}
+        className="rounded border p-1.5 text-red-600 disabled:opacity-30"><Trash2 size={14} /></button>
     </div>
   );
 }

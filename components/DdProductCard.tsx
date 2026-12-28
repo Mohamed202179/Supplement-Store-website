@@ -10,7 +10,7 @@ import type { Lang, Product } from "@/lib/types";
 // بظل ناعم، براند + اسم + سعر + سطر تفاصيل رمادي + زرار بنفسجي مستدير بأيقونة سلة.
 // من غير نجوم تقييم ولا شارة على الصورة ولا «من» قبل السعر — زي القالب بالظبط.
 // الكارت ده مستخدم في قسم الأكثر مبيعًا بس، وباقي كروت الموقع زي ما هي.
-export default function DdProductCard({ p, lang, texts, priority = false }: { p: Product; lang: Lang; texts?: TextOverrides; priority?: boolean }) {
+export default function DdProductCard({ p, lang, texts, priority = false, prefetch = false }: { p: Product; lang: Lang; texts?: TextOverrides; priority?: boolean; prefetch?: boolean }) {
   const out = !p.variants.some((v) => v.stock > 0);
   // الكارت بيتكلم عن نوع واحد بس: أرخص نوع متاح. صورته واسمه وسعره كلهم منه،
   // عشان ما يحصلش إن الكارت يعرض سعر نوع واسم نوع تاني.
@@ -51,18 +51,18 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
   } : null;
   return (
     <article className="dd-pc">
-      <Link href={href} className="dd-pc-media" aria-label={t(p.name, lang)} tabIndex={-1}>
+      <Link href={href} prefetch={prefetch} className="dd-pc-media" aria-label={t(p.name, lang)} tabIndex={-1}>
         {out
           ? <span className="dd-pc-badge is-out">{tr("outOfStock", lang, texts)}</span>
           : off > 0 && <span className="dd-pc-badge">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}
         {low && <span className="dd-pc-badge is-low">{tr("lowStock", lang, texts)}</span>}
         <span className="dd-pc-visual">
-          <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} className="dd-pc-img" />
+          <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} alt="" className="dd-pc-img" />
         </span>
       </Link>
       <div className="dd-pc-body">
         {p.brand && !nameStartsWithBrand(t(p.name, lang), p.brand) ? <small className="dd-pc-brand">{p.brand}</small> : <small className="dd-pc-brand" aria-hidden="true" />}
-        <Link href={href} className="dd-pc-title">{t(p.name, lang)}</Link>
+        <h3 className="dd-pc-title"><Link href={href} prefetch={prefetch}>{t(p.name, lang)}</Link></h3>
         <div className="dd-pc-price">
           <strong>{money(shownPrice, lang)}</strong>
           {was && was > shownPrice ? <del>{money(was, lang)}</del> : null}

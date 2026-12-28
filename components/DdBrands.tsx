@@ -80,10 +80,12 @@ export default function DdBrands({ lang, logos, brands }: Props) {
             const limit = Math.max(300, ((e.currentTarget as HTMLElement).scrollWidth || 1200) / 2);
             setDx(Math.max(-limit, Math.min(limit, start.current.base + d)));
           }}
-          onPointerUp={() => { draggingRef.current = false; setDragging(false); }}
-          onPointerCancel={() => { draggingRef.current = false; setDragging(false); }}
-          // السحب مش بيفتح لينك: بنلغي الضغطة لو الإصبع اتحرك
-          onClickCapture={(e) => { if (start.current.moved) { e.preventDefault(); e.stopPropagation(); } }}
+          onPointerUp={(e) => { draggingRef.current = false; setDragging(false); const w = (e.currentTarget as HTMLElement).scrollWidth / 2; if (w > 0) setDx((d) => d % w); }}
+          onPointerCancel={(e) => { draggingRef.current = false; setDragging(false); const w = (e.currentTarget as HTMLElement).scrollWidth / 2; if (w > 0) setDx((d) => d % w); }}
+          // السحب مش بيفتح لينك: بنلغي ضغطة السحب مرة واحدة بس، وضغطة
+          // الكيبورد (detail=0) ما بتتلغيش أبدًا. الإزاحة بتتطبّع modulo
+          // عرض مجموعة واحدة عند الرفع، فالشريط ما يبانش فاضي واللفة متماثلة.
+          onClickCapture={(e) => { if (e.detail === 0) return; if (start.current.moved) { start.current.moved = false; e.preventDefault(); e.stopPropagation(); } }}
         >
           {/* مدة اللف بتزيد مع عدد الصور: 3.2 ثانية لكل لوجو — أسرع من الأول بشكل
               ملحوظ (كانت 5.5) ولسه مقروء. */}

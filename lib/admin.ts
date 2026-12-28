@@ -10,6 +10,17 @@ const SCHEMA = brand.data.schema;
 
 export const TOKEN_KEY = "dd_admin_token";
 
+// مهلة لكل نداء حساس: اتصال معلّق ما يعلّقش الدخول/الحفظ/الرفع للأبد.
+// المهلة مش معناها فشل مؤكد — الرسالة بتقول «غير مؤكد» ومفيش إعادة صامتة.
+function timeoutSignal(ms: number): AbortSignal {
+  const ctrl = new AbortController();
+  setTimeout(() => ctrl.abort(), ms);
+  return ctrl.signal;
+}
+function isTimeout(e: unknown): boolean {
+  return e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError");
+}
+
 // bucket صور الموقع (public read، والكتابة للمالك بس — sql/15_web_category_images.sql)
 export const STORAGE_BUCKET = "site-images";
 
@@ -63,11 +74,18 @@ export function clearSession() {
 }
 
 export async function adminSignIn(email: string, password: string, ar: boolean): Promise<AdminSession> {
-  const r = await fetch(`${URL_}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: { apikey: KEY!, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: email.trim(), password }),
-  });
+  let r: Response;
+  try {
+    r = await fetch(`${URL_}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: KEY!, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim(), password }),
+      signal: timeoutSignal(15000),
+    });
+  } catch (e) {
+    if (isTimeout(e)) throw new Error(ar ? "الاتصال طول ومش متأكدين الدخول تم ولا لأ. جرّب تدخل تاني." : "The connection timed out and we are not sure sign-in completed. Try signing in again.");
+    throw e;
+  }
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j?.access_token) {
     throw new Error(j?.error_description || j?.msg || (ar ? "الإيميل أو الباسورد غلط" : "Wrong email or password"));
@@ -103,9 +121,13 @@ async function refreshSession(s: AdminSession): Promise<AdminSession | null> {
       method: "POST",
       headers: { apikey: KEY!, "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: s.refresh }),
+      signal: timeoutSignal(10000),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j?.access_token) return null;
+    // حارس: لو الجلسة اتغيرت أثناء التجديد (خروج أو دخول حساب آخر) ما نكتبش فوقها.
+    const current = loadSession();
+    if (!current || current.refresh !== s.refresh) return current;
     const next: AdminSession = { token: j.access_token as string, email: s.email, refresh: (j.refresh_token as string) || s.refresh };
     saveSession(next);
     return next;
@@ -192,33 +214,41 @@ function failure(fn: string, status: number, text: string, ar: boolean): AdminEr
   return new AdminError(adminErrorMessage({ status, code, message: msg, fn }, ar), status, code);
 }
 
-async function callRpc(fn: string, body: unknown, token: string) {
-  const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
-    method: "POST",
-    headers: {
-      apikey: KEY!, Authorization: `Bearer ${token}`, "Content-Type": "application/json",
-      "Accept-Profile": SCHEMA, "Content-Profile": SCHEMA,
-    },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
+async function callRpc(fn: string, body: unknown, token: string, ar = true) {
+  let r: Response;
+  try {
+    r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: {
+        apikey: KEY!, Authorization: `Bearer ${token}`, "Content-Type": "application/json",
+        "Accept-Profile": SCHEMA, "Content-Profile": SCHEMA,
+      },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: timeoutSignal(30000),
+    });
+  } catch (e) {
+    // مهلة/شبكة في عملية حفظ: النتيجة غير مؤكدة، وما بنعيدش صامتًا.
+    if (isTimeout(e)) throw new AdminError(ar ? "الطلب طول ومش متأكدين وصل ولا لأ. اتأكد من الحالة الحالية قبل ما تعيد الحفظ." : "The request timed out and we are not sure it arrived. Check the current state before saving again.", 0, "timeout");
+    throw e;
+  }
   return { status: r.status, ok: r.ok, text: await r.text() };
 }
 
 export async function adminRpc<T>(fn: string, body: unknown, token: string, ar = true): Promise<T> {
-  let res = await callRpc(fn, body, token);
+  let res = await callRpc(fn, body, token, ar);
   // 401 = التوكن خلص. بنجدده مرة واحدة ونعيد نفس النداء بدل ما نقول له «الجلسة انتهت».
   if (res.status === 401) {
     const cur = loadSession();
     if (cur && cur.token !== token) {
       // نداء تاني جدّد الجلسة أصلًا: بنعيد بالتوكن الجديد على طول.
-      res = await callRpc(fn, body, cur.token);
+      res = await callRpc(fn, body, cur.token, ar);
     } else if (cur) {
       const next = await refreshSessionShared(cur);
       // بنقرا الجلسة تاني بعد الانتظار: ممكن تبقى أجدد من اللي رجع.
       const fresh = loadSession();
       const retryToken = fresh && fresh.token !== token ? fresh.token : next?.token;
-      if (retryToken) res = await callRpc(fn, body, retryToken);
+      if (retryToken) res = await callRpc(fn, body, retryToken, ar);
     }
   }
   if (!res.ok) throw failure(fn, res.status, res.text, ar);
@@ -291,8 +321,15 @@ async function putObject(path: string, data: Encoded, token: string): Promise<st
       "Content-Type": data.type, "cache-control": "31536000", "x-upsert": "true",
     },
     body: data.blob,
+    signal: timeoutSignal(60000),
   });
-  let r = await put(token);
+  let r: Response;
+  try {
+    r = await put(token);
+  } catch (e) {
+    if (isTimeout(e)) throw new Error("رفع الصورة طول ومش متأكدين وصل ولا لأ. اتأكد من الصور الحالية قبل ما ترفع تاني.");
+    throw e;
+  }
   if (r.status === 401) {
     const cur = loadSession();
     if (cur && cur.token !== token) r = await put(cur.token);

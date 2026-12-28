@@ -26,16 +26,20 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   useAdminPreviewValues(rows ? { home_sections: JSON.stringify(rows) } : null);
   const [missing, setMissing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     let live = true;
+    setLoadFailed(false);
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setRows(parseHomeSections(v?.home_sections)); })
       .catch((e) => {
         if (!live) return;
+        setLoadFailed(true);
         // مفيش دالة/جدول في قاعدة البيانات: بنعرض الترتيب الحالي بدل شاشة فاضية.
         // أي سبب تاني بيتعرض زي ما هو.
         setMissing(isMissingFn(e));
@@ -43,10 +47,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         setRows(parseHomeSections(undefined));
       });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, retry]);
 
   async function save() {
-    if (!rows) return;
+    if (!rows || loadFailed) return;
     setBusy(true); setError(""); setSaved(false);
     try {
       await adminRpc("web_admin_settings_save", { p_values: { home_sections: JSON.stringify(rows) } }, session.token, ar);
@@ -61,6 +65,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   return (
     <div className="max-w-2xl space-y-4">
       {missing && <Banner>{dbNotReadyMessage(ar)}</Banner>}
+      {loadFailed && (
+        <Banner>
+          {ar ? "مش قادرين نحمّل ترتيب الأقسام المحفوظ، فالحركة والحفظ مقفولين عشان ما يمسحوش الترتيب. " : "Could not load the saved section order, so moving and saving are locked. "}
+          <button type="button" className="font-bold underline" onClick={() => setRetry((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>
+        </Banner>
+      )}
       <p className="text-sm text-neutral-600">
         {ar
           ? "دي أقسام الصفحة الرئيسية بترتيبها الحالي. طلّع ونزّل بالسهمين، واقفل العين عشان تخفي قسم. أي قسم مخفي مش بيتشال من البيانات، بترجّعه في أي وقت."
@@ -74,26 +84,26 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               <span className="w-6 text-xs font-bold text-neutral-400">{i + 1}</span>
               <span className="flex-1 text-sm font-bold">{ar ? meta.ar : meta.en}</span>
               <button
-                type="button"
+                type="button" disabled={loadFailed}
                 onClick={() => setRows(rows.map((x, j) => (j === i ? { ...x, visible: !x.visible } : x)))}
                 className={`rounded border p-1.5 ${r.visible ? "text-green-700" : "text-neutral-400"}`}
                 title={ar ? "إظهار/إخفاء" : "Show/hide"}
               >
                 {r.visible ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
-              <button type="button" disabled={i === 0} onClick={() => setRows(move(rows, i, i - 1))} className="rounded border p-1.5 disabled:opacity-30"><ArrowUp size={14} /></button>
-              <button type="button" disabled={i === rows.length - 1} onClick={() => setRows(move(rows, i, i + 1))} className="rounded border p-1.5 disabled:opacity-30"><ArrowDown size={14} /></button>
+              <button type="button" disabled={loadFailed || i === 0} onClick={() => setRows(move(rows, i, i - 1))} className="rounded border p-1.5 disabled:opacity-30"><ArrowUp size={14} /></button>
+              <button type="button" disabled={loadFailed || i === rows.length - 1} onClick={() => setRows(move(rows, i, i + 1))} className="rounded border p-1.5 disabled:opacity-30"><ArrowDown size={14} /></button>
             </li>
           );
         })}
       </ul>
       {error && <ErrorLine>{error}</ErrorLine>}
       <div className="flex items-center gap-3">
-        <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+        <button className="btn btn-primary" onClick={save} disabled={busy || loadFailed}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
         {saved && <SavedLine ar={ar} />}
         <button
           type="button"
-          className="btn btn-outline py-2 text-xs"
+          className="btn btn-outline py-2 text-xs" disabled={loadFailed}
           onClick={() => { setRows(parseHomeSections(undefined)); setSaved(false); }}
         >
           {ar ? "رجّع الترتيب الافتراضي" : "Reset to default order"}

@@ -5,13 +5,34 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261228-3";
+const VERSION = "dd-20261228-4";
 const PAGES = VERSION + "-pages";
 const FILES = VERSION + "-files";
+// سقوف مدخلات لكل كاش: تقليم FIFO (الأقدم الأول) عند كل كتابة، عشان الكاش
+// ما يكبرش لحد ما المتصفح يطرد أصل الموقع كله.
+const CAPS = { [PAGES]: 60, [FILES]: 300 };
 
-self.addEventListener("install", () => {
+async function putTrimmed(cacheName, req, res) {
+  const c = await caches.open(cacheName);
+  await c.put(req, res);
+  const keys = await c.keys();
+  const cap = CAPS[cacheName] || 300;
+  for (let i = 0; i < keys.length - cap; i++) await c.delete(keys[i]);
+}
+
+self.addEventListener("install", (event) => {
   // مفيش انتظار: النسخة الجديدة تبقى جاهزة على طول.
   self.skipWaiting();
+  // precache خفيف لصفحتي البداية: أول فتح أوفلاين من الهوم سكرين يلاقي
+  // الرئيسية مكاشة. التنقل نفسه يفضل شبكة-أولًا، فلا سعر قديم أونلاين.
+  event.waitUntil((async () => {
+    for (const path of ["/ar/", "/en/"]) {
+      try {
+        const fresh = await fetch(path, { cache: "no-store" });
+        if (fresh && fresh.ok) await putTrimmed(PAGES, new Request(path), fresh.clone());
+      } catch { /* أوفلاين وقت التثبيت: الصفحة تتكاش عند أول زيارة */ }
+    }
+  })());
 });
 
 self.addEventListener("activate", (event) => {
@@ -43,13 +64,21 @@ self.addEventListener("fetch", (event) => {
 
   // الصفحات: الشبكة الأول، والكاش بس لو الشبكة وقعت.
   if (req.mode === "navigate") {
+    // مسودة معاينة الأدمن ما تتكاشش أبدًا (ممكن تبقى متاحة أوفلاين على جهاز مشترك).
+    if (url.pathname.startsWith("/preview/")) return;
     if (/^\/(ar|en)\/(admin|account|checkout|cart)(\/|$)/.test(url.pathname)) return;
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req, { cache: "no-store" });
         if (fresh && fresh.ok) {
-          const c = await caches.open(PAGES);
-          c.put(req, fresh.clone());
+          // كتابة الكاش منتظرة بـwaitUntil: المتصفح ما يقتلش الـSW قبل ما تخلص.
+          event.waitUntil(putTrimmed(PAGES, req, fresh.clone()).catch(() => {}));
+          return fresh;
+        }
+        // رد 5xx وقت عطل سيرفر: النسخة المكاشة لو موجودة، وإلا الرد نفسه.
+        if (fresh && fresh.status >= 500) {
+          const cached = await caches.match(req);
+          if (cached) return cached;
         }
         return fresh;
       } catch {
@@ -78,8 +107,7 @@ self.addEventListener("fetch", (event) => {
     if (cached) return cached;
     const fresh = await fetch(req);
     if (fresh && fresh.ok) {
-      const c = await caches.open(FILES);
-      c.put(req, fresh.clone());
+      event.waitUntil(putTrimmed(FILES, req, fresh.clone()).catch(() => {}));
     }
     return fresh;
   })());

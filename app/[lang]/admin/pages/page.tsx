@@ -35,12 +35,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [missing, setMissing] = useState(false);
   // أرقام الشحن من الإعدادات، عشان نص الصفحة يتخزن برموزه مش برقم متجمّد.
   const [ship, setShip] = useState<ShippingNumbers>({ shippingFlat: 0, freeFrom: 0 });
 
   useEffect(() => {
     let live = true;
+    setOffline(false);
     adminRpc<PageRow[]>("web_admin_pages", {}, session.token, ar)
       .then((v) => { if (live) setRows(Array.isArray(v) ? v : []); })
       .catch((e) => {
@@ -69,7 +71,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       })
       .catch(() => { if (live) setShip({ shippingFlat: 0, freeFrom: 0 }); });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, retry]);
 
   // صفحة ملهاش صف محفوظ: الحقول بتتفتح بالنص الافتراضي والحفظ بينشئ الصف،
   // بدل رسالة «أول ما تحفظها هتظهر» من غير أي حقل أو زرار.
@@ -108,7 +110,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }
 
   async function save() {
-    if (!current) return;
+    if (!current || offline) return;
     setBusy(true); setError("");
     try {
       await adminRpc("web_admin_page_save", {
@@ -135,6 +137,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               : (ar
                 ? "الصفحات مش محمّلة من قاعدة البيانات دلوقتي، ودي النصوص الافتراضية."
                 : "Pages are not loaded from the database right now; these are the built-in texts.")}
+          {ar ? " التعديل والحفظ مقفولين عشان النص المحفوظ ما يتمسحش. " : " Editing and saving are locked so saved text is not overwritten. "}
+          <button type="button" className="font-bold underline" onClick={() => setRetry((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>
         </Banner>
       )}
       <div className="flex flex-wrap gap-2">
@@ -155,14 +159,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block"><span className="text-xs font-bold">{ar ? "العنوان — عربي" : "Title — Arabic"}</span>
-              <input className="input mt-1 w-full" value={current.title_ar} onChange={(e) => edit({ title_ar: e.target.value })} /></label>
+              <input className="input mt-1 w-full" value={current.title_ar} disabled={offline} onChange={(e) => edit({ title_ar: e.target.value })} /></label>
             <label className="block"><span className="text-xs font-bold">{ar ? "العنوان — إنجليزي" : "Title — English"}</span>
-              <input className="input mt-1 w-full" value={current.title_en} onChange={(e) => edit({ title_en: e.target.value })} /></label>
+              <input className="input mt-1 w-full" value={current.title_en} disabled={offline} onChange={(e) => edit({ title_en: e.target.value })} /></label>
           </div>
           <label className="block"><span className="text-xs font-bold">{ar ? "النص — عربي" : "Text — Arabic"}</span>
-            <textarea className="input mt-1 min-h-[220px] w-full leading-7" value={current.body_ar} onChange={(e) => edit({ body_ar: e.target.value })} /></label>
+            <textarea className="input mt-1 min-h-[220px] w-full leading-7" value={current.body_ar} disabled={offline} onChange={(e) => edit({ body_ar: e.target.value })} /></label>
           <label className="block"><span className="text-xs font-bold">{ar ? "النص — إنجليزي" : "Text — English"}</span>
-            <textarea className="input mt-1 min-h-[180px] w-full leading-7" dir="ltr" value={current.body_en} onChange={(e) => edit({ body_en: e.target.value })} /></label>
+            <textarea className="input mt-1 min-h-[180px] w-full leading-7" dir="ltr" value={current.body_en} disabled={offline} onChange={(e) => edit({ body_en: e.target.value })} /></label>
           <p className="text-xs leading-6 text-neutral-500">
             {ar
               ? "سيب سطر فاضي بين كل فقرة والتانية. عنوان فرعي: ابدأ السطر بـ ## . ليستة: ابدأ كل سطر بـ - . في صفحة الأسئلة، كل عنوان ## بيبقى سؤال في صندوق بيتفتح، واللي بعده الإجابة. أرقام الشحن: اكتب {free} لحد الشحن المجاني و{flat} لسعر الشحن، والموقع بيحط الرقم اللي في «إعدادات المتجر» بدالهم."
@@ -170,7 +174,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           </p>
           {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
           <div className="flex items-center gap-3">
-            <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+            <button className="btn btn-primary" onClick={save} disabled={busy || offline}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
             {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
           </div>
         </div>

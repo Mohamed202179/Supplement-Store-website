@@ -10,6 +10,7 @@ import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBund
 import { isLang, makeTr } from "@/lib/i18n";
 import { money, num, productCount, t } from "@/lib/format";
 import { breadcrumbLd, clip, shareMeta, SITE_URL } from "@/lib/seo";
+import { shareImage } from "@/lib/images";
 import type { Lang } from "@/lib/types";
 
 // صفحة باندل واحدة: الصور، اللي جواه، السعر القديم مشطوب، والتوفير.
@@ -49,7 +50,8 @@ export default async function BundlePage({ params }: { params: { lang: string; i
   const available = bundleAvailable(b);
   // JSON-LD زي صفحات المنتج (كانت ناقصة في الباندلز): نفس السعر والتوفر
   // المعروضين، من غير تقييم مخترع.
-  const jsonImages = images.length ? images : b.items.map((i) => i.image_url).filter(Boolean);
+  // صور JSON-LD بنسخة المشاركة w1200 ومن غير تكرار، بنفس ترتيب المعروض.
+  const jsonImages = [...new Set((images.length ? images : b.items.map((i) => i.image_url).filter(Boolean)).map((u) => shareImage(u as string)).filter(Boolean))];
   const jsonDesc = description || (ar
     ? `باندل فيه ${b.items.map((i) => i.name).join(" و")} بسعر واحد.`
     : `A bundle with ${b.items.map((i) => i.name).join(" and ")} at one price.`);

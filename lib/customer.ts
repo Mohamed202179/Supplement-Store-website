@@ -33,6 +33,19 @@ function timeoutSignal(ms: number): AbortSignal {
   return ctrl.signal;
 }
 
+// مهلة نداء حساس برسالة «غير مؤكد»: العملية ممكن تكون تمت رغم انقطاع الرد،
+// فما بنفترضش فشلها ولا بنعيدها صامتًا.
+async function timedFetch(url: string, init: RequestInit, ms: number, ar: boolean, uncertainAr: string, uncertainEn: string): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: timeoutSignal(ms) });
+  } catch (e) {
+    if (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")) {
+      throw new Error(ar ? uncertainAr : uncertainEn);
+    }
+    throw e;
+  }
+}
+
 // عنوان الصفحة اللي المستخدم واقف عليها، عشان رابط التأكيد أو إعادة التعيين
 // يرجع لنفس الموقع اللي طلبه (المعاينة أو الإنتاج).
 function origin(): string {
@@ -135,11 +148,11 @@ function authError(j: any, ar: boolean, fallback: string) {
 
 export async function signUp(email: string, password: string, fullName: string, phone: string, ar: boolean, lang = "ar"): Promise<{ needsConfirm: boolean }> {
   const to = accountRedirect(lang, "confirmed");
-  const r = await fetch(`${URL_}/auth/v1/signup${to ? `?redirect_to=${encodeURIComponent(to)}` : ""}`, {
+  const r = await timedFetch(`${URL_}/auth/v1/signup${to ? `?redirect_to=${encodeURIComponent(to)}` : ""}`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim(), password, data: { full_name: fullName.trim(), phone: phone.trim() } }),
-  });
+  }, 15000, ar, "الاتصال طول ومش متأكدين الحساب اتعمل ولا لأ. جرّب تسجل دخول الأول، ولو ما نفعش اعمل حساب تاني.", "The connection timed out and we are not sure the account was created. Try signing in first, then sign up again if needed.");
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(authError(j, ar, ar ? "مش قادرين نعمل الحساب، جرّب تاني" : "Could not create the account"));
   if (j?.access_token) { saveCustomer(sessionFromToken(j, email.trim())); return { needsConfirm: false }; }
@@ -147,11 +160,11 @@ export async function signUp(email: string, password: string, fullName: string, 
 }
 
 export async function signIn(email: string, password: string, ar: boolean): Promise<CustomerSession> {
-  const r = await fetch(`${URL_}/auth/v1/token?grant_type=password`, {
+  const r = await timedFetch(`${URL_}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim(), password }),
-  });
+  }, 15000, ar, "الاتصال طول ومش متأكدين الدخول تم ولا لأ. جرّب تدخل تاني.", "The connection timed out and we are not sure sign-in completed. Try signing in again.");
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j?.access_token) throw new Error(authError(j, ar, ar ? "مش قادرين نسجل دخول، جرّب تاني" : "Could not sign in"));
   const s = sessionFromToken(j, email.trim());
@@ -170,11 +183,11 @@ export async function signOut(): Promise<void> {
 
 export async function sendReset(email: string, ar: boolean, lang = "ar"): Promise<void> {
   const to = accountRedirect(lang, "reset");
-  const r = await fetch(`${URL_}/auth/v1/recover${to ? `?redirect_to=${encodeURIComponent(to)}` : ""}`, {
+  const r = await timedFetch(`${URL_}/auth/v1/recover${to ? `?redirect_to=${encodeURIComponent(to)}` : ""}`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim() }),
-  });
+  }, 15000, ar, "الاتصال طول ومش متأكدين الرسالة اتبعتت ولا لأ. استنى شوية وشوف إيميلك قبل ما تطلب تاني.", "The connection timed out and we are not sure the email was sent. Wait a moment and check your inbox before requesting again.");
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
     throw new Error(authError(j, ar, ar ? "مش قادرين نبعت الرسالة، جرّب تاني" : "Could not send the email"));
@@ -184,11 +197,11 @@ export async function sendReset(email: string, ar: boolean, lang = "ar"): Promis
 export async function setPassword(password: string, ar: boolean): Promise<void> {
   const s = await validSession();
   if (!s) throw new Error(ar ? "الرابط انتهى، اطلب رسالة جديدة" : "Link expired, request a new one");
-  const r = await fetch(`${URL_}/auth/v1/user`, {
+  const r = await timedFetch(`${URL_}/auth/v1/user`, {
     method: "PUT",
     headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ password }),
-  });
+  }, 15000, ar, "الاتصال طول ومش متأكدين الباسورد اتغير ولا لأ. جرّب تدخل بالباسورد الجديد الأول.", "The connection timed out and we are not sure the password changed. Try signing in with the new password first.");
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
     throw new Error(authError(j, ar, ar ? "مش قادرين نغير الباسورد" : "Could not change the password"));
@@ -237,6 +250,9 @@ function refreshStored(s: CustomerSession): Promise<CustomerSession | null> {
         }
         return null;
       }
+      // حارس: خروج أو دخول حساب آخر أثناء التجديد ما يتكتبش فوقه.
+      const current = loadCustomer();
+      if (!current || current.refresh_token !== refreshToken) return current;
       const next = sessionFromToken(j, s.email);
       saveCustomer(next);
       return next;
@@ -385,11 +401,11 @@ export async function attachOrder(orderId: string, key: string): Promise<boolean
 
 export async function resendConfirmation(email: string, ar: boolean, lang = "ar"): Promise<void> {
   const to = accountRedirect(lang, "confirmed");
-  const r = await fetch(`${URL_}/auth/v1/resend${to ? `?redirect_to=${encodeURIComponent(to)}` : ""}`, {
+  const r = await timedFetch(`${URL_}/auth/v1/resend${to ? `?redirect_to=${encodeURIComponent(to)}` : ""}`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
     body: JSON.stringify({ type: "signup", email: email.trim() }),
-  });
+  }, 15000, ar, "الاتصال طول ومش متأكدين الرسالة اتبعتت ولا لأ. استنى شوية وشوف إيميلك قبل ما تطلب تاني.", "The connection timed out and we are not sure the email was sent. Wait a moment and check your inbox before requesting again.");
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
     throw new Error(authError(j, ar, ar ? "مش قادرين نبعت الرسالة، جرّب تاني" : "Could not send the email"));

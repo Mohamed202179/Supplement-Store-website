@@ -1,12 +1,17 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { getSiteContent } from "@/lib/site";
+import { isLang } from "@/lib/i18n";
+import { t } from "@/lib/format";
 
-// عنوان تبويب مخصص لصفحة 404 بدل عنوان الرئيسية العام، وnoindex عشان
-// روابط غلط ما تتفهرسش.
-export function generateMetadata({ params }: { params: { lang: string } }): Metadata {
-  const ar = params.lang !== "en";
+// عنوان تبويب مخصص لصفحة 404 باسم المتجر من الإعدادات (زي باقي الصفحات)،
+// وnoindex عشان روابط غلط ما تتفهرسش.
+export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
+  const lang = isLang(params.lang) ? params.lang : "ar";
+  const site = await getSiteContent();
+  const name = t(site.storeName, lang);
   return {
-    title: ar ? "٤٠٤ — الصفحة غير موجودة | ديلي دوز" : "404 — Page not found | Daily Dose",
+    title: lang === "ar" ? `٤٠٤ — الصفحة غير موجودة | ${name}` : `404 — Page not found | ${name}`,
     robots: { index: false, follow: false },
   };
 }

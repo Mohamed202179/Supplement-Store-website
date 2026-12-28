@@ -111,16 +111,27 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // على الشريحة التانية بسرعة زي ما كان بيحصل.
   const isDealSlide = (n: number) => n >= 1 && n <= dealSlides.length;
   const holdFor = (n: number) => (isDealSlide(n) ? DEAL_HOLD_MS : SLIDE_MS);
+  // ضغطة نقطة أثناء انتقال لفة النسخة بتتخزن وتتنفذ بعد الرجوع للأصلية،
+  // بدل ما تضيع والعميل يدوس مرتين.
+  const pendingRef = useRef<number | null>(null);
   const goTo = (n: number) => {
-    if (i >= slides) return;
     const target = ((n % slides) + slides) % slides;
+    if (i >= slides) { pendingRef.current = target; return; }
     setI(i === slides - 1 && target === 0 ? slides : target);
     deadlineRef.current = Date.now() + holdFor(target);
   };
   const resetClone = () => {
     setSnap(true);
     setI(0);
-    requestAnimationFrame(() => requestAnimationFrame(() => setSnap(false)));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      setSnap(false);
+      const pending = pendingRef.current;
+      pendingRef.current = null;
+      if (pending !== null && pending !== 0) {
+        setI(pending);
+        deadlineRef.current = Date.now() + holdFor(pending);
+      }
+    }));
   };
   useEffect(() => {
     if (i !== slides) return;
@@ -239,7 +250,10 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const dealIndex = 1;
   const consultIndex = slides - 1;
   // لو الشريحة الحالية اختفت (عرض خلص) بنرجع لأول شريحة.
-  useEffect(() => { if (i >= slides) setI(0); }, [slides, i]);
+  useEffect(() => {
+    // شريحة اختفت (عرض خلص) أو لفة النسخة: بنرجع للأولى أو للهدف المخزن.
+    if (i > slides) { pendingRef.current = null; setI(0); }
+  }, [slides, i]);
 
   // كل شريحة: اللي المالك كتبه، وإلا النص الافتراضي زي ما كان بالحرف.
   const [s0, s1, s2] = slidesText ?? [];

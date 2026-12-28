@@ -16,7 +16,7 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
   const out = available <= 0;
   // السطر اللي في السلة أصلًا عند السقف: الزرار ما يقولش «اتضاف» والكمية ما زادتش.
   const inCart = cart.lines.find((l) => l.variantId === `bundle:${b.id}`);
-  const cap = Math.min(20, Number.isFinite(available) ? available : inCart?.maxQty ?? 20);
+  const cap = Math.min(10, Number.isFinite(available) ? available : inCart?.maxQty ?? 10) // سقف API الطلبات لكمية الباندل;
   const atCap = !out && !!inCart && inCart.qty >= cap;
 
   function add() {

@@ -107,7 +107,9 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   return (
     <>
       <div className="space-y-5">
-        <div className="flex items-baseline gap-3" aria-live="polite">
+        {/* منطقة حية واحدة لتبديل النوع (سعر + مخزون) بدل إعلانين ورا بعض. */}
+        <p aria-live="polite" className="sr-only">{`${money(v?.price ?? p.price, lang)} — ${out ? tr("outOfStock", lang) : v && v.stock <= 2 ? tr("lowStock", lang) : tr("inStock", lang)}`}</p>
+        <div className="flex items-baseline gap-3">
           <span className="dd-price text-3xl font-black">{money(v?.price ?? p.price, lang)}</span>
           {(() => {
             // السعر المشطوب والشارة من النوع اللي العميل واقف عليه، مش من سعر المنتج
@@ -127,7 +129,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         </div>
         {showFlavorRow && (
           <div>
-            <p className="mb-2 text-sm font-bold">{tr("flavor", lang)}: <span className="font-normal text-neutral-600">{flavorLabelOf(flavorKey(v))}</span></p>
+            <p className="mb-2 text-sm font-bold">{tr("flavor", lang).trim()}: <span className="font-normal text-neutral-600">{flavorLabelOf(flavorKey(v))}</span></p>
             <div className="flex flex-wrap gap-2">
               {flavorKeys.map((k) => {
                 const flavorOut = !stockOf(k, v?.size ?? "");
@@ -138,7 +140,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         )}
         {sizes.length > 0 && (
           <div>
-            <p className="mb-2 text-sm font-bold">{tr("size", lang)}: <span className="font-normal text-neutral-600" dir="ltr">{sizeLabel}</span></p>
+            <p className="mb-2 text-sm font-bold">{tr("size", lang).trim()}: <span className="font-normal text-neutral-600" dir="ltr">{sizeLabel}</span></p>
             {/* حجم واحد بس: سطر «الحجم: …» فوق كفاية (الحجم ظاهر دايمًا)،
                 والـchip كان تكرار لنفس النص من غير اختيار. مع أكتر من
                 حجم الـchips اختيار فعلي وبتفضل زي ما هي. */}
@@ -150,7 +152,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             )}
           </div>
         )}
-        <p aria-live="polite" className={`text-sm font-bold ${out ? "text-red-600" : v && v.stock <= 2 ? "text-amber-700" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : v && v.stock <= 2 ? tr("lowStock", lang) : tr("inStock", lang)}</p>
+        <p className={`text-sm font-bold ${out ? "text-red-600" : v && v.stock <= 2 ? "text-amber-700" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : v && v.stock <= 2 ? tr("lowStock", lang) : tr("inStock", lang)}</p>
         <div ref={main} className="flex gap-3">
           {editMode ? (
             <Link href={`/${lang}/admin/products?variant=${v?.id ?? ""}`} className="btn btn-primary flex-1">

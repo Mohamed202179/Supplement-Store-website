@@ -43,6 +43,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     const maxUses = form.max_uses.trim() === "" ? null : Number(normDigits(form.max_uses));
     const bad = (arMsg: string, enMsg: string) => { setErr(ar ? arMsg : enMsg); setOk(false); };
     if (!code) return bad("اكتب كود الكوبون الأول.", "Type the coupon code first.");
+    if (code.length > 40) return bad("كود الكوبون أطول من ٤٠ حرف، وطلب الشراء هيرفضه. قصّره.", "The coupon code is longer than 40 characters and checkout will refuse it. Shorten it.");
     if (!Number.isFinite(value) || value <= 0) return bad("قيمة الكوبون لازم تكون رقم أكبر من صفر.", "The coupon value must be a number above zero.");
     if (form.kind === "percent" && value > 100) return bad("النسبة لازم تكون 100 أو أقل.", "The percentage must be 100 or less.");
     if (!Number.isFinite(minTotal) || minTotal < 0) return bad("أقل مبلغ للطلب لازم يكون صفر أو أكتر.", "The minimum order must be zero or more.");
@@ -86,8 +87,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <h2 className="text-sm font-black text-brand-700">{ar ? "كوبون جديد" : "New coupon"}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="text-xs font-bold">{ar ? "الكود" : "Code"}</span>
-            <input className="input mt-1 w-full uppercase" dir="ltr" value={form.code} placeholder="SAVE10"
-              onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "") })} /></label>
+            <input className="input mt-1 w-full uppercase" dir="ltr" maxLength={40} value={form.code} placeholder="SAVE10"
+              onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 40) })} /></label>
           <label className="block"><span className="text-xs font-bold">{ar ? "النوع" : "Type"}</span>
             <select className="input mt-1 w-full" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as "percent" | "amount" })}>
               <option value="percent">{ar ? "نسبة %" : "Percent %"}</option>

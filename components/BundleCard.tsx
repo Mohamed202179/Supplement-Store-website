@@ -30,7 +30,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
   const art = images[0] ?? "";
   const [added, setAdded] = useState(false);
   const inCart = cart.lines.find((l) => l.variantId === `bundle:${b.id}`);
-  const cap = Math.min(20, Number.isFinite(left) ? left : inCart?.maxQty ?? 20);
+  const cap = Math.min(10, Number.isFinite(left) ? left : inCart?.maxQty ?? 10) // سقف API الطلبات لكمية الباندل;
   const atCap = !out && !!inCart && inCart.qty >= cap;
 
   const href = `/${lang}/bundles/${b.id}`;
@@ -58,12 +58,12 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
 
   return (
     <article className="dd-bc">
-      <Link href={href} className={`dd-bc-visual${art ? " has-art" : ""}`} aria-label={name}>
+      <Link href={href} prefetch={false} className={`dd-bc-visual${art ? " has-art" : ""}`} aria-label={name}>
         {saving > 0 && pct > 0 && (
           <span className="dd-bc-badge">{ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>
         )}
         {art ? (
-          <VariantImg src={art} size="card" sizes="(min-width: 768px) 480px, 100vw" alt={name} eager className="dd-bc-art" />
+          <VariantImg src={art} size="card" sizes="(min-width: 768px) 480px, 100vw" alt="" eager className="dd-bc-art" />
         ) : (
           <BundleArt items={b.items} />
         )}
@@ -71,7 +71,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
       </Link>
 
       <div className="dd-bc-body">
-        <h3 className="dd-bc-title"><Link href={href}>{name}</Link></h3>
+        <h3 className="dd-bc-title"><Link href={href} prefetch={false}>{name}</Link></h3>
         <ul className="dd-bc-items">
           {b.items.map((it) => {
             // نفس حساب صفحة الباكدج بالحرف: سعر السطر = سعر المنتج × الكمية،

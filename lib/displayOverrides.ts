@@ -81,8 +81,8 @@ const CATEGORY_AR: Record<string, string> = {
   "pre workout": "قبل التمرين",
   "vitamins": "فيتامينات",
   "vitamins & minerals": "فيتامينات ومعادن",
-  "omega 3": "أوميجا 3",
-  "omega-3": "أوميجا 3",
+  "omega 3": "أوميجا ٣",
+  "omega-3": "أوميجا ٣",
   "glutamine": "جلوتامين",
   "bcaa": "BCAA",
   "eaa": "EAA",
@@ -110,7 +110,7 @@ const CATEGORY_AR: Record<string, string> = {
   "l-glutamine": "إل-جلوتامين",
   "mass gainers": "ماس جينر",
   "multivitamins": "مالتي فيتامين",
-  "omega3": "أوميجا 3",
+  "omega3": "أوميجا ٣",
 };
 
 export function categoryNameAr(name: string): string {

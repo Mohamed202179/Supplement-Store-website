@@ -38,6 +38,7 @@ export default function VariantImg({
 }) {
   const candidates = size === "card" ? cardCandidates(full) : variantCandidates(full, size);
   const [attempt, setAttempt] = useState(0);
+  const [srcSetOff, setSrcSetOff] = useState(false);
   const [loaded, setLoaded] = useState(false);
   // فشل نهائي (كل النسخ والأصل): حالة أخيرة بتوقف هيكل التحميل وبتخفي
   // أيقونة الصورة المكسورة، بدل shimmer بيتحرك للأبد. onFinalError زي ما هو.
@@ -50,11 +51,22 @@ export default function VariantImg({
   if (key !== prevKey) {
     setPrevKey(key);
     setAttempt(0);
+    setSrcSetOff(false);
     setLoaded(false);
     setFailed(false);
   }
   const src = candidates[Math.min(attempt, candidates.length - 1)] ?? full;
-  const srcSet = attempt === 0 ? (size === "card" ? cardSrcSet(full) : heroSrcSet(full)) : undefined;
+  const srcSet = attempt === 0 && !srcSetOff ? (size === "card" ? cardSrcSet(full) : heroSrcSet(full)) : undefined;
+  // رجوع واعٍ بـcurrentSrc: نسخة srcset الصغيرة الفاشلة (w400 كارت/w600
+  // هيرو) بتروح للنسخة الأكبر في src، مش للأصل الخام.
+  const advance = (el: HTMLImageElement | null) => {
+    const cur = el?.currentSrc || "";
+    // لسه بنستنى تحميل src الأكبر بعد إطفاء srcset: الفشل القديم ما يقدّمش السلسلة.
+    if (srcSetOff && attempt === 0 && /-w(400|600)\.webp/.test(cur) && !cur.includes(candidates[0])) return;
+    if (srcSet && /-w(400|600)\.webp/.test(cur) && !cur.includes(candidates[0])) { setSrcSetOff(true); return; }
+    if (attempt < candidates.length - 1) setAttempt(attempt + 1);
+    else { setFailed(true); finalErrorRef.current?.(); }
+  };
   // النسخة ممكن تفشل قبل ما React يركّب onError (تحميل مع أول HTML)،
   // فبنقرأ حالة الصورة بنفسنا ونكمّل سلسلة الرجوع للأصل. ونفس الفحص
   // بيعلّم الصورة اللي خلّصت قبل الـhydration إنها محمّلة.
@@ -62,9 +74,9 @@ export default function VariantImg({
     const el = imgRef.current;
     if (!el || !el.complete) return;
     if (el.naturalWidth > 0) { setLoaded(true); return; }
-    if (attempt < candidates.length - 1) setAttempt(attempt + 1);
-    else { setFailed(true); finalErrorRef.current?.(); }
-  }, [src, attempt, candidates.length]);
+    advance(el);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src, srcSet, attempt, candidates.length]);
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -82,11 +94,7 @@ export default function VariantImg({
           ? ({ fetchPriority: "low" } as Record<string, string>)
           : {})}
       onLoad={() => setLoaded(true)}
-      onError={() => {
-        setLoaded(false);
-        if (attempt < candidates.length - 1) setAttempt(attempt + 1);
-        else { setFailed(true); finalErrorRef.current?.(); }
-      }}
+      onError={(e) => { setLoaded(false); advance(e.currentTarget); }}
     />
   );
 }

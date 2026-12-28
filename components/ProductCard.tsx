@@ -12,7 +12,7 @@ import type { Lang, Product } from "@/lib/types";
 export default function ProductCard({ p, lang, texts, priority = false, prefetch = false }: { p: Product; lang: Lang; texts?: TextOverrides; priority?: boolean; prefetch?: boolean }) {
   // ديلي دوز: كل كروت المنتجات بقت بشكل كارت القالب الجديد (زي قسم الأكثر مبيعًا).
   // باقي البراندات على الكارت القديم زي ما هو.
-  if (brand.slug === "daily_dose") return <DdProductCard p={p} lang={lang} texts={texts} priority={priority} />;
+  if (brand.slug === "daily_dose") return <DdProductCard p={p} lang={lang} texts={texts} priority={priority} prefetch={prefetch} />;
   const out = !p.variants.some((v) => v.stock > 0);
   const multi = p.variants.length > 1;
   // نفس قاعدة كارت القالب: سعر وصورة أرخص نوع متاح.
@@ -26,7 +26,7 @@ export default function ProductCard({ p, lang, texts, priority = false, prefetch
   return (
     <Link href={`/${lang}/products/${p.slug}${p.cardVariant ? `?v=${encodeURIComponent(p.cardVariant)}` : ""}`} prefetch={prefetch} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition lift hover:border-neutral-900">
       <div className="relative">
-        <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} className="aspect-square w-full transition group-hover:scale-[1.03]" />
+        <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} alt="" className="aspect-square w-full transition group-hover:scale-[1.03]" />
         {badge && <span className={`absolute top-2 start-2 rounded px-2 py-0.5 text-[11px] font-extrabold ${out ? "bg-neutral-800 text-white" : low ? "bg-amber-100 text-amber-800" : p.badge === "sale" ? "bg-red-600 text-white" : "bg-brand-accent text-black"}`}>{badge}</span>}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">

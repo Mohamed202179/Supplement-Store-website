@@ -92,7 +92,7 @@ export default async function SitePage({
       <div className="container-x pb-12 pt-6">
         <div className="max-w-3xl space-y-4 leading-8 text-neutral-700">
           {blocks.length === 0
-            ? <p className="text-neutral-400">{lang === "ar" ? "الصفحة دي لسه فاضية." : "This page is empty."}</p>
+            ? <p className="text-neutral-500">{lang === "ar" ? "الصفحة دي لسه فاضية." : "This page is empty."}</p>
             : accordion ? <Accordion blocks={blocks} /> : <Blocks blocks={blocks} />}
         </div>
         {children}
@@ -108,6 +108,11 @@ export async function sitePageMetadata(lang: Lang, slug: PageSlug): Promise<Meta
   // والأرقام العربية)، بدل حذف {free}/{flat} وترك جملة بلا أرقام.
   const body = arDigitsText(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(fillShippingNumbers(page?.body[lang] ?? "", site, lang), lang), lang), lang), lang);
   const first = parseBody(body).find((b) => b.kind === "p")?.text ?? "";
-  const desc = clip(first.trim() || t(site.tagline, lang));
-  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, slug);
+  // وصف FAQ خاص بالصفحة بدل أول إجابة، وog:site_name من إعدادات المتجر.
+  const desc = slug === "faq"
+    ? (lang === "ar"
+      ? `إجابات الأسئلة الشائعة عن الطلب والشحن والدفع والاسترجاع في ${t(site.storeName, lang)}.`
+      : `Answers to common questions about ordering, shipping, payment and returns at ${t(site.storeName, lang)}.`)
+    : clip(first.trim() || t(site.tagline, lang));
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, slug, undefined, "website", t(site.storeName, lang));
 }

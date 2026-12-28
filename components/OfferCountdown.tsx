@@ -52,7 +52,13 @@ export default function OfferCountdown({ endsAt, lang, className }: { endsAt: st
   // باقي الصفحة العربية بيفضل بأرقام عربي-هندية زي ما هو.
   const two = (n: number) => String(n).padStart(2, "0");
 
+  // نص ثابت لقارئ الشاشة بوقت النهاية (القاهرة) من غير تحديث حي كل ثانية.
+  const endText = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
+    timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit",
+  }).format(new Date(end));
   return (
+    <>
+    <span className="sr-only">{lang === "ar" ? `العرض ينتهي ${endText} بتوقيت القاهرة` : `Offer ends ${endText} Cairo time`}</span>
     <span className={className ? `dd-cd ${className}` : "dd-cd"} aria-hidden="true">
       {units.map((v, k) => (
         <Fragment key={k}>
@@ -64,5 +70,6 @@ export default function OfferCountdown({ endsAt, lang, className }: { endsAt: st
         </Fragment>
       ))}
     </span>
+    </>
   );
 }

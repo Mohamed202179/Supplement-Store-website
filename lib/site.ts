@@ -25,17 +25,30 @@ const SCHEMA = brand.data.schema;
 
 type Row = { key: string; value: string };
 
-async function view<T>(path: string, ttl = 30): Promise<T[]> {
-  if (!URL_ || !KEY) return [];
+// نتيجة القراءة بتميّز «فشل القراءة» عن «لا إعدادات»: الفشل بيتلوّج بوسم
+// واضح ومهلة محددة، بدل ما يتحول لافتراضيات مضللة بصمت. السياسات نفسها
+// (شحن/دفع/زوار) ما بتتغيرش هنا — الافتراضيات زي ما هي عند الفشل.
+async function view<T>(path: string, ttl = 30): Promise<{ rows: T[]; failed: boolean }> {
+  if (!URL_ || !KEY) return { rows: [], failed: false };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
     const r = await fetch(`${URL_}/rest/v1/${path}`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": SCHEMA },
       next: { revalidate: ttl },
+      signal: ctrl.signal,
     });
-    if (!r.ok) return [];
-    return (await r.json()) as T[];
-  } catch {
-    return [];
+    if (!r.ok) {
+      console.error("[dd-site] settings read failed:", path.split("?")[0], "status", r.status, "; falling back to defaults");
+      return { rows: [], failed: true };
+    }
+    const rows = (await r.json()) as T[];
+    return { rows: Array.isArray(rows) ? rows : [], failed: !Array.isArray(rows) };
+  } catch (e) {
+    console.error("[dd-site] settings read failed:", path.split("?")[0], e instanceof Error ? e.message : "unknown", "; falling back to defaults");
+    return { rows: [], failed: true };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -166,7 +179,7 @@ function cairoWeekEnd(now: Date = new Date()): string {
 }
 
 export async function getSiteContent(preview?: Record<string, string> | null): Promise<SiteContent> {
-  const [rows, dealRows] = await Promise.all([
+  const [{ rows }, { rows: dealRows }] = await Promise.all([
     view<Row>("storefront_settings?select=key,value"),
     // العرض الشغال دلوقتي من جدول العروض (sql/35_web_deal.sql). كاش ١٠ ثواني عشان
     // الشريحة تقلب على العرض اللي بعده قريب من الصفر، من غير ما الصفحة كلها تبقى ديناميك.
@@ -288,7 +301,7 @@ type PageRow = { slug: string; title_ar: string; title_en: string; body_ar: stri
 // صفحة قابلة للتعديل: لو الصف مش موجود في قاعدة البيانات (أو لسه ملف الـ SQL ما اتشغّلش)
 // بترجع النص الافتراضي المدمج، فالموقع بيفضل زي ما هو.
 export async function getSitePage(slug: PageSlug, draft?: Record<string, string> | null): Promise<{ title: L10n; body: L10n } | null> {
-  const rows = await view<PageRow>(`storefront_pages?select=slug,title_ar,title_en,body_ar,body_en&slug=eq.${slug}`);
+  const { rows } = await view<PageRow>(`storefront_pages?select=slug,title_ar,title_en,body_ar,body_en&slug=eq.${slug}`);
   // مسودة المعاينة بتغلب المحفوظ، وبس جوه /preview (الكوكي متسابة على المسار ده).
   const drafted = parseDraftPages(draft)?.[slug];
   const r = drafted ? { slug, ...drafted } : rows[0];
@@ -308,7 +321,7 @@ export async function getSitePage(slug: PageSlug, draft?: Record<string, string>
 
 // لينكات الهيدر والفوتر من الجدول، ولو لسه مفيش صفوف بترجع نفس اللينكات الحالية.
 export async function getSiteLinks(draft?: Record<string, string> | null): Promise<{ header: SiteLink[]; footer: SiteLink[] }> {
-  const rows = await view<SiteLink>(
+  const { rows } = await view<SiteLink>(
     "storefront_links?select=id,kind,grp,label_ar,label_en,target_type,target,category_limit,sort,visible&visible=is.true&order=sort.asc",
   );
   const header = rows.filter((r) => r.kind === "header");
@@ -332,7 +345,7 @@ export async function getSiteLinks(draft?: Record<string, string> | null): Promi
 // صور بلاطات «تسوّق حسب القسم»: قسم من غير صورة بيرجع مش موجود في الماب،
 // والموقع بيرسم التدرّج اللوني بتاعه زي ما هو.
 export async function getCategoryImages(): Promise<Record<string, string>> {
-  const rows = await view<{ category_id: string; image_url: string }>(
+  const { rows } = await view<{ category_id: string; image_url: string }>(
     "storefront_category_images?select=category_id,image_url",
   );
   const out: Record<string, string> = {};
@@ -341,7 +354,7 @@ export async function getCategoryImages(): Promise<Record<string, string>> {
 }
 
 export async function getSiteBranches(): Promise<SiteBranch[]> {
-  const rows = await view<SiteBranch>(
+  const { rows } = await view<SiteBranch>(
     "storefront_branches?select=id,name_ar,name_en,city_ar,city_en,address_ar,address_en,phone,hours_ar,hours_en,map_url,sort,visible&visible=is.true&order=sort.asc",
   );
   return rows.length > 0 ? rows : DEFAULT_BRANCHES;
