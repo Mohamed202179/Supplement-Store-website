@@ -65,6 +65,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // مسودة السعر كنص لكل نوع: التحويل لرقم عند الحفظ بس، عشان «12.5» ما تبقاش 125
   // ومسح الخانة ما يبقاش صفر.
   const [priceText, setPriceText] = useState<Record<string, string>>({});
+  const editRef = useRef("");
+  editRef.current = JSON.stringify({ open, disc, dmode, priceText });
   // فشل تحميل الأقسام/العروض بيبان وبيقفل الحفظ لحد ما ينجح: الحفظ من غيرهم
   // ممكن يمسح قسم أو يلغي خصم وهو مش شايفه.
   const [catsLoaded, setCatsLoaded] = useState(false);
@@ -311,6 +313,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       }
       wants.set(v.id, { want, kind });
     }
+    const snapAtSave = editRef.current;
     setBusy(true); setError("");
     // بنتتبع اللي اتحفظ فعلًا عشان رسالة الفشل تقول الحقيقة: الحفظ مش ذرّي.
     let stage = "";
@@ -349,12 +352,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         setError(ar ? "اتحفظ، بس إعادة تحميل العروض فشلت — الحفظ مقفول لحد ما تتحمّل. حاول تاني من التنبيه فوق." : "Saved, but reloading offers failed — saving is locked until they load. Retry from the notice above.");
       }
       const done: Product = { ...open, variants: open.variants.map((v) => ({ ...v, price: prices.get(v.id)! })) };
-      setOpen(done);
-      setDisc({});
-      setDmode({});
-      setPriceText({});
-      setSaved(true);
       setItems((list) => (list || []).map((p) => (p.id === open.id ? done : p)));
+      if (editRef.current !== snapAtSave) {
+        // تعديل أثناء الحفظ يفضل على الشاشة وما يتحسبش محفوظ.
+        setSaved(false);
+        setError((prev) => prev || (ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again."));
+      } else {
+        setOpen(done);
+        setDisc({});
+        setDmode({});
+        setPriceText({});
+        setSaved(true);
+      }
     } catch (e: any) {
       const msg = e?.message || "error";
       setError(stage ? (ar ? `${stage}، وبعدين وقف الحفظ: ${msg}` : `${stage}, then saving stopped: ${msg}`) : msg);

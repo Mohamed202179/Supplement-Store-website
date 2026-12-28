@@ -129,7 +129,7 @@ export default function CartClient() {
         new Promise<never>((_, reject) => setTimeout(() => reject(new CouponCheckError("unavailable", ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
       ]);
       if (couponSeq.current !== seq) return; // فحص أحدث بدأ: نتيجته هي اللي تثبت
-      if (subtotalRef.current !== subtotalAtStart) return; // السلة اتغيرت أثناء الفحص: نتيجة قديمة ما تثبّتش
+      if (subtotalRef.current !== subtotalAtStart) { setCouponMsg(ar ? "السلة اتغيرت أثناء فحص الكوبون، طبّقه تاني" : "Cart changed while checking the coupon — apply it again"); return; } // السلة اتغيرت أثناء الفحص: نتيجة قديمة ما تثبّتش
       setCoupon(r);
       try { sessionStorage.setItem("dd-coupon", r.code); } catch { /* ignore */ }
       setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
@@ -157,7 +157,7 @@ export default function CartClient() {
               ) : (
                 <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.nameAr || l.name, en: l.nameEn || l.name }, brand: l.brand, image: cartLineImage(l, products) }} size="card" sizes="96px" priority={i === 0} className="h-24 w-24 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
               )}
-              <div className="flex flex-1 flex-col justify-between">
+              <div className="flex min-w-0 flex-1 flex-col justify-between">
                 <div><Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} className="font-bold hover:underline">{cartLineName(l, lang)}</Link><p className="text-sm text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></p></div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center rounded-lg border">
@@ -166,7 +166,7 @@ export default function CartClient() {
                     <button className="flex min-h-11 min-w-11 items-center justify-center p-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(l.bundleId ? 10 : 20, l.maxQty ?? (l.bundleId ? 10 : 20))} aria-label={lang === "ar" ? `زيادة كمية ${cartLineName(l, lang)}` : `Increase quantity of ${cartLineName(l, lang)}`} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                   </div>
                   <button className="inline-flex min-h-11 items-center px-1 text-xs underline" aria-label={lang === "ar" ? `إزالة ${cartLineName(l, lang)} من السلة` : `Remove ${cartLineName(l, lang)} from cart`} onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
-                  <b>{money(l.qty * l.price, lang)}</b>
+                  <b className="shrink-0 whitespace-nowrap">{money(l.qty * l.price, lang)}</b>
                 </div>
                 {l.maxQty === 0 ? (
                   <p role="alert" className="mt-1 text-xs font-bold text-red-700">{ar ? "غير متاح حاليًا — شيله من السلة أو كلّمنا على واتساب" : "Not available right now — remove it from the cart or message us on WhatsApp"}</p>

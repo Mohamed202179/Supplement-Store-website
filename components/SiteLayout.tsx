@@ -16,6 +16,7 @@ import Shell from "@/components/Shell";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import SwRegister from "@/components/SwRegister";
+import MotionGuards from "@/components/MotionGuards";
 import { brand, brandCssVars, type StoreBrand } from "@/lib/brand";
 import { getSiteContent, getSiteLinks, SITE_FONTS } from "@/lib/site";
 import { fixPaymentWording } from "@/lib/paymentWording";
@@ -113,7 +114,7 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
   const footerPages = resolveLinks(links.footer.filter((l) => l.grp === "pages"), lang, cats, site.texts);
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} data-brand={brand.slug} className={fontVars}>
-      <head>{storageOrigin ? <link rel="preconnect" href={storageOrigin} crossOrigin="anonymous" /> : null}<script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
+      <head>{storageOrigin ? <link rel="preconnect" href={storageOrigin} crossOrigin="anonymous" /> : null}<link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" /><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
       <body className="font-sans">
         <a href="#main" className="skip-link">{lang === "ar" ? "تخطي للمحتوى" : "Skip to content"}</a>
         <CatalogProvider products={items} categories={cats}>
@@ -133,6 +134,7 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
         </CatalogProvider>
         <WhatsAppButton number={brandView.whatsapp} lang={lang} />
         {brand.slug === "daily_dose" ? <SwRegister /> : null}
+        <MotionGuards />
       </body>
     </html>
   );

@@ -50,10 +50,18 @@ const AR_ALIASES: Record<string, string> = {
 // منتج Muscle Add في القائمة): الكلمة بتتوزن بمكانها — العلامة والاسم
 // قبل النكهة/المقاس، والوصف آخر حاجة — فالمطابق الحقيقي يتصدّر ومطابقة
 // الوصف العابرة (كلمة muscle في وصف منتج تاني) ما تغرقش النتائج.
-const fields = (p: Product) => ({
-  brand: norm(p.brand ?? ""),
+// علامة/اسم ملزوقين CamelCase (MuscleAdd) بيتفكّوا لكلمات وبيفضل الشكل
+// الملزوق نفسه قابل للبحث، فبحث «muscle add» يلاقي MuscleAdd وبحث
+// «muscleadd» يفضل شغال.
+const splitGlued = (s: string) => {
+  const split = s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+  return split === s ? s : `${split} ${s}`;
+};
+const fields = (p: Product, categoryText = "") => ({
+  brand: norm(splitGlued(p.brand ?? "")),
   // الاسم الحي واحد للغتين: مضاعفته كانت بتصنع عبارة وهمية عبر حد النسختين.
-  name: norm(p.name.ar === p.name.en ? p.name.en : `${p.name.ar} ${p.name.en}`),
+  name: norm(splitGlued(p.name.ar === p.name.en ? p.name.en : `${p.name.ar} ${p.name.en}`)),
+  category: norm(categoryText),
   // كل نوع لوحده: نكهة نوع ومقاس نوع تاني ما يعملوش نوع مش موجود.
   variants: (p.variants ?? []).map((v) => norm(`${v.flavor?.ar ?? ""} ${v.flavor?.en ?? ""} ${v.size}`)),
   desc: norm(p.description.ar === p.description.en ? p.description.en : `${p.description.ar} ${p.description.en}`),
@@ -69,10 +77,15 @@ function fieldWeight(text: string, cands: string[], full: number): number {
   if (!text) return 0;
   const tokens = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   let weak = false;
+  let prefix = false;
   for (const c of cands) {
-    if (tokens.some((tok) => tok === c || tok.startsWith(c))) return full;
+    if (tokens.some((tok) => tok === c)) return full;
+    // بداية كلمة أضعف من الكلمة الكاملة: «muscle» ما تساويش علامة
+    // Muscletech بعلامة Muscle الحقيقية، بس تفضل مطابقة قوية.
+    if (c.length >= 3 && tokens.some((tok) => tok.startsWith(c))) prefix = true;
     if (text.includes(c)) weak = true;
   }
+  if (prefix) return Math.max(2, full - 3);
   return weak ? 1 : 0;
 }
 function wordWeight(f: ReturnType<typeof fields>, w: string): number {
@@ -80,14 +93,15 @@ function wordWeight(f: ReturnType<typeof fields>, w: string): number {
   return Math.max(
     fieldWeight(f.brand, cands, 8),
     fieldWeight(f.name, cands, 6),
+    fieldWeight(f.category, cands, 4),
     fieldWeight(f.desc, cands, 1),
   );
 }
 export interface Relevance { matched: number; strong: number; weight: number }
-export function relevance(p: Product, q: string): Relevance {
+export function relevance(p: Product, q: string, categoryText = ""): Relevance {
   const words = wordsOf(q);
   if (!words.length) return { matched: 0, strong: 0, weight: 0 };
-  const f = fields(p);
+  const f = fields(p, categoryText);
   let matched = 0;
   let strong = 0;
   let weight = 0;
@@ -111,7 +125,7 @@ export function relevance(p: Product, q: string): Relevance {
   if (!matched) return { matched: 0, strong: 0, weight: 0 };
   // العلامة كلها مكتوبة في البحث (Muscle Add) أو العبارة كاملة في الاسم/
   // العلامة: دفعة حاسمة فوق أي مطابقة جزئية.
-  const brandWords = wordsOf(p.brand ?? "");
+  const brandWords = wordsOf(splitGlued(p.brand ?? ""));
   if (brandWords.length && brandWords.every((b) => words.includes(b))) weight += 24;
   const phrase = words.join(" ");
   if (words.length > 1 && (f.name.includes(phrase) || f.brand.includes(phrase))) weight += 16;
@@ -150,9 +164,10 @@ export function listFrom(products: Product[], categories: Category[], q: ListQue
     // مطابقات كلمة واحدة بتفضل كلها وترتيبها بالوزن (علامة/اسم قبل وصف).
     let hits: Map<string, number> | null = null;
     if (q.q) {
+      const catText = new Map(categories.map((c) => [c.id, `${c.name.ar} ${c.name.en}`]));
       const rel = new Map<string, Relevance>();
       for (const p of base) {
-        const r = relevance(p, q.q);
+        const r = relevance(p, q.q, catText.get(p.categoryId) ?? "");
         if (r.matched > 0) rel.set(p.id, r);
       }
       // الحد على المطابقات القوية (علامة/اسم/نوع) مش الوصف، ولو فيه
@@ -191,7 +206,8 @@ export function listFrom(products: Product[], categories: Category[], q: ListQue
 export function suggestFrom(products: Product[], categories: Category[], q: string) {
   // الاقتراحات بنفس صلة وحد صفحة البحث بالحرف: اللي يظهر هنا يفضل
   // ظاهر بعد الضغط، والمصطلحات من نفس القائمة المفلترة.
-  const scored = products.map((p) => ({ p, r: relevance(p, q) })).filter((x) => x.r.matched > 0);
+  const catText = new Map(categories.map((c) => [c.id, `${c.name.ar} ${c.name.en}`]));
+  const scored = products.map((p) => ({ p, r: relevance(p, q, catText.get(p.categoryId) ?? "") })).filter((x) => x.r.matched > 0);
   const floor = relevanceFloor(new Map(scored.map((x) => [x.p.id, x.r])), q);
   const items = scored
     .filter((x) => x.r.strong >= floor)

@@ -38,6 +38,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   useAdminPreviewValues(values as Record<string, string> | null);
   const [busy, setBusy] = useState(false);
+  const valuesRef = useRef<Values | null>(null);
+  valuesRef.current = values;
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [mode, setMode] = useState<"guest" | "account" | null>(null);
@@ -125,11 +127,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       if (v !== ((loaded[t.key] ?? "").trim().toLowerCase() === "on" ? "on" : "off")) payload[t.key] = v;
     }
     if (Object.keys(payload).length === 0) { setSaved(true); return; }
+    const snapAtSave = JSON.stringify(values);
     setBusy(true); setError("");
     try {
       await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
       loadedRef.current = { ...(loadedRef.current ?? {}), ...payload };
-      setSaved(true);
+      if (JSON.stringify(valuesRef.current) !== snapAtSave) { setSaved(false); setError(ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again."); }
+      else setSaved(true);
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
   }
 

@@ -206,7 +206,7 @@ export default function CheckoutClient() {
         new Promise<never>((_, reject) => setTimeout(() => reject(new CouponCheckError("unavailable", ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
       ]);
       if (couponSeq.current !== seq) return;
-      if (subtotalRef.current !== subtotalAtStart) return; // نتيجة فحص على مجموع قديم ما تثبّتش
+      if (subtotalRef.current !== subtotalAtStart) { setCouponMsg(ar ? "السلة اتغيرت أثناء فحص الكوبون، طبّقه تاني" : "Cart changed while checking the coupon — apply it again"); return; } // نتيجة فحص على مجموع قديم ما تثبّتش
       setCoupon(r);
       try { sessionStorage.setItem("dd-coupon", r.code); } catch { /* ignore */ }
       setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
@@ -562,7 +562,7 @@ export default function CheckoutClient() {
         <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5 text-sm">
           <ul className="divide-y">{c.lines.map((l) => (
             <li key={l.variantId} className="flex justify-between gap-3 py-2">
-              <span>{cartLineName(l, lang)} <span className="text-neutral-500">× {num(l.qty, lang)}</span><br /><span className="text-xs text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></span>
+              <span className="min-w-0">{cartLineName(l, lang)} <span className="text-neutral-500">× {num(l.qty, lang)}</span><br /><span className="text-xs text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></span>
                 {l.maxQty === 0 && (
                   <span className="mt-1 flex items-center gap-2">
                     <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-700">{ar ? "غير متاح حاليًا" : "Currently unavailable"}</span>
@@ -570,7 +570,7 @@ export default function CheckoutClient() {
                   </span>
                 )}
               </span>
-              <b>{money(l.price * l.qty, lang)}</b>
+              <b className="shrink-0 whitespace-nowrap">{money(l.price * l.qty, lang)}</b>
             </li>
           ))}</ul>
           {c.lines.some((l) => l.maxQty === 0) && (

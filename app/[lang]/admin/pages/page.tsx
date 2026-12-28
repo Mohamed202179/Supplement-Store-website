@@ -1,7 +1,7 @@
 "use client";
 // The three fixed pages: about, returns and exchange, terms.
 // He edits the text here; the site renders it as paragraphs (a blank line starts a new one).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -32,6 +32,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // بنبدأ بصفحة ليها نص افتراضي، عشان الشاشة متفتحش على خانة فاضية قبل تشغيل الـ SQL.
   const [slug, setSlug] = useState<PageRow["slug"]>("shipping");
   const [busy, setBusy] = useState(false);
+  const rowsRef = useRef<PageRow[] | null>(null);
+  rowsRef.current = rows;
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -116,6 +118,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (!current || offline || shipState !== "ready") return;
+    const snapAtSave = JSON.stringify(current);
     setBusy(true); setError("");
     try {
       await adminRpc("web_admin_page_save", {
@@ -123,7 +126,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_body_ar: retokenizeShipping(current.body_ar, ship),
         p_body_en: retokenizeShipping(current.body_en, ship),
       }, session.token, ar);
-      setSaved(true);
+      const nowRow = (rowsRef.current || []).find((r) => r.slug === current.slug) ?? null;
+      if (JSON.stringify(nowRow) !== snapAtSave) { setSaved(false); setError(ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again."); }
+      else setSaved(true);
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
   }
 

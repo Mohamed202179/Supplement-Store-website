@@ -54,12 +54,27 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   // اللي الكارت كان بيعرضه (نفس الصورة والسعر). الاختيار اليدوي بعد كده زي ما هو.
   // layout effect: اختيار نوع الكارت بيتحسم قبل أول رسم مرئي، من غير
   // لحظة سعر/صورة نوع تاني وبعدين تبديل.
+  const variantReady = useRef(false);
   useLayoutEffect(() => {
     try {
       const wanted = new URLSearchParams(window.location.search).get("v");
       if (wanted && p.variants.some((x) => x.id === wanted)) setVariantId(wanted);
     } catch { /* من غير رابط: النوع الافتراضي زي ما كان */ }
+    variantReady.current = true;
   }, [p.variants]);
+  // الرابط بيتبع النوع المختار: نسخ/مشاركة/تحديث ما يفتحش نوعًا تاني
+  // بسعر وصورة مختلفين. replaceState بس، من غير navigation ولا refetch،
+  // وقيمة v غلط بتتنضف بدل ما تفضل في الرابط.
+  useEffect(() => {
+    if (!variantReady.current || !v) return;
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("v") !== v.id) {
+        url.searchParams.set("v", v.id);
+        window.history.replaceState(window.history.state, "", url.toString());
+      }
+    } catch { /* رابط غير قابل للكتابة: الاختيار نفسه شغال */ }
+  }, [v?.id]);
 
   // بنبلّغ الجاليري بالنوع المختار، عشان يعرض صور النوع ده لو ليه صور.
   const { set: setVariantPick } = useVariantPick();

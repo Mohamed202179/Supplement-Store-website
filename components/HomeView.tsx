@@ -49,7 +49,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     store.listProducts({ sort: "created-descending" }),
     store.listProducts({}),
     // 60 ثانية كاش: الرئيسية تفضل ISR على الحافة، والباكدجات الجديدة تظهر في دقيقة.
-    loadBundles(60),
+    loadBundles(5),
     getCategoryImages(),
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;

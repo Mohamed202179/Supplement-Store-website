@@ -157,3 +157,5 @@ html { overflow-x: clip; }
   .dd-dock, .dd-wa, .wa-pulse, .marquee, .dd-announce { display: none !important; }
   .page-in { animation: none !important; }
 }
+/* شريط متحرك بره الشاشة: animation واقفة لحد ما يرجع في العرض (MotionGuards). */
+.dd-offscreen-paused { animation-play-state: paused !important; }

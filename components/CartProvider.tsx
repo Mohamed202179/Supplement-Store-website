@@ -79,7 +79,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => { pathRef.current = path; }, [path]);
   // الحارس بيقرا المسار وقت التنفيذ لا وقت الجدولة: فتح مؤجل بعد تنقّل
   // لصفحة السلة ما يفتحش الدرج فوقها.
-  const setOpenGuarded = (v: boolean) => { if (v && /^\/(ar|en)\/cart\/?$/.test(pathRef.current ?? "")) return; setOpen(v); };
+  const setOpenGuarded = (v: boolean) => { if (v && /^\/(ar|en)\/(cart|checkout)\/?$/.test(pathRef.current ?? "")) return; setOpen(v); };
   const [ready, setReady] = useState(false);
   const lastWritten = useRef<string | null>(null);
   useEffect(() => {

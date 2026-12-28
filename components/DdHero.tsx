@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { money, num } from "@/lib/format";
 import { useTr } from "./TextProvider";
@@ -49,7 +50,15 @@ type Props = {
 // استشارة واتساب) — بمحتوى الموقع نفسه: العنوان والوصف من إعدادات المالك،
 // وأكبر خصم محسوب من الكتالوج الحقيقي، ورقم واتساب من الإعدادات.
 export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, dealHref, offers, whatsapp, spotlight, slides: slidesText }: Props) {
+  const router = useRouter();
   const tr = useTr();
+  const heroRef = useRef<HTMLElement>(null);
+  const dealRef = useRef<HTMLElement | null>(null);
+  const frozenDealSlug = useRef<string | null>(null);
+  // React 18 ما بيكتبش inert في DOM من JSX هنا، فالشرائح المخفية كانت
+  // روابطها قابلة لتركيز الكيبورد وهي aria-hidden. بنكتبه على العنصر
+  // نفسه بـref callback.
+  const inertRef = (cond: boolean) => (el: HTMLElement | null) => { if (el) (el as HTMLElement & { inert: boolean }).inert = cond; };
   const ar = lang === "ar";
   // شكلين للعرض المتعدد (تجربة للمالك، بتتغيّر من NEXT_PUBLIC_DD_DEAL_ROTATION):
   //   slides = شريحة لكل عرض والنقط بتزيد معاهم
@@ -102,9 +111,44 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     // والتبديل يقف للأبد في الزيارة الجاية للشريحة.
     if (!onDealSlide) { setSwapIdx(0); setDealHoldSrc({ hover: false, focus: false, touch: false }); return; }
     if (live.length < 2 || dealHold) return;
-    const t = setInterval(() => setSwapIdx((n) => (n + 1) % live.length), 2000);
+    const t = setInterval(() => {
+      // مؤشر ثابت أصلًا فوق مكان الشريحة ما بيولّدش mouseenter لما
+      // الشريحة توصل تحته، فبنقرا hover/focus الفعلي لحظة التبديل.
+      const el = dealRef.current;
+      if (el && (el.matches(":hover") || el.contains(document.activeElement))) return;
+      setSwapIdx((n) => (n + 1) % live.length);
+    }, 2000);
     return () => clearInterval(t);
   }, [onDealSlide, live.length, dealHold]);
+  // انتهاء عرض قبل المعروض كان بيزيح الفهرس فيقفز المعروض لمنتج تاني
+  // من غير ما دوره ييجي. بنثبّت على نفس slug لو لسه عايش.
+  const prevLiveKey = useRef("");
+  const prevSwapIdx = useRef(0);
+  const displayedDealSlug = useRef<string | null>(null);
+  useEffect(() => {
+    const key = live.map((o) => o.slug).join("|");
+    const displayed = live.length ? live[swapIdx % live.length]?.slug : undefined;
+    if (prevLiveKey.current && prevLiveKey.current !== key && prevSwapIdx.current === swapIdx && displayedDealSlug.current && live.length) {
+      const idx = live.findIndex((o) => o.slug === displayedDealSlug.current);
+      if (idx >= 0 && idx !== swapIdx % live.length) {
+        prevLiveKey.current = key; prevSwapIdx.current = idx;
+        setSwapIdx(idx);
+        return;
+      }
+    }
+    prevLiveKey.current = key; prevSwapIdx.current = swapIdx;
+    if (displayed) displayedDealSlug.current = displayed;
+  }, [live, swapIdx]);
+  // التركيز جوه شريحة خرجت من العرض (autoplay) ما يفضلش عالق بره الشاشة:
+  // بيتنقل لنقطة الشريحة الحالية. ده مش إيقاف autoplay ولا hover-pause.
+  useEffect(() => {
+    const active = document.activeElement as HTMLElement | null;
+    const slide = active?.closest?.(".dd-slide");
+    if (slide && slide.getAttribute("aria-hidden") === "true") {
+      const dot = heroRef.current?.querySelectorAll<HTMLElement>(".dd-dot")[visual];
+      dot?.focus({ preventScroll: true });
+    }
+  }, [visual]);
   // المؤشر بيتقرا جوه المؤقت عشان الوقفة تتحسب على الشريحة اللي هتيجي.
   const iRef = useRef(0);
   iRef.current = i;
@@ -330,6 +374,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
 
   return (
     <section
+      ref={heroRef}
       className="dd-hero"
       aria-roledescription={ar ? "سلايدر" : "carousel"}
       aria-label={ar ? "الهيرو وعرض الأسبوع والاستشارة المجانية" : "Hero, deal of the week, and free consultation"}
@@ -386,7 +431,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           }}
           onTransitionEnd={() => { if (i === slides) resetClone(); }}
         >
-          <article className="dd-slide" aria-hidden={visual !== 0} inert={visual !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
+          <article ref={inertRef(visual !== 0)} className="dd-slide" aria-hidden={visual !== 0} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
             <picture>
               {img0d && !desktopImgFailed && <source media="(min-width: 768px)" srcSet={heroSrcSet(img0d) ?? img0d} sizes="100vw" />}
               {/* الهيرو كان بيطلب الأصل الخام (253KB) رغم إن نسختيه w600/w1200
@@ -406,7 +451,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
 
           {dealSlides.map((o, k) => (
             // كل عرض شغال: منتج واحد بسعره بعد الخصم والعدّاد على وقت نهايته.
-            <article key={o.slug} className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex + k} inert={visual !== dealIndex + k ? true : undefined} aria-label={ar ? `شريحة ${num(k + 2, lang)} من ${num(slides, lang)}: عرض الأسبوع` : `${k + 2} of ${slides}: Deal of the week`}
+            <article key={o.slug} ref={(el) => { dealRef.current = el; inertRef(visual !== dealIndex + k)(el); }} className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex + k} aria-label={ar ? `شريحة ${num(k + 2, lang)} من ${num(slides, lang)}: عرض الأسبوع` : `${k + 2} of ${slides}: Deal of the week`}
               onMouseEnter={() => setDealHold("hover", true)} onMouseLeave={() => setDealHold("hover", false)}
               onFocus={() => setDealHold("focus", true)}
               onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDealHold("focus", false); }}
@@ -434,7 +479,13 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                   </div>
                   <span className="dd-deal-rule" />
                   <div className="dd-deal-foot">
-                    <Link href={`/${lang}/products/${o.slug}`} className="dd-btn dd-deal-cta">{btn1}</Link>
+                    <Link href={`/${lang}/products/${o.slug}`} prefetch={false} className="dd-btn dd-deal-cta"
+                      onPointerDown={() => { frozenDealSlug.current = o.slug; }}
+                      onClick={(e) => {
+                        const frozen = frozenDealSlug.current;
+                        frozenDealSlug.current = null;
+                        if (frozen && frozen !== o.slug) { e.preventDefault(); router.push(`/${lang}/products/${frozen}`); }
+                      }}>{btn1}</Link>
                     <span className="dd-deal-sub">{tr("trust2", lang)}</span>
                   </div>
                 </div>
@@ -442,7 +493,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             </article>
           ))}
 
-          <article className="dd-slide dd-slide-pick" aria-hidden={visual !== consultIndex} inert={visual !== consultIndex ? true : undefined} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية — اختر هدفك` : `${slides} of ${slides}: Free consultation — pick your goal`}>
+          <article ref={inertRef(visual !== consultIndex)} className="dd-slide dd-slide-pick" aria-hidden={visual !== consultIndex} aria-label={ar ? `${num(slides, lang)} من ${num(slides, lang)}: استشارة مجانية — اختر هدفك` : `${slides} of ${slides}: Free consultation — pick your goal`}>
             <div className="dd-pick-body">
               <p className="dd-pick-eyebrow">{badge2}</p>
               <h2 className="dd-pick-title">{title2}</h2>
@@ -470,7 +521,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
               )}
             </div>
           </article>
-          <article className="dd-slide" aria-hidden="true" inert>
+          <article ref={inertRef(true)} className="dd-slide" aria-hidden="true">
             <picture>
               {img0d && !desktopImgFailed && <source media="(min-width: 768px)" srcSet={heroSrcSet(img0d) ?? img0d} sizes="100vw" />}
               <VariantImg key={desktopImgFailed ? "m" : "d"} src={img0} size="hero" sizes="100vw" className="dd-slide-img" onFinalError={() => setDesktopImgFailed(true)} />

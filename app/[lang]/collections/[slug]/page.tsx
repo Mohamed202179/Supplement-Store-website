@@ -12,8 +12,11 @@ import type { Metadata } from "next";
 import { breadcrumbLd, shareMeta } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
 
-export async function generateStaticParams() { const cats = await store.getCategories(); return ["ar", "en"].flatMap((lang) => ["all", ...cats.map((c) => c.slug)].map((slug) => ({ lang, slug }))); }
-export const dynamicParams = true;
+// ديناميكية عشان أول ٨ كروت يترندروا على السيرفر (فحص continue18):
+// النسخة الثابتة كانت بتطلع «جاري تحميل المنتجات…» وصفر كارت في HTML
+// رغم إن بيانات الكتالوج موجودة في الصفحة أصلًا. بيانات الكتالوج نفسها
+// لسه مكاشة من مصدرها، فده رندر بس مش قراءة قاعدة جديدة كل زيارة.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { lang: string; slug: string } }): Promise<Metadata> {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";

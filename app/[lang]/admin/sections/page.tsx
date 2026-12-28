@@ -1,7 +1,7 @@
 "use client";
 // ترتيب أقسام الصفحة الرئيسية وظهورها: نفس الأقسام اللي في الموقع، والترتيب الافتراضي
 // هو ترتيب الموقع الحالي بالظبط. السهمين بيغيّروا الترتيب، والمفتاح بيخفي القسم.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowDown, ArrowUp, Eye, EyeOff } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -30,6 +30,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
+  const rowsRef = useRef<HomeSectionState[] | null>(null);
+  rowsRef.current = rows;
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
@@ -59,10 +61,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (!rows || loadFailed) return;
+    const snapAtSave = JSON.stringify(rows);
     setBusy(true); setError(""); setSaved(false);
     try {
-      await adminRpc("web_admin_settings_save", { p_values: { home_sections: JSON.stringify(rows) } }, session.token, ar);
-      setSaved(true);
+      await adminRpc("web_admin_settings_save", { p_values: { home_sections: snapAtSave } }, session.token, ar);
+      if (JSON.stringify(rowsRef.current) !== snapAtSave) { setSaved(false); setError(ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again."); }
+      else setSaved(true);
     } catch (e: any) {
       setError(e?.message || "error");
     } finally { setBusy(false); }

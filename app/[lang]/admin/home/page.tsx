@@ -67,6 +67,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // المعاينة بتقرا القيم اللي في الفورم دلوقتي، مش المحفوظة.
   useAdminPreviewValues(values as Record<string, string> | null);
   const [busy, setBusy] = useState(false);
+  const valuesRef = useRef<Values | null>(null);
+  valuesRef.current = values;
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [couponSynced, setCouponSynced] = useState(false);
@@ -189,6 +191,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         return;
       }
     }
+    const snapAtSave = JSON.stringify(values);
     setBusy(true); setError("");
     const base: Values = {};
     for (const k of [
@@ -257,7 +260,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           if (Object.keys(a.values).length) await adminRpc("web_admin_settings_save", { p_values: a.values }, session.token, ar);
           if (loadedValues.current) Object.assign(loadedValues.current, a.values);
           setNeedsSql(a.missing ? [a.missing] : []);
-          setSaved(true);
+          setSaved(JSON.stringify(valuesRef.current) === snapAtSave);
           failure = null;
           break;
         } catch (e: any) {
@@ -306,6 +309,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       } else {
         setCouponSynced(false);
         if (!offerChanged) loadedOffer.current = { code: offerCode, percent: (values.ui_offer_percent ?? "").trim() };
+      }
+      if (JSON.stringify(valuesRef.current) !== snapAtSave) {
+        setSaved(false);
+        setError((prev) => prev || (ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again."));
       }
       if (slidesCorrupt) {
         setError((prev) => prev || (ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en));

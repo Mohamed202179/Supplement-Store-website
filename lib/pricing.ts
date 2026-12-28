@@ -179,29 +179,19 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
     } catch (e) { logPricing("bundle servings request failed", e); }
     const prc = (await pr.json()) as { product_id: string; base_price?: number | string; site_price?: number | string; on_offer?: boolean }[];
     const priceOf = new Map(prc.map((r) => [r.product_id, r]));
-    const cheapest = new Map<string, { site: number; base: number | null }>();
-    // خريطة النوع لمجموعته: product_id بتاع مكوّن الباندل هو variant_id،
-    // بينما slug صفحة المنتج وبحث compare_at بمفتاح المجموعة.
+    // خريطة النوع لمجموعته لslug صفحة المنتج بس. السعر المشطوب لازم ييجي
+    // من صف النوع المكوّن نفسه، مش أرخص نوع في مجموعته: أرخص نوع ممكن
+    // يكون حجمًا تاني بعرض تاني، فالمشطوب كان يصنع توفيرًا وهميًا أو
+    // يخفي خصم المكوّن الحقيقي (فحص continue18).
     const groupOf = new Map<string, string>();
-    for (const r of cat) {
-      const gid = r.group_id ?? r.variant_id;
-      groupOf.set(r.variant_id, gid);
-      const p = priceOf.get(r.variant_id);
-      const site = Number(p?.site_price ?? r.price ?? 0);
-      const cur = cheapest.get(gid);
-      if (!cur || site < cur.site) {
-        cheapest.set(gid, { site, base: p?.on_offer ? Number(p?.base_price ?? r.price ?? 0) || null : null });
-      }
-    }
+    for (const r of cat) groupOf.set(r.variant_id, r.group_id ?? r.variant_id);
     return bundles.map((b) => ({
       ...b,
       items: (b.items ?? []).map((i) => {
         const slug = groupOf.get(i.product_id);
-        // compare_at بمفتاح المجموعة (الخريطة مفهرسة بيه) مش بمعرّف النوع:
-        // قبل كده منتجات مجمّعة كتير ما كانش بيلاقيها البحث فالمشطوب
-        // كان بيبقى سعر السطر نفسه بدل السعر الأصلي للمنتج.
-        const base = cheapest.get(slug ?? i.product_id)?.base ?? null;
         const variant = variantOf.get(i.product_id);
+        const ownPrice = priceOf.get(i.product_id);
+        const base = ownPrice?.on_offer ? Number(ownPrice.base_price ?? variant?.price ?? 0) || null : null;
         const size = variant ? displaySize(slug ?? i.product_id, (variant.size ?? "").trim()) : "";
         const flavor = (variant?.flavor ?? "").trim();
         const servings = servingsOf.get(i.product_id) ?? "";

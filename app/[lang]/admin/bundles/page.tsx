@@ -58,6 +58,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [ok, setOk] = useState(false);
   // مسودة سعر الباكدج كنص (نفس سبب أدمن المنتجات).
   const [priceText, setPriceText] = useState("");
+  const editRef = useRef("");
+  editRef.current = JSON.stringify({ open, priceText });
   const [needsSql, setNeedsSql] = useState(false);
   // ترتيب المالك اليدوي للباكدجات (ui_bundles_order) — نفس الترتيب اللي الموقع بيستخدمه.
   const [order, setOrder] = useState<string[]>([]);
@@ -185,6 +187,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       setErr(ar ? "سعر الباكدج فاضي أو مش رقم صحيح. اكتب السعر (الصفر والكسور مسموحين) وبعدين احفظ." : "The bundle price is empty or not a valid number. Type the price (zero and fractions are allowed), then save.");
       return;
     }
+    const snapAtSave = editRef.current;
     setBusy(true); setErr(""); setOk(false);
     try {
       const args = {
@@ -206,10 +209,17 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         r = await adminRpc<{ id?: string }>("web_admin_bundle_save", args, session.token, ar);
         setNeedsSql(true);
       }
-      setOk(true);
-      setPriceText(String(price));
-      // الباندل الجديد بيرجع id، فبنفضل في نفس الشاشة عشان يرفع صوره على طول.
-      setOpen({ ...open, price, id: r?.id ? String(r.id) : open.id });
+      if (editRef.current !== snapAtSave) {
+        // تعديل أثناء الحفظ ما يتمسحش بإعادة كتابة اللقطة القديمة فوقه.
+        setOk(false);
+        setErr(ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again.");
+        if (r?.id && !open.id) setOpen((cur) => (cur ? { ...cur, id: String(r.id) } : cur));
+      } else {
+        setOk(true);
+        setPriceText(String(price));
+        // الباندل الجديد بيرجع id، فبنفضل في نفس الشاشة عشان يرفع صوره على طول.
+        setOpen({ ...open, price, id: r?.id ? String(r.id) : open.id });
+      }
       await load();
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
   }
