@@ -490,7 +490,9 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
 
 import ProductImage from "@/components/ProductImage";
 import type { Lang, Product } from "@/lib/types";
-function ProductCardImage({ p, priority = false }: { p: Product; priority?: boolean }) { return <ProductImage p={p} size="hero" priority={priority} className="h-full w-full" />; }
+// كارت الرئيسية صغير زي كارت القوايم، فبياخد نسخة الكارت (w400/w600)
+// مش نسخة صفحة المنتج w1200 اللي كانت بتتنزّل ضعف الحجم على الفاضي.
+function ProductCardImage({ p, priority = false }: { p: Product; priority?: boolean }) { return <ProductImage p={p} size="card" priority={priority} className="h-full w-full" />; }
 function Rail({ title, viewAll, href, lang, texts, items, dd = false }: { title: string; viewAll: string; href: string; lang: Lang; texts: TextOverrides; items: Product[]; dd?: boolean }) {
   return (
     <section className="container-x mt-14">

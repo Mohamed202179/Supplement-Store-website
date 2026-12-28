@@ -7,6 +7,7 @@ import { money, moneyExact, num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
 import BundleArt from "@/components/BundleArt";
+import VariantImg from "@/components/VariantImg";
 
 // كارت الباكدج بتصميم القالب الجديد (dailydose-storefront):
 // صورة الباكدج اللي المالك بيرفعها من شاشة الإدارة هي اللي بتظهر في المساحة الفوقانية،
@@ -58,8 +59,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
           <span className="dd-bc-badge">{ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>
         )}
         {art ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={art} alt={name} loading="lazy" decoding="async" className="dd-bc-art" />
+          <VariantImg src={art} size="card" sizes="(min-width: 768px) 480px, 100vw" alt={name} className="dd-bc-art" />
         ) : (
           <BundleArt items={b.items} />
         )}

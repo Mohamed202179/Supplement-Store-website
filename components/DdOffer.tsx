@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { num } from "@/lib/format";
 import { createPortal } from "react-dom";
+import VariantImg from "./VariantImg";
 
 const SEEN = "dd-offer-seen";
 
@@ -81,9 +82,9 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
         <button className="dd-offer-close" aria-label={ar ? "إغلاق" : "Close"} onClick={close}>×</button>
         <div className="dd-offer-stage" aria-hidden="true">
           {image ? (
-            // صورة المالك: بتغطي البلوك بالكامل بتقص (cover) من غير تشويه.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="dd-offer-photo" src={image} alt="" loading="lazy" decoding="async" />
+            // صورة المالك: بتغطي البلوك بالكامل بتقص (cover) من غير تشويه،
+            // وبنسخة w1200 من نفس نظام النسخ بدل الأصل الخام.
+            <VariantImg className="dd-offer-photo" src={image} size="hero" />
           ) : null}
         </div>
         <div className="dd-offer-body">

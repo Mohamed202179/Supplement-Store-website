@@ -6,6 +6,7 @@ import { useTr } from "./TextProvider";
 import type { Lang } from "@/lib/types";
 import { DD_SLIDE_IMAGES, type DdSlideText } from "@/lib/ddSlides";
 import OfferCountdown from "./OfferCountdown";
+import VariantImg from "./VariantImg";
 
 // صور الهيرو الافتراضية: نفس صور القالب. أي شريحة المالك رفع لها صورة بتاخد صورته.
 const [HERO_IMG, DEAL_IMG] = DD_SLIDE_IMAGES;
@@ -388,7 +389,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                   {ar ? `خصم ${num(o.percent, lang)}٪` : `${o.percent}% off`}
                 </span>
                 {o.image ? (
-                  <div className="dd-deal-shot"><img src={o.image} alt="" loading="lazy" decoding="async" /></div>
+                  <div className="dd-deal-shot"><VariantImg src={o.image} size="card" sizes="(min-width: 768px) 480px, 80vw" /></div>
                 ) : null}
                 <div className="dd-deal-body">
                   {/* الشارة نص من غير مستطيل، والعدّاد تحتها على طول: أربع خانات بنقطتين. */}

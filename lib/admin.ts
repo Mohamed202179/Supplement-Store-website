@@ -195,8 +195,9 @@ export async function adminRpc<T>(fn: string, body: unknown, token: string, ar =
   return (res.text ? JSON.parse(res.text) : null) as T;
 }
 
-// بنرفع الصورة بثلاث نسخ: الأصل (JPEG بأقصى عرض 1200px، وهو اللينك اللي بيتسجل
-// في القاعدة)، وجنبه نسختين WebP بنفس الاسم: ‎-w1200 للكبيرة و‎-w600 للكارت.
+// بنرفع الصورة بأربع نسخ: الأصل (JPEG بأقصى عرض 1200px، وهو اللينك اللي بيتسجل
+// في القاعدة)، وجنبه ثلاث نسخ WebP بنفس الاسم: ‎-w1200 للكبيرة، و‎-w600 للكارت،
+// و‎-w400 لكارت الموبايل والصور الصغيرة.
 // النسخ بتتشتق من اسم الأصل (lib/images.ts)، فمفيش عمود جديد في القاعدة، والأصل
 // بيفضل في مكانه، فلو النسخ اتشالت الصفحة بترجع له.
 // متصفح قديم مش بيعرف يكتب WebP: بنرفع الأصل بس، والصفحة بترجع له.
@@ -206,7 +207,7 @@ export async function adminUploadImage(file: File, folder: string, token: string
   const url = await putObject(`${base}.${original.ext}`, original, token);
   // نسخ WebP للصورة الأصلية (شفافة لو الأصل شفاف) — بتشتغل للأصل JPEG والشفاف الاتنين.
   if (original.ext === "jpg" || original.ext === "webp" || original.ext === "png") {
-    // النسختين مكمّلين: لو واحدة فشلت، اللي بيطلبها بيرجع للأصل.
+    // النسخ مكمّلة: لو واحدة فشلت، اللي بيطلبها بيرجع للأصل.
     for (const [w, q] of [[1200, 0.82], [600, 0.78], [400, 0.74]] as const) {
       const v = await encode(file, w, q);
       if (v.ext !== "webp") continue;

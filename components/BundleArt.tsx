@@ -2,6 +2,7 @@
 // الباكدج اللي المالك مرفعلوش صورة بيبان بصور المنتجات اللي جواه في الكارت
 // وفي صفحة الباكدج — نفس الشكل في المكانين عشان ما يبقاش صفحة فاضية بحرف.
 import type { BundlePart } from "@/lib/pricing";
+import VariantImg from "./VariantImg";
 
 export default function BundleArt({
   items,
@@ -17,8 +18,7 @@ export default function BundleArt({
       {packs.map((it) => (
         <span key={it.product_id} className="dd-bc-pack">
           {it.image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={it.image_url} alt="" loading="lazy" decoding="async" className="dd-bc-packimg" />
+            <VariantImg src={it.image_url} size="card" sizes="(min-width: 768px) 300px, 50vw" className="dd-bc-packimg" />
           ) : (
             <span className="dd-bc-packph">{it.name.slice(0, 1)}</span>
           )}

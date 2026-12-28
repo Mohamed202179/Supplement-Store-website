@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { productCount } from "@/lib/format";
 import CategoryFit from "./CategoryFit";
+import VariantImg from "./VariantImg";
 import type { Lang } from "@/lib/types";
 
 export type DdCategoryCard = {
@@ -165,20 +166,18 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                     <span
                       key={i}
                       className="dd-orbit-arm"
-                      style={{ ["--arm-d" as string]: `${(-(6 / slots) * i).toFixed(3)}s` }}
+                      style={{ ["--arm-d" as string]: `${(-(10.5 / slots) * i).toFixed(3)}s` }}
                     >
                       <span className="dd-orbit-pos">
                         <span className="dd-orbit-tub">
                           {Array.from({ length: per }, (_, k) => (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
+                            <VariantImg
                               key={k}
                               src={pool[(i + slots * k) % pool.length]}
-                              alt=""
-                              loading="lazy"
-                              decoding="async"
+                              size="card"
+                              sizes="240px"
                               className="dd-orbit-img"
-                              style={{ ["--swap-d" as string]: k === 0 ? "0s" : `-${(6 * k).toFixed(1)}s` }}
+                              style={{ ["--swap-d" as string]: k === 0 ? "0s" : `-${(10.5 * k).toFixed(1)}s` }}
                             />
                           ))}
                         </span>
@@ -190,8 +189,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
               })() : c.imgs && c.imgs.length > 1 ? (
                 <span className="dd-cat-packs" aria-hidden="true">
                   {c.imgs.slice(0, 3).map((src, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={src} alt="" loading="lazy" decoding="async" className="dd-cat-packimg" />
+                    <VariantImg key={i} src={src} size="card" sizes="320px" className="dd-cat-packimg" />
                   ))}
                 </span>
               ) : c.img ? (

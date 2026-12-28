@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Lang } from "@/lib/types";
 import type { BundlePart } from "@/lib/pricing";
 import { moneyExact } from "@/lib/format";
+import VariantImg from "./VariantImg";
 
 // «اللي جوه الباندل» على صفحة الباكدج.
 // كل منتج بيوري سعره قبل الخصم مشطوب وجنبه سعره بعد خصمه هو (خصم المنتج
@@ -36,8 +37,7 @@ export default function BundleInside({
             <li key={it.product_id} className="flex items-center gap-3 p-3">
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-white">
                 {it.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={it.image_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
+                  <VariantImg src={it.image_url} size="card" sizes="128px" className="h-full w-full object-contain" />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center text-lg font-black text-neutral-300">
                     {it.name.slice(0, 1)}

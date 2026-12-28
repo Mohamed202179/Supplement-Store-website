@@ -1,6 +1,9 @@
-// نسخ الصورة: الأصل بيفضل زي ما هو في مكانه، وجنبه نسختين JPEG بنفس الاسم:
-//   <الاسم>-w1200.jpg  لصفحة المنتج (وأي مكان كبير)
-//   <الاسم>-w600.jpg   للكارت في القوايم والصور الصغيرة
+// نسخ الصورة: الأصل بيفضل زي ما هو في مكانه، وجنبه نسخ WebP بنفس الاسم:
+//   <الاسم>-w1200.webp  لصفحة المنتج (وأي مكان كبير)
+//   <الاسم>-w600.webp   للكارت في القوايم
+//   <الاسم>-w400.webp   للكارت على الموبايل والصور الصغيرة
+// النسخ بتتولد عند الرفع من الأدمن (lib/admin.ts) وبالـbackfill التلقائي
+// (scripts/reencode-images.mjs)، فالتغطية ماشية على الصور القديمة والجديدة.
 // اللينك اللي بيتسجل في القاعدة هو الأصل، فالنسخ بتتشتق من الاسم في أي وقت،
 // ولو نسخة مش موجودة الصورة بترجع للأصل (ProductImage بيتعامل مع ده).
 // نفس النظام بيشتغل على صور الـPOS وصور الشاشة، لأن الاتنين على نفس التخزين.
@@ -53,8 +56,8 @@ export function cardCandidates(url: string): string[] {
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return [url];
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return [url];
-  // نسخة 400 مش موجودة على التخزين أصلًا (الرفع والـworkflow بيعملوا 600 و1200
-  // بس)، فطلبها كان بيفشل على كل كارت قبل ما نوصل لنسخة شغالة. بنبدأ من 600.
+  // الـsrc الافتراضي 600، والمتصفح بيختار 400 من الـsrcset على الشاشات
+  // الصغيرة. لو نسخة ناقصة لصورة لسه ما اتعالجتش، الرجوع للأصل في صمت.
   return [
     `${m[1]}-w600.webp?v=${WEBP_VERSION}`,
     url,
@@ -67,7 +70,7 @@ export function cardSrcSet(url: string): string | undefined {
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return undefined;
-  return `${m[1]}-w600.webp?v=${WEBP_VERSION} 600w`;
+  return `${m[1]}-w400.webp?v=${WEBP_VERSION} 400w, ${m[1]}-w600.webp?v=${WEBP_VERSION} 600w`;
 }
 
 export function variantSrc(url: string, size: ImgSize, format: VariantFormat = "jpg"): string {

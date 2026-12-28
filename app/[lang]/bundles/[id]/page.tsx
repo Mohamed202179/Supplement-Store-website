@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Boxes, RotateCcw, ShieldCheck, Truck } from "luc
 import BundleBuy from "@/components/BundleBuy";
 import BundleInside from "@/components/BundleInside";
 import BundleArt from "@/components/BundleArt";
+import VariantImg from "@/components/VariantImg";
 import { getSiteContent } from "@/lib/site";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
@@ -55,8 +56,7 @@ export default async function BundlePage({ params }: { params: { lang: string; i
         <div className="space-y-3">
           <div className="relative aspect-square overflow-hidden rounded-2xl border-2 border-neutral-200 bg-neutral-50">
             {images[0] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={images[0]} alt={name} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
+              <VariantImg src={images[0]} size="hero" alt={name} priority className="h-full w-full object-cover" />
             ) : (
               <BundleArt items={b.items} size="hero" />
             )}
@@ -74,13 +74,11 @@ export default async function BundlePage({ params }: { params: { lang: string; i
           {images.length > 1 && (
             <div className="grid grid-cols-4 gap-2">
               {images.slice(0, 8).map((url, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <VariantImg
                   key={url}
                   src={url}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
+                  size="card"
+                  sizes="(min-width: 768px) 160px, 25vw"
                   className={`aspect-square w-full rounded-lg border-2 object-cover ${i === 0 ? "border-brand-600" : "border-neutral-200"}`}
                 />
               ))}
