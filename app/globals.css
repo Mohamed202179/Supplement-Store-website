@@ -34,6 +34,15 @@ html.js .rv.in, html.js .stagger > *.in { opacity: 1; translate: 0 0; }
    A surviving identity transform made .page-in the containing block for position: fixed,
    which pushed the welcome-offer popup down the page instead of centring it in the viewport. */
 .page-in { animation: pagein .5s var(--ease) backwards; }
+/* على الموبايل ونسخة الهوم سكرين: مفيش فيد/إزاحة مع كل تنقّل. سحبة الرجوع في
+   iOS standalone بترسم لقطتين أصلًا، وأنيميشن الدخول فوقها كان بيبان تداخل
+   وبهتان (فيديو المالك 2026-12-28). الديسكتوب زي ما هو. */
+@media (max-width: 860px), (display-mode: standalone) {
+  html { scroll-behavior: auto; }
+  .page-in { animation: none; }
+  html.js .rv:not(.in), html.js .stagger > *:not(.in) { translate: 0 10px; }
+  html.js .rv, html.js .stagger > * { transition-duration: .35s, .35s, .3s, .3s, .3s; }
+}
 /* hero text */
 @keyframes fadeup { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 .hero-in > * { animation: fadeup .8s var(--ease) both; }

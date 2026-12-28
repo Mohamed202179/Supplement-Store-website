@@ -21,7 +21,10 @@ export default function ProductGallery({ p, images, variantImages, lang }: { p: 
   // صورة النوع المختار لازم تبقى في شريط المصغّرات ومتعلّمة كمختارة:
   // قبل كده الكبيرة كانت صورة النوع والشريط صور المنتج، فمفيش مصغّرة
   // مطابقة والضغط على أي مصغّرة بيبدّل لصورة مش بتاعة النوع.
-  const list = variantImage && !baseList.includes(variantImage) ? [variantImage, ...baseList] : baseList;
+  // مقارنة بعد نزع باراميترات النسخ (?v= ولاحقة -w600.webp): نفس الصورة
+  // برابطين مختلفين الشكل ما تتكررش مصغّرتين لنفس الواجهة.
+  const norm = (u: string) => u.split("?")[0].replace(/-w(400|600|1200)\.webp$/i, "");
+  const list = variantImage && !baseList.some((u) => norm(u) === norm(variantImage)) ? [variantImage, ...baseList] : baseList;
   // رقم الصورة اللي العميل داس عليها بنفسه (null = ماشي على صورة النوع).
   const [pick, setPick] = useState<number | null>(null);
   // تغيير النوع بيرجّع الصورة الكبيرة لصورة النوع الجديد.

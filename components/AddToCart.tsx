@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Minus, Plus, Check, Pencil } from "lucide-react";
@@ -50,7 +50,9 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
 
   // كارت نوع واحد في «كل المنتجات» بيفتح الصفحة بـ?v=: بنبدأ على نفس النوع
   // اللي الكارت كان بيعرضه (نفس الصورة والسعر). الاختيار اليدوي بعد كده زي ما هو.
-  useEffect(() => {
+  // layout effect: اختيار نوع الكارت بيتحسم قبل أول رسم مرئي، من غير
+  // لحظة سعر/صورة نوع تاني وبعدين تبديل.
+  useLayoutEffect(() => {
     try {
       const wanted = new URLSearchParams(window.location.search).get("v");
       if (wanted && p.variants.some((x) => x.id === wanted)) setVariantId(wanted);

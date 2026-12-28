@@ -1,7 +1,7 @@
 "use client";
 // الشريط العايم الشفاف تحت على الموبايل — الأيقونات والمقاسات منقولة حرفيًا من القالب.
 // بيظهر تحت 860px بس.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "./CartProvider";
@@ -23,12 +23,38 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
     window.addEventListener("dd:filter-unavailable", off);
     return () => { window.removeEventListener("dd:filter-available", on); window.removeEventListener("dd:filter-unavailable", off); };
   }, []);
+  // قياس إن الدوك جوه الشاشة المرئية فعلًا: واتساب العائم بيختفي اعتمادًا
+  // على ده بس (dd-dock.css)، فلو الدوك وقع بره المرئي في standalone
+  // واتساب يفضل ظاهر بدل ما يختفي الاتنين.
+  const dockRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const measure = () => {
+      const el = dockRef.current;
+      const vv = window.visualViewport;
+      const vh = vv?.height ?? window.innerHeight;
+      const visible = !!el && getComputedStyle(el).display !== "none" &&
+        el.getBoundingClientRect().bottom <= vh + 1 && el.getBoundingClientRect().top >= -1;
+      document.documentElement.dataset.ddDockVisible = visible ? "1" : "0";
+    };
+    measure();
+    const t = setTimeout(measure, 350);
+    window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+      delete document.documentElement.dataset.ddDockVisible;
+    };
+  }, []);
   const inStore = [`/${lang}/collections`, `/${lang}/products`, `/${lang}/search`].some((p) => path === p || path.startsWith(p + "/"));
   const cartLabel = cart.count > 0
     ? (ar ? `فتح السلة، عدد المنتجات ${cart.count.toLocaleString("ar-EG")}` : `Open cart, ${cart.count} items`)
     : (ar ? "فتح السلة" : "Open cart");
   return (
-    <nav className={`dd-dock${hasFilter ? " has-filter" : ""}`} dir="ltr" aria-label={ar ? "التنقل السفلي" : "Bottom navigation"}>
+    <nav ref={dockRef} className={`dd-dock${hasFilter ? " has-filter" : ""}`} dir="ltr" aria-label={ar ? "التنقل السفلي" : "Bottom navigation"}>
       <button type="button" className="dd-dock-item" aria-label={ar ? "فتح القائمة" : "Open menu"} title={ar ? "فتح القائمة" : "Open menu"} aria-expanded="false" aria-controls="site-menu" onClick={openMenu}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

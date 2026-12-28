@@ -21,6 +21,7 @@
     background: linear-gradient(135deg, rgba(9, 8, 32, .68), rgba(11, 10, 34, .62));
     backdrop-filter: blur(24px) saturate(1.65);
     -webkit-backdrop-filter: blur(24px) saturate(1.65);
+    transform: translateZ(0);
     box-shadow:
       rgba(11, 10, 34, .26) 0 16px 38px,
       rgba(11, 10, 34, .14) 0 4px 14px,
@@ -50,7 +51,10 @@
     font-size: .72rem; font-weight: 900; line-height: 1;
   }
   /* الشريط بياخد مكان زر واتساب العايم، والفوتر بيسيب مساحة تحته */
-  body:has(.dd-dock) .wa-pulse { display: none; }
+  /* واتساب بيختفي بس لما الدوك مرئي فعلًا جوه الشاشة (قياس في DdDock):
+     قبل كده كان بيختفي لمجرد وجود الدوك في DOM، فلو الدوك وقع بره المرئي
+     في standalone اختفى الاتنين معًا. */
+  html[data-dd-dock-visible="1"] body:has(.dd-dock) .wa-pulse { display: none; }
   body:has(.dd-dock) footer { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
 }
 

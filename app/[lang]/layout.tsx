@@ -1,6 +1,5 @@
 import "../globals.css";
 import "../dd-skin.css";
-import "../dd-deal.css";
 import "../dd-type.css";
 import "../dd-bundles.css";
 import "../dd-home.css";
@@ -8,7 +7,7 @@ import "../dd-dock.css";
 import "../dd-reviews.css";
 import "../dd-accordion.css";
 import "../dd-offer.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { brand } from "@/lib/brand";
 import { getSiteContent } from "@/lib/site";
@@ -22,6 +21,15 @@ export function generateStaticParams() { return [{ lang: "ar" }, { lang: "en" }]
 // من غير السطر ده الصفحات بتتخزن وقت النشر ومفاتيح المالك الجديدة مش بتوصلها
 // غير بعد نشر جديد. دقيقة واحدة كفاية وأرخص من رندر كل زيارة.
 export const revalidate = 60;
+// viewport-fit=cover شرط عشان env(safe-area-inset-*) تشتغل في نسخة الهوم
+// سكرين (standalone): من غيرها الدوك السفلي الثابت ممكن يقع بره الشاشة
+// المرئية على iPhone وواتساب مخفي اعتمادًا على وجوده، فيختفي الاتنين.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: brand.palette.darker,
+};
 // Brand artwork for the tab and the home screen. Brands without logo files keep the browser default.
 const headExtras: Partial<Metadata> = brand.logo ? {
   icons: {
