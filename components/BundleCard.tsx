@@ -45,6 +45,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
         categoryId: "",
         brand: "",
         image: images[0] || (b.items.find((i) => i.image_url)?.image_url ?? ""),
+        ...(Number.isFinite(left) ? { maxQty: left } : {}),
       },
       1,
     );

@@ -2,7 +2,10 @@
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 
-export interface CartLine { variantId: string; bundleId?: string; slug: string; name: string; variant: string; price: number; qty: number; categoryId: string; brand: string; image?: string }
+export interface CartLine { variantId: string; bundleId?: string; slug: string; name: string; variant: string; price: number; qty: number; categoryId: string; brand: string; image?: string;
+  // أقصى كمية من المخزون (الباندلز فاضل منها ١–٢): السلة ما تعدّيهاش بدل ما
+  // العميل يكتشف عند الدفع إن الطلب مرفوض. السيرفر لسه الحماية الحقيقية.
+  maxQty?: number }
 interface Ctx {
   lines: CartLine[]; count: number; subtotal: number; open: boolean; setOpen: (v: boolean) => void;
   add: (l: Omit<CartLine, "qty">, qty?: number, openDelay?: number) => void; setQty: (id: string, q: number) => void; remove: (id: string) => void; clear: () => void;
@@ -35,12 +38,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
           ...(typeof l.bundleId === "string" && l.bundleId ? { bundleId: l.bundleId.slice(0, 64) } : {}),
           slug: String(l.slug ?? "").slice(0, 64), name: String(l.name ?? "").slice(0, 200),
           variant: String(l.variant ?? "").slice(0, 200), price: l.price,
-          qty: Math.min(l.qty, 20), categoryId: String(l.categoryId ?? "").slice(0, 64),
+          qty: Math.min(l.qty, 20, Number.isInteger(l.maxQty) && l.maxQty > 0 ? l.maxQty : 20),
+          ...(Number.isInteger(l.maxQty) && l.maxQty > 0 ? { maxQty: Math.min(l.maxQty, 20) } : {}), categoryId: String(l.categoryId ?? "").slice(0, 64),
           brand: String(l.brand ?? "").slice(0, 100),
           ...(typeof l.image === "string" && /^https?:\/\//.test(l.image) ? { image: l.image.slice(0, 500) } : {}),
         };
         const prev = merged.get(line.variantId);
-        merged.set(line.variantId, prev ? { ...prev, qty: Math.min(20, prev.qty + line.qty) } : line);
+        merged.set(line.variantId, prev ? { ...prev, qty: Math.min(20, prev.maxQty ?? 20, prev.qty + line.qty) } : line);
       }
       setLines([...merged.values()]);
     } catch { /* سلة تالفة = سلة فاضية */ }
@@ -80,8 +84,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     lines, open, setOpen: setOpenGuarded,
     count: lines.reduce((s, l) => s + l.qty, 0),
     subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
-    add: (l, qty = 1, openDelay = 0) => { setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => x.variantId === l.variantId ? { ...x, qty: Math.min(20, x.qty + qty) } : x) : [...p, { ...l, qty: Math.min(20, Math.max(1, Math.floor(qty))) }]); if (openDelay > 0) setTimeout(() => setOpenGuarded(true), openDelay); else setOpenGuarded(true); },
-    setQty: (id, q) => setLines((p) => !Number.isFinite(q) || q <= 0 ? p.filter((x) => x.variantId !== id) : p.map((x) => x.variantId === id ? { ...x, qty: Math.min(Math.floor(q), 20) } : x)),
+    add: (l, qty = 1, openDelay = 0) => { const cap = Math.min(20, l.maxQty && l.maxQty > 0 ? Math.floor(l.maxQty) : 20); setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => x.variantId === l.variantId ? { ...x, maxQty: cap, qty: Math.min(cap, x.qty + qty) } : x) : [...p, { ...l, maxQty: cap, qty: Math.min(cap, Math.max(1, Math.floor(qty))) }]); if (openDelay > 0) setTimeout(() => setOpenGuarded(true), openDelay); else setOpenGuarded(true); },
+    setQty: (id, q) => setLines((p) => !Number.isFinite(q) || q <= 0 ? p.filter((x) => x.variantId !== id) : p.map((x) => x.variantId === id ? { ...x, qty: Math.min(Math.floor(q), 20, x.maxQty ?? 20) } : x)),
     remove: (id) => setLines((p) => p.filter((x) => x.variantId !== id)),
     clear: () => setLines([]),
   }), [lines, open, onCartPage]);

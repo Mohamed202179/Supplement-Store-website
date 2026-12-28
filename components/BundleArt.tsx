@@ -11,8 +11,10 @@ export default function BundleArt({
   items: BundlePart[];
   size?: "card" | "hero" | "cart";
 }) {
-  const packs = items.slice(0, 3);
-  const cls = size === "hero" ? " dd-bc-packs--hero" : size === "cart" ? " dd-bc-packs--cart" : "";
+  // لحد ٤ عبوات: باندل الـ٤ منتجات (Yava labs Bundle) كان بيبان بـ٣ صور بس
+  // والرابع مكتوب في القايمة من غير صورة في أي كولاج (اتقاس ٢٠٢٦-١٢-٢٨).
+  const packs = items.slice(0, 4);
+  const cls = (size === "hero" ? " dd-bc-packs--hero" : size === "cart" ? " dd-bc-packs--cart" : "") + (packs.length >= 4 ? " dd-bc-packs--4" : "");
   return (
     <span className={`dd-bc-packs${cls}`}>
       {packs.map((it) => (

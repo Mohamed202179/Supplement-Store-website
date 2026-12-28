@@ -28,6 +28,7 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
         categoryId: "",
         brand: "",
         image: images[0] || (b.items.find((i) => i.image_url)?.image_url ?? ""),
+        ...(Number.isFinite(available) ? { maxQty: available } : {}),
       },
       1,
     );

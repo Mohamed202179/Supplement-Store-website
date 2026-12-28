@@ -240,3 +240,12 @@
   [data-brand="daily_dose"] .dd-hb-title::before { width: 5px; }
   [data-brand="daily_dose"] .dd-hb-link { font-size: 13.44px; gap: 4px; }
 }
+
+/* كولاج الـ٤ عبوات (باندل ٤ منتجات): العبوات أضيق ومتقاربة أكتر عشان
+   الأربعة يبانوا جوه نفس مساحة الكارت من غير قصّ. */
+[data-brand="daily_dose"] .dd-bc-packs--4 .dd-bc-pack { flex-basis: 112px; margin-inline: -14px; }
+[data-brand="daily_dose"] .dd-bc-packs--hero.dd-bc-packs--4 .dd-bc-pack { flex-basis: 36%; margin-inline: -6%; }
+[data-brand="daily_dose"] .dd-bc-packs--cart.dd-bc-packs--4 .dd-bc-pack { margin-inline: -4px; }
+@media (max-width: 767px) {
+  [data-brand="daily_dose"] .dd-bc-packs--4 .dd-bc-pack { flex-basis: 100px; margin-inline: -12px; }
+}
