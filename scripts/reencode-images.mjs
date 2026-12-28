@@ -264,3 +264,7 @@ ${UNDO ? "" : `
   node scripts/reencode-images.mjs --undo --dry-run     (معاينة)
   node scripts/reencode-images.mjs --undo               (تنفيذ)
 `}`);
+
+// أي فشل في توليد نسخة لازم يبان: التشغيل يخلص فاشل بدل ما يعدّي أخضر
+// والمصغّرات ناقصة والموقع بطيء من غير ما حد يعرف.
+if (grand.failed > 0) process.exitCode = 1;
