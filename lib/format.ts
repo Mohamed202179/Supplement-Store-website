@@ -47,7 +47,16 @@ export function arContentUnits(s: string, lang: Lang): string {
     .replace(/\btablets\b/gi, "أقراص")
     .replace(/\btablet\b/gi, "قرص")
     .replace(/([٠-٩0-9]+)\s*scoops?\b/gi, "$1 سكوب")
-    .replace(/\bscoops\b/gi, "سكوب");
+    .replace(/\bscoops\b/gi, "سكوب")
+    // وحدات وزن/حجم لاتينية بعد رقم في النص الحر («٤٩ g»/«٢٠٠ ml»):
+    // نفس تعريب المواضع المهيكلة (variantPick AR_UNITS). kg/mg قبل g
+    // عشان «500mg» ما تتفكش «500m جم». عرض فقط، وما بتتطبقش على
+    // أسماء منتجات/نكهات (النداء من حقول المحتوى بس).
+    .replace(/([٠-٩0-9]+(?:[.,٫][٠-٩0-9]+)?)\s*kg\b/gi, "$1 كجم")
+    .replace(/([٠-٩0-9]+(?:[.,٫][٠-٩0-9]+)?)\s*mg\b/gi, "$1 مجم")
+    .replace(/([٠-٩0-9]+(?:[.,٫][٠-٩0-9]+)?)\s*ml\b/gi, "$1 مل")
+    .replace(/([٠-٩0-9]+(?:[.,٫][٠-٩0-9]+)?)\s*g\b/gi, "$1 جم")
+    .replace(/([٠-٩0-9]+)\s*mesh\b/gi, "$1 مش");
 }
 export function productCount(n: number, lang: Lang) {
   const c = Math.round(safe(n));

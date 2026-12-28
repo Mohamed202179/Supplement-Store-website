@@ -8,7 +8,7 @@ import { loadBundles } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
 import { t } from "@/lib/format";
 import type { Metadata } from "next";
-import { shareMeta } from "@/lib/seo";
+import { breadcrumbLd, shareMeta } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
 
 // صفحة الباكدجات: كل الباكدجات المنشورة على الموقع في مكان واحد.
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: { lang: string } })
   const site = await getSiteContent();
   const title = lang === "ar" ? "الباكدجات" : "Bundles";
   const desc = lang === "ar" ? "باكدجات مكملات جاهزة لهدفك: منتجات مع بعض بسعر واحد، وبتوصل زي أي طلب." : "Ready-made supplement bundles for your goal: products together at one price, delivered like any order.";
-  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, "bundles");
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, "bundles", undefined, "website", t(site.storeName, lang));
 }
 
 export default async function BundlesPage({ params }: { params: { lang: string } }) {
@@ -33,6 +33,10 @@ export default async function BundlesPage({ params }: { params: { lang: string }
 
   return (
     <div className="container-x py-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([
+        { name: tr("home", lang), path: lang },
+        { name: ar ? "الباكدجات" : "Bundles", path: `${lang}/bundles` },
+      ])).replace(/</g, "\\u003c") }} />
       <p className="mb-4 text-xs text-neutral-500">
         <Link href={`/${lang}`}>{tr("home", lang)}</Link> / {ar ? "الباكدجات" : "Bundles"}
       </p>

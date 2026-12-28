@@ -6,13 +6,14 @@ import AddToCart from "@/components/AddToCart";
 import ProductImage from "@/components/ProductImage";
 import ProductGallery from "@/components/ProductGallery";
 import VariantPick from "@/components/VariantPick";
+import { TextProvider } from "@/components/TextProvider";
 import ProductCard from "@/components/ProductCard";
 import { store } from "@/lib/data";
 import { isLang, makeTr, goals as G } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
 import { t, num, arDigitsText, arContentUnits } from "@/lib/format";
 import type { Metadata } from "next";
-import { clip, shareMeta, SITE_URL } from "@/lib/seo";
+import { breadcrumbLd, clip, shareMeta, SITE_URL } from "@/lib/seo";
 import { shareImage } from "@/lib/images";
 import type { Lang } from "@/lib/types";
 import { nameStartsWithBrand, pickVariant } from "@/lib/variantPick";
@@ -27,12 +28,11 @@ export const revalidate = 5;
 
 export async function generateMetadata({ params }: { params: { lang: string; slug: string } }): Promise<Metadata> {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
-  const p = await store.getProduct(params.slug);
-  if (!p) return { title: lang === "ar" ? "المنتج مش موجود | ديلي دوز" : "Product not found | Daily Dose", robots: { index: false, follow: false } };
-  const site = await getSiteContent();
+  const [p, site] = await Promise.all([store.getProduct(params.slug), getSiteContent()]);
+  if (!p) return { title: `${lang === "ar" ? "المنتج مش موجود" : "Product not found"} | ${t(site.storeName, lang)}`, robots: { index: false, follow: false } };
   const name = t(p.name, lang);
   const desc = clip(arDigitsText(arContentUnits(t(p.description, lang), lang), lang) || `${name}${p.brand ? ` — ${p.brand}` : ""} | ${t(site.storeName, lang)}`);
-  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `products/${p.slug}`, p.image || p.images?.[0], "product");
+  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `products/${p.slug}`, p.image || p.images?.[0], "product", t(site.storeName, lang));
 }
 
 export default async function ProductPage({ params }: { params: { lang: string; slug: string } }) {
@@ -60,7 +60,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
     ...p.goals.map((g) => ({ key: g, text: G[g]?.[lang] ?? g })),
     ...(p.goalsText ?? []).map((g, i) => ({ key: `content-${i}`, text: g[lang] })),
   ].filter((g) => g.text);
-  const benefits = p.benefits.map(b => arDigitsText(b[lang], lang)).filter(Boolean);
+  const benefits = p.benefits.map(b => arDigitsText(arContentUnits(b[lang], lang), lang)).filter(Boolean);
   const inStock = p.variants.some((v) => v.stock > 0);
   // سعر JSON-LD لازم يطابق اللي العميل شايفه عند فتح الصفحة: أرخص نوع
   // متاح (pickVariant، نفس الكارت وصفحة المنتج). p.price هو أرخص نوع
@@ -105,12 +105,17 @@ export default async function ProductPage({ params }: { params: { lang: string; 
     <div className="container-x py-6">
       <meta property="og:type" content="product" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([
+        { name: tr("home", lang), path: lang },
+        ...(cat ? [{ name: t(cat.name, lang), path: `${lang}/collections/${cat.slug}` }] : []),
+        { name: t(p.name, lang), path: `${lang}/products/${p.slug}` },
+      ])).replace(/</g, "\\u003c") }} />
       <p className="dd-crumb mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
       <VariantPick p={p}>
       <div className="grid gap-8 md:grid-cols-2">
         {gallery || hasVariantImages ? <ProductGallery p={p} images={fallback} variantImages={variantImages} lang={lang} /> : (
           <div className="rv grid gap-3">
-            <ProductImage p={p} size="hero" priority className="aspect-square w-full rounded-2xl" />
+            <ProductImage p={p} size="hero" priority alt="" className="aspect-square w-full rounded-2xl" />
           </div>
         )}
         <div className="rv space-y-5">
@@ -120,7 +125,16 @@ export default async function ProductPage({ params }: { params: { lang: string; 
             {p.reviews > 0 && p.rating > 0 && <div className="mt-2 flex items-center gap-2 text-sm text-neutral-600"><Star size={16} className="fill-amber-400 text-amber-400" /><b>{num(p.rating, lang)}</b> ({num(p.reviews, lang)} {tr("reviews", lang)})</div>}
           </div>
           {t(p.description, lang) && <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(arContentUnits(t(p.description, lang), lang), lang)}</p>}
-          <AddToCart p={p} lang={lang} />
+          {/* الإكسسوارات أنواعها نسخ مش نكهات (شداد/ميدالية): العنوان
+              «النوع / Type» بدل «النكهة / Flavor» — طبقة عرض بس،
+              بيانات المنتج وPOS زي ما هي. */}
+          {p.categoryId === "accessories" || cat?.slug === "accessories" ? (
+            <TextProvider texts={{ ...site.texts, flavor: { ar: "النوع", en: "Type" } }}>
+              <AddToCart p={p} lang={lang} />
+            </TextProvider>
+          ) : (
+            <AddToCart p={p} lang={lang} />
+          )}
           <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
             <div className="rounded-lg bg-neutral-50 p-3"><ShieldCheck className="mx-auto mb-1 text-brand-600" />{tr("trust1", lang)}</div>
             <div className="rounded-lg bg-neutral-50 p-3"><Truck className="mx-auto mb-1 text-brand-600" />{tr("trust2", lang)}</div>
@@ -144,11 +158,11 @@ export default async function ProductPage({ params }: { params: { lang: string; 
         <div className="mt-10 grid gap-8 md:grid-cols-2">
           {p.ingredients && (
             <section className="rv"><h2 className="h-section mb-3 !text-xl">{tr("ingredients", lang)}</h2>
-              <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(t(p.ingredients, lang), lang)}</p></section>
+              <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(arContentUnits(t(p.ingredients, lang), lang), lang)}</p></section>
           )}
           {p.usage && (
             <section className="rv"><h2 className="h-section mb-3 !text-xl">{tr("usage", lang)}</h2>
-              <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(t(p.usage, lang), lang)}</p></section>
+              <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(arContentUnits(t(p.usage, lang), lang), lang)}</p></section>
           )}
         </div>
       )}
@@ -160,7 +174,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
             <TriangleAlert size={22} className="shrink-0 text-amber-600" aria-hidden />
             {tr("warnings", lang)}
           </h2>
-          <p className="whitespace-pre-line leading-7 text-neutral-800">{arDigitsText(t(p.warnings, lang), lang)}</p>
+          <p className="whitespace-pre-line leading-7 text-neutral-800">{arDigitsText(arContentUnits(t(p.warnings, lang), lang), lang)}</p>
         </section>
       )}
       {rel.length > 0 && (

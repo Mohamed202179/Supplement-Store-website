@@ -27,7 +27,7 @@ import { fixExpiryClaimWording } from "@/lib/claimWording";
 import { fillShippingNumbers, fixFreeShippingWording } from "@/lib/shipping";
 import { getSitePage } from "@/lib/site";
 import { parseQa } from "@/lib/qa";
-import { checkCoupon } from "@/lib/pricing";
+import { probeCoupon } from "@/lib/pricing";
 import { ShieldCheck as ShieldIco, Truck as TruckIco, RotateCcw as RotateIco, MessageCircle as ChatIco } from "lucide-react";
 import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
@@ -131,14 +131,17 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     lang), lang), lang)).slice(0, 4);
 
   // نافذة عرض الترحيب: بتفتح بس لو فيه كود خصم شغال فعلاً في الكوبونات.
-  // النسبة اللي تظهر هي اللي هتتطبق عند الدفع.
+  // الفحص لصلاحية الكوبون بس من غير حد أدنى مصطنع (الفحص القديم بمجموع
+  // ١٠٠٠ كان بيخفي النافذة لو حد الكوبون الأدنى أكبر)، والنسبة المعروضة
+  // من إعدادات المالك كما هي. فشل الفحص بيخفي النافذة (ما نوعدش بخصم
+  // مش مؤكد) وبيتلوّج بوسم واضح بدل الصمت.
   let offer = { code: site.offer.code, percent: site.offer.percent };
   if (offer.code) {
     try {
-      const c = await checkCoupon(offer.code, 1000);
-      const pct = Math.round((c.discount / 1000) * 100);
-      offer = { code: c.code, percent: pct > 0 && pct < 100 ? pct : site.offer.percent };
-    } catch {
+      const c = await probeCoupon(offer.code);
+      offer = { code: c.code, percent: site.offer.percent };
+    } catch (e) {
+      console.error("[dd-offer] welcome coupon probe failed; hiding popup:", e instanceof Error ? e.message : "unknown");
       offer = { code: "", percent: 0 };
     }
   }

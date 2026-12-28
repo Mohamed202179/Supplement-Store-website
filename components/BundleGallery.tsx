@@ -28,7 +28,7 @@ export default function BundleGallery({
     <div className="space-y-3">
       <div className="relative aspect-square overflow-hidden rounded-2xl border-2 border-neutral-200 bg-neutral-50">
         {shown ? (
-          <VariantImg src={shown} size="hero" alt={name} priority className="h-full w-full object-cover" />
+          <VariantImg src={shown} size="hero" alt="" priority className="h-full w-full object-cover" />
         ) : (
           fallback
         )}
@@ -49,7 +49,7 @@ export default function BundleGallery({
                 src={url}
                 size="card"
                 sizes="(min-width: 768px) 160px, 25vw"
-                alt={name}
+                alt=""
                 className={`aspect-square w-full rounded-lg border-2 object-cover ${i === pick ? "border-brand-600" : "border-neutral-200"}`}
               />
             </button>

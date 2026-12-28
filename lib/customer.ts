@@ -26,6 +26,13 @@ function store(): Storage | null {
   try { return window.localStorage; } catch { return null; }
 }
 
+// مهلة نداءات الحساب: تعليق خدمة التوكن ما يعلّقش الدفع/الحساب للأبد.
+function timeoutSignal(ms: number): AbortSignal {
+  const ctrl = new AbortController();
+  setTimeout(() => ctrl.abort(), ms);
+  return ctrl.signal;
+}
+
 // عنوان الصفحة اللي المستخدم واقف عليها، عشان رابط التأكيد أو إعادة التعيين
 // يرجع لنفس الموقع اللي طلبه (المعاينة أو الإنتاج).
 function origin(): string {
@@ -39,23 +46,44 @@ function accountRedirect(lang: string, kind: "confirmed" | "reset"): string {
 
 // Supabase بيرجّع التوكن في الـ hash بعد التأكيد أو إعادة التعيين.
 // بنحوّله لجلسة عادية وبنشيله من العنوان.
-export function takeHashSession(): { type: string; email: string } | null {
+export type HashSessionResult = { type: string; email: string; error?: string; errorCode?: string };
+
+export function takeHashSession(): HashSessionResult | null {
   try {
     const h = window.location.hash?.replace(/^#/, "");
     if (!h) return null;
     const p = new URLSearchParams(h);
     const at = p.get("access_token");
     const rt = p.get("refresh_token");
+    const err = p.get("error");
+    const errCode = p.get("error_code") || "";
+    const errDesc = p.get("error_description") || "";
+    // hash مالوش علاقة بالحساب (مرساة قسم في الصفحة مثلًا) بيتساب زي ما هو.
+    if (!at && !rt && !err && !errCode) return null;
+    // أي hash حساب بيتنضف من العنوان دائمًا — نجاح أو خطأ أو نوع غير
+    // مقبول — فالتوكنات ما تفضلش في شريط العنوان/السجل.
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    // رابط منتهي/مرفوض: بيرجع خطأ صريح تعرضه صفحة الحساب («الرابط انتهى،
+    // اطلب رسالة جديدة») بدل صمت يخلي العميل يخمّن. بيتحفظ كمان في
+    // sessionStorage عشان لو الصفحة اتعملها reload قبل العرض ما يضيعش.
+    if (err || errCode) {
+      const message = errDesc || errCode || err || "";
+      try { window.sessionStorage.setItem("dd-auth-hash-error", JSON.stringify({ error: message, errorCode: errCode })); } catch { /* ignore */ }
+      console.error("[dd-customer] auth link returned an error:", errCode || err);
+      return { type: "error", email: "", error: message, errorCode: errCode };
+    }
     if (!at || !rt) return null;
     const type = p.get("type") || "signup";
-    if (!["signup", "recovery", "invite", "magiclink", "email_change"].includes(type)) return null;
+    if (!["signup", "recovery", "invite", "magiclink", "email_change"].includes(type)) {
+      console.error("[dd-customer] auth link with unaccepted type was discarded");
+      return { type: "error", email: "", error: "unaccepted_link_type", errorCode: "unaccepted_link_type" };
+    }
     saveCustomer({
       access_token: at,
       refresh_token: rt,
       email: p.get("email") || "",
       expires_at: Date.now() + Math.max(0, Number(p.get("expires_in") ?? 3600) - 60) * 1000,
     });
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
     return { type, email: p.get("email") || "" };
   } catch { return null; }
 }
@@ -67,7 +95,11 @@ export function loadCustomer(): CustomerSession | null {
     const raw = s.getItem(STORE_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as CustomerSession;
-    return v?.access_token ? v : null;
+    // شكل الجلسة بيتحقق منه: توكنات نصية ووقت انتهاء رقمي، وإلا الجلسة
+    // التالفة بتتعامل كأن مفيش جلسة بدل ما تفشل في نص الطلبات.
+    if (!v || typeof v.access_token !== "string" || !v.access_token) return null;
+    if (typeof v.refresh_token !== "string" || typeof v.expires_at !== "number" || !Number.isFinite(v.expires_at)) return null;
+    return { ...v, email: typeof v.email === "string" ? v.email : "" };
   } catch { return null; }
 }
 
@@ -132,8 +164,8 @@ export async function signOut(): Promise<void> {
   saveCustomer(null);
   if (!s) return;
   try {
-    await fetch(`${URL_}/auth/v1/logout`, { method: "POST", headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}` } });
-  } catch { /* ignore */ }
+    await fetch(`${URL_}/auth/v1/logout`, { method: "POST", headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}` }, signal: timeoutSignal(8000) });
+  } catch (e) { console.error("[dd-customer] signOut request failed:", e instanceof Error ? e.message : "unknown"); }
 }
 
 export async function sendReset(email: string, ar: boolean, lang = "ar"): Promise<void> {
@@ -168,11 +200,21 @@ export async function setPassword(password: string, ar: boolean): Promise<void> 
 // كانت كل واحدة تبعت refresh لوحدها، ومع تدوير التوكن واحدة تنجح وتحفظ
 // جلسة جديدة والتانية تفشل بالقديم وتمسحها — العميل يلاقي نفسه بره.
 let refreshing: Promise<CustomerSession | null> | null = null;
-export async function validSession(): Promise<CustomerSession | null> {
-  const s = loadCustomer();
-  if (!s) return null;
-  if (Date.now() < s.expires_at) return s;
-  if (!s.refresh_token) { saveCustomer(null); return null; }
+
+// رفض صريح من خدمة التوكن (توكن تجديد ميت فعلًا) هو وحده اللي يمسح
+// الجلسة. عطل عابر (5xx/429/شبكة/رد مشوّه) بيحتفظ بالجلسة المحفوظة
+// وبيرجع null للمحاولة دي بس، فالعميل ما يتطردش من حسابه بسبب لحظة عطل
+// والمحاولة الجاية تقدر تنجح بنفس توكن التجديد.
+function explicitRefreshRejection(status: number, j: any): boolean {
+  if (status !== 400 && status !== 401) return false;
+  const code = String(j?.error_code || j?.error || "");
+  return code === "invalid_grant"
+    || code.includes("refresh_token_not_found")
+    || code.includes("refresh_token_already_used")
+    || code.includes("session_not_found");
+}
+
+function refreshStored(s: CustomerSession): Promise<CustomerSession | null> {
   if (refreshing) return refreshing;
   const refreshToken = s.refresh_token;
   refreshing = (async (): Promise<CustomerSession | null> => {
@@ -181,39 +223,79 @@ export async function validSession(): Promise<CustomerSession | null> {
         method: "POST",
         headers: { apikey: KEY!, "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: refreshToken }),
+        signal: timeoutSignal(10000),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j?.access_token) {
-        // ما نمسحش إلا لو المحفوظ هو نفسه اللي فشل: لو جلسة أجدد اتحفظت
-        // في النص (تاب تاني مثلًا) بتفضل زي ما هي.
-        if (loadCustomer()?.refresh_token === refreshToken) saveCustomer(null);
-        return loadCustomer();
+      if (!r.ok || typeof j?.access_token !== "string" || typeof j?.refresh_token !== "string") {
+        const current = loadCustomer();
+        // جلسة أجدد اتحفظت في النص (تاب تاني مثلًا) بتفضل زي ما هي وبتتستخدم.
+        if (current && current.refresh_token !== refreshToken) return current;
+        if (explicitRefreshRejection(r.status, j)) {
+          saveCustomer(null);
+        } else {
+          console.error("[dd-customer] session refresh failed transiently with status", r.status, "; keeping stored session");
+        }
+        return null;
       }
       const next = sessionFromToken(j, s.email);
       saveCustomer(next);
       return next;
-    } catch { return null; }
+    } catch (e) {
+      // خطأ شبكة/مهلة: الجلسة بتفضل محفوظة لمحاولة جاية.
+      console.error("[dd-customer] session refresh request failed; keeping stored session:", e instanceof Error ? e.message : "unknown");
+      const current = loadCustomer();
+      return current && current.refresh_token !== refreshToken ? current : null;
+    }
     finally { refreshing = null; }
   })();
   return refreshing;
 }
 
+export async function validSession(): Promise<CustomerSession | null> {
+  const s = loadCustomer();
+  if (!s) return null;
+  if (Date.now() < s.expires_at) return s;
+  if (!s.refresh_token) { saveCustomer(null); return null; }
+  return refreshStored(s);
+}
+
+// تجديد قسري مرة واحدة (عند 401 من RPC رغم إن الجلسة شكلها لسه سارية):
+// لو تاب تاني جدّد في النص بنستخدم جلسته، وإلا بنجدّد بنفس الوعد المشترك.
+async function forceRefresh(s: CustomerSession): Promise<CustomerSession | null> {
+  const current = loadCustomer();
+  if (current && current.access_token !== s.access_token && Date.now() < current.expires_at) return current;
+  const base = current ?? s;
+  if (!base.refresh_token) return null;
+  return refreshStored(base);
+}
+
 export async function customerRpc<T>(fn: string, body: unknown, ar = true): Promise<T> {
   const s = await validSession();
   if (!s) throw new Error(ar ? "لازم تسجل دخول الأول" : "Sign in first");
-  const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
+  const call = (token: string) => fetch(`${URL_}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: {
-      apikey: KEY!, Authorization: `Bearer ${s.access_token}`, "Content-Type": "application/json",
+      apikey: KEY!, Authorization: `Bearer ${token}`, "Content-Type": "application/json",
       "Accept-Profile": SCHEMA, "Content-Profile": SCHEMA,
     },
     body: JSON.stringify(body),
     cache: "no-store",
+    signal: timeoutSignal(20000),
   });
+  let r = await call(s.access_token);
+  // 401 رغم جلسة شكلها سارية (انتهت من ناحية الخادم): تجديد مرة واحدة
+  // وإعادة النداء، بدل رمي «الجلسة انتهت» على طول.
+  if (r.status === 401) {
+    const renewed = await forceRefresh(s).catch(() => null);
+    if (renewed && renewed.access_token !== s.access_token) {
+      r = await call(renewed.access_token);
+    }
+  }
   const text = await r.text();
   if (!r.ok) {
     let msg = ar ? "حصلت مشكلة، جرّب تاني" : "Something went wrong, try again";
     try { const j = JSON.parse(text); if (j?.message) msg = j.message; } catch { /* keep */ }
+    if (r.status >= 500) console.error("[dd-customer] rpc", fn, "failed with status", r.status);
     throw new Error(r.status === 401 ? (ar ? "الجلسة انتهت، سجّل دخول تاني" : "Session expired, sign in again") : msg);
   }
   return (text ? JSON.parse(text) : null) as T;
@@ -223,7 +305,9 @@ export async function customerRpc<T>(fn: string, body: unknown, ar = true): Prom
 // في قاعدة البيانات، بترجع "مفيش بيانات" بدل ما الصفحة تقع.
 function missingFunction(e: any): boolean {
   const t = String(e?.message || "");
-  return t.includes("Could not find the function") || t.includes("does not exist") || t.includes("permission denied") || t.includes("PGRST202");
+  // «permission denied» مش دالة مفقودة: دي مشكلة صلاحيات حقيقية لازم
+  // تظهر كخطأ، مش تتخفى كـ«غير متاح» وتضيع من قدام محمد.
+  return t.includes("Could not find the function") || t.includes("does not exist") || t.includes("PGRST202");
 }
 
 export async function loadProfile(): Promise<CustomerProfile | null> {
@@ -233,21 +317,38 @@ export async function loadProfile(): Promise<CustomerProfile | null> {
 
 // بيانات الحساب نفسه من Supabase Auth: الإيميل والاسم والموبايل اللي اتكتبوا وقت التسجيل.
 // بتشتغل حتى لو جدول بيانات العملاء لسه مش موجود.
-export async function loadAuthUser(): Promise<{ email: string; full_name: string; phone: string; confirmed: boolean } | null> {
+export type AuthUser = { email: string; full_name: string; phone: string; confirmed: boolean; error?: boolean };
+
+export async function loadAuthUser(): Promise<AuthUser | null> {
   const s = await validSession();
   if (!s) return null;
+  const call = (token: string) => fetch(`${URL_}/auth/v1/user`, {
+    headers: { apikey: KEY!, Authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal: timeoutSignal(10000),
+  });
   try {
-    const r = await fetch(`${URL_}/auth/v1/user`, {
-      headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}` },
-      cache: "no-store",
-    });
-    if (!r.ok) return null;
+    let r = await call(s.access_token);
+    if (r.status === 401) {
+      const renewed = await forceRefresh(s).catch(() => null);
+      if (renewed && renewed.access_token !== s.access_token) r = await call(renewed.access_token);
+    }
+    if (!r.ok) {
+      // فشل جلب بيانات الحساب بيتميّز بعلم error عن «إيميل غير مؤكد»:
+      // الواجهة تقدر تقول «مش قادرين نجيب بيانات حسابك» بدل ما كود
+      // الترحيب يختفي بصمت كأن الإيميل مش مؤكد.
+      console.error("[dd-customer] loadAuthUser failed with status", r.status);
+      return { email: s.email ?? "", full_name: "", phone: "", confirmed: false, error: true };
+    }
     const j = await r.json();
     const m = j?.user_metadata ?? {};
     // confirmed: الإيميل اتأكد فعلاً (ضغط على رابط التأكيد). كود الخصم ما يظهرش قبل كده.
     const confirmed = Boolean(j?.email_confirmed_at || j?.confirmed_at);
     return { email: String(j?.email ?? s.email ?? ""), full_name: String(m.full_name ?? ""), phone: String(m.phone ?? ""), confirmed };
-  } catch { return null; }
+  } catch (e) {
+    console.error("[dd-customer] loadAuthUser request failed:", e instanceof Error ? e.message : "unknown");
+    return { email: s.email ?? "", full_name: "", phone: "", confirmed: false, error: true };
+  }
 }
 
 export type SaveProfileResult = { profile: CustomerProfile | null; saved: boolean; unavailable: boolean };
@@ -275,7 +376,11 @@ export async function loadMyOrders(): Promise<OrdersResult> {
 // بيتم عادي وبنكمل من غير ربط.
 export async function attachOrder(orderId: string, key: string): Promise<boolean> {
   try { return await customerRpc<boolean>("web_customer_attach_order", { p_order_id: orderId, p_key: key }); }
-  catch (e) { if (missingFunction(e)) return false; return false; }
+  catch (e) {
+    // فشل الربط ما بيعديش بصمت في اللوج (الطلب نفسه اتسجل وبيكمل).
+    console.error("[dd-customer] attachOrder failed:", e instanceof Error ? e.message : "unknown");
+    return false;
+  }
 }
 
 export async function resendConfirmation(email: string, ar: boolean, lang = "ar"): Promise<void> {
@@ -299,9 +404,16 @@ export async function checkoutMode(): Promise<"guest" | "account"> {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "Accept-Profile": SCHEMA, "Content-Profile": SCHEMA },
       body: "{}",
       cache: "no-store",
+      signal: timeoutSignal(8000),
     });
-    if (!r.ok) return "guest";
+    if (!r.ok) {
+      console.error("[dd-customer] checkoutMode read failed with status", r.status, "; defaulting to guest");
+      return "guest";
+    }
     const v = await r.json();
     return v === "account" ? "account" : "guest";
-  } catch { return "guest"; }
+  } catch (e) {
+    console.error("[dd-customer] checkoutMode request failed; defaulting to guest:", e instanceof Error ? e.message : "unknown");
+    return "guest";
+  }
 }

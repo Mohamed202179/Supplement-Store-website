@@ -23,10 +23,8 @@
  *   SUPABASE_SERVICE_KEYS="مفتاح1,مفتاح2" node scripts/reencode-images.mjs --dry-run
  *   أو حطهم في .env.local (مستثنى من git) بنفس الاسم.
  *
- * المفتاح ممكن يكون service_role JWT قديم (الـURL بيتعرف من claim اسمه ref)
- * أو secret key جديد بيبدأ بـ sb_secret_ (ده مش JWT ومفيهوش ref، فبيستخدم
- * SUPABASE_URL لو موجود، وإلا مشروع Daily Dose الافتراضي في الريبو ده).
- * تقدر تحدد مشروع واحد بـ --only <ref>.
+ * كل مفتاح: الـURL بيتعرف لوحده من المشروع اللي جوه المفتاح (claim اسمه ref)،
+ * فمفيش حاجة تانية تتحط. تقدر تحدد مشروع واحد بـ --only <ref>.
  *
  * التراجع:
  *   node scripts/reencode-images.mjs --undo --dry-run    يعرض النسخ
@@ -47,8 +45,22 @@ const DRY = has("--dry-run") || has("-n");
 const UNDO = has("--undo");
 const ONLY = argOf("--only");
 const BUCKETS_ARG = argOf("--buckets");
-const MIN_KB = Number(argOf("--min-kb") ?? 40);
-const CONCURRENCY = Number(argOf("--concurrency") ?? 3);
+// وسائط رقمية غلط = وقوف بصوت عالٍ، مش NaN يعني «مفيش شغل» وخروج ناجح.
+function numArg(flag, fallback, { min, integer = false }) {
+  const raw = argOf(flag);
+  if (raw === undefined) {
+    if (has(flag)) { console.error(`قيمة ${flag} ناقصة.`); process.exit(2); }
+    return fallback;
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < min || (integer && !Number.isInteger(n))) {
+    console.error(`قيمة ${flag} مش صالحة: "${raw}" (لازم رقم${integer ? " صحيح" : ""} ${min} أو أكتر).`);
+    process.exit(2);
+  }
+  return n;
+}
+const MIN_KB = numArg("--min-kb", 40, { min: 0 });
+const CONCURRENCY = numArg("--concurrency", 3, { min: 1, integer: true });
 const MAX_WIDTH = 1200;
 
 // ---------- الإعدادات ----------
@@ -71,11 +83,10 @@ if (!KEYS.length) {
 ما لقيتش مفاتيح. حط المفتاح (أو المفاتيح مفصولة بفاصلة أو سطر جديد) في:
   - GitHub Secrets باسم SUPABASE_SERVICE_KEYS (التشغيل التلقائي)، أو
   - .env.local في مجلد المشروع (مستثنى من git):
-      SUPABASE_SERVICE_KEYS=sb_secret_...
+      SUPABASE_SERVICE_KEYS=eyJhbGciOi...
   - أو في نفس سطر الأمر.
 
-المفتاح هو secret key جديد أو service_role قديم من Supabase:
-Project Settings → API Keys.
+المفتاح هو service_role من Supabase: Project Settings → API.
 `);
   process.exit(1);
 }
@@ -88,24 +99,8 @@ try {
   process.exit(1);
 }
 
-const DEFAULT_PROJECT_REF = "hmhgezhxmmsemgzopsbd";
-const configuredUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || envFile.SUPABASE_URL || envFile.NEXT_PUBLIC_SUPABASE_URL || "";
-
-// المفاتيح الجديدة sb_secret_ مش JWT ومفيهاش ref، فبنحتاج URL المشروع.
-// الريبو ده بتاع Daily Dose، فالافتراضي هو مشروعه العام المعروف من لينكات الصور.
-// المفتاح القديم service_role JWT جواه المشروع نفسه:
-// {"ref":"hmhgezhxmmsemgzopsbd","role":"service_role",...}
+// المشروع جوه المفتاح نفسه: {"ref":"hmhgezhxmmsemgzopsbd","role":"service_role",...}
 function projectOf(key) {
-  if (key.startsWith("sb_secret_")) {
-    const url = (configuredUrl || `https://${DEFAULT_PROJECT_REF}.supabase.co`).replace(/\/$/, "");
-    let ref = DEFAULT_PROJECT_REF;
-    try { ref = new URL(url).hostname.split(".")[0] || ref; } catch {}
-    return { ref, url, key };
-  }
-  if (key.startsWith("sb_publishable_")) {
-    console.error("⚠ ده publishable key مش secret key، هيتخطى.");
-    return null;
-  }
   try {
     const payload = JSON.parse(Buffer.from(key.split(".")[1] || "", "base64url").toString("utf8"));
     if (!payload.ref) throw new Error("no ref");
@@ -114,20 +109,12 @@ function projectOf(key) {
     }
     return { ref: payload.ref, url: `https://${payload.ref}.supabase.co`, key };
   } catch {
-    console.error("⚠ مفتاح مش مقروء (لازم يكون sb_secret_ جديد أو service_role JWT من Supabase)، هيتخطى.");
+    console.error("⚠ مفتاح مش مقروء (لازم يكون JWT من Supabase)، هيتخطى.");
     return null;
   }
 }
 
 const projects = KEYS.map(projectOf).filter(Boolean).filter((p) => !ONLY || p.ref === ONLY);
-
-// مفاتيح Supabase الجديدة بتتبعت في apikey بس؛ إرسالها Bearer ممكن يترفض
-// لأنها مش JWT. المفاتيح القديمة service_role بتتبعت في الهيدرين زي قبل كده.
-function authHeaders(p) {
-  return p.key.startsWith("sb_")
-    ? { apikey: p.key }
-    : { apikey: p.key, Authorization: `Bearer ${p.key}` };
-}
 if (!projects.length) {
   console.error("مفيش مشروع صالح بعد الفلترة.");
   process.exit(1);
@@ -138,7 +125,7 @@ if (!projects.length) {
 async function bucketsFor(p) {
   if (BUCKETS_ARG) return BUCKETS_ARG.split(",").map((s) => s.trim()).filter(Boolean);
   try {
-    const r = await fetch(`${p.url}/storage/v1/bucket`, { headers: authHeaders(p) });
+    const r = await fetch(`${p.url}/storage/v1/bucket`, { headers: { apikey: p.key, Authorization: `Bearer ${p.key}` } });
     if (!r.ok) throw new Error(String(r.status));
     const rows = await r.json();
     const names = (Array.isArray(rows) ? rows : []).map((b) => b.name || b.id).filter(Boolean);
@@ -157,7 +144,7 @@ const mb = (n) => `${(n / 1048576).toFixed(2)} MB`;
 
 async function listAll(p, bucket) {
   const out = [];
-  const auth = authHeaders(p);
+  const auth = { apikey: p.key, Authorization: `Bearer ${p.key}` };
   async function walk(prefix) {
     for (let offset = 0; ; offset += 1000) {
       const r = await fetch(`${p.url}/storage/v1/object/list/${bucket}`, {
@@ -180,16 +167,19 @@ async function listAll(p, bucket) {
   return out;
 }
 
+// كل مقطع مسار بيترمّز لوحده: encodeURI ما بيرمّزش # و? فاسم فيه واحد منهم بيكسر اللينك.
+const encodePath = (path_) => path_.split("/").map(encodeURIComponent).join("/");
+
 async function getObject(p, bucket, path_) {
-  const r = await fetch(`${p.url}/storage/v1/object/${bucket}/${encodeURI(path_)}`, { headers: authHeaders(p) });
+  const r = await fetch(`${p.url}/storage/v1/object/${bucket}/${encodePath(path_)}`, { headers: { apikey: p.key, Authorization: `Bearer ${p.key}` } });
   if (!r.ok) throw new Error(`تنزيل ${path_} فشل (${r.status})`);
   return Buffer.from(await r.arrayBuffer());
 }
 
 async function putObject(p, bucket, path_, buf) {
-  const r = await fetch(`${p.url}/storage/v1/object/${bucket}/${encodeURI(path_)}`, {
+  const r = await fetch(`${p.url}/storage/v1/object/${bucket}/${encodePath(path_)}`, {
     method: "POST",
-    headers: { ...authHeaders(p), "Content-Type": "image/webp", "cache-control": "max-age=31536000", "x-upsert": "true" },
+    headers: { apikey: p.key, Authorization: `Bearer ${p.key}`, "Content-Type": "image/webp", "cache-control": "max-age=31536000", "x-upsert": "true" },
     body: buf,
   });
   if (!r.ok) throw new Error(`رفع ${path_} فشل (${r.status}): ${(await r.text()).slice(0, 200)}`);
@@ -199,7 +189,7 @@ async function deleteObjects(p, bucket, paths) {
   for (let i = 0; i < paths.length; i += 100) {
     const r = await fetch(`${p.url}/storage/v1/object/${bucket}`, {
       method: "DELETE",
-      headers: { ...authHeaders(p), "Content-Type": "application/json" },
+      headers: { apikey: p.key, Authorization: `Bearer ${p.key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ prefixes: paths.slice(i, i + 100) }),
     });
     if (!r.ok) throw new Error(`مسح دفعة فشل (${r.status}): ${(await r.text()).slice(0, 200)}`);
@@ -234,7 +224,25 @@ for (const p of projects) {
     const have = new Set(objects.map((o) => o.path));
     t.scanned += objects.length;
 
+    // تصادم أسماء: a.jpg وa.png بيطلعوا نفس اسم النسخة، فالكتابة هتستبدل نسخة
+    // بصورة التانية. بنكشفه قبل أي كتابة وبنسيب المتصادمين وبنبلّغ كفشل.
+    const byVariant = new Map();
+    for (const o of objects) {
+      if (isVariant(o.path) || !isImage(o)) continue;
+      const key = variantPath(o.path, 400);
+      if (!byVariant.has(key)) byVariant.set(key, []);
+      byVariant.get(key).push(o.path);
+    }
+    const colliding = new Set();
+    for (const [key, paths] of byVariant) {
+      if (paths.length < 2) continue;
+      paths.forEach((x) => colliding.add(x));
+      t.failed++;
+      console.error(`  ⚠ تصادم أسماء في ${bucket}: ${paths.join(" و ")} بيطلعوا نفس النسخ (${key.replace("-w400", "-w*")}) — اتسابوا من غير نسخ لحد ما واحد يتسمّى من جديد.`);
+    }
+
     const work = objects.filter((o) => {
+      if (colliding.has(o.path)) return false;
       if (isVariant(o.path)) { t.skippedOther++; return false; }
       if (!isImage(o)) { t.skippedOther++; return false; }
       if (o.size && o.size < MIN_KB * 1024) { t.skippedSmall++; return false; }
@@ -292,6 +300,7 @@ ${UNDO ? "" : `
   node scripts/reencode-images.mjs --undo               (تنفيذ)
 `}`);
 
-// أي فشل في توليد نسخة لازم يبان: التشغيل يخلص فاشل بدل ما يعدّي أخضر
-// والمصغّرات ناقصة والموقع بطيء من غير ما حد يعرف.
-if (grand.failed > 0) process.exitCode = 1;
+if (grand.failed > 0) {
+  console.error(`\nخلص وفيه ${grand.failed} فشل — الخروج بكود غير صفري عشان الـworkflow ما يبقاش أخضر على الفاضي.`);
+  process.exitCode = 1;
+}

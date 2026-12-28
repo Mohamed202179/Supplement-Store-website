@@ -52,6 +52,15 @@ async function rest<T>(path: string, ttl = 60): Promise<T> {
 
 const tints = ["#e11d48", "#2563eb", "#ea580c", "#7c3aed", "#0d9488", "#ca8a04", "#dc2626", "#475569"];
 
+// قراءات اختيارية بتتدهور برشاقة (الصفحة بتكمل من غيرها)، بس الفشل ما
+// بيعديش بصمت: فشل الأسعار مثلًا بيعرّض سعر القائمة بدل سعر الموقع،
+// وفشل المحتوى بيخفي تحذيرات منتج — لازم يبان في لوج الخادم بوسم واضح
+// عشان محمد يعرف إن اللي العميل شايفه ناقص، مش يفتكره الوضع الطبيعي.
+const loggedEmpty = (label: string) => (e: unknown): never[] => {
+  console.error(`[dd-catalog] ${label} read failed; continuing without it:`, e instanceof Error ? e.message : "unknown");
+  return [];
+};
+
 // قيم الكتالوج بترجع من قاعدة البراند وممكن تكون null أو مش رقم (منتج من غير سعر أو مخزون).
 // بنظّفها هنا مرة واحدة، فالصفحات بتشتغل على قيم مضمونة.
 const numOr = (v: number | string | null | undefined) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -76,16 +85,16 @@ async function load(ttl = 60, contentId?: string) {
     rest<Row[]>("storefront_catalog?select=*&order=created_at.desc&limit=2000", ttl),
     rest<CatRow[]>("storefront_categories?select=*&order=name.asc", ttl),
     // سعر الموقع بعد العروض. لو العرض متشال، الصف بيرجع نفس سعر القايمة.
-    rest<PriceRow[]>("storefront_prices?select=product_id,base_price,site_price,on_offer", ttl).catch(() => [] as PriceRow[]),
+    rest<PriceRow[]>("storefront_prices?select=product_id,base_price,site_price,on_offer", ttl).catch(loggedEmpty("storefront_prices")),
     // صور المنتجات الزيادة. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل بالصورة الواحدة.
-    rest<ImgRow[]>("storefront_product_images?select=product_id,image_url,position,is_main&limit=2000", ttl).catch(() => [] as ImgRow[]),
+    rest<ImgRow[]>("storefront_product_images?select=product_id,image_url,position,is_main&limit=2000", ttl).catch(loggedEmpty("storefront_product_images")),
     // صور كل نوع على حدة. لو الجدول لسه فاضي أو الـ view مش موجود، بنكمل بصور المنتج.
-    rest<VImgRow[]>("storefront_variant_images?select=variant_id,image_url,position,is_main&limit=5000", ttl).catch(() => [] as VImgRow[]),
+    rest<VImgRow[]>("storefront_variant_images?select=variant_id,image_url,position,is_main&limit=5000", ttl).catch(loggedEmpty("storefront_variant_images")),
     // محتوى المنتجات. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل من غير محتوى.
-    contentId ? rest<ContentRow[]>(`storefront_product_content?select=*&product_id=eq.${encodeURIComponent(contentId)}&limit=1`, ttl).catch(() => [] as ContentRow[]) : [],
+    contentId ? rest<ContentRow[]>(`storefront_product_content?select=*&product_id=eq.${encodeURIComponent(contentId)}&limit=1`, ttl).catch(loggedEmpty("storefront_product_content")) : [],
     // الأكثر مبيعًا آخر ٣٠ يوم — ترتيب بس من غير أرقام (sql/34). لو الـview لسه
     // ما اتعملش على البراند، القراءة بترجع فاضي وبنحسب الترتيب تحت من الأرقام.
-    rest<BestRankRow[]>("storefront_bestsellers_rank?select=product_id,rank&limit=5000", ttl).catch(() => [] as BestRankRow[]),
+    rest<BestRankRow[]>("storefront_bestsellers_rank?select=product_id,rank&limit=5000", ttl).catch(loggedEmpty("storefront_bestsellers_rank")),
   ]);
   // ترتيب الأكثر مبيعًا لكل منتج (1 = الأكثر مبيعًا). المنتج اللي مش في الليستة = من غير مبيعات.
   const rankOf = new Map<string, number>();
@@ -101,7 +110,7 @@ async function load(ttl = 60, contentId?: string) {
     // خطة احتياطية لحد ما sql/34 يتشغّل: بنقرا الكميات ونحوّلها لترتيب هنا على
     // السيرفر. الترتيب بنفس منطق القسم: مجموع كمية المنتج (بأنواعه) تنازليًا،
     // والتعادل بترتيب الكتالوج (الأحدث الأول) — عشان الشكل ما يتغيّرش.
-    const nums = await rest<BestRow[]>("storefront_bestsellers?select=product_id,sold_30d&limit=5000", ttl).catch(() => [] as BestRow[]);
+    const nums = await rest<BestRow[]>("storefront_bestsellers?select=product_id,sold_30d&limit=5000", ttl).catch(loggedEmpty("storefront_bestsellers"));
     const groupOf = new Map<string, string>();
     const groupIndex = new Map<string, number>();
     rows.forEach((r, i) => {
@@ -136,7 +145,7 @@ async function load(ttl = 60, contentId?: string) {
   const selectedIds = contentId ? rows.filter(r => (r.group_id ?? r.variant_id) === contentId).map(r => r.variant_id) : [];
   const variantFacts = selectedIds.length ? await rest<{ variant_id: string; servings: string; serving_size: string }[]>(
     `storefront_product_variant_facts?select=variant_id,servings,serving_size&variant_id=in.(${selectedIds.map(encodeURIComponent).join(",")})`, ttl
-  ).catch(() => []) : [];
+  ).catch(loggedEmpty("storefront_product_variant_facts")) : [];
   const factsOf = new Map(variantFacts.map(f => [f.variant_id, { servings: clean(f.servings), serving: clean(f.serving_size) }]));
   const contentOf = new Map(content.map((c) => [c.product_id, c]));
   const priceOf = new Map(prices.map((x) => [x.product_id, x]));

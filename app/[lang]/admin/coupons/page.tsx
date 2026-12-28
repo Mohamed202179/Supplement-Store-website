@@ -11,6 +11,12 @@ type Coupon = { code: string; kind: "percent" | "amount"; value: number; min_tot
 
 const EMPTY = { code: "", kind: "percent" as "percent" | "amount", value: "10", min_total: "0", max_uses: "", starts_at: "", ends_at: "" };
 
+// أرقام عربية بتتحول وهي بتتكتب بدل ما تتمسح من الخانة.
+const normDigits = (t: string) => t
+  .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+  .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+  .replace(/٫/g, ".");
+
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [rows, setRows] = useState<Coupon[] | null>(null);
@@ -29,12 +35,25 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session.token]);
 
   async function save() {
+    // تحقق واضح قبل الإرسال: كود فاضي أو قيمة غلط ما توصلش لقاعدة البيانات أصلًا.
+    // دلالة التواريخ وسياسة استبدال كود موجود قرارات منفصلة ما اتلمستش هنا.
+    const code = form.code.trim();
+    const value = Number(normDigits(form.value));
+    const minTotal = form.min_total.trim() === "" ? 0 : Number(normDigits(form.min_total));
+    const maxUses = form.max_uses.trim() === "" ? null : Number(normDigits(form.max_uses));
+    const bad = (arMsg: string, enMsg: string) => { setErr(ar ? arMsg : enMsg); setOk(false); };
+    if (!code) return bad("اكتب كود الكوبون الأول.", "Type the coupon code first.");
+    if (!Number.isFinite(value) || value <= 0) return bad("قيمة الكوبون لازم تكون رقم أكبر من صفر.", "The coupon value must be a number above zero.");
+    if (form.kind === "percent" && value > 100) return bad("النسبة لازم تكون 100 أو أقل.", "The percentage must be 100 or less.");
+    if (!Number.isFinite(minTotal) || minTotal < 0) return bad("أقل مبلغ للطلب لازم يكون صفر أو أكتر.", "The minimum order must be zero or more.");
+    if (maxUses !== null && (!Number.isInteger(maxUses) || maxUses <= 0)) return bad("أقصى عدد استخدامات لازم يكون رقم صحيح أكبر من صفر، أو سيبه فاضي من غير حد.", "Max uses must be a whole number above zero, or leave it empty for unlimited.");
+    if (form.starts_at && form.ends_at && form.ends_at < form.starts_at) return bad("تاريخ النهاية قبل تاريخ البداية — راجع التواريخ.", "The end date is before the start date — check the dates.");
     setBusy(true); setErr(""); setOk(false);
     try {
       await adminRpc("web_admin_coupon_save", {
-        p_code: form.code, p_kind: form.kind, p_value: Number(form.value),
-        p_min_total: Number(form.min_total || 0),
-        p_max_uses: form.max_uses ? Number(form.max_uses) : null,
+        p_code: code, p_kind: form.kind, p_value: value,
+        p_min_total: minTotal,
+        p_max_uses: maxUses,
         p_starts_at: form.starts_at || null, p_ends_at: form.ends_at || null,
         p_is_active: true, p_original_code: null,
       }, session.token, ar);
@@ -75,12 +94,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               <option value="amount">{ar ? "مبلغ ثابت" : "Fixed amount"}</option>
             </select></label>
           <label className="block"><span className="text-xs font-bold">{ar ? "القيمة" : "Value"}</span>
-            <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value.replace(/[^0-9.]/g, "") })} /></label>
+            <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={form.value} onChange={(e) => { setOk(false); setForm({ ...form, value: normDigits(e.target.value).replace(/[^0-9.]/g, "") }); }} /></label>
           <label className="block"><span className="text-xs font-bold">{ar ? "أقل مبلغ للطلب" : "Minimum order"}</span>
-            <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={form.min_total} onChange={(e) => setForm({ ...form, min_total: e.target.value.replace(/[^0-9.]/g, "") })} /></label>
+            <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={form.min_total} onChange={(e) => { setOk(false); setForm({ ...form, min_total: normDigits(e.target.value).replace(/[^0-9.]/g, "") }); }} /></label>
           <label className="block"><span className="text-xs font-bold">{ar ? "أقصى عدد استخدامات" : "Max uses"}</span>
             <input className="input mt-1 w-full" dir="ltr" inputMode="numeric" placeholder={ar ? "من غير حد" : "unlimited"} value={form.max_uses}
-              onChange={(e) => setForm({ ...form, max_uses: e.target.value.replace(/[^0-9]/g, "") })} /></label>
+              onChange={(e) => { setOk(false); setForm({ ...form, max_uses: normDigits(e.target.value).replace(/[^0-9]/g, "") }); }} /></label>
           <div className="grid grid-cols-2 gap-2">
             <label className="block"><span className="text-xs font-bold">{ar ? "من" : "From"}</span>
               <input type="date" className="input mt-1 w-full" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>

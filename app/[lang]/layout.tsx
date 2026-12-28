@@ -41,7 +41,6 @@ const headExtras: Partial<Metadata> = brand.logo ? {
     shortcut: [brand.logo.favicon],
     apple: [{ url: brand.logo.apple, type: "image/png", sizes: "180x180" }],
   },
-  other: { "theme-color": brand.palette.darker },
 } : {};
 // اسم المتجر والوصف في تاب المتصفح بيجوا من نفس الإعدادات اللي المالك بيعدّلها.
 export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {

@@ -53,14 +53,29 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
       setErr(e?.message || "upload failed");
     } finally { setBusy(""); }
   }
-  async function save(list: DdCatCard[]) {
+  async function save(list: DdCatCard[]): Promise<boolean> {
+    // كارت من غير اسم (عربي وإنجليزي) بيقع من قراءة الموقع بصمت، فمنع حفظه
+    // أوضح من حفظ يختفي. والهدف الفاضي نفس الحكاية.
+    if (list.some((c) => !(c.name_ar.trim() || c.name_en.trim()) || !c.target.trim())) {
+      setErr(ar ? "في كارت من غير اسم أو من غير هدف — كمّله أو شيله قبل الحفظ." : "A card has no name or no target — complete it or remove it before saving.");
+      return false;
+    }
     setBusy("save"); setErr(""); setMsg("");
     try {
       await adminRpc("web_admin_settings_save", { p_values: { [DD_CAT_CARDS_KEY]: serializeDdCatCards(list) } }, token, ar);
       setMsg(ar ? "اتحفظ الترتيب — الرئيسية بتتحدث في خلال ٣٠ ثانية." : "Saved — the home page updates within 30 seconds.");
+      return true;
     } catch (e: any) {
       setErr(e?.message || "save failed");
+      return false;
     } finally { setBusy(""); }
+  }
+  async function reset() {
+    if (!confirm(ar ? "ترجّع كروت الأقسام لترتيب المتجر الافتراضي؟ ترتيبك المحفوظ هيتمسح." : "Reset the category cards to the store default order? Your saved order will be cleared.")) return;
+    if (await save([])) {
+      // المعروض محليًا بيبقى الافتراضي فورًا، فحفظ لاحق ما يعيدش نشر الترتيب القديم.
+      setCards(seedCatCards(cats).map((c) => ({ ...c, img: c.img || imgs[c.slug] || "" })));
+    }
   }
 
   return (
@@ -141,7 +156,7 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
           {busy === "save" ? "…" : (ar ? "حفظ الترتيب" : "Save order")}
         </button>
         <button type="button" className="btn btn-outline py-1 text-xs" disabled={busy === "save"}
-          onClick={() => save([])}>
+          onClick={reset}>
           {ar ? "رجّع ترتيب المتجر" : "Reset to store order"}
         </button>
       </div>

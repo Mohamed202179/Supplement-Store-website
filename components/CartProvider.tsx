@@ -16,6 +16,21 @@ const KEY = "store_cart_v1";
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [open, setOpen] = useState(false);
+  // رسالة رفض الإضافة (سلة ممتلئة/منتج نفد): بتظهر للعميل بدل فشل صامت
+  // أو فشل متأخر عند الدفع. مفيش نظام تنبيهات عام في الموقع، فالرسالة
+  // بتترندر هنا من نفس المزوّد.
+  const [notice, setNotice] = useState("");
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showNotice = (msg: string) => {
+    setNotice(msg);
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(""), 4000);
+  };
+  // مرآة فورية للسطور: حد الـ٥٠ سطرًا لازم يتحسب على أحدث حالة حتى لو
+  // العميل ضاف بسرعة قبل إعادة الرندر.
+  const linesRef = useRef<CartLine[]>([]);
+  useEffect(() => { linesRef.current = lines; }, [lines]);
+  const applyLines = (next: CartLine[]) => { linesRef.current = next; setLines(next); };
   // درج السلة بيتقفل مع أي انتقال لصفحة تانية (كان بيفضل مفتوح فوق صفحة الدفع على الديسكتوب).
   const path = usePathname();
   useEffect(() => { setOpen(false); }, [path]);
@@ -48,7 +63,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const prev = merged.get(line.variantId);
         merged.set(line.variantId, prev ? { ...prev, qty: prev.maxQty === 0 ? Math.min(20, prev.qty + line.qty) : Math.min(20, prev.maxQty ?? 20, prev.qty + line.qty) } : line);
       }
-      setLines([...merged.values()]);
+      applyLines([...merged.values()]);
     } catch { /* سلة تالفة = سلة فاضية */ }
     setReady(true);
   }, []);
@@ -68,9 +83,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: idsKey ? idsKey.split(",") : [], bundleIds: bundleIdsKey ? bundleIdsKey.split(",") : [] }),
     })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { prices?: Record<string, number>; bundles?: Record<string, { price: number; max?: number }>; stock?: Record<string, number> } | null) => {
+      .then((r) => r.json().catch(() => null))
+      .then((d: { ok?: boolean; prices?: Record<string, number>; bundles?: Record<string, { price: number; max?: number }>; stock?: Record<string, number> } | null) => {
         if (dead || !d) return;
+        // ok:false = فشل تحديث صريح من الخادم: بنلوّجه وبنطبّق اللي وصل
+        // فعلًا بس، والسلة تفضل على أسعارها الحالية وتعيد المحاولة عند
+        // الفتح الجاي — بدل ما الفشل يتقرأ «مفيش تغيير في الأسعار».
+        if (d.ok === false) console.error("[dd-cart] price refresh failed; keeping current cart prices");
         const prices = d.prices ?? {};
         const bundles = d.bundles ?? {};
         const stock = d.stock ?? {};
@@ -102,18 +121,73 @@ export function CartProvider({ children }: { children: ReactNode }) {
           return changed ? next : prev;
         });
       })
-      .catch(() => { /* الشبكة وقعت: السلة تفضل على سعرها الحالي */ });
+      .catch(() => { console.error("[dd-cart] price refresh request failed; keeping current cart prices"); });
     return () => { dead = true; };
   }, [ready, open, idsKey, bundleIdsKey]);
   const v = useMemo<Ctx>(() => ({
     lines, open, setOpen: setOpenGuarded,
     count: lines.reduce((s, l) => s + l.qty, 0),
     subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
-    add: (l, qty = 1, openDelay = 0) => { const freshCap = l.maxQty !== undefined && l.maxQty !== null && Number.isFinite(l.maxQty) ? Math.min(20, Math.max(0, Math.floor(l.maxQty))) : undefined; const cap = freshCap ?? 20; setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => { if (x.variantId !== l.variantId) return x; /* السقف الطازج من صفحة المنتج/الباندل بيكسب على المحفوظ القديم، فإعادة الإضافة بعد ما المخزون يزيد بتفتح السقف بدل ما تفضل قافلة عند الأقل. */ const keep = freshCap ?? x.maxQty ?? 20; return { ...x, maxQty: keep, qty: keep > 0 ? Math.min(keep, x.qty + qty) : x.qty }; }) : [...p, { ...l, maxQty: cap, qty: Math.min(cap, Math.max(1, Math.floor(qty))) }]); if (openDelay > 0) setTimeout(() => setOpenGuarded(true), openDelay); else setOpenGuarded(true); },
-    setQty: (id, q) => setLines((p) => !Number.isFinite(q) || q <= 0 ? p.filter((x) => x.variantId !== id) : p.map((x) => x.variantId === id ? { ...x, qty: x.maxQty === 0 ? Math.min(Math.floor(q), x.qty) : Math.min(Math.floor(q), 20, x.maxQty ?? 20) } : x)),
-    remove: (id) => setLines((p) => p.filter((x) => x.variantId !== id)),
-    clear: () => setLines([]),
-  }), [lines, open, onCartPage]);
-  return <C.Provider value={v}>{children}</C.Provider>;
+    add: (l, qty = 1, openDelay = 0) => {
+      const ar = !/^\/en(\/|$)/.test(path ?? "");
+      const freshCap = l.maxQty !== undefined && l.maxQty !== null && Number.isFinite(l.maxQty) ? Math.min(20, Math.max(0, Math.floor(l.maxQty))) : undefined;
+      const cap = freshCap ?? 20;
+      const want = Math.max(1, Math.floor(Number.isFinite(qty) ? qty : 1));
+      const prev = linesRef.current;
+      const existing = prev.find((x) => x.variantId === l.variantId);
+      // سقف صفر = نفد: الإضافة بتترفض برسالة بدل سطر بكمية صفر يفشل عند
+      // الدفع. سطر قائم بيفضل زي ما هو وبيتعلم غير متاح (maxQty صفر) —
+      // حذفه قرار العميل/المالك، مش حذف صامت هنا.
+      if (cap === 0) {
+        if (existing) applyLines(prev.map((x) => x.variantId === l.variantId ? { ...x, maxQty: 0 } : x));
+        showNotice(ar ? "المنتج ده نفد من المخزون" : "This item is out of stock");
+        return;
+      }
+      if (existing) {
+        // إعادة الإضافة بتحدّث السعر/الاسم/الصورة وباقي بيانات العرض من
+        // الصفحة الحالية، مش الكمية والسقف بس — فالسلة ما تفضلش على اسم
+        // أو سعر قديم. السقف الطازج بيكسب على المحفوظ، فإعادة الإضافة
+        // بعد ما المخزون يزيد بتفتح السقف بدل ما تفضل قافلة عند الأقل.
+        const keep = freshCap ?? existing.maxQty ?? 20;
+        applyLines(prev.map((x) => x.variantId === l.variantId ? {
+          ...x,
+          ...(l.bundleId ? { bundleId: l.bundleId } : {}),
+          slug: l.slug, name: l.name, variant: l.variant, price: l.price,
+          categoryId: l.categoryId, brand: l.brand,
+          ...(l.image ? { image: l.image } : {}),
+          maxQty: keep, qty: keep > 0 ? Math.min(keep, x.qty + want) : x.qty,
+        } : x));
+        // سطر قائم بقى غير متاح (سقف صفر محفوظ ومن غير سقف طازج):
+        // الكمية ما زادتش، فبنقول للعميل بدل فتح الدرج كأن الإضافة تمت.
+        if (keep === 0) {
+          showNotice(ar ? "المنتج ده نفد من المخزون" : "This item is out of stock");
+          return;
+        }
+      } else {
+        // حد ٥٠ سطرًا مميزًا (نفس حد التحميل وAPI الطلبات): الزيادة
+        // بتترفض هنا برسالة واضحة بدل ما العميل يكتشف عند الدفع إن
+        // الطلب مرفوض أو سطور ضاعت بعد إعادة التحميل.
+        if (prev.length >= 50) {
+          showNotice(ar ? "السلة وصلت أقصى عدد أصناف (٥٠). احذف صنف الأول عشان تضيف غيره" : "Your cart has the maximum of 50 different items. Remove one to add another");
+          return;
+        }
+        applyLines([...prev, { ...l, maxQty: cap, qty: Math.min(cap, want) }]);
+      }
+      if (openDelay > 0) setTimeout(() => setOpenGuarded(true), openDelay); else setOpenGuarded(true);
+    },
+    setQty: (id, q) => applyLines(!Number.isFinite(q) || q <= 0 ? linesRef.current.filter((x) => x.variantId !== id) : linesRef.current.map((x) => x.variantId === id ? { ...x, qty: x.maxQty === 0 ? Math.min(Math.floor(q), x.qty) : Math.min(Math.floor(q), 20, x.maxQty ?? 20) } : x)),
+    remove: (id) => applyLines(linesRef.current.filter((x) => x.variantId !== id)),
+    clear: () => applyLines([]),
+  }), [lines, open, onCartPage, path]);
+  return (
+    <C.Provider value={v}>
+      {children}
+      {notice && (
+        <div role="alert" className="fixed inset-x-0 bottom-24 z-[90] mx-auto w-fit max-w-[90vw] rounded-full bg-neutral-900 px-5 py-3 text-center text-sm font-bold text-white shadow-xl">
+          {notice}
+        </div>
+      )}
+    </C.Provider>
+  );
 }
 export const useCart = () => { const c = useContext(C); if (!c) throw new Error("CartProvider missing"); return c; };

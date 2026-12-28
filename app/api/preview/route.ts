@@ -29,7 +29,16 @@ export async function POST(req: Request) {
   const entries = Object.entries(values);
   if (entries.length > 400) return NextResponse.json({ ok: false, error: "too_many_keys" }, { status: 413 });
   const clean: Record<string, string> = {};
-  for (const [k, v] of entries) if (typeof v === "string" && k.length <= 80 && v.length <= 20000) clean[k] = v;
+  // أي مفتاح مش هيعدّي بيوقف المعاينة كلها وبيتسمّى، بدل ما يتحذف بصمت
+  // والمالك يعاين النسخة الحية وهو فاكرها مسودته.
+  const dropped: string[] = [];
+  for (const [k, v] of entries) {
+    if (typeof v === "string" && k.length <= 80 && v.length <= 20000) clean[k] = v;
+    else dropped.push(k);
+  }
+  if (dropped.length) {
+    return NextResponse.json({ ok: false, error: "dropped_keys", dropped }, { status: 413 });
+  }
   const encoded = Buffer.from(JSON.stringify(clean), "utf8").toString("base64url");
   const parts: string[] = [];
   for (let i = 0; i < encoded.length; i += PREVIEW_CHUNK) parts.push(encoded.slice(i, i + PREVIEW_CHUNK));

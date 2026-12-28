@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, ShoppingBag, Search, User, Globe } from "lucide-react";
@@ -11,6 +11,7 @@ import type { Lang } from "@/lib/types";
 import type { StoreBrand } from "@/lib/brand";
 import type { ResolvedLink } from "@/lib/links";
 import { langPath, switchLang } from "@/lib/langPath";
+import { trapTab } from "./useFocusTrap";
 
 // هيدر ديلي دوز: تصميم القالب الجديد (شريط عائم + بحث بأيقونة + قائمة منسدلة)،
 // وبنفس لينكات الموقع وتبديل اللغة والحساب والسلة بتاعة الموقع ده.
@@ -25,6 +26,23 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
   const router = useRouter();
   const [menu, setMenu] = useState(false);
   const [s, setS] = useState(false);
+  // تركيز الكيبورد: القائمة/البحث بيفتحوا ويقفلوا من غير ما التركيز يضيع
+  // على body — الفتح بينقله لأول عنصر، والقفل بـEscape/الزرار بيرجّعه
+  // للعنصر اللي فتح (زرار الهيدر أو زرار الدوك). التنقل لصفحة تانية
+  // بيقفل من غير إرجاع عشان ما يزاحمش تركيز الصفحة الجديدة.
+  const headerRef = useRef<HTMLElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const searchBtnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const menuOpener = useRef<HTMLElement | null>(null);
+  const closeMenu = (refocus: boolean) => {
+    setMenu(false);
+    if (refocus) (menuOpener.current ?? menuBtnRef.current)?.focus({ preventScroll: true });
+  };
+  const toggleMenu = (opener?: HTMLElement | null) => {
+    if (menu) closeMenu(true);
+    else { menuOpener.current = opener ?? menuBtnRef.current; setMenu(true); }
+  };
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -37,13 +55,27 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
   useEffect(() => { setMenu(false); setS(false); }, [path]);
   // الشريط العايم تحت على الموبايل بيفتح نفس قايمة الهيدر
   useEffect(() => {
-    const f = () => setMenu((m) => !m);
+    const f = () => toggleMenu(document.activeElement as HTMLElement | null);
     window.addEventListener("dd:menu", f);
     return () => window.removeEventListener("dd:menu", f);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menu]);
+  // فتح القائمة: التركيز لأول عنصر فيها (رابط اللغة) من غير سكرول مفاجئ.
+  useEffect(() => {
+    if (!menu) return;
+    menuRef.current?.querySelector<HTMLElement>("a[href], button")?.focus({ preventScroll: true });
+  }, [menu]);
   useEffect(() => {
     if (!menu && !s) return;
-    const f = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); setS(false); } };
+    const f = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (menu) closeMenu(true);
+        if (s) { setS(false); searchBtnRef.current?.focus({ preventScroll: true }); }
+      }
+      // القائمة مفتوحة وسكرول الصفحة مقفول: Tab يفضل جوه الهيدر
+      // (زرار القفل + روابط القائمة) بدل ما يهرب للصفحة اللي وراها.
+      if (menu) trapTab(headerRef)(e);
+    };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
   }, [menu, s]);
@@ -69,14 +101,15 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
           ))}
         </div>
       </div>
-      <header className={scrolled ? "dd-header is-scrolled" : "dd-header"}>
+      <header ref={headerRef} className={scrolled ? "dd-header is-scrolled" : "dd-header"}>
         <div className="dd-header-in">
           <button
+            ref={menuBtnRef}
             className="dd-icon dd-menu-btn"
             aria-label={menu ? (lang === "ar" ? "إغلاق القائمة" : "Close menu") : (lang === "ar" ? "فتح القائمة" : "Open menu")}
             aria-expanded={menu}
             aria-controls="dd-menu"
-            onClick={() => setMenu((v) => !v)}
+            onClick={() => toggleMenu(menuBtnRef.current)}
           >
             {menu ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -99,11 +132,12 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
             {/* تبديل اللغة على الديسكتوب: القائمة مخفية هناك، فاللغة كانت في الفوتر بس */}
             <Link href={switchHref} className="dd-lang dd-lang-desktop" onClick={(e) => { e.preventDefault(); void switchLang((h) => router.push(h), path, other, window.location.search.replace(/^\?/, "")); }} aria-label={other === "en" ? "Switch to English" : "التبديل للعربية"}><Globe size={15} /><span>{other === "en" ? "English" : "العربية"}</span></Link>
             <button
+              ref={searchBtnRef}
               className="dd-icon"
               aria-label={lang === "ar" ? "بحث" : "Search"}
               aria-expanded={s}
               aria-controls="dd-search"
-              onClick={() => setS((v) => !v)}
+              onClick={() => { if (s) { setS(false); searchBtnRef.current?.focus({ preventScroll: true }); } else setS(true); }}
             >
               {s ? <X size={19} /> : <Search size={19} />}
             </button>
@@ -116,7 +150,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
         </div>
         {s && <div className="dd-search-panel" id="dd-search"><SearchBox lang={lang} autoFocus /></div>}
         {menu && (
-          <nav className="dd-menu" id="dd-menu" aria-label={lang === "ar" ? "قائمة الموقع" : "Site menu"}>
+          <nav ref={menuRef} className="dd-menu" id="dd-menu" aria-label={lang === "ar" ? "قائمة الموقع" : "Site menu"}>
             {/* تبديل اللغة: أيقونة في أول القائمة، بنفس مقاس وشكل أيقونات الهيدر */}
             <div className="dd-menu-top">
               {/* تبديل اللغة: بيل هادي — كرة أرضية + اسم اللغة اللي هتروح لها */}

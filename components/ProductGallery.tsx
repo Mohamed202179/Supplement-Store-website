@@ -36,7 +36,7 @@ export default function ProductGallery({ p, images, variantImages, lang }: { p: 
   return (
     <div className="rv grid gap-3">
       {/* مربع ثابت الارتفاع (aspect-square) عشان الصورة ما تعملش أي قفزة في الصفحة */}
-      <ProductImage p={{ ...p, image: shown }} size="hero" priority className="aspect-square w-full rounded-2xl" />
+      <ProductImage p={{ ...p, image: shown }} size="hero" priority alt="" className="aspect-square w-full rounded-2xl" />
       {list.length > 1 && (
         <div className="grid grid-cols-4 gap-3">
           {list.map((src, i) => (
@@ -49,7 +49,7 @@ export default function ProductGallery({ p, images, variantImages, lang }: { p: 
               aria-pressed={i === shownIndex}
               className={`block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${i === shownIndex ? "ring-2 ring-brand-600" : "opacity-70 hover:opacity-100"}`}
             >
-              <ProductImage p={{ ...p, image: src }} size="card" className="aspect-square w-full rounded-lg [&>span:not(.img-skel)]:hidden" />
+              <ProductImage p={{ ...p, image: src }} size="card" alt="" className="aspect-square w-full rounded-lg [&>span:not(.img-skel)]:hidden" />
             </button>
           ))}
         </div>

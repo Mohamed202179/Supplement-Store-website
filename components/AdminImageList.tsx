@@ -48,24 +48,42 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload }: {
     if (room <= 0) { setError(ar ? `أقصى عدد صور ${MAX_IMAGES}` : `Up to ${MAX_IMAGES} photos`); return; }
     const chosen = files.slice(0, room);
     setBusy(true); setError(""); setSaved(false);
-    try {
-      const urls: string[] = [];
-      for (const f of chosen) urls.push(await upload(f));
+    // كل صورة لوحدها: الناجح بيتضاف للقايمة، والفاشل بيتسمّى بالاسم،
+    // بدل ما فشل صورة أخيرة يخفي اللي اترفع قبلها.
+    const urls: string[] = [];
+    const failed: string[] = [];
+    for (const f of chosen) {
+      try { urls.push(await upload(f)); }
+      catch (e: any) { failed.push(`${f.name}: ${e?.message || "error"}`); }
+    }
+    const notes: string[] = [];
+    if (urls.length) {
       const next: Img[] = [...items, ...urls.map((u) => ({ image_url: u, position: 0, is_main: false }))];
       if (!next.some((x) => x.is_main)) next[0].is_main = true;
-      await onChange(next);
-      setSaved(true);
-      if (files.length > room) setError(ar ? `رفعت أول ${room} صور بس (الحد ${MAX_IMAGES}).` : `Only the first ${room} were uploaded (limit ${MAX_IMAGES}).`);
-    } catch (e: any) {
-      setError(e?.message || "error");
-    } finally { setBusy(false); }
+      try {
+        await onChange(next);
+        setSaved(true);
+      } catch (e: any) {
+        // اترفعت بس ما اتسجلتش في القايمة: اللينكات في الرسالة عشان تتلحق باللصق.
+        notes.push(ar
+          ? `الصور اترفعت بس ما اتضافتش للقايمة (${e?.message || "error"}). اللينكات: ${urls.join(" ، ")}`
+          : `Uploaded but not added to the list (${e?.message || "error"}). Links: ${urls.join(", ")}`);
+      }
+    }
+    if (failed.length) {
+      notes.push(ar ? `ما اترفعش: ${failed.join("؛ ")}` : `Not uploaded: ${failed.join("; ")}`);
+    }
+    if (files.length > room) notes.push(ar ? `رفعت أول ${room} صور بس (الحد ${MAX_IMAGES}).` : `Only the first ${room} were uploaded (limit ${MAX_IMAGES}).`);
+    if (notes.length) setError(notes.join(" "));
+    setBusy(false);
   }
 
   function addUrl() {
     const url = draft.trim();
     if (!url) return;
-    if (!/^(https?:\/\/|\/)/i.test(url)) {
-      setError(ar ? "اللينك لازم يبدأ بـ https:// أو /" : "The link must start with https:// or /");
+    // https أو مسار محلي بس: protocol-relative (//…) وhttp بيترفضوا.
+    if (!/^(https:\/\/|\/(?!\/))/i.test(url)) {
+      setError(ar ? "اللينك لازم يبدأ بـ https:// أو / (مش http ومش //)" : "The link must start with https:// or / (not http, not //)");
       return;
     }
     if (items.length >= MAX_IMAGES) return;
@@ -91,7 +109,7 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload }: {
         <p className="mt-2 rounded-lg bg-neutral-50 p-3 text-[11px] text-neutral-500">{empty}</p>
       )}
       {items.map((im, i) => (
-        <div key={im.image_url} className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border p-2">
+        <div key={`${im.image_url}-${i}`} className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={im.image_url} alt="" className="h-14 w-14 shrink-0 rounded bg-neutral-100 object-contain" />
           <div className="min-w-0 flex-1">

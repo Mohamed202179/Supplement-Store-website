@@ -1,7 +1,7 @@
 "use client";
 // Orders screen for the owner. Signs in with the same account he uses in the POS
 // (Supabase Auth on the same project); the RPCs check platform.is_owner(<brand schema>).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { LogOut, RefreshCw, Phone, MapPin, Package, AlertCircle } from "lucide-react";
 import { adminRpc, adminSignIn, clearSession, loadSession, type AdminSession } from "@/lib/admin";
@@ -24,20 +24,27 @@ export default function AdminOrders() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [filter, setFilter] = useState<OrderState | "">("");
   const [loading, setLoading] = useState(false);
+  // بحث جوه المعروض بس (أحدث 200): برقم الطلب أو الهاتف أو الاسم.
+  const [q, setQ] = useState("");
+  // رقم تسلسلي لكل تحميل: رد قديم وصل متأخر ما يكتبش فوق الأحدث.
+  const loadSeq = useRef(0);
 
   useEffect(() => { setSession(loadSession()); }, []);
 
   const rpc = useCallback(async (fn: string, body: unknown, token: string) => adminRpc(fn, body, token, ar), [ar]);
 
   const load = useCallback(async (s: Session, state: OrderState | "") => {
+    const seq = ++loadSeq.current;
     setLoading(true); setError("");
     try {
       const data = await rpc("web_orders_list", { p_limit: 200, p_state: state || null }, s.token);
+      if (seq !== loadSeq.current) return;
       setOrders(Array.isArray(data) ? data : []);
     } catch (e: any) {
+      if (seq !== loadSeq.current) return;
       setError(e.message || "error");
       if (String(e.message).includes("انتهت") || String(e.message).includes("expired")) { clearSession(); setSession(null); }
-    } finally { setLoading(false); }
+    } finally { if (seq === loadSeq.current) setLoading(false); }
   }, [rpc]);
 
   useEffect(() => { if (session) load(session, filter); }, [session, filter, load]);
@@ -55,7 +62,15 @@ export default function AdminOrders() {
   }
 
   async function setState(o: AdminOrder, state: OrderState) {
-    if (state === "cancelled" && !confirm(ar ? `تلغي الطلب #${o.invoice_number}؟ المخزون هيرجع.` : `Cancel order #${o.invoice_number}? Stock will be restored.`)) return;
+    // الانتقالات نفسها مش ممنوعة (قواعدها قرار المالك)، بس الرجعية منها
+    // بتاخد تأكيد إضافي عشان ضغطة غلط ما ترجّعش طلب مشحون لورا.
+    if (state === "transfer_received" && o.state === "shipped" &&
+        !confirm(ar ? `الطلب #${o.invoice_number} اتشحن أصلًا. ترجّعه لـ«التحويل اتأكد»؟` : `Order #${o.invoice_number} is already shipped. Move it back to "transfer received"?`)) return;
+    if (state === "delivered" && o.state === "transfer_received" &&
+        !confirm(ar ? `الطلب #${o.invoice_number} لسه ما اتشحنش. تعلّمه «اتسلّم» على طول؟` : `Order #${o.invoice_number} has not shipped yet. Mark it delivered anyway?`)) return;
+    if (state === "cancelled" && (o.state === "shipped" || o.state === "delivered") &&
+        !confirm(ar ? `الطلب #${o.invoice_number} ${o.state === "shipped" ? "اتشحن" : "اتسلّم"} أصلًا. تلغيه برضه؟ المخزون هيرجع.` : `Order #${o.invoice_number} is already ${o.state}. Cancel it anyway? Stock will be restored.`)) return;
+    if (state === "cancelled" && o.state !== "shipped" && o.state !== "delivered" && !confirm(ar ? `تلغي الطلب #${o.invoice_number}؟ المخزون هيرجع.` : `Cancel order #${o.invoice_number}? Stock will be restored.`)) return;
     if (!session) return;
     setBusy(true); setError("");
     try {
@@ -80,6 +95,10 @@ export default function AdminOrders() {
   }
 
   const tabs: (OrderState | "")[] = ["", "awaiting_transfer", "new", "transfer_received", "shipped", "delivered", "cancelled"];
+  const needle = q.trim().toLowerCase();
+  const visible = needle
+    ? orders.filter((o) => `${o.invoice_number ?? ""} ${o.phone ?? ""} ${o.customer_name ?? ""}`.toLowerCase().includes(needle))
+    : orders;
 
   return (
     <div className="container-x py-8">
@@ -105,15 +124,23 @@ export default function AdminOrders() {
         ))}
       </div>
 
+      <input className="input mb-3 w-full max-w-md" value={q} onChange={(e) => setQ(e.target.value)}
+        placeholder={ar ? "دوّر في المعروض برقم الطلب أو الهاتف أو الاسم" : "Search shown orders by number, phone or name"} />
+      {orders.length >= 200 && (
+        <p className="mb-3 rounded-lg bg-neutral-50 p-2 text-xs text-neutral-600">
+          {ar ? "معروض أحدث 200 طلب بس في الحالة دي — الأقدم من كده مش ظاهر هنا، والبحث فوق بيدوّر في المعروض بس." : "Showing the latest 200 orders in this state only — older ones are not shown here, and the search above covers only what is shown."}
+        </p>
+      )}
+
       {error && <p className="mb-3 flex items-center gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={14} />{error}</p>}
-      {!loading && orders.length === 0 && <p className="py-12 text-center text-neutral-500">{ar ? "مفيش طلبات هنا." : "No orders here."}</p>}
+      {!loading && visible.length === 0 && <p className="py-12 text-center text-neutral-500">{ar ? "مفيش طلبات هنا." : "No orders here."}</p>}
 
       <div className="space-y-3">
-        {orders.map((o) => (
+        {visible.map((o) => (
           <div key={o.id} className="rounded-xl border p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="font-black">#{o.invoice_number} · {money(o.total, lang)}</div>
-              <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{STATE_LABEL[o.state][lang]}</span>
+              <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{STATE_LABEL[o.state]?.[lang] ?? o.state}</span>
             </div>
             <div className="grid gap-2 text-sm sm:grid-cols-2">
               <div className="space-y-1">
@@ -121,7 +148,7 @@ export default function AdminOrders() {
                 <p className="flex items-center gap-1" dir="ltr"><Phone size={12} /><a href={`tel:${o.phone}`} className="underline">{o.phone}</a></p>
                 <p className="flex items-start gap-1"><MapPin size={12} className="mt-1" />{[o.governorate, o.city, o.address].filter(Boolean).join(" — ")}</p>
                 {o.notes && <p className="text-neutral-600">{ar ? "ملاحظات: " : "Notes: "}{o.notes}</p>}
-                <p className="text-neutral-600">{ar ? "الدفع: " : "Payment: "}{PAYMENT_LABEL[o.payment_method][lang]}{o.payment_reference ? ` · ${o.payment_reference}` : ""}</p>
+                <p className="text-neutral-600">{ar ? "الدفع: " : "Payment: "}{PAYMENT_LABEL[o.payment_method]?.[lang] ?? o.payment_method}{o.payment_reference ? ` · ${o.payment_reference}` : ""}</p>
               </div>
               <div>
                 <ul className="divide-y rounded-lg bg-neutral-50 p-2">
@@ -129,6 +156,16 @@ export default function AdminOrders() {
                     <li key={idx} className="flex justify-between gap-2 py-1"><span className="flex items-center gap-1"><Package size={12} />{i.name} × {i.qty}</span><b>{money(i.total, lang)}</b></li>
                   ))}
                 </ul>
+                {Number.isFinite(Number(o.subtotal)) && Number.isFinite(Number(o.shipping)) && (
+                  <p className="mt-1 text-xs text-neutral-600">
+                    {ar ? "المنتجات" : "Items"} {money(Number(o.subtotal), lang)}
+                    {" · "}{ar ? "الشحن" : "Shipping"} {money(Number(o.shipping), lang)}
+                    {Number(o.subtotal) + Number(o.shipping) - Number(o.total) > 0.005
+                      ? ` · ${ar ? "خصم" : "Discount"} ${money(Number(o.subtotal) + Number(o.shipping) - Number(o.total), lang)}`
+                      : ""}
+                    {" · "}{ar ? "الإجمالي" : "Total"} {money(o.total, lang)}
+                  </p>
+                )}
                 <p className="mt-1 text-xs text-neutral-500">{new Date(o.created_at).toLocaleString(ar ? "ar-EG" : "en-GB")}</p>
               </div>
             </div>

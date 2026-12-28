@@ -11,6 +11,18 @@ const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const schema = brand.data.schema;
 
+// فشل قراءات الباندلز/العروض بيتدهور برشاقة (القسم بيختفي بدل ما الصفحة
+// تقع)، بس ما بيعديش بصمت: باندلز مختفية بسبب عطل لازم تبان في لوج
+// الخادم بوسم واضح، مش تتقرأ كأن مفيش باندلز منشورة أصلًا.
+const logPricing = (label: string, detail: unknown) =>
+  console.error(`[dd-pricing] ${label}:`, detail instanceof Error ? detail.message : detail);
+
+function timeoutSignal(ms: number): AbortSignal {
+  const ctrl = new AbortController();
+  setTimeout(() => ctrl.abort(), ms);
+  return ctrl.signal;
+}
+
 export interface BundlePart {
   product_id: string; name: string; qty: number;
   price?: number | string; image_url: string | null;
@@ -111,10 +123,10 @@ async function loadBundleOrder(ttl = 0): Promise<string[]> {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
       ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }),
     });
-    if (!r.ok) return [];
+    if (!r.ok) { logPricing("bundle order read failed with status", r.status); return []; }
     const rows = (await r.json()) as { key: string; value: string | null }[];
     return parseBundleOrder(rows?.[0]?.value ?? "");
-  } catch { return []; }
+  } catch (e) { logPricing("bundle order request failed", e); return []; }
 }
 
 // بنجيب السعر الأصلي (compareAt) لكل منتج في الباكدجات من نفس مصادر المتجر:
@@ -132,7 +144,10 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
       get("storefront_catalog?select=group_id,variant_id,price,size,flavor&limit=2000"),
       get("storefront_prices?select=product_id,base_price,site_price,on_offer&limit=5000"),
     ]);
-    if (!cr.ok || !pr.ok) return bundles;
+    if (!cr.ok || !pr.ok) {
+      logPricing("bundle compare-at read failed with status", `${cr.status}/${pr.status}`);
+      return bundles;
+    }
     const cat = (await cr.json()) as { group_id?: string; variant_id: string; price?: number | string; size?: string | null; flavor?: string | null }[];
     const variantOf = new Map(cat.map((r) => [r.variant_id, r]));
     // حصص كل نوع مكوّن من نفس view حقائق النوع اللي صفحة المنتج بتقرأ منه،
@@ -143,8 +158,10 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
       if (fr.ok) {
         const facts = (await fr.json()) as { variant_id: string; servings?: string | null }[];
         for (const f of facts) if (f.servings?.trim()) servingsOf.set(f.variant_id, f.servings.trim());
+      } else {
+        logPricing("bundle servings read failed with status", fr.status);
       }
-    } catch { /* من غير حصص */ }
+    } catch (e) { logPricing("bundle servings request failed", e); }
     const prc = (await pr.json()) as { product_id: string; base_price?: number | string; site_price?: number | string; on_offer?: boolean }[];
     const priceOf = new Map(prc.map((r) => [r.product_id, r]));
     const cheapest = new Map<string, { site: number; base: number | null }>();
@@ -176,7 +193,7 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
         return { ...i, ...(slug ? { slug } : {}), ...(base && base > 0 ? { compare_at: base } : {}), ...(size ? { size } : {}), ...(flavor ? { flavor } : {}), ...(servings ? { servings } : {}) };
       }),
     }));
-  } catch { return bundles; }
+  } catch (e) { logPricing("bundle compare-at request failed", e); return bundles; }
 }
 
 export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
@@ -189,11 +206,11 @@ export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
       }),
       loadBundleOrder(ttl),
     ]);
-    if (!r.ok) return [];
+    if (!r.ok) { logPricing("bundles read failed with status", r.status); return []; }
     const rows = (await r.json()) as SiteBundle[];
     const live = rows.filter((b) => Array.isArray(b.items) && b.items.length > 0);
     return withCompareAt(sortBundlesByOrder(live, order), ttl);
-  } catch { return []; }
+  } catch (e) { logPricing("bundles request failed", e); return []; }
 }
 
 export async function loadBundle(id: string): Promise<SiteBundle | null> {
@@ -203,12 +220,12 @@ export async function loadBundle(id: string): Promise<SiteBundle | null> {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
       cache: "no-store",
     });
-    if (!r.ok) return null;
+    if (!r.ok) { logPricing("bundle read failed with status", r.status); return null; }
     const rows = (await r.json()) as SiteBundle[];
     if (!Array.isArray(rows) || rows.length === 0) return null;
     const [one] = await withCompareAt(rows, 0);
     return one ?? null;
-  } catch { return null; }
+  } catch (e) { logPricing("bundle request failed", e); return null; }
 }
 
 // بيرجع الخصم، أو بيرمي رسالة الخطأ العربي اللي جاية من قاعدة البيانات.
@@ -218,6 +235,7 @@ export async function checkCoupon(code: string, subtotal: number): Promise<{ cod
     method: "POST",
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "Accept-Profile": schema, "Content-Profile": schema },
     body: JSON.stringify({ p_code: code.trim().toUpperCase(), p_subtotal: subtotal }),
+    signal: timeoutSignal(10000),
   });
   const j: any = await r.json().catch(() => null);
   if (!r.ok || !j) throw new Error(j?.message || "الكوبون غير صحيح");
@@ -230,6 +248,18 @@ export async function checkCoupon(code: string, subtotal: number): Promise<{ cod
   return { code: String(j.code ?? code), discount };
 }
 
+// فحص وجود/صلاحية كوبون الترحيب بس، من غير حد أدنى مصطنع: الفحص القديم
+// بمجموع ثابت ١٠٠٠ كان بيخفي النافذة/الكود لو الكوبون حدّه الأدنى أكبر
+// من ١٠٠٠، ونسبة كوبون المبلغ الثابت كانت بتتحسب من ١٠٠٠ غلط. هنا
+// بنفحص بمجموع كبير عمليًا فوق أي حد أدنى معقول عشان نسأل «الكوبون شغال
+// ولا لأ» بس، والنسبة المعروضة بتفضل من إعدادات محمد كما هي — مش مشتقة
+// من خصم على مجموع وهمي. الخصم الحقيقي بيتحسب في قاعدة البيانات عند
+// الطلب على مجموع العميل الفعلي.
+export async function probeCoupon(code: string): Promise<{ code: string }> {
+  const c = await checkCoupon(code, 1000000);
+  return { code: c.code };
+}
+
 // هل فيه باكدجات منشورة؟ بيتسأل عنه الهيدر عشان لينك «الباكدجات» مايظهرش لصفحة فاضية.
 // كاش 5 دقايق كفاية لينك في القايمة؛ صفحات الباكدج نفسها بتقرا من غير كاش.
 export async function hasBundles(): Promise<boolean> {
@@ -239,8 +269,8 @@ export async function hasBundles(): Promise<boolean> {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
       next: { revalidate: 300 },
     });
-    if (!r.ok) return false;
+    if (!r.ok) { logPricing("hasBundles read failed with status", r.status); return false; }
     const rows = (await r.json()) as unknown[];
     return Array.isArray(rows) && rows.length > 0;
-  } catch { return false; }
+  } catch (e) { logPricing("hasBundles request failed", e); return false; }
 }

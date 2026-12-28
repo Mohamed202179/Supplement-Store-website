@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { num } from "@/lib/format";
 import { createPortal } from "react-dom";
 import VariantImg from "./VariantImg";
+import { trapTab } from "./useFocusTrap";
 
 const SEEN = "dd-offer-seen";
 
@@ -19,6 +20,7 @@ export default function DdOffer({ lang, percent, image }: { lang: "ar" | "en"; p
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const cardRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -42,15 +44,13 @@ export default function DdOffer({ lang, percent, image }: { lang: "ar" | "en"; p
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       cardRef.current?.querySelector<HTMLInputElement>("#dd-offer-email")?.focus();
     }
+    // حبس Tab على الـwrap كله بنفس نمط درج السلة/الفلاتر: الحبس القديم
+    // كان بيبص على الكارت بس، فالتركيز لو برّه الكارت بيهرب للصفحة
+    // اللي ورا aria-modal. زرار الخلفية برّه ترتيب Tab أصلًا (تحت).
+    const trap = trapTab(wrapRef);
     const f = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
-      if (e.key === "Tab" && cardRef.current) {
-        const els = [...cardRef.current.querySelectorAll<HTMLElement>("button, input, a[href]")].filter((el) => !el.hasAttribute("disabled"));
-        if (!els.length) return;
-        const first = els[0], last = els[els.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
+      trap(e);
     };
     window.addEventListener("keydown", f);
     return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); prevFocus?.focus?.(); };
@@ -77,8 +77,10 @@ export default function DdOffer({ lang, percent, image }: { lang: "ar" | "en"; p
   // البوابة على <body> مش جوه غلاف الصفحة: أي transform على الأب بيخلي position: fixed
   // يتحسب عليه بدل الشاشة، فالنافذة كانت بتنزل تحت في الصفحة بدل ما تتوسط الشاشة.
   return createPortal(
-    <div className="dd-offer-wrap" role="dialog" aria-modal="true" aria-labelledby="dd-offer-title">
-      <button className="dd-offer-backdrop" aria-label={ar ? "إغلاق" : "Close"} onClick={close} />
+    <div className="dd-offer-wrap" ref={wrapRef} role="dialog" aria-modal="true" aria-labelledby="dd-offer-title">
+      {/* الخلفية للضغط بالماوس/اللمس بس: برّه Tab عشان ما تبقاش محطة
+          تركيز مكررة (زرار الإغلاق وEscape موجودين) ولا مخرج من الحبس. */}
+      <button className="dd-offer-backdrop" tabIndex={-1} aria-hidden="true" onClick={close} />
       <div className="dd-offer-card" ref={cardRef}>
         <button className="dd-offer-close" aria-label={ar ? "إغلاق" : "Close"} onClick={close}>×</button>
         <div className="dd-offer-stage" aria-hidden="true">

@@ -15,11 +15,28 @@ type Variant = { id: string; label: string; flavor: string; size: string; price:
 type Product = { kind: "group" | "single"; id: string; name: string; image_url: string; category_id: string | null; brand: string; variants: Variant[] };
 type Cat = { id: string; name: string };
 // عرض على النوع (نفس جدول web_offers اللي السعر بيتحسب منه في السلة والأوردر).
-type Offer = { id: string; product_id: string; kind: "percent" | "amount"; value: number; starts_at: string | null; ends_at: string | null; is_active: boolean; show_in_banner?: boolean };
+type Offer = { id: string; product_id: string; kind: "percent" | "amount"; value: number; starts_at: string | null; ends_at: string | null; is_active: boolean };
 function groupOffers(list: Offer[]) {
   const m: Record<string, Offer[]> = {};
   for (const o of list) (m[o.product_id] ||= []).push(o);
   return m;
+}
+// الأرقام العربية (٠١٢٣ / ۰۱۲۳) والفاصلة العشرية العربية بتتحول لأرقام لاتينية
+// وهي بتتكتب، بدل ما تتمسح من الخانة بصمت.
+function normDigits(s: string) {
+  return s
+    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+    .replace(/٫/g, ".")
+    .replace(/٬/g, "");
+}
+// سعر مكتوب كنص: فاضي أو مش رقم = null (خطأ واضح عند الحفظ، مش صفر).
+// الصفر والكسور قيم مقبولة زي ما هي؛ الإصلاح بيمنع كسر الكتابة بس.
+function parsePrice(raw: string): number | null {
+  const t = normDigits(raw).trim();
+  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? n : null;
 }
 // صور المنتج الزيادة: نفس الشكل اللي دالة الحفظ بترجّعه (sql/17_web_product_images.sql).
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
@@ -43,12 +60,24 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [offers, setOffers] = useState<Record<string, Offer[]> | null>(null);
   const [disc, setDisc] = useState<Record<string, string>>({});
   const [dmode, setDmode] = useState<Record<string, "percent" | "amount">>({});
+  // مسودة السعر كنص لكل نوع: التحويل لرقم عند الحفظ بس، عشان «12.5» ما تبقاش 125
+  // ومسح الخانة ما يبقاش صفر.
+  const [priceText, setPriceText] = useState<Record<string, string>>({});
+  // فشل تحميل الأقسام/العروض بيبان وبيقفل الحفظ لحد ما ينجح: الحفظ من غيرهم
+  // ممكن يمسح قسم أو يلغي خصم وهو مش شايفه.
+  const [catsLoaded, setCatsLoaded] = useState(false);
+  const [catsFailed, setCatsFailed] = useState(false);
+  const [offersFailed, setOffersFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let live = true;
-    adminRpc<Cat[]>("web_admin_categories", {}, session.token, ar).then((c) => { if (live) setCats(Array.isArray(c) ? c : []); }).catch(() => {});
+    setCatsLoaded(false); setCatsFailed(false);
+    adminRpc<Cat[]>("web_admin_categories", {}, session.token, ar)
+      .then((c) => { if (live) { setCats(Array.isArray(c) ? c : []); setCatsLoaded(true); } })
+      .catch(() => { if (live) setCatsFailed(true); });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, retry]);
 
   // صور المنتجات كلها مرة واحدة: الشاشة بتجمّعها بالمنتج اللي بيفتح.
   useEffect(() => {
@@ -105,7 +134,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           setItems(list);
           if (wantVariant) {
             const hit = list.find((x) => x.variants.some((y) => y.id === wantVariant));
-            if (hit) setOpen(hit);
+            if (hit) { setOpen(hit); setDisc({}); setDmode({}); setPriceText({}); }
           }
         })
         .catch((e: any) => { if (live) { setError(e?.message || "error"); setItems([]); } });
@@ -116,11 +145,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // عروض المنتجات كلها مرة واحدة، زي الصور.
   useEffect(() => {
     let live = true;
+    setOffersFailed(false);
     adminRpc<Offer[]>("web_admin_offers", {}, session.token, ar)
       .then((rows) => { if (live) setOffers(groupOffers(Array.isArray(rows) ? rows : [])); })
-      .catch(() => { if (live) setOffers({}); });
+      .catch(() => { if (live) { setOffers(null); setOffersFailed(true); } });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, retry]);
 
   // العرض النسبة الشغّال على النوع (لو فيه أكتر من واحد بناخد الأكبر، وهو اللي السعر بيتحسب بيه).
   function pctOf(vid: string) {
@@ -149,9 +179,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // السعر بعد الخصم، والنسبة اللي هتظهر في الشارة (بتتقرب لأقرب رقم صحيح).
   // الشارة والفلوس بيعتمدوا على نفس الأرقام: الخصم بالجنيه هو اللي بيتخصم فعلًا،
   // والنسبة اللي على الشارة هي اللي بتطلع منه.
+  // السعر الفعّال للنوع: المسودة النصية لو اتكتبت وصالحة، وإلا المحفوظ.
+  // مسودة مش صالحة = null، فالمعاينة تقف بدل ما تحسب على سعر قديم.
+  function priceOf(v: Variant): number | null {
+    const t = priceText[v.id];
+    return t === undefined ? Number(v.price) : parsePrice(t);
+  }
   function discCalc(v: Variant) {
-    const n = Number(discVal(v));
-    const base = Number(v.price);
+    const n = Number(normDigits(discVal(v)));
+    const base = priceOf(v);
+    if (base === null) return null;
     if (!n || n <= 0 || base <= 0) return null;
     const cut = discKind(v) === "amount" ? Math.min(n, base) : Math.round(base * n) / 100;
     const now = Math.max(0, base - cut);
@@ -208,55 +245,86 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (!open) return;
+    // الحفظ مقفول لحد ما الأقسام والعروض يتحمّلوا بنجاح.
+    if (!catsLoaded || catsFailed || offers === null || offersFailed) {
+      setError(ar ? "الأقسام أو العروض لسه ما اتحمّلتش، فالحفظ مقفول عشان ما يمسحش حاجة مش شايفها. حاول تاني." : "Categories or offers have not loaded yet, so saving is locked. Try again.");
+      return;
+    }
+    // التحقق الكامل قبل أي RPC: سعر كل نوع وخصمه. أي خطأ هنا = مفيش حاجة اتحفظت.
+    const prices = new Map<string, number>();
+    const wants = new Map<string, { want: number; kind: "percent" | "amount" }>();
+    for (const v of open.variants) {
+      const price = priceOf(v);
+      if (price === null) {
+        setError(ar ? `سعر «${v.flavor || v.size || v.label || ""}» فاضي أو مش رقم صحيح. اكتب السعر (الصفر والكسور مسموحين) وبعدين احفظ.` : "A variant price is empty or not a valid number. Type the price (zero and fractions are allowed), then save.");
+        return;
+      }
+      prices.set(v.id, price);
+      const raw = normDigits(discVal(v)).trim();
+      const want = raw === "" ? 0 : Number(raw);
+      const kind = discKind(v);
+      if (!Number.isFinite(want) || want < 0) {
+        setError(ar ? "الخصم لازم يكون رقم أكبر من صفر" : "Discount must be a number above zero");
+        return;
+      }
+      if (kind === "percent" && want > 100) {
+        setError(ar ? "النسبة لازم تكون 100 أو أقل" : "The percentage must be 100 or less");
+        return;
+      }
+      if (kind === "amount" && want > price) {
+        setError(ar ? "الخصم أكبر من سعر المنتج" : "The discount is more than the product price");
+        return;
+      }
+      wants.set(v.id, { want, kind });
+    }
     setBusy(true); setError("");
+    // بنتتبع اللي اتحفظ فعلًا عشان رسالة الفشل تقول الحقيقة: الحفظ مش ذرّي.
+    let stage = "";
     try {
       await adminRpc("web_admin_product_save", {
         p_kind: open.kind, p_id: open.id, p_name: open.name, p_image_url: open.image_url,
         p_category_id: open.category_id || null,
-        p_variants: open.variants.map((v) => ({ id: v.id, price: Number(v.price), active: v.active, flavor: v.flavor, size: v.size })),
+        p_variants: open.variants.map((v) => ({ id: v.id, price: prices.get(v.id), active: v.active, flavor: v.flavor, size: v.size })),
       }, session.token, ar);
+      stage = ar ? "المنتج والأسعار اتحفظوا" : "The product and prices were saved";
 
       // الخصم بيتحفظ كعرض على النوع في web_offers — نفس الجدول اللي سعر الموقع
       // والطلب بيتحسبوا منه، فالخصم بيغيّر السعر المدفوع مش العرض بس.
       // فاضي أو صفر = مفيش خصم (بيتشال العرض).
       for (const v of open.variants) {
-        const raw = discVal(v).trim();
-        const want = raw === "" ? 0 : Number(raw);
-        const kind = discKind(v);
-        const base = Number(v.price);
-        if (!Number.isFinite(want) || want < 0) {
-          throw new Error(ar ? "الخصم لازم يكون رقم أكبر من صفر" : "Discount must be a number above zero");
-        }
-        if (kind === "percent" && want > 100) {
-          throw new Error(ar ? "النسبة لازم تكون 100 أو أقل" : "The percentage must be 100 or less");
-        }
-        if (kind === "amount" && want > base) {
-          throw new Error(ar ? "الخصم أكبر من سعر المنتج" : "The discount is more than the product price");
-        }
+        const { want, kind } = wants.get(v.id)!;
         const cur = offerOf(v.id);
         if (cur && cur.kind === kind && Math.abs(want - Number(cur.value)) < 0.001) continue;
         if (want > 0) {
           await adminRpc("web_admin_offer_save", {
             p_id: cur?.id ?? null, p_product_id: v.id, p_kind: kind, p_value: want,
             p_starts_at: cur?.starts_at ?? null, p_ends_at: cur?.ends_at ?? null, p_is_active: true,
-            // سويتش البانر بيتحدد من شاشة العروض — تعديل الخصم هنا مش بيلمسه.
-            // من غير الباراميتر ده الدالة بتاخد الافتراضي false والمنتج بيخرج من البانر.
-            p_show_in_banner: cur?.show_in_banner ?? false,
           }, session.token, ar);
         } else {
           for (const o of (offers?.[v.id] ?? [])) {
             await adminRpc("web_admin_offer_delete", { p_id: o.id }, session.token, ar);
           }
         }
+        stage = ar ? "المنتج والأسعار وجزء من الخصومات اتحفظوا" : "The product, prices and some discounts were saved";
       }
       // نقرا العروض تاني عشان الخانات تعكس اللي اتسجل فعلًا.
       const fresh = await adminRpc<Offer[]>("web_admin_offers", {}, session.token, ar).catch(() => null);
       if (Array.isArray(fresh)) setOffers(groupOffers(fresh));
+      else {
+        setOffers(null); setOffersFailed(true);
+        setError(ar ? "اتحفظ، بس إعادة تحميل العروض فشلت — الحفظ مقفول لحد ما تتحمّل. حاول تاني من التنبيه فوق." : "Saved, but reloading offers failed — saving is locked until they load. Retry from the notice above.");
+      }
+      const done: Product = { ...open, variants: open.variants.map((v) => ({ ...v, price: prices.get(v.id)! })) };
+      setOpen(done);
       setDisc({});
       setDmode({});
+      setPriceText({});
       setSaved(true);
-      setItems((list) => (list || []).map((p) => (p.id === open.id ? open : p)));
-    } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
+      setItems((list) => (list || []).map((p) => (p.id === open.id ? done : p)));
+    } catch (e: any) {
+      const msg = e?.message || "error";
+      setError(stage ? (ar ? `${stage}، وبعدين وقف الحفظ: ${msg}` : `${stage}, then saving stopped: ${msg}`) : msg);
+    } finally { setBusy(false); }
   }
 
   return (
@@ -267,11 +335,23 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           placeholder={ar ? "دوّر على منتج بالاسم" : "Search products by name"} />
       </div>
 
+      {(catsFailed || offersFailed) && (
+        <Banner>
+          {ar
+            ? `مش قادرين نحمّل ${catsFailed && offersFailed ? "الأقسام والعروض" : catsFailed ? "الأقسام" : "العروض"}، فالحفظ مقفول عشان ما يمسحش حاجة مش شايفها. `
+            : `Could not load ${catsFailed && offersFailed ? "categories and offers" : catsFailed ? "categories" : "offers"}, so saving is locked. `}
+          <button type="button" className="font-bold underline" onClick={() => setRetry((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>
+        </Banner>
+      )}
+      {items && items.length >= 300 && (
+        <Banner>{ar ? "معروض أول 300 منتج بس — ضيّق البحث بالاسم عشان توصل للباقي." : "Showing the first 300 products only — narrow the search by name to reach the rest."}</Banner>
+      )}
+
       {!items ? (
         <div className="py-12 text-center text-neutral-400"><Loader2 className="mx-auto animate-spin" /></div>
       ) : open ? (
         <div className="space-y-4 rounded-xl border p-5">
-          <button className="flex items-center gap-1 text-sm text-neutral-600" onClick={() => { setOpen(null); setSaved(false); setError(""); setDisc({}); }}>
+          <button className="flex items-center gap-1 text-sm text-neutral-600" onClick={() => { setOpen(null); setSaved(false); setError(""); setDisc({}); setDmode({}); setPriceText({}); }}>
             <ChevronLeft size={16} className={ar ? "rotate-180" : ""} />{ar ? "رجوع للقايمة" : "Back to the list"}
           </button>
 
@@ -342,8 +422,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                 <label className="block"><span className="text-[11px] font-bold">{ar ? "الحجم" : "Size"}</span>
                   <input className="input mt-1 w-full" value={v.size} onChange={(e) => patchVariant(v.id, { size: e.target.value })} /></label>
                 <label className="block"><span className="text-[11px] font-bold">{ar ? "السعر" : "Price"}</span>
-                  <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={String(v.price)}
-                    onChange={(e) => patchVariant(v.id, { price: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0 })} /></label>
+                  <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={priceText[v.id] ?? String(v.price)}
+                    onChange={(e) => { setSaved(false); setPriceText((t) => ({ ...t, [v.id]: normDigits(e.target.value) })); }} /></label>
                 <label className="block"><span className="text-[11px] font-bold">{ar ? "الخصم" : "Discount"}</span>
                   <div className="mt-1 flex gap-1">
                     <select className="input w-[74px] px-1" value={discKind(v)}
@@ -353,7 +433,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                     </select>
                     <input className="input w-full" dir="ltr" inputMode="decimal" placeholder={ar ? "بدون" : "none"}
                       value={discVal(v)}
-                      onChange={(e) => { setSaved(false); const val = e.target.value.replace(/[^0-9.]/g, ""); setDisc((d) => ({ ...d, [v.id]: val })); }} />
+                      onChange={(e) => { setSaved(false); const val = normDigits(e.target.value).replace(/[^0-9.]/g, ""); setDisc((d) => ({ ...d, [v.id]: val })); }} />
                   </div>
                 </label>
                 <label className="flex items-center gap-2 pb-2 text-xs font-bold">
@@ -391,7 +471,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
           {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
           <div className="flex items-center gap-3">
-            <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+            <button className="btn btn-primary" onClick={save} disabled={busy || !catsLoaded || catsFailed || offers === null || offersFailed}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
             {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
           </div>
         </div>
@@ -403,7 +483,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <ul className="divide-y rounded-xl border">
           {items.map((p) => (
             <li key={p.kind + p.id}>
-              <button className="flex w-full items-center gap-3 p-3 text-start hover:bg-neutral-50" onClick={() => { setOpen(p); setSaved(false); setError(""); setDisc({}); }}>
+              <button className="flex w-full items-center gap-3 p-3 text-start hover:bg-neutral-50" onClick={() => { setOpen(p); setSaved(false); setError(""); setDisc({}); setDmode({}); setPriceText({}); }}>
                 <span className="h-10 w-10 shrink-0 rounded bg-neutral-100">
                   {p.image_url ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={p.image_url} alt="" className="h-10 w-10 rounded object-contain" />) : null}
                 </span>
@@ -412,7 +492,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                   <span className="block text-xs text-neutral-500">
                     {p.variants.length} {ar ? "نوع" : p.variants.length === 1 ? "variant" : "variants"} ·{" "}
                     {p.variants.filter((v) => v.active).length} {ar ? "ظاهر" : "live"} ·{" "}
-                    {ar ? "من" : "from"} {Math.min(...p.variants.map((v) => Number(v.price))).toFixed(0)} {ar ? "ج.م" : "EGP"}
+                    {p.variants.length ? `${ar ? "من" : "from"} ${Math.min(...p.variants.map((v) => Number(v.price))).toFixed(0)} ${ar ? "ج.م" : "EGP"}` : "—"}
                     {(() => { const d = p.variants.map((v) => pctOf(v.id)).find(Boolean); return d ? ` · ${ar ? "خصم" : "off"} ${Number(d.value)}%` : ""; })()}
                   </span>
                 </span>

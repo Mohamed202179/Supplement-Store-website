@@ -26,6 +26,23 @@ const blank = (): Bundle => ({
   image_url: "", price: 0, is_active: true, parts_value: 0, items: [],
 });
 
+// نفس حقل السعر النصي بتاع أدمن المنتجات: أرقام عربية بتتحول وهي بتتكتب،
+// والتحويل لرقم عند الحفظ بس، فـ«12.5» ما تبقاش 125 ومسح الخانة ما يبقاش صفر.
+// الصفر والكسور قيم مقبولة زي ما هي.
+function normDigits(t: string) {
+  return t
+    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+    .replace(/٫/g, ".")
+    .replace(/٬/g, "");
+}
+function parsePrice(raw: string): number | null {
+  const t = normDigits(raw).trim();
+  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [rows, setRows] = useState<Bundle[] | null>(null);
@@ -38,6 +55,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
+  // مسودة سعر الباكدج كنص (نفس سبب أدمن المنتجات).
+  const [priceText, setPriceText] = useState("");
   const [needsSql, setNeedsSql] = useState(false);
   // ترتيب المالك اليدوي للباكدجات (ui_bundles_order) — نفس الترتيب اللي الموقع بيستخدمه.
   const [order, setOrder] = useState<string[]>([]);
@@ -114,24 +133,42 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     void saveOrder(ids);
   }
 
+  // أي تعديل في الباكدج بيصفّر «اتحفظ» عشان ما تفضلش معروضة على تعديل لسه ما اتحفظش.
+  function patchOpen(patch: Partial<Bundle>) {
+    setOk(false);
+    setOpen((o) => (o ? { ...o, ...patch } : o));
+  }
+
   function addPart() {
     if (!open || !pick.product_id) return;
     const v = flat.find((x) => x.id === pick.product_id);
     if (!v) return;
     const qty = Math.max(1, Number(pick.qty) || 1);
     setOk(false);
-    setOpen({ ...open, items: [...open.items.filter((i) => i.product_id !== v.id), { product_id: v.id, name: v.label, qty, price: v.price }] });
+    // منتج موجود أصلًا: الكمية بتتزود على اللي عنده بدل ما تستبدلها.
+    const existing = open.items.find((i) => i.product_id === v.id);
+    setOpen({
+      ...open,
+      items: existing
+        ? open.items.map((i) => (i.product_id === v.id ? { ...i, qty: Number(i.qty) + qty } : i))
+        : [...open.items, { product_id: v.id, name: v.label, qty, price: v.price }],
+    });
     setPick({ product_id: "", qty: "1" });
   }
 
   async function save() {
     if (!open) return;
+    const price = parsePrice(priceText);
+    if (price === null) {
+      setErr(ar ? "سعر الباكدج فاضي أو مش رقم صحيح. اكتب السعر (الصفر والكسور مسموحين) وبعدين احفظ." : "The bundle price is empty or not a valid number. Type the price (zero and fractions are allowed), then save.");
+      return;
+    }
     setBusy(true); setErr(""); setOk(false);
     try {
       const args = {
         p_id: open.id || null,
         p_name_ar: open.name_ar, p_name_en: open.name_en,
-        p_image_url: open.image_url, p_price: Number(open.price), p_is_active: open.is_active,
+        p_image_url: open.image_url, p_price: price, p_is_active: open.is_active,
         p_items: open.items.map((i) => ({ product_id: i.product_id, qty: Number(i.qty) })),
       };
       let r: { id?: string } | null = null;
@@ -148,8 +185,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         setNeedsSql(true);
       }
       setOk(true);
+      setPriceText(String(price));
       // الباندل الجديد بيرجع id، فبنفضل في نفس الشاشة عشان يرفع صوره على طول.
-      if (r?.id) setOpen({ ...open, id: String(r.id) });
+      setOpen({ ...open, price, id: r?.id ? String(r.id) : open.id });
       await load();
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
   }
@@ -180,7 +218,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   if (open) {
     const pv = partsValue(open);
-    const saving = pv - Number(open.price);
+    const draftPrice = parsePrice(priceText);
+    const saving = pv - (draftPrice ?? 0);
     return (
       <div className="max-w-3xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -197,27 +236,34 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <div className="space-y-4 rounded-xl border p-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block"><span className="text-xs font-bold">{ar ? "الاسم بالعربي" : "Name (Arabic)"}</span>
-              <input className="input mt-1 w-full" value={open.name_ar} onChange={(e) => setOpen({ ...open, name_ar: e.target.value })} /></label>
+              <input className="input mt-1 w-full" value={open.name_ar} onChange={(e) => patchOpen({ name_ar: e.target.value })} /></label>
             <label className="block"><span className="text-xs font-bold">{ar ? "الاسم بالإنجليزي" : "Name (English)"}</span>
-              <input className="input mt-1 w-full" dir="ltr" value={open.name_en} onChange={(e) => setOpen({ ...open, name_en: e.target.value })} /></label>
+              <input className="input mt-1 w-full" dir="ltr" value={open.name_en} onChange={(e) => patchOpen({ name_en: e.target.value })} /></label>
             <label className="block"><span className="text-xs font-bold">{ar ? "سعر الباكدج" : "Bundle price"}</span>
-              <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={String(open.price)}
-                onChange={(e) => setOpen({ ...open, price: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0 })} /></label>
+              <input className="input mt-1 w-full" dir="ltr" inputMode="decimal" value={priceText}
+                onChange={(e) => { setOk(false); setPriceText(normDigits(e.target.value)); }} /></label>
             <label className="flex items-center justify-between gap-2 rounded-lg border p-3">
               <span className="text-xs font-bold">{ar ? "منشور على الموقع" : "Published on the site"}</span>
               <input type="checkbox" className="h-5 w-5" checked={open.is_active}
-                onChange={(e) => setOpen({ ...open, is_active: e.target.checked })} />
+                onChange={(e) => patchOpen({ is_active: e.target.checked })} />
             </label>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block"><span className="text-xs font-bold">{ar ? "الوصف بالعربي" : "Description (Arabic)"}</span>
               <textarea className="input mt-1 w-full" rows={3} value={open.description_ar}
-                onChange={(e) => setOpen({ ...open, description_ar: e.target.value })} /></label>
+                onChange={(e) => patchOpen({ description_ar: e.target.value })} /></label>
             <label className="block"><span className="text-xs font-bold">{ar ? "الوصف بالإنجليزي" : "Description (English)"}</span>
               <textarea className="input mt-1 w-full" rows={3} dir="ltr" value={open.description_en}
-                onChange={(e) => setOpen({ ...open, description_en: e.target.value })} /></label>
+                onChange={(e) => patchOpen({ description_en: e.target.value })} /></label>
           </div>
+
+          <label className="block"><span className="text-xs font-bold">{ar ? "لينك الصورة" : "Image URL"}</span>
+            <input className="input mt-1 w-full" dir="ltr" value={open.image_url} placeholder="https://..."
+              onChange={(e) => patchOpen({ image_url: e.target.value })} />
+            <span className="mt-1 block text-[11px] text-neutral-500">
+              {ar ? "الصورة الواحدة القديمة. لو ضفت صور تحت، الأساسية هي اللي تظهر مكانها." : "The old single image. With photos below, the main one shows instead."}
+            </span></label>
 
           <div className="rounded-lg bg-neutral-50 p-3 text-sm">
             {ar ? "قيمة المنتجات" : "Parts value"}: <b>{pv.toFixed(0)}</b>
@@ -274,9 +320,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                     </span>
                   </span>
                   <input className="input !w-16 shrink-0" dir="ltr" inputMode="numeric" value={String(i.qty)}
-                    onChange={(e) => setOpen({ ...open, items: open.items.map((x) => (x.product_id === i.product_id ? { ...x, qty: Math.max(1, Number(e.target.value.replace(/[^0-9]/g, "")) || 1) } : x)) })} />
+                    onChange={(e) => patchOpen({ items: open.items.map((x) => (x.product_id === i.product_id ? { ...x, qty: Math.max(1, Number(e.target.value.replace(/[^0-9]/g, "")) || 1) } : x)) })} />
                   <span className="shrink-0 text-xs font-bold text-neutral-700">{Number(Number(i.price) * Number(i.qty)).toFixed(0)}</span>
-                  <button className="text-neutral-500 hover:text-red-700" onClick={() => setOpen({ ...open, items: open.items.filter((x) => x.product_id !== i.product_id) })}><Trash2 size={15} /></button>
+                  <button className="text-neutral-500 hover:text-red-700" onClick={() => patchOpen({ items: open.items.filter((x) => x.product_id !== i.product_id) })}><Trash2 size={15} /></button>
                 </div>
               );
             })}
@@ -315,7 +361,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   return (
     <div className="max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button className="btn btn-primary" onClick={() => { setOpen(blank()); setErr(""); setOk(false); }}><Plus size={16} />{ar ? "باكدج جديد" : "New bundle"}</button>
+        <button className="btn btn-primary" onClick={() => { setOpen(blank()); setPriceText(""); setErr(""); setOk(false); }}><Plus size={16} />{ar ? "باكدج جديد" : "New bundle"}</button>
         <Link href={`/${lang}/bundles`} target="_blank" className="btn border text-xs"><ExternalLink size={14} />{ar ? "صفحة الباكدجات على الموقع" : "Bundles page on the site"}</Link>
         {order.length > 0 && (
           <button className="btn border text-xs" onClick={() => saveOrder([])} disabled={ordBusy}>
@@ -347,7 +393,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                     <span className="flex h-full w-full items-center justify-center text-sm font-black text-neutral-300">{(b.name_ar || b.name_en).slice(0, 1)}</span>
                   )}
                 </div>
-                <button className="min-w-0 flex-1 text-start" onClick={() => { setOpen(b); setOk(false); }}>
+                <button className="min-w-0 flex-1 text-start" onClick={() => { setOpen(b); setPriceText(String(b.price)); setOk(false); }}>
                   <p className="truncate text-sm font-bold">{ar ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar)}</p>
                   <p className="text-xs text-neutral-500">
                     {b.items.length} {ar ? "منتج" : "products"} · {ar ? "السعر" : "price"} {Number(b.price).toFixed(0)} · {ar ? "قيمة المنتجات" : "parts"} {Number(b.parts_value).toFixed(0)}

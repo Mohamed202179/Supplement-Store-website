@@ -108,7 +108,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
             className="dd-bc-cart"
             onClick={add}
             disabled={out || atCap}
-            aria-label={atCap ? (ar ? "وصلت لأقصى كمية متاحة — موجود في السلة" : "Maximum available — already in your cart") : ar ? "ضيف الباكدج للسلة" : "Add bundle to cart"}
+            aria-label={atCap ? (ar ? `وصلت لأقصى كمية متاحة من باكدج ${name} — موجود في السلة` : `Maximum available of ${name} bundle — already in your cart`) : ar ? `ضيف باكدج ${name} للسلة` : `Add ${name} bundle to cart`}
             title={atCap ? (ar ? "وصلت لأقصى كمية متاحة — موجود في السلة" : "Maximum available — already in your cart") : undefined}
           >
             {added ? <Check size={21} /> : <ShoppingBag size={21} />}

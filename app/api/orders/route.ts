@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { brand } from "@/lib/brand";
 import { localizeStoreError } from "@/lib/errorMessages";
+import { GOVERNORATES } from "@/lib/orders";
 import type { Lang } from "@/lib/types";
 
 // Places a storefront order through <brand schema>.web_place_order (brand.data.schema).
@@ -12,7 +13,60 @@ export const dynamic = "force-dynamic";
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+// حد حجم جسم الطلب: طلب شرعي (٥٠ سطرًا كحد أقصى + بيانات توصيل) أصغر من
+// كده بكتير؛ الأكبر بيترفض قبل الـparse بدل ما يتحمّل كله في الذاكرة.
+const MAX_BODY_BYTES = 64 * 1024;
+
+// مهلة نداءات Supabase الخادمية: تعليق قاعدة البيانات ما يعلّقش طلب العميل
+// لحد مهلة المنصة. مهلة تسجيل الطلب أقل من مهلة الواجهة (٢٥ ثانية) عشان
+// الواجهة تستلم ردًا واضحًا بدل انقطاع صامت.
+function timeoutSignal(ms: number): AbortSignal {
+  const ctrl = new AbortController();
+  setTimeout(() => ctrl.abort(), ms);
+  return ctrl.signal;
+}
+
 type Item = { product_id: string; qty: number };
+type BundleItem = { bundle_id: string; qty: number };
+
+// دمج البنود المكررة بنفس المعرّف قبل فحص حد الكمية: بندين لنفس المنتج
+// بكمية ٢٠ لكل واحد كانوا بيعدّوا فحص البند الواحد وبيوصلوا قاعدة البيانات
+// بـ٤٠. أي بند شكله غلط (معرّف غير نصي/كمية غير رقمية) بيرفض الطلب كله
+// برسالة واضحة بدل ما يتشال بصمت أو يتحوّل بـString()/Number().
+function mergeItems(raw: unknown, idField: "product_id" | "bundle_id", maxQty: number): Map<string, number> | null {
+  if (!Array.isArray(raw)) return null;
+  const merged = new Map<string, number>();
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+    const id = (entry as Record<string, unknown>)[idField];
+    const qty = (entry as Record<string, unknown>).qty;
+    if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+    if (typeof qty !== "number" || !Number.isInteger(qty) || qty <= 0) return null;
+    merged.set(id, (merged.get(id) ?? 0) + qty);
+  }
+  for (const qty of merged.values()) if (qty > maxQty) return null;
+  return merged;
+}
+
+// حقل نصي من جسم الطلب: غير النصي بيترفض (null) بدل ما يتحوّل
+// "[object Object]" ويعدّي فحص الطول، والأطول من الحد بيترفض بدل ما يتقصّ
+// بصمت والعميل ما يعرفش إن عنوانه/ملاحظاته اتقصّت.
+function textField(v: unknown, maxLen: number): string | null {
+  if (v === undefined || v === null) return "";
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  return t.length > maxLen ? null : t;
+}
+
+// تنضيف رقم الموبايل بنفس منطق واجهة الدفع (أرقام عربية/مسافات/شرطات)
+// قبل مطابقة نفس النمط المصري، فالخادم ما يقبلش رقم الواجهة بترفضه.
+const cleanPhone = (v: string) => {
+  const raw = v
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[^0-9+]/g, "");
+  return raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "");
+};
 
 export async function POST(req: NextRequest) {
   // رسالة الخطأ بلغة صفحة العميل (body.lang): العربي زي ما هو بالحرف،
@@ -34,54 +88,75 @@ export async function POST(req: NextRequest) {
   // (نفس اللي المتصفح بيستخدمه)، وقاعدة البيانات هي اللي بتحمي السعر والمخزون.
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   const auth = token.split(".").length === 3 ? token : KEY;
+  const signedIn = auth !== KEY;
 
+  const declaredLength = Number(req.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) return fail("طلب غير صالح", 413);
   let body: any;
-  try { body = await req.json(); } catch { return fail("طلب غير صالح"); }
+  try {
+    const text = await req.text();
+    if (text.length > MAX_BODY_BYTES) return fail("طلب غير صالح", 413);
+    body = JSON.parse(text);
+  } catch { return fail("طلب غير صالح"); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return fail("طلب غير صالح");
   reqLang = body?.lang === "en" ? "en" : "ar";
 
   const key = typeof body?.idempotency_key === "string" ? body.idempotency_key.trim() : "";
   if (key.length < 8 || key.length > 128) return fail("مفتاح الطلب غير صحيح");
 
-  const rawItems: any[] = Array.isArray(body?.items) ? body.items : [];
-  if (rawItems.length > 50) return fail("عدد الأصناف كبير");
-  const items: Item[] = rawItems
-    .map((i) => ({ product_id: String(i?.product_id ?? ""), qty: Number(i?.qty) }))
-    .filter((i) => /^[0-9a-f-]{36}$/i.test(i.product_id) && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 20);
-  // الباكدجات بتيجي كبنود لوحدها
-  const rawBundles: any[] = Array.isArray(body?.bundles) ? body.bundles : [];
-  if (rawBundles.length > 20) return fail("عدد الأصناف كبير");
-  const bundles = rawBundles
-    .map((b) => ({ bundle_id: String(b?.bundle_id ?? ""), qty: Number(b?.qty) }))
-    .filter((b) => /^[0-9a-f-]{36}$/i.test(b.bundle_id) && Number.isInteger(b.qty) && b.qty > 0 && b.qty <= 10);
+  const rawItems: unknown = body?.items ?? [];
+  const rawBundles: unknown = body?.bundles ?? [];
+  if (Array.isArray(rawItems) && rawItems.length > 50) return fail("عدد الأصناف كبير");
+  if (Array.isArray(rawBundles) && rawBundles.length > 20) return fail("عدد الأصناف كبير");
+  const mergedItems = mergeItems(rawItems, "product_id", 20);
+  const mergedBundles = mergeItems(rawBundles, "bundle_id", 10);
+  if (!mergedItems || !mergedBundles) return fail("كمية غير صحيحة");
+  const items: Item[] = [...mergedItems].map(([product_id, qty]) => ({ product_id, qty }));
+  const bundles: BundleItem[] = [...mergedBundles].map(([bundle_id, qty]) => ({ bundle_id, qty }));
   if (items.length === 0 && bundles.length === 0) return fail("السلة فاضية");
-  if (items.length !== rawItems.length || bundles.length !== rawBundles.length) return fail("كمية غير صحيحة");
 
-  const method = String(body?.payment_method ?? "");
+  const method = typeof body?.payment_method === "string" ? body.payment_method : "";
   if (!["instapay", "vodafone_cash", "cod"].includes(method)) return fail("اختار طريقة الدفع");
 
-  const customer = {
-    name: String(body?.customer?.name ?? "").slice(0, 120),
-    phone: String(body?.customer?.phone ?? "").slice(0, 20),
-    governorate: String(body?.customer?.governorate ?? "").slice(0, 60),
-    city: String(body?.customer?.city ?? "").slice(0, 60),
-    address: String(body?.customer?.address ?? "").slice(0, 400),
-    notes: String(body?.customer?.notes ?? "").slice(0, 400),
-  };
+  const rawCustomer = body?.customer;
+  if (!rawCustomer || typeof rawCustomer !== "object" || Array.isArray(rawCustomer)) return fail("طلب غير صالح");
+  const name = textField(rawCustomer.name, 120);
+  const phoneRaw = textField(rawCustomer.phone, 20);
+  const governorateRaw = textField(rawCustomer.governorate, 60);
+  const city = textField(rawCustomer.city, 60);
+  const address = textField(rawCustomer.address, 400);
+  const notes = textField(rawCustomer.notes, 400);
+  if (name === null || phoneRaw === null || governorateRaw === null || city === null || address === null || notes === null) {
+    return fail("طلب غير صالح");
+  }
+  // المحافظة من نفس القائمة المغلقة بتاعة الواجهة (عربي أو إنجليزي)،
+  // وبتتخزن بصيغتها العربية زي ما الواجهة بتبعتها بالظبط.
+  const governorate = GOVERNORATES.find(
+    (g) => g.ar === governorateRaw || g.en.toLowerCase() === governorateRaw.toLowerCase(),
+  )?.ar;
+  const phone = cleanPhone(phoneRaw);
+  const customer = { name, phone, governorate: governorate ?? "", city, address, notes };
 
-  // نفس فحص قاعدة البيانات، بس بدري وبرسالة واضحة قبل ما نناديها.
-  const phoneDigits = customer.phone.replace(/\D/g, "");
-  if (customer.name.trim().length < 3) return fail("اكتب الاسم بالكامل");
-  if (phoneDigits.length < 10 || phoneDigits.length > 15) return fail("رقم الموبايل غير صحيح");
-  if (!customer.governorate.trim()) return fail("اختار المحافظة");
-  if (customer.address.trim().length < 6) return fail("اكتب العنوان بالتفصيل");
+  // نفس فحص واجهة الدفع، بس بدري وبرسالة واضحة قبل ما ننادي قاعدة البيانات.
+  if (customer.name.length < 3) return fail("اكتب الاسم بالكامل");
+  if (!/^(\+?20)?0?1[0125][0-9]{8}$/.test(customer.phone)) return fail("رقم الموبايل غير صحيح");
+  if (!governorate) return fail("اختار المحافظة");
+  if (customer.address.length < 6) return fail("اكتب العنوان بالتفصيل");
+
+  // مرجع التحويل لطرق التحويل بس، ومتقصّ من المسافات: مرجع طريقة سابقة
+  // ما يتلزقش في طلب دفع عند الاستلام.
+  const reference = textField(body?.payment_reference, 120);
+  if (reference === null) return fail("طلب غير صالح");
+  const couponRaw = textField(body?.coupon, 40);
+  if (couponRaw === null) return fail("طلب غير صالح");
 
   const payload = {
     p_key: key,
     p_customer: customer,
     p_items: items,
     p_payment_method: method,
-    p_payment_reference: typeof body?.payment_reference === "string" ? body.payment_reference.slice(0, 120) : null,
-    p_coupon: typeof body?.coupon === "string" && body.coupon.trim() ? body.coupon.trim().toUpperCase().slice(0, 40) : null,
+    p_payment_reference: method === "cod" || !reference ? null : reference,
+    p_coupon: couponRaw ? couponRaw.toUpperCase() : null,
     p_bundles: bundles,
   };
 
@@ -98,8 +173,10 @@ export async function POST(req: NextRequest) {
       },
       body: JSON.stringify(payload),
       cache: "no-store",
+      signal: timeoutSignal(20000),
     });
-  } catch {
+  } catch (e) {
+    console.error("[dd-orders] web_place_order request failed:", e instanceof Error ? e.message : "unknown");
     return fail("مش قادرين نوصل للسيرفر، جرّب تاني", 502);
   }
 
@@ -110,16 +187,21 @@ export async function POST(req: NextRequest) {
       const j = JSON.parse(text);
       if (typeof j?.message === "string" && j.message.trim()) message = j.message.trim();
     } catch { /* keep default */ }
+    if (res.status >= 500) console.error("[dd-orders] web_place_order failed with status", res.status);
     return fail(message, res.status === 400 || res.status === 409 ? 400 : 502);
   }
 
   let order: any;
   try { order = JSON.parse(text); } catch { return fail("رد غير متوقع من السيرفر", 502); }
+  if (!order || typeof order !== "object" || Array.isArray(order)) return fail("رد غير متوقع من السيرفر", 502);
 
-  // ربط الطلب بالعميل. لو الدالة لسه مش موجودة الطلب نفسه متم وبنسيبه من غير ربط.
-  if (order?.order_id && auth !== KEY) {
+  // ربط الطلب بالعميل. فشل الربط ما يلغيش الطلب، بس ما بيعديش بصمت:
+  // بيتلوّج هنا وبيوصل للواجهة بعلم linked عشان تنبّه العميل إن الطلب
+  // ممكن ما يظهرش في «طلباتي» بدل ما يكتشف بنفسه.
+  let linked = false;
+  if (order?.order_id && signedIn) {
     try {
-      await fetch(`${URL_}/rest/v1/rpc/web_customer_attach_order`, {
+      const linkRes = await fetch(`${URL_}/rest/v1/rpc/web_customer_attach_order`, {
         method: "POST",
         headers: {
           apikey: KEY, Authorization: `Bearer ${auth}`, "Content-Type": "application/json",
@@ -127,9 +209,25 @@ export async function POST(req: NextRequest) {
         },
         body: JSON.stringify({ p_order_id: order.order_id, p_key: key }),
         cache: "no-store",
+        signal: timeoutSignal(5000),
       });
-    } catch { /* keep the order, just not linked */ }
+      const linkText = await linkRes.text().catch(() => "");
+      let linkValue: unknown = null;
+      try { linkValue = linkText ? JSON.parse(linkText) : null; } catch { /* رد غير مقروء = ربط غير مؤكد */ }
+      linked = linkRes.ok && linkValue !== false;
+      if (!linked) console.error("[dd-orders] order attach failed with status", linkRes.status);
+    } catch (e) {
+      console.error("[dd-orders] order attach request failed:", e instanceof Error ? e.message : "unknown");
+    }
   }
 
-  return NextResponse.json({ ok: true, order }, { headers: { "Cache-Control": "no-store" } });
+  // حقول الرد المعروفة بس بتعدي للعميل: أي حقل داخلي جديد في RPC
+  // ما يتسربش افتراضيًا لمجرد إنه ظهر في الرد.
+  const knownOrder: Record<string, unknown> = {};
+  for (const field of ["order_id", "invoice_number", "subtotal", "shipping", "discount", "total", "state", "duplicate"] as const) {
+    const v = order[field];
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") knownOrder[field] = v;
+  }
+
+  return NextResponse.json({ ok: true, order: knownOrder, linked }, { headers: { "Cache-Control": "no-store" } });
 }

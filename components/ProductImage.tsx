@@ -10,15 +10,18 @@ import { variantCandidates, cardCandidates, cardSrcSet, type ImgSize } from "@/l
 // نسخة 600، وصفحة المنتج بتنزّل 1200. لو نسخة مش موجودة (صورة لسه ما اتعالجتش)
 // بترجع للأصل بدل صورة مكسورة. أول صورة في القايمة بتاخد priority عشان تتحمّل
 // الأول، والباقي lazy.
-export default function ProductImage({ p, className = "", size, priority = false }: {
+export default function ProductImage({ p, className = "", size, priority = false, alt: altOverride }: {
   p: Pick<Product, "categoryId" | "name" | "brand"> & { image?: string };
   className?: string;
   size?: ImgSize;
   priority?: boolean;
+  // صفحة المنتج: الاسم عنوان مجاور، فالصورة زخرفية لقارئ الشاشة (alt="")
+  // بدل تكرار الاسم والماركة قبل العنوان. الكروت من غيره زي ما هي.
+  alt?: string;
 }) {
   // النص البديل بلغة الصفحة: الإنجليزي كان بيقرأ اسم المنتج بالعربي.
   const pathname = usePathname();
-  const alt = pathname?.startsWith("/en") ? (p.name.en || p.name.ar) : (p.name.ar || p.name.en);
+  const alt = altOverride ?? (pathname?.startsWith("/en") ? (p.name.en || p.name.ar) : (p.name.ar || p.name.en));
   const tint = categories.find((c) => c.id === p.categoryId)?.tint ?? "#334155";
   const full = p.image;
   // webp، وبعدين jpg، وبعدين الأصل. الكارت بيفضل 600 وصفحة المنتج 1200 في
@@ -92,7 +95,7 @@ export default function ProductImage({ p, className = "", size, priority = false
           <linearGradient id={gradientId} x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity=".25" /><stop offset=".35" stopColor="#fff" stopOpacity=".12" /><stop offset="1" stopColor="#000" stopOpacity=".3" /></linearGradient>
         </defs>
       </svg>}
-      {p.brand?.trim() && <span className="absolute bottom-2 start-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{p.brand}</span>}
+      {p.brand?.trim() && <span aria-hidden="true" className="absolute bottom-2 start-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{p.brand}</span>}
     </div>
   );
 }

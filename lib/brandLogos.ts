@@ -93,3 +93,34 @@ export function balancedBrandLogo(src: string, brand?: string): string | null {
   const key = (brand ?? "").trim().toLowerCase().replace(/\s+/g, " ");
   return BALANCED_BY_BRAND[key] ?? null;
 }
+
+// أبعاد الملفات المتوازنة نفسها (viewBox كل SVG: ارتفاع 480 وعرضه تحت):
+// بتتمرر width/height للصورة فعرض التراك يبقى معروف قبل التحميل الكسول
+// وما يقفزش مع وصول كل لوجو. لوجوهات أدمن غير المتوازنة بلا أبعاد زي ما هي.
+const BALANCED_SIZE: Record<string, number> = {
+  "/brand-logos/now.svg": 1022,
+  "/brand-logos/nutriversum.svg": 1746,
+  "/brand-logos/red-rex.svg": 305,
+  "/brand-logos/marvelous-nutrition.svg": 614,
+  "/brand-logos/william-bonac-signature.svg": 389,
+  "/brand-logos/applied-nutrition.svg": 480,
+  "/brand-logos/yava-labs.svg": 1260,
+  "/brand-logos/evolve.svg": 1453,
+  "/brand-logos/superior-14.svg": 430,
+  "/brand-logos/nutrabolics.svg": 769,
+  "/brand-logos/dymatize.svg": 325,
+  "/brand-logos/pureganic.svg": 1011,
+  "/brand-logos/nutrex-research.svg": 1057,
+  "/brand-logos/big-man.svg": 1129,
+  "/brand-logos/zoomad-labs.svg": 634,
+  "/brand-logos/dy-nutrition.svg": 853,
+  "/brand-logos/strong-muscles.svg": 932,
+  "/brand-logos/allmax-nutrition.svg": 1421,
+  "/brand-logos/optimum-nutrition.svg": 1382,
+  "/brand-logos/farah-secrets.svg": 983,
+};
+
+export function balancedBrandLogoSize(balanced: string | null): { width: number; height: number } | null {
+  const w = balanced ? BALANCED_SIZE[balanced] : undefined;
+  return w ? { width: w, height: 480 } : null;
+}

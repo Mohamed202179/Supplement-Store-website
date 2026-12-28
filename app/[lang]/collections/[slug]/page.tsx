@@ -8,7 +8,7 @@ import { isLang, makeTr } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
 import { t } from "@/lib/format";
 import type { Metadata } from "next";
-import { shareMeta } from "@/lib/seo";
+import { breadcrumbLd, shareMeta } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
 
 export async function generateStaticParams() { const cats = await store.getCategories(); return ["ar", "en"].flatMap((lang) => ["all", ...cats.map((c) => c.slug)].map((slug) => ({ lang, slug }))); }
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: { lang: string; slu
   const cat = cats.find((c) => c.slug === params.slug);
   const title = cat ? t(cat.name, lang) : tr("all", lang);
   const desc = lang === "ar" ? `تسوّق ${title} من ${t(site.storeName, lang)} — ${t(site.tagline, lang)}` : `Shop ${title} at ${t(site.storeName, lang)} — ${t(site.tagline, lang)}`;
-  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, `collections/${params.slug}`);
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, `collections/${params.slug}`, undefined, "website", t(site.storeName, lang));
 }
 
 export default async function Collection({ params }: { params: { lang: string; slug: string } }) {
@@ -34,6 +34,10 @@ export default async function Collection({ params }: { params: { lang: string; s
   const title = cat ? t(cat.name, lang) : tr("all", lang);
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([
+        { name: tr("home", lang), path: lang },
+        { name: title, path: `${lang}/collections/${params.slug}` },
+      ])).replace(/</g, "\\u003c") }} />
       <section className="bg-brand-darker py-10 text-white">
         <div className="container-x">
           <p className="mb-2 text-xs text-white/60"><Link href={`/${lang}`}>{tr("home", lang)}</Link> / {title}</p>

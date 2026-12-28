@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { num } from "@/lib/format";
 
 // كاروسيل الباكدجات زي القالب: الكروت بتتحرك بالكارت الكامل (مفيش كارت بيتعصر)،
 // مع أسهم ونقط تحت. كل نقطة = مشهد (موضع سكرول فعلي) مش كارت: على الديسكتوب
@@ -91,7 +92,7 @@ export default function BundleCarousel({ count, lang, children }: { count: numbe
               type="button"
               className="dd-car-dot"
               aria-current={i === idx ? "true" : undefined}
-              aria-label={`${i + 1}`}
+              aria-label={lang === "ar" ? `عرض الباكدجات ${num(i + 1, lang)} من ${num(maxIdx + 1, lang)}` : `Bundles view ${i + 1} of ${maxIdx + 1}`}
               onClick={() => go(i)}
             />
           ))}

@@ -391,7 +391,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
 
           {dealSlides.map((o, k) => (
             // كل عرض شغال: منتج واحد بسعره بعد الخصم والعدّاد على وقت نهايته.
-            <article key={o.slug} className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex + k} inert={visual !== dealIndex + k ? true : undefined} aria-label={ar ? `شريحة ${num(k + 2, lang)} من ${num(slides, lang)}: عرض الأسبوع` : `Deal ${k + 1} of ${slides}`}
+            <article key={o.slug} className="dd-slide dd-slide-deal" aria-hidden={visual !== dealIndex + k} inert={visual !== dealIndex + k ? true : undefined} aria-label={ar ? `شريحة ${num(k + 2, lang)} من ${num(slides, lang)}: عرض الأسبوع` : `${k + 2} of ${slides}: Deal of the week`}
               onMouseEnter={() => setDealHold("hover", true)} onMouseLeave={() => setDealHold("hover", false)}
               onFocus={() => setDealHold("focus", true)}
               onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDealHold("focus", false); }}

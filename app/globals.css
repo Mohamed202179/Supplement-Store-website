@@ -122,6 +122,13 @@ details[open] > p { animation: fadeup .4s var(--ease); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
   html.js .rv:not(.in), html.js .stagger > *:not(.in) { opacity: 1; translate: none; }
   .marquee-track { animation: none !important; }
+  /* تقليل الحركة: الشريط يقف، فاللي برّه الشاشة لازم يتوصل له بالسكرول
+     (نفس حل شريط الإعلان في dd-skin) والنسخ المكررة للفة بتتخفي بصريًا
+     عشان المحتوى ما يتضاعفش في السكرول — هي aria-hidden أصلًا. */
+  .marquee { overflow-x: auto; scrollbar-width: none; }
+  .marquee::-webkit-scrollbar { display: none; }
+  .marquee .dd-trust-group[aria-hidden="true"] { display: none; }
+  .marquee .dd-trust-item[aria-hidden="true"] { display: none; }
 }
 
 /* حماية من أي عنصر بعرض 100vw (شريط الماركات) اللي بيزوّد سكرول أفقي قديم

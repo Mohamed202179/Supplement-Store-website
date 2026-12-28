@@ -80,7 +80,8 @@ export default function AccountPage() {
       const s = await validSession();
       setSignedIn(Boolean(s));
       setReady(true);
-      if (h) setNote(ar ? "تم تأكيد إيميلك، أهلاً بيك." : "Your email is confirmed, welcome.");
+      if (h?.type === "error") setError(ar ? "الرابط ده انتهى أو مش صالح، اطلب رسالة تأكيد جديدة." : "That link has expired or is not valid. Request a new confirmation email.");
+      else if (h) setNote(ar ? "تم تأكيد إيميلك، أهلاً بيك." : "Your email is confirmed, welcome.");
       else if (q.get("confirmed")) setNote(ar ? "تم تأكيد إيميلك، سجّل دخول." : "Your email is confirmed, sign in.");
       else if (q.get("reset")) setNote(ar ? "الرابط مش صالح، اطلب رابط جديد من نسيت الباسورد." : "That link is not valid, request a new one.");
       if (s) void refresh();
@@ -95,6 +96,7 @@ export default function AccountPage() {
     const u = uRes.status === "fulfilled" ? uRes.value : null;
     setEmailShown(p?.email || u?.email || "");
     setConfirmed(Boolean(u?.confirmed));
+    if (u?.error) setError(ar ? "مش قادرين نجيب بيانات حسابك دلوقتي، حدّث الصفحة وحاول تاني." : "We could not load your account details right now. Refresh and try again.");
     if (u?.confirmed) {
       const s = loadCustomer();
       if (s?.access_token) {

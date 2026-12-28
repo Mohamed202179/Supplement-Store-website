@@ -71,14 +71,24 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     return () => { live = false; };
   }, [session.token, ar]);
 
-  const current = rows?.find((r) => r.slug === slug);
+  // صفحة ملهاش صف محفوظ: الحقول بتتفتح بالنص الافتراضي والحفظ بينشئ الصف،
+  // بدل رسالة «أول ما تحفظها هتظهر» من غير أي حقل أو زرار.
+  const fallbackRow = (s: PageRow["slug"]): PageRow => ({
+    slug: s,
+    title_ar: PAGE_DEFAULTS[s]?.title.ar ?? "",
+    title_en: PAGE_DEFAULTS[s]?.title.en ?? "",
+    body_ar: PAGE_DEFAULTS[s]?.body.ar ?? "",
+    body_en: PAGE_DEFAULTS[s]?.body.en ?? "",
+  });
+  const found = rows?.find((r) => r.slug === slug);
+  const current = rows ? (found ?? fallbackRow(slug)) : undefined;
 
   // معاينة: الصفحة اللي بيتعدّلها دلوقتي بالقيم اللي في الشاشة قبل الحفظ.
   useAdminPreviewValues(
-    rows
+    rows && current
       ? {
           __pages: JSON.stringify(
-            Object.fromEntries(rows.map((r) => [r.slug, {
+            Object.fromEntries((found ? rows : [...rows, current]).map((r) => [r.slug, {
               title_ar: r.title_ar, title_en: r.title_en,
               body_ar: retokenizeShipping(r.body_ar, ship), body_en: retokenizeShipping(r.body_en, ship),
             }])),
@@ -90,7 +100,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   function edit(patch: Partial<PageRow>) {
     setSaved(false);
-    setRows((rs) => (rs || []).map((r) => (r.slug === slug ? { ...r, ...patch } : r)));
+    setRows((rs) => {
+      const list = rs || [];
+      if (list.some((r) => r.slug === slug)) return list.map((r) => (r.slug === slug ? { ...r, ...patch } : r));
+      return [...list, { ...(current ?? fallbackRow(slug)), ...patch }];
+    });
   }
 
   async function save() {
@@ -134,6 +148,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
       {current ? (
         <div className="space-y-4 rounded-xl border p-5">
+          {!found && (
+            <p className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600">
+              {ar ? "الصفحة دي لسه ملهاش نص محفوظ — اللي تحت هو النص الافتراضي. عدّله ودوس «حفظ» وهيتنشئ ويظهر على الموقع." : "This page has no saved text yet — below is the built-in text. Edit it and press Save to create it on the site."}
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block"><span className="text-xs font-bold">{ar ? "العنوان — عربي" : "Title — Arabic"}</span>
               <input className="input mt-1 w-full" value={current.title_ar} onChange={(e) => edit({ title_ar: e.target.value })} /></label>

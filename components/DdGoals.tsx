@@ -55,7 +55,7 @@ export default function DdGoals({ lang, availableGoals }: { lang: string; availa
         <img
           src={img(BANNER_IMG, 1400)}
           srcSet={[480, 800, 1200, 1400].map((w) => `${img(BANNER_IMG, w)} ${w}w`).join(", ")}
-          sizes="(max-width: 1400px) 100vw, 1400px"
+          sizes="(max-width: 1400px) 90vw, 1260px"
           alt={ar ? "رياضية في صالة حديثة" : "Athlete in a modern gym"}
           loading="lazy"
           decoding="async"
@@ -79,8 +79,8 @@ export default function DdGoals({ lang, availableGoals }: { lang: string; availa
             <img
               src={img(c.image, 1000)}
               srcSet={[480, 800, 1200].map((w) => `${img(c.image, w)} ${w}w`).join(", ")}
-              sizes="(max-width: 700px) 50vw, 560px"
-              alt={ar ? c.label : c.labelEn}
+              sizes="(max-width: 700px) 45vw, 552px"
+              alt=""
               loading="lazy"
               decoding="async"
               width={900}

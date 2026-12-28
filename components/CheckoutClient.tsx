@@ -14,7 +14,7 @@ import { useStoreSettings } from "@/components/SettingsProvider";
 import { shippingFor } from "@/lib/shipping";
 import { checkCoupon } from "@/lib/pricing";
 import { localizeStoreError } from "@/lib/errorMessages";
-import { validSession, loadProfile } from "@/lib/customer";
+import { validSession, loadProfile, loadCustomer } from "@/lib/customer";
 import { useAdminMode } from "@/components/AdminModeProvider";
 import { waLink } from "@/lib/whatsapp";
 
@@ -50,7 +50,12 @@ export default function CheckoutClient() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
-  const [orderKey, setOrderKey] = useState("");
+  // الطلب اتسجل بس ربطه بالحساب فشل: تنبيه في شاشة النجاح بدل ما العميل
+  // يكتشف بنفسه إنه مش ظاهر في «طلباتي».
+  const [placedUnlinked, setPlacedUnlinked] = useState(false);
+  // العميل كان مسجلًا والجلسة فشلت وقت الإرسال: الإرسال بيقف وبيختار
+  // بنفسه (إعادة دخول أو متابعة كزائر) بدل ما الطلب يتبعت كزائر بصمت.
+  const [sessionChoice, setSessionChoice] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [customerEmail, setCustomerEmail] = useState("");
@@ -200,6 +205,12 @@ export default function CheckoutClient() {
           <p className="mb-1 text-lg font-bold">{ar ? "رقم الطلب" : "Order number"}: #{placed.invoice_number}</p>
           <p className="mb-4">{ar ? "الإجمالي" : "Total"}: <b>{money(placed.total, lang)}</b></p>
           <p className="mb-4 text-sm text-neutral-700">{STATE_LABEL[placed.state]?.[lang] ?? placed.state}</p>
+          {placedUnlinked && (
+            <p role="alert" className="mb-4 rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              {ar ? "طلبك اتسجل، بس ممكن ما يظهرش في «طلباتي». احتفظ برقم الطلب وكلّمنا لو احتجت أي حاجة."
+                  : "Your order is recorded, but it may not appear in “My orders”. Keep your order number and contact us if you need anything."}
+            </p>
+          )}
           {placed.state === "awaiting_transfer" && (
             <div className="mb-4 rounded-lg bg-white p-4 text-sm text-neutral-800">
               {ar ? "حوّل المبلغ على " : "Transfer to "}
@@ -233,19 +244,56 @@ export default function CheckoutClient() {
 
   const steps = [ar ? "بيانات التوصيل" : "Delivery details", ar ? "الدفع" : "Payment"];
 
-  async function submit() {
+  async function submit(asGuest = false) {
     if (sending) return;
     setError("");
+    setSessionChoice(false);
     if (!method) { setError(ar ? "اختار طريقة الدفع" : "Choose a payment method"); return; }
     setSending(true);
     // مفتاح الطلب مربوط بمحتوى المحاولة: لو السلة/البيانات/الدفع اتغيروا بعد
     // محاولة فاشلة، مفتاح جديد — عشان ما يرجعش طلب قديم بـ duplicate ويتمسح
     // الجديد. نفس المحاولة بالحرف (إعادة ضغط/شبكة) بتفضل بنفس المفتاح.
-    const fingerprint = JSON.stringify([c.lines.map((l) => [l.variantId, l.bundleId ?? "", l.qty]), form, method, reference, coupon?.code ?? ""]);
-    const key = orderKey.startsWith(fingerprint + "|") ? orderKey.slice(fingerprint.length + 1) : newIdempotencyKey();
-    setOrderKey(fingerprint + "|" + key);
-    // الطلب ممكن يكمّل من غير حساب: التوكن بيتبعت لو موجود بس.
-    const session = await validSession().catch(() => null);
+    // الملاحظات ومرجع التحويل بره البصمة: تعديلهم بعد محاولة فاشلة ما
+    // يولّدش طلبًا مكررًا. والمفتاح محفوظ في sessionStorage فـreload بعد
+    // نجاح خفي أو انقطاع رد بيكمّل بنفس المفتاح بدل مفتاح جديد وطلب مكرر.
+    const fingerprint = JSON.stringify([
+      c.lines.map((l) => [l.variantId, l.bundleId ?? "", l.qty]),
+      [form.name, form.phone, form.governorate, form.city, form.address],
+      method,
+      coupon?.code ?? "",
+    ]);
+    let key = "";
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("dd-order-key") || "null") as { fingerprint?: unknown; key?: unknown } | null;
+      if (saved && saved.fingerprint === fingerprint && typeof saved.key === "string" && saved.key.length >= 8 && saved.key.length <= 128) {
+        key = saved.key;
+      }
+    } catch { /* تخزين غير متاح: بنكمل بمفتاح جديد للمحاولة دي */ }
+    if (!key) {
+      key = newIdempotencyKey();
+      try { sessionStorage.setItem("dd-order-key", JSON.stringify({ fingerprint, key })); } catch { /* ignore */ }
+    }
+    // الطلب ممكن يكمّل من غير حساب، بس اللي كان مسجلًا وجلسة فشلت وقت
+    // الإرسال ما بيتحولش لزائر بصمت: الإرسال بيقف وبيختار بنفسه.
+    const hadStoredSession = Boolean(loadCustomer());
+    const session = asGuest ? null : await validSession().catch(() => null);
+    if (!asGuest && !session && (signedIn || hadStoredSession)) {
+      setSending(false);
+      setSessionChoice(true);
+      setError(settings.guestCheckout
+        ? (ar
+          ? "جلستك انتهت أو مش قادرين نتأكد منها، فوقفنا إرسال الطلب عشان ما يتبعتش كزائر من غير ما تعرف. سجّل دخول تاني، أو كمّل كزائر لو عايز."
+          : "Your session expired or could not be verified, so we paused the order instead of sending it as a guest without telling you. Sign in again, or continue as a guest if you prefer.")
+        : (ar
+          ? "جلستك انتهت أو مش قادرين نتأكد منها، فوقفنا إرسال الطلب. سجّل دخول تاني عشان تكمّل، وسلتك زي ما هي."
+          : "Your session expired or could not be verified, so we paused the order. Sign in again to continue — your cart is unchanged."));
+      return;
+    }
+    // مهلة ٢٥ ثانية: الزر ما يفضلش معلّق للأبد، وانقطاع الرد ما يعنيش
+    // إن الطلب ما وصلش — الرسالة بتقول كده والمفتاح والسلة بيفضلوا زي
+    // ما هما عشان إعادة المحاولة بنفس المفتاح ما تعملش طلبًا مكررًا.
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
     try {
       const r = await fetch("/api/orders", {
         method: "POST",
@@ -256,20 +304,37 @@ export default function CheckoutClient() {
           items: c.lines.filter((l) => !l.bundleId).map((l) => ({ product_id: l.variantId, qty: l.qty })),
           bundles: c.lines.filter((l) => l.bundleId).map((l) => ({ bundle_id: l.bundleId, qty: l.qty })),
           payment_method: method,
-          payment_reference: reference,
+          // مرجع التحويل لطرق التحويل بس، ومتقصّ من المسافات.
+          payment_reference: method === "cod" ? undefined : reference.trim() || undefined,
           coupon: coupon?.code || undefined,
           lang,
         }),
+        signal: ctrl.signal,
       });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j?.ok) { setError(localizeStoreError(j?.error, lang, "order")); return; }
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.ok) {
+        // رد نجاح مشوّه الشكل: الطلب ممكن يكون اتسجل فعلًا، فدي حالة
+        // عدم تأكد مش رفض — بنفس رسالة المهلة وبنفس المفتاح.
+        if (r.ok) {
+          setError(ar ? "مش متأكدين إن الطلب وصل ولا لأ. ما تكررش الطلب قبل ما تتأكد مننا أو من «طلباتي»." : "We could not confirm whether your order went through. Please do not place it again before checking with us or in “My orders”.");
+          return;
+        }
+        setError(localizeStoreError(j?.error, lang, "order"));
+        return;
+      }
       setPlaced(j.order as PlacedOrder);
-      // كوبون الطلب ده ما يتلقطش لوحده في طلب جديد في نفس الجلسة.
+      setPlacedUnlinked(Boolean(session) && j.linked === false);
+      // الطلب اتأكد: مفتاح المحاولة وكوبونها ما يتلقطوش في طلب جديد.
+      try { sessionStorage.removeItem("dd-order-key"); } catch { /* ignore */ }
       try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       c.clear();
-    } catch {
-      setError(ar ? "مش قادرين نوصل للسيرفر، جرّب تاني" : "Cannot reach the server, try again");
-    } finally { setSending(false); }
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") {
+        setError(ar ? "الطلب أخد وقت طويل ومش متأكدين إنه وصل ولا لأ. ما تكررش الطلب قبل ما تتأكد مننا أو من «طلباتي» — ولو حاولت تاني بنفس البيانات مش هيتعمل طلب مكرر." : "The order took too long and we could not confirm whether it went through. Please do not place it again before checking with us or in “My orders” — retrying with the same details will not create a duplicate.");
+      } else {
+        setError(ar ? "مش قادرين نوصل للسيرفر، جرّب تاني" : "Cannot reach the server, try again");
+      }
+    } finally { clearTimeout(timer); setSending(false); }
   }
 
   // طرق الدفع من إعدادات المالك (ui_pay_*): مفيش طريقة ثابتة في الكود.
@@ -367,7 +432,7 @@ export default function CheckoutClient() {
                 )}
                 {methods.map((m) => (
                   <label key={m} className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 ${method === m ? "border-brand-600 bg-brand-50" : "border-neutral-200"}`}>
-                    <input type="radio" name="pm" className="mt-1" checked={method === m} onChange={() => setMethod(m)} />
+                    <input type="radio" name="pm" className="mt-1" checked={method === m} onChange={() => { setMethod(m); setReference(""); }} />
                     <span className="flex-1">
                       <span className="flex items-center gap-2 font-bold">
                         {m === "instapay" ? <Wallet size={16} /> : m === "vodafone_cash" ? <Banknote size={16} /> : <Truck size={16} />}
@@ -403,11 +468,21 @@ export default function CheckoutClient() {
                 </div>
               )}
 
-              {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
+              {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5 shrink-0" />{error}</div>}
+              {sessionChoice && (
+                <div className="flex flex-wrap gap-3">
+                  <Link href={`/${lang}/account`} className="btn btn-primary">{ar ? "سجّل دخول تاني" : "Sign in again"}</Link>
+                  {settings.guestCheckout && (
+                    <button type="button" className="btn btn-outline" disabled={sending} onClick={() => { void submit(true); }}>
+                      {ar ? "كمّل كزائر" : "Continue as guest"}
+                    </button>
+                  )}
+                </div>
+              )}
 
               <div className="flex gap-3">
                 <button className="btn btn-outline" onClick={() => setStep(1)} disabled={sending}>{ar ? "رجوع" : "Back"}</button>
-                <button className="btn btn-primary flex-1 shadow-lg shadow-brand-600/25" onClick={submit} disabled={sending || methods.length === 0}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
+                <button className="btn btn-primary flex-1 shadow-lg shadow-brand-600/25" onClick={() => { void submit(); }} disabled={sending || methods.length === 0}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
               </div>
               <p className="flex items-center gap-2 text-xs text-neutral-500"><Lock size={12} />{ar ? "السعر والمخزون بيتأكدوا من قاعدة البيانات وقت الطلب." : "Price and stock are checked against the database when you order."}</p>
           {customerEmail

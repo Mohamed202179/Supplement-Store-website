@@ -34,7 +34,7 @@ const D = {
   free: { ar: "مجاني", en: "Free" }, shipAtCheckout: { ar: "يُحسب عند الدفع", en: "Calculated at checkout" }, checkout: { ar: "إتمام الطلب", en: "Checkout" }, continue: { ar: "كمّل التسوق", en: "Continue shopping" },
   emptyCart: { ar: "السلة فاضية", en: "Your cart is empty" }, remove: { ar: "حذف", en: "Remove" },
   freeShipLeft: { ar: "فاضل", en: "Add" }, freeShipTail: { ar: "ويبقى الشحن مجاني", en: "more for free shipping" },
-  popupTitle: { ar: "خصم 10% على أول طلب", en: "10% off your first order" }, popupText: { ar: "اشترك واحصل على كود الخصم (تجريبي).", en: "Subscribe to get your code (demo)." },
+  popupTitle: { ar: "خصم ١٠٪ على أول طلب", en: "10% off your first order" }, popupText: { ar: "اشترك واحصل على كود الخصم (تجريبي).", en: "Subscribe to get your code (demo)." },
   rights: { ar: "جميع الحقوق محفوظة", en: "All rights reserved" }, language: { ar: "اللغة", en: "Language" }, region: { ar: "اختر المنطقة", en: "Choose your region" },
   trust1: { ar: "منتجات أصلية ١٠٠٪", en: "100% authentic" }, trust2: { ar: "توصيل لكل المحافظات", en: "Nationwide delivery" },
   trust3: { ar: "استرجاع خلال ١٤ يوم", en: "14-day returns" }, trust4: { ar: "دعم واتساب", en: "WhatsApp support" },
@@ -68,9 +68,27 @@ export const DEFAULTS = D as Record<Key, { ar: string; en: string }>;
 // القيم اللي المالك كتبها في شاشة النصوص: مفتاح القاموس ← النص العربي/الإنجليزي.
 export type TextOverrides = Record<string, { ar?: string; en?: string }>;
 
+// توحيد عرضي لنصوص الواجهة العربية (الافتراضية والمعدّلة من الأدمن):
+// أرقام عربية-هندية و٪ زي باقي الموقع، وتصحيح «اسعار مميزه» الشائعة.
+// عرض فقط — المحفوظ في الأدمن ما بيتلمسش، ورقم تليفون طويل أو إيميل
+// أو placeholder زي {free} بيعدي زي ما هو.
+const arUiText = (s: string) =>
+  s.replace(/اسعار مميزه/g, "أسعار مميزة")
+    .split(/(\s+)/)
+    .map((tok, i, toks) =>
+      // كود دولة قبل رقم طويل («+20 1090663336») بيعدي مع الرقم زي ما هو
+      // بدل ما يطلع مخلوط «+٢٠ 1090663336».
+      tok.includes("@") || tok.includes("{") || /\d{7,}/.test(tok) ||
+      (/^\+?[0-9]+$/.test(tok) && /\d{7,}/.test(toks[i + 2] ?? ""))
+        ? tok
+        : tok.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]).replace(/([٠-٩])%/g, "$1٪"),
+    )
+    .join("");
+
 export const tr = (k: Key, lang: Lang, texts?: TextOverrides) => {
   const o = texts?.[k]?.[lang];
-  return (o && o.trim()) || D[k][lang];
+  const v = (o && o.trim()) || D[k][lang];
+  return lang === "ar" ? arUiText(v) : v;
 };
 // نسخة مربوطة بنصوص المتجر، عشان صفحات السيرفر تستخدمها من غير ما تلفّ النصوص في كل نداء.
 export const makeTr = (texts?: TextOverrides) => (k: Key, lang: Lang) => tr(k, lang, texts);

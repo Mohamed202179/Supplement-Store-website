@@ -42,16 +42,30 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
   }, []);
 
   const openPreview = useCallback(async () => {
-    if (!valuesRef.current) return;
+    const sent = valuesRef.current;
+    if (!sent) return;
     setBusy(true); setError("");
     try {
       const r = await fetch("/api/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ values: valuesRef.current }),
+        body: JSON.stringify({ values: sent }),
       });
-      if (!r.ok) throw new Error(String(r.status));
-      const target = (valuesRef.current?.[PREVIEW_PATH_KEY] ?? "").trim();
+      const j = (await r.json().catch(() => null)) as { ok?: boolean; keys?: number; dropped?: string[] } | null;
+      if (!r.ok || !j?.ok) {
+        // مفاتيح اترفضت (قيمة أطول من الحد مثلًا): بنسمّيها وما نفتحش معاينة ناقصة.
+        const dropped = Array.isArray(j?.dropped) && j.dropped.length ? j.dropped.join("، ") : "";
+        setError(dropped
+          ? (ar ? `المعاينة وقفت: قيمة «${dropped}» أطول من الحد المسموح، فاللي كان هيتعرض مش مسودتك كاملة.` : `Preview stopped: "${dropped}" is longer than the limit, so what would show is not your full draft.`)
+          : (ar ? "المعاينة مش راضية تفتح. جرّب تاني." : "Preview could not open. Try again."));
+        return;
+      }
+      // العدد المرجع لازم يطابق المرسل، وإلا المعاينة ناقصة بصمت.
+      if (j.keys !== Object.keys(sent).length) {
+        setError(ar ? "المعاينة وقفت: اللي وصل للمعاينة أقل من اللي في الشاشة، فمش هنعرض نسخة ناقصة." : "Preview stopped: less reached the preview than is on screen, so we will not show an incomplete copy.");
+        return;
+      }
+      const target = (sent[PREVIEW_PATH_KEY] ?? "").trim();
       setSrc(`/preview/${lang}${target}?t=${Date.now()}`);
       setOpen(true);
     } catch {

@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261228-2";
+const VERSION = "dd-20261228-3";
 const PAGES = VERSION + "-pages";
 const FILES = VERSION + "-files";
 
@@ -55,7 +55,16 @@ self.addEventListener("fetch", (event) => {
       } catch {
         const cached = await caches.match(req);
         if (cached) return cached;
-        return new Response("", { status: 503, statusText: "offline" });
+        // أوفلاين وصفحة مش مكاشة: صفحة صغيرة ثابتة بلغة المسار بدل
+        // بياض 503 فارغ — اختصار الهوم سكرين هو سيناريو الـSW نفسه.
+        const en = url.pathname.indexOf("/en/") === 0 || url.pathname === "/en";
+        const title = en ? "No connection right now" : "مفيش نت دلوقتي";
+        const text = en
+          ? "Check your connection and try again. Pages you opened before still work offline."
+          : "اتأكد من النت وحاول تاني. الصفحات اللي فتحتها قبل كده بتشتغل من غير نت.";
+        const btn = en ? "Try again" : "حاول تاني";
+        const html = "<!doctype html><html lang=\"" + (en ? "en" : "ar") + "\" dir=\"" + (en ? "ltr" : "rtl") + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + title + "</title><style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#090820;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}h1{font-size:24px;margin:0 0 10px}p{margin:0 0 22px;color:#cfd2ff;line-height:1.7}button{background:#7E8CFF;color:#000;border:0;border-radius:999px;padding:12px 28px;font-size:16px;font-weight:700;cursor:pointer}</style></head><body><main><h1>" + title + "</h1><p>" + text + "</p><button onclick=\"location.reload()\">" + btn + "</button></main></body></html>";
+        return new Response(html, { status: 503, statusText: "offline", headers: { "Content-Type": "text/html; charset=utf-8" } });
       }
     })());
     return;

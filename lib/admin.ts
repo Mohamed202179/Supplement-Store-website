@@ -21,16 +21,26 @@ export type AdminSession = { token: string; email: string; refresh?: string };
 // once at /ar/admin keeps edit mode on when the site opens in another tab or after
 // Telegram's in-app browser swaps pages. It used to live in sessionStorage, which is
 // per tab, so loadSession() still looks there once and moves an old session over.
+// الجلسة المحفوظة لازم شكلها يبقى جلسة فعلًا (توكن وإيميل نصوص مش فاضية)؛
+// قيمة تالفة في التخزين ما ترجعش كأنها جلسة وتوقع الشاشات بعدين.
+function parseSession(raw: string | null): AdminSession | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<AdminSession> | null;
+    if (!v || typeof v.token !== "string" || !v.token || typeof v.email !== "string" || !v.email) return null;
+    return { token: v.token, email: v.email, refresh: typeof v.refresh === "string" && v.refresh ? v.refresh : undefined };
+  } catch { return null; }
+}
+
 export function loadSession(): AdminSession | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem(TOKEN_KEY);
-    if (raw) return JSON.parse(raw) as AdminSession;
+    const s = parseSession(localStorage.getItem(TOKEN_KEY));
+    if (s) return s;
   } catch { /* fall through to the old per-tab copy */ }
   try {
-    const old = sessionStorage.getItem(TOKEN_KEY);
-    if (old) {
-      const s = JSON.parse(old) as AdminSession;
+    const s = parseSession(sessionStorage.getItem(TOKEN_KEY));
+    if (s) {
       saveSession(s);
       sessionStorage.removeItem(TOKEN_KEY);
       return s;
@@ -72,6 +82,20 @@ export async function adminSignIn(email: string, password: string, ar: boolean):
 }
 
 // توكن الدخول بيخلص بعد ساعة. بنجدده بالـ refresh token مرة واحدة، وبنحفظ الجلسة الجديدة.
+// النداءات المتوازية اللي تاخد 401 مع بعض بتشارك وعد تجديد واحد بنفس التوكن،
+// بدل ما تتنافس على تدوير Supabase وتكتب جلسة فوق التانية (نفس نمط جلسة العميل).
+let refreshInFlight: { refresh: string; promise: Promise<AdminSession | null> } | null = null;
+
+function refreshSessionShared(s: AdminSession): Promise<AdminSession | null> {
+  if (!s.refresh) return Promise.resolve(null);
+  if (refreshInFlight && refreshInFlight.refresh === s.refresh) return refreshInFlight.promise;
+  const promise = refreshSession(s).finally(() => {
+    if (refreshInFlight?.promise === promise) refreshInFlight = null;
+  });
+  refreshInFlight = { refresh: s.refresh, promise };
+  return promise;
+}
+
 async function refreshSession(s: AdminSession): Promise<AdminSession | null> {
   if (!s.refresh) return null;
   try {
@@ -186,9 +210,15 @@ export async function adminRpc<T>(fn: string, body: unknown, token: string, ar =
   // 401 = التوكن خلص. بنجدده مرة واحدة ونعيد نفس النداء بدل ما نقول له «الجلسة انتهت».
   if (res.status === 401) {
     const cur = loadSession();
-    if (cur && cur.token === token) {
-      const next = await refreshSession(cur);
-      if (next) res = await callRpc(fn, body, next.token);
+    if (cur && cur.token !== token) {
+      // نداء تاني جدّد الجلسة أصلًا: بنعيد بالتوكن الجديد على طول.
+      res = await callRpc(fn, body, cur.token);
+    } else if (cur) {
+      const next = await refreshSessionShared(cur);
+      // بنقرا الجلسة تاني بعد الانتظار: ممكن تبقى أجدد من اللي رجع.
+      const fresh = loadSession();
+      const retryToken = fresh && fresh.token !== token ? fresh.token : next?.token;
+      if (retryToken) res = await callRpc(fn, body, retryToken);
     }
   }
   if (!res.ok) throw failure(fn, res.status, res.text, ar);
@@ -201,7 +231,39 @@ export async function adminRpc<T>(fn: string, body: unknown, token: string, ar =
 // النسخ بتتشتق من اسم الأصل (lib/images.ts)، فمفيش عمود جديد في القاعدة، والأصل
 // بيفضل في مكانه، فلو النسخ اتشالت الصفحة بترجع له.
 // متصفح قديم مش بيعرف يكتب WebP: بنرفع الأصل بس، والصفحة بترجع له.
+// حدود الرفع معلنة قبل أي شغل: نوع صورة معروف، وحجم أقصى، ومتحرك بيترفض
+// بدل ما يتحول لإطار ثابت بصمت.
+export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const UPLOAD_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
+
+async function assertUploadable(file: File) {
+  if (!UPLOAD_TYPES.has(file.type)) {
+    throw new Error(`نوع الملف «${file.name}» مش صورة معروفة (${file.type || "من غير نوع"}). ارفع JPG أو PNG أو WebP.`);
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error(`الصورة «${file.name}» حجمها ${(file.size / 1048576).toFixed(1)}MB، والحد ${MAX_UPLOAD_BYTES / 1048576}MB. صغّرها وارفعها تاني.`);
+  }
+  if (file.type === "image/gif" || (await isAnimated(file))) {
+    throw new Error(`الصورة «${file.name}» GIF أو متحركة، والرفع هنا هيحوّلها لإطار ثابت. حوّلها JPG أو PNG الأول.`);
+  }
+}
+
+// كشف الحركة من بايتات الملف نفسه: WebP فيه chunk اسمه ANIM، وPNG المتحرك فيه acTL.
+async function isAnimated(file: File): Promise<boolean> {
+  if (file.type !== "image/webp" && file.type !== "image/png") return false;
+  try {
+    const head = new Uint8Array(await file.slice(0, 1024 * 1024).arrayBuffer());
+    const needle = file.type === "image/webp" ? "ANIM" : "acTL";
+    outer: for (let i = 0; i + needle.length <= head.length; i++) {
+      for (let j = 0; j < needle.length; j++) if (head[i + j] !== needle.charCodeAt(j)) continue outer;
+      return true;
+    }
+  } catch { /* الفحص نفسه فشل: الفك تحت هيحسم */ }
+  return false;
+}
+
 export async function adminUploadImage(file: File, folder: string, token: string): Promise<string> {
+  await assertUploadable(file);
   const original = await encode(file, 1200, 0.85, "jpeg");
   const base = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const url = await putObject(`${base}.${original.ext}`, original, token);
@@ -209,9 +271,11 @@ export async function adminUploadImage(file: File, folder: string, token: string
   if (original.ext === "jpg" || original.ext === "webp" || original.ext === "png") {
     // النسخ مكمّلة: لو واحدة فشلت، اللي بيطلبها بيرجع للأصل.
     for (const [w, q] of [[1200, 0.82], [600, 0.78], [400, 0.74]] as const) {
-      const v = await encode(file, w, q);
-      if (v.ext !== "webp") continue;
-      try { await putObject(`${base}-w${w}.webp`, v, token); } catch { /* بيرجع للأصل */ }
+      try {
+        const v = await encode(file, w, q);
+        if (v.ext !== "webp") continue;
+        await putObject(`${base}-w${w}.webp`, v, token);
+      } catch { /* نسخة مكملة: اللي بيطلبها بيرجع للأصل */ }
     }
   }
   return url;
@@ -220,14 +284,25 @@ export async function adminUploadImage(file: File, folder: string, token: string
 type Encoded = { blob: Blob; type: string; ext: string };
 
 async function putObject(path: string, data: Encoded, token: string): Promise<string> {
-  const r = await fetch(`${URL_}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
+  const put = (t: string) => fetch(`${URL_}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
     method: "POST",
     headers: {
-      apikey: KEY!, Authorization: `Bearer ${token}`,
+      apikey: KEY!, Authorization: `Bearer ${t}`,
       "Content-Type": data.type, "cache-control": "31536000", "x-upsert": "true",
     },
     body: data.blob,
   });
+  let r = await put(token);
+  if (r.status === 401) {
+    const cur = loadSession();
+    if (cur && cur.token !== token) r = await put(cur.token);
+    else if (cur) {
+      const next = await refreshSessionShared(cur);
+      const fresh = loadSession();
+      const retryToken = fresh && fresh.token !== token ? fresh.token : next?.token;
+      if (retryToken) r = await put(retryToken);
+    }
+  }
   if (!r.ok) {
     const body = await r.text();
     // البكت نفسه مش موجود = ملف sql/15. أي خطأ تاني (صلاحية، مش مالك، شبكة) بيتعرض زي ما هو
@@ -237,9 +312,6 @@ async function putObject(path: string, data: Encoded, token: string): Promise<st
   }
   return `${URL_}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
 }
-
-const EXT_BY_TYPE: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
-
 
 // هل الصورة فيها شفافية فعلية؟ بنقيس قناة الشفافية نفسها مش بنفتكر نوع الملف،
 // عشان صورة PNG شفافة بيقول عليها المنتقي إنها image/jpeg تفضل شفافة برضه.
@@ -260,16 +332,23 @@ function hasAlpha(ctx: CanvasRenderingContext2D, w: number, h: number): boolean 
 // مهما كان نوع الملف اللي المنتقي قال عليه. ولو المتصفح مش بيعرف يكتب صيغة فيها
 // شفافية، بنحط خلفية **بيضا** تحت الصورة وبعدها JPEG، عشان الشفاف ما يبقاش أسود.
 async function encode(file: File, maxWidth: number, quality: number, prefer: "webp" | "jpeg" = "webp"): Promise<Encoded> {
-  const fallback: Encoded = { blob: file, type: file.type || "application/octet-stream", ext: EXT_BY_TYPE[file.type] ?? "img" };
-  if (typeof document === "undefined") return fallback;
+  // فشل الفك أو التحويل = خطأ واضح، مش رفع الأصل الخام لبكت عام.
+  const fail = () => new Error(`مش قادرين نقرا الصورة «${file.name}» أو نحوّلها. جرّب صيغة تانية (JPG أو PNG أو WebP).`);
+  if (typeof document === "undefined") throw fail();
+  let bitmap: ImageBitmap;
   try {
-    const bitmap = await createImageBitmap(file);
+    bitmap = await createImageBitmap(file);
+  } catch { throw fail(); }
+  try {
+    if (bitmap.width > 12000 || bitmap.height > 12000 || bitmap.width * bitmap.height > 60_000_000) {
+      throw new Error(`أبعاد الصورة «${file.name}» كبيرة زيادة (${bitmap.width}×${bitmap.height}). صغّرها وارفعها تاني.`);
+    }
     const scale = Math.min(1, maxWidth / bitmap.width);
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const ctx = canvas.getContext("2d");
-    if (!ctx) return fallback;
+    if (!ctx) throw fail();
     // رسم على كانفاس فاضي (شفاف) الأول عشان نقيس الشفافية الحقيقية.
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
@@ -285,7 +364,7 @@ async function encode(file: File, maxWidth: number, quality: number, prefer: "we
       ctx.globalCompositeOperation = "source-over";
       const flat = await toBlob(canvas, "image/jpeg", quality);
       if (flat) return { blob: flat, type: "image/jpeg", ext: "jpg" };
-      return fallback;
+      throw fail();
     }
     if (prefer === "webp") {
       const webp = await toBlob(canvas, "image/webp", quality);
@@ -293,9 +372,9 @@ async function encode(file: File, maxWidth: number, quality: number, prefer: "we
     }
     const jpeg = await toBlob(canvas, "image/jpeg", quality);
     if (jpeg) return { blob: jpeg, type: "image/jpeg", ext: "jpg" };
-    return fallback;
-  } catch {
-    return fallback; // صيغة المتصفح ما يقدرش يقراها: بنرفع الأصل
+    throw fail();
+  } finally {
+    bitmap.close?.();
   }
 }
 

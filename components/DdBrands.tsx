@@ -7,7 +7,7 @@
 // لو اللوجو مربوط بماركة من الأدمن، الضغط عليه بيفتح منتجات الماركة دي.
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { balancedBrandLogo, DEFAULT_BRAND_LOGOS } from "@/lib/brandLogos";
+import { balancedBrandLogo, balancedBrandLogoSize, DEFAULT_BRAND_LOGOS } from "@/lib/brandLogos";
 
 type Props = { lang: "ar" | "en"; logos?: string[]; brands?: Record<string, string> };
 
@@ -30,10 +30,11 @@ export default function DdBrands({ lang, logos, brands }: Props) {
     // الملف)، وأي صورة أدمن تانية بتتعرض زي ما هي. الترتيب وربط الضغطة
     // بالمارة جايين من القايمة المحفوظة وما بيتغيروش.
     const balanced = balancedBrandLogo(src, brand);
+    const dims = balancedBrandLogoSize(balanced);
     const art = (
       <span className={`dd-bl-plate${balanced ? " is-balanced" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={balanced ?? src} alt={brand || ""} loading="lazy" decoding="async" draggable={false} />
+        <img src={balanced ?? src} alt={brand || ""} loading="lazy" decoding="async" draggable={false} {...(dims ?? {})} {...({ fetchpriority: "low" } as Record<string, string>)} />
       </span>
     );
     return (

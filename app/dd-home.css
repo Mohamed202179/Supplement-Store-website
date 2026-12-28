@@ -100,6 +100,12 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
 
 @media (prefers-reduced-motion: reduce) {
   [data-brand="daily_dose"] .dd-bm-track { animation: none !important; }
+  /* الشريط واقف: اللوجوهات اللي برّه الشاشة تتوصل بالسكرول بدل ما تفضل
+     روابط Tab غير مرئية، والنسخة المكررة للفة بتتخفي (aria-hidden أصلًا
+     وروابطها tabIndex=-1) عشان السكرول ما يضاعفش المحتوى. */
+  [data-brand="daily_dose"] .dd-bm { overflow-x: auto; scrollbar-width: none; }
+  [data-brand="daily_dose"] .dd-bm::-webkit-scrollbar { display: none; }
+  [data-brand="daily_dose"] .dd-bm-set[aria-hidden="true"] { display: none; }
 }
 
 /* ===== صف «الأكثر مبيعًا»: صف واحد بيسحب أفقيًا =====

@@ -93,8 +93,8 @@ function LinkList({
               {r.target_type === "categories" && (
                 <Field
                   label={ar ? "أول كام قسم؟" : "How many categories?"} type="number" dir="ltr"
-                  value={String(r.category_limit || 5)}
-                  onChange={(v) => patch(i, { category_limit: Math.max(0, Math.min(20, Number(v) || 0)) })}
+                  value={String(r.category_limit > 0 ? r.category_limit : 5)}
+                  onChange={(v) => patch(i, { category_limit: Math.max(1, Math.min(20, Number(v) || 1)) })}
                   hint={ar ? "الموقع بيجيب أول أقسام المتجر بالعدد ده، فأي قسم جديد بيظهر لوحده." : "The site lists the first N store categories, so a new category appears by itself."}
                 />
               )}
@@ -177,16 +177,27 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   async function save() {
     if (loadFailed) return;
     setBusy(true); setError(""); setSaved(false);
+    // الحفظ خطوتين (هيدر ثم فوتر) ومش ذرّي: لو التانية وقعت بنقول إيه اتحفظ.
+    let headerSaved = false;
     try {
-      const strip = (r: SiteLink) => ({ label_ar: r.label_ar, label_en: r.label_en, target_type: r.target_type, target: r.target, category_limit: r.category_limit, visible: r.visible });
+      const strip = (r: SiteLink) => ({
+        label_ar: r.label_ar, label_en: r.label_en, target_type: r.target_type, target: r.target,
+        // اللي شايفه هو اللي بيتحفظ: صفر في السجل معناه الافتراضي 5 على الموقع.
+        category_limit: r.target_type === "categories" ? Math.max(1, Math.min(20, r.category_limit > 0 ? r.category_limit : 5)) : r.category_limit,
+        visible: r.visible,
+      });
       await adminRpc("web_admin_links_save", { p_kind: "header", p_links: header.map(strip) }, session.token, ar);
+      headerSaved = true;
       await adminRpc("web_admin_links_save", {
         p_kind: "footer",
         p_links: [...shop.map((r) => ({ ...strip(r), grp: "shop" })), ...pages.map((r) => ({ ...strip(r), grp: "pages" }))],
       }, session.token, ar);
       setSaved(true);
     } catch (e: any) {
-      setError(e?.message || "error");
+      const msg = e?.message || "error";
+      setError(headerSaved
+        ? (ar ? `لينكات الهيدر اتحفظت، بس لينكات الفوتر فشلت: ${msg} — دوس «حفظ» تاني بعد ما تصلّح السبب.` : `Header links were saved, but footer links failed: ${msg} — press Save again once fixed.`)
+        : msg);
     } finally { setBusy(false); }
   }
 
@@ -212,9 +223,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           ? "الترتيب هنا هو ترتيب الظهور. الهيدر بياخد أول ٧ لينكات على الشاشات الكبيرة، والقايمة كلها في منيو الموبايل. لو سبت قايمة فاضية، الموقع بيرجع للينكات الافتراضية."
           : "Order here is display order. The header shows the first 7 links on desktop and the full list in the mobile menu. An empty list falls back to the default links."}
       </p>
-      <LinkList ar={ar} title={ar ? "هيدر الموقع" : "Header links"} hint={ar ? "اللي فوق خالص في كل صفحة." : "The bar at the top of every page."} rows={header} setRows={setHeader} cats={cats} kind="header" grp="main" />
-      <LinkList ar={ar} title={ar ? "الفوتر — عمود «تسوّق»" : "Footer — Shop column"} hint={ar ? "أول عمود لينكات في الفوتر." : "The first links column in the footer."} rows={shop} setRows={setShop} cats={cats} kind="footer" grp="shop" />
-      <LinkList ar={ar} title={ar ? "الفوتر — عمود الصفحات" : "Footer — Pages column"} hint={ar ? "عمود الصفحات تحت اسم المتجر." : "The pages column under the store name."} rows={pages} setRows={setPages} cats={cats} kind="footer" grp="pages" />
+      <LinkList ar={ar} title={ar ? "هيدر الموقع" : "Header links"} hint={ar ? "اللي فوق خالص في كل صفحة." : "The bar at the top of every page."} rows={header} setRows={(v) => { setSaved(false); setHeader(v); }} cats={cats} kind="header" grp="main" />
+      <LinkList ar={ar} title={ar ? "الفوتر — عمود «تسوّق»" : "Footer — Shop column"} hint={ar ? "أول عمود لينكات في الفوتر." : "The first links column in the footer."} rows={shop} setRows={(v) => { setSaved(false); setShop(v); }} cats={cats} kind="footer" grp="shop" />
+      <LinkList ar={ar} title={ar ? "الفوتر — عمود الصفحات" : "Footer — Pages column"} hint={ar ? "عمود الصفحات تحت اسم المتجر." : "The pages column under the store name."} rows={pages} setRows={(v) => { setSaved(false); setPages(v); }} cats={cats} kind="footer" grp="pages" />
       {error && <ErrorLine>{error}</ErrorLine>}
       <div className="flex items-center gap-3">
         <button className="btn btn-primary" onClick={save} disabled={busy || missing || loadFailed}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>

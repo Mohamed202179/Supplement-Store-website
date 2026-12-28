@@ -9,7 +9,7 @@ import { getSiteContent } from "@/lib/site";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
 import { money, num, productCount, t } from "@/lib/format";
-import { clip, shareMeta, SITE_URL } from "@/lib/seo";
+import { breadcrumbLd, clip, shareMeta, SITE_URL } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
 
 // صفحة باندل واحدة: الصور، اللي جواه، السعر القديم مشطوب، والتوفير.
@@ -19,14 +19,14 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: { lang: string; id: string } }) {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
   const [b, site] = await Promise.all([loadBundle(params.id), getSiteContent()]);
-  if (!b) return { title: lang === "ar" ? "الباندل مش موجود | ديلي دوز" : "Bundle not found | Daily Dose", robots: { index: false, follow: false } };
+  if (!b) return { title: `${lang === "ar" ? "الباندل مش موجود" : "Bundle not found"} | ${t(site.storeName, lang)}`, robots: { index: false, follow: false } };
   const name = lang === "ar" ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
   const ownDesc = lang === "ar" ? (b.description_ar || b.description_en) : (b.description_en || b.description_ar);
   const desc = clip(ownDesc || (lang === "ar"
     ? `باندل فيه ${b.items.map((i) => i.name).join(" و")} بسعر واحد من ${t(site.storeName, lang)}.`
     : `A bundle with ${b.items.map((i) => i.name).join(" and ")} at one price from ${t(site.storeName, lang)}.`));
   const image = bundleImages(b)[0] || b.items.find((i) => i.image_url)?.image_url || undefined;
-  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `bundles/${b.id}`, image, "product");
+  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `bundles/${b.id}`, image, "product", t(site.storeName, lang));
 }
 
 export default async function BundlePage({ params }: { params: { lang: string; id: string } }) {
@@ -72,6 +72,11 @@ export default async function BundlePage({ params }: { params: { lang: string; i
     <div className="container-x py-6">
       <meta property="og:type" content="product" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([
+        { name: tr("home", lang), path: lang },
+        { name: ar ? "الباكدجات" : "Bundles", path: `${lang}/bundles` },
+        { name, path: `${lang}/bundles/${b.id}` },
+      ])).replace(/</g, "\\u003c") }} />
       <p className="mb-4 text-xs text-neutral-500">
         <Link href={`/${lang}`}>{tr("home", lang)}</Link> /{" "}
         <Link href={`/${lang}/bundles`}>{ar ? "الباكدجات" : "Bundles"}</Link> / {name}
