@@ -97,14 +97,22 @@ export default function AccountPage() {
     setEmailShown(p?.email || u?.email || "");
     setConfirmed(Boolean(u?.confirmed));
     if (u?.error) setError(ar ? "مش قادرين نجيب بيانات حسابك دلوقتي، حدّث الصفحة وحاول تاني." : "We could not load your account details right now. Refresh and try again.");
+    // كود العرض عنصر ثانوي: بييجي في الخلفية بمهلة، وما يعلّقش تعبئة
+    // البروفايل والطلبات وراه لو الشبكة علّقت.
     if (u?.confirmed) {
       const s = loadCustomer();
       if (s?.access_token) {
-        try {
-          const r = await fetch("/api/offer/", { method: "POST", headers: { Authorization: `Bearer ${s.access_token}` } });
-          const j = await r.json().catch(() => null);
-          if (j?.ok && typeof j.code === "string") setOfferCode(j.code);
-        } catch { /* الكود ما يظهرش لو الطلب فشل، وباقي الحساب شغال */ }
+        void (async () => {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 8000);
+            try {
+              const r = await fetch("/api/offer/", { method: "POST", headers: { Authorization: `Bearer ${s.access_token}` }, signal: ctrl.signal });
+              const j = await r.json().catch(() => null);
+              if (j?.ok && typeof j.code === "string") setOfferCode(j.code);
+            } finally { clearTimeout(timer); }
+          } catch { /* الكود ما يظهرش لو الطلب فشل، وباقي الحساب شغال */ }
+        })();
       }
     } else setOfferCode("");
     setForm({
@@ -368,7 +376,7 @@ export default function AccountPage() {
               {orders.map((o) => (
                 <li key={o.id} className="py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <b>#{o.invoice_number ?? "—"}</b>
+                    <b>#{o.invoice_number != null ? num(o.invoice_number, lang) : "—"}</b>
                     <b>{money(o.total, lang)}</b>
                   </div>
                   <p className="text-xs text-neutral-500">{Number.isNaN(Date.parse(o.created_at)) ? "" : `${new Date(o.created_at).toLocaleDateString(ar ? "ar-EG" : "en-GB")} · `}{STATE_LABEL[o.state as keyof typeof STATE_LABEL]?.[lang] ?? o.state}</p>

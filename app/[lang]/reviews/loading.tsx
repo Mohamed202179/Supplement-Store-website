@@ -3,7 +3,9 @@
 export default function Loading() {
   return (
     <section className="dd-rev" aria-busy="true" aria-live="polite"><div className="dd-rev-in">
-      <span className="sr-only">جاري التحميل… / Loading…</span>
+      <style>{"html[lang='en'] .dd-load-ar{display:none}html[lang='ar'] .dd-load-en{display:none}"}</style>
+      <span className="sr-only dd-load-ar">جاري التحميل…</span>
+      <span className="sr-only dd-load-en" lang="en">Loading…</span>
       <div aria-hidden="true">
         <div className="mb-3 h-9 w-64 animate-pulse rounded bg-neutral-100" />
         <div className="mb-8 h-4 w-80 max-w-full animate-pulse rounded bg-neutral-100" />

@@ -29,7 +29,17 @@ export default function DdOffer({ lang, percent, image }: { lang: "ar" | "en"; p
     let seen = false;
     try { seen = !!localStorage.getItem(SEEN); } catch { seen = true; }
     if (seen) return;
-    const t = window.setTimeout(() => setOpen(true), 4000);
+    // ما تفتحش فوق تفاعل جارٍ (درج/قائمة/بحث/كتابة في خانة): بتتأجل
+    // وتتعاد المحاولة كل ثانية لحد ما الصفحة تفضى. نفس النافذة والمحتوى.
+    let t = 0;
+    const tryOpen = () => {
+      const ae = document.activeElement as HTMLElement | null;
+      const typing = !!ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable);
+      const busy = document.hidden || typing || !!document.querySelector('[aria-modal="true"], [role="dialog"]:not(.dd-offer-wrap)');
+      if (busy) { t = window.setTimeout(tryOpen, 1000); return; }
+      setOpen(true);
+    };
+    t = window.setTimeout(tryOpen, 4000);
     return () => window.clearTimeout(t);
   }, []);
 

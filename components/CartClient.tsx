@@ -138,11 +138,11 @@ export default function CartClient() {
                 <div><Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} className="font-bold hover:underline">{l.name}</Link><p className="text-sm text-neutral-500"><bdi>{l.variant}</bdi></p></div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center rounded-lg border">
-                    <button className="p-2" aria-label={lang === "ar" ? `تقليل كمية ${l.name}` : `Decrease quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
+                    <button className="flex min-h-11 min-w-11 items-center justify-center p-2" aria-label={lang === "ar" ? `تقليل كمية ${l.name}` : `Decrease quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
                     <span aria-live="polite" aria-label={ar ? `كمية ${l.name}: ${num(l.qty, lang)}` : `Quantity of ${l.name}: ${l.qty}`} className="w-8 text-center font-bold">{num(l.qty, lang)}</span>
-                    <button className="p-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(l.bundleId ? 10 : 20, l.maxQty ?? (l.bundleId ? 10 : 20))} aria-label={lang === "ar" ? `زيادة كمية ${l.name}` : `Increase quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
+                    <button className="flex min-h-11 min-w-11 items-center justify-center p-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(l.bundleId ? 10 : 20, l.maxQty ?? (l.bundleId ? 10 : 20))} aria-label={lang === "ar" ? `زيادة كمية ${l.name}` : `Increase quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                   </div>
-                  <button className="text-xs underline" aria-label={lang === "ar" ? `إزالة ${l.name} من السلة` : `Remove ${l.name} from cart`} onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
+                  <button className="inline-flex min-h-11 items-center px-1 text-xs underline" aria-label={lang === "ar" ? `إزالة ${l.name} من السلة` : `Remove ${l.name} from cart`} onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
                   <b>{money(l.qty * l.price, lang)}</b>
                 </div>
                 {l.maxQty === 0 ? (

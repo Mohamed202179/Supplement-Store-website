@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261228-4";
+const VERSION = "dd-20261228-5";
 const PAGES = VERSION + "-pages";
 const FILES = VERSION + "-files";
 // سقوف مدخلات لكل كاش: تقليم FIFO (الأقدم الأول) عند كل كتابة، عشان الكاش
@@ -66,7 +66,8 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     // مسودة معاينة الأدمن ما تتكاشش أبدًا (ممكن تبقى متاحة أوفلاين على جهاز مشترك).
     if (url.pathname.startsWith("/preview/")) return;
-    if (/^\/(ar|en)\/(admin|account|checkout|cart)(\/|$)/.test(url.pathname)) return;
+    // البحث كمان بره كاش الصفحات: مصطلحات بحث العميل ما تتخزنش على جهاز مشترك.
+    if (/^\/(ar|en)\/(admin|account|checkout|cart|search)(\/|$)/.test(url.pathname)) return;
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req, { cache: "no-store" });

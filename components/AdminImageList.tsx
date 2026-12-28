@@ -30,13 +30,16 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload, loadFail
   const [saved, setSaved] = useState(false);
   const [draft, setDraft] = useState("");
   const items = list ?? [];
+  // لسه بنحمّل (list=null) = مقفول زي فشل التحميل بالظبط: إضافة صورة
+  // قبل وصول الجاليري المحفوظ كانت هتحفظ قائمة من صورة واحدة فوقه.
+  const locked = loadFailed || list === null;
 
-  async function run(next: Img[]) {
-    if (busy || loadFailed) return;
+  async function run(next: Img[], clearDraft = false) {
+    if (busy || locked) return;
     setBusy(true); setError(""); setSaved(false);
     try {
       await onChange(next);
-      setDraft("");
+      if (clearDraft) setDraft("");
       setSaved(true);
     } catch (e: any) {
       if (isMissingFn(e)) {
@@ -48,7 +51,7 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload, loadFail
   }
 
   async function pickFiles(files: File[]) {
-    if (!files.length || busy || loadFailed) return;
+    if (!files.length || busy || locked) return;
     const room = MAX_IMAGES - items.length;
     if (room <= 0) { setError(ar ? `أقصى عدد صور ${MAX_IMAGES}` : `Up to ${MAX_IMAGES} photos`); return; }
     const chosen = files.slice(0, room);
@@ -63,8 +66,8 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload, loadFail
     }
     const notes: string[] = [];
     if (urls.length) {
-      const next: Img[] = [...items, ...urls.map((u) => ({ image_url: u, position: 0, is_main: false }))];
-      if (!next.some((x) => x.is_main)) next[0].is_main = true;
+      const next: Img[] = [...items.map((x) => ({ ...x })), ...urls.map((u) => ({ image_url: u, position: 0, is_main: false }))];
+      if (!next.some((x) => x.is_main) && next[0]) next[0].is_main = true;
       try {
         await onChange(next);
         setSaved(true);
@@ -84,7 +87,7 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload, loadFail
   }
 
   function addUrl() {
-    if (busy || loadFailed) return;
+    if (busy || locked) return;
     const url = draft.trim();
     if (!url) return;
     // https أو مسار محلي بس: protocol-relative (//…) وhttp بيترفضوا.
@@ -97,11 +100,11 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload, loadFail
       setError(ar ? "الصورة دي مضافة بالفعل" : "That photo is already in the list");
       return;
     }
-    void run([...items, { image_url: url, position: 0, is_main: items.length === 0 }]);
+    void run([...items, { image_url: url, position: 0, is_main: items.length === 0 }], true);
   }
 
   function move(i: number, dir: -1 | 1) {
-    if (busy || loadFailed) return;
+    if (busy || locked) return;
     const next = [...items];
     const j = i + dir;
     if (j < 0 || j >= next.length) return;
@@ -133,14 +136,14 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload, loadFail
           </div>
           <div className="flex items-center gap-1">
             {!im.is_main && (
-              <button type="button" className="rounded border px-2 py-1 text-[11px] font-bold" disabled={busy || loadFailed}
+              <button type="button" className="rounded border px-2 py-1 text-[11px] font-bold" disabled={busy || locked}
                 onClick={() => void run(items.map((x, k) => ({ ...x, is_main: k === i })))}>{ar ? "خليها الأساسية" : "Make main"}</button>
             )}
-            <RowTools ar={ar} index={i} count={items.length} disabled={busy || loadFailed}
+            <RowTools ar={ar} index={i} count={items.length} disabled={busy || locked}
               onUp={() => move(i, -1)}
               onDown={() => move(i, 1)}
               onDelete={() => {
-                const next = items.filter((_, k) => k !== i);
+                const next = items.filter((_, k) => k !== i).map((x) => ({ ...x }));
                 if (next.length && !next.some((x) => x.is_main)) next[0].is_main = true;
                 void run(next);
               }} />
@@ -149,9 +152,9 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload, loadFail
       ))}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label className={`btn btn-outline cursor-pointer py-1 text-xs ${busy || loadFailed || items.length >= MAX_IMAGES ? "opacity-50" : ""}`}>
+        <label className={`btn btn-outline cursor-pointer py-1 text-xs ${busy || locked || items.length >= MAX_IMAGES ? "opacity-50" : ""}`}>
           {busy ? "…" : (ar ? "ارفع صور من جهازك" : "Upload photos")}
-          <input type="file" accept="image/*" multiple className="hidden" disabled={busy || items.length >= MAX_IMAGES}
+          <input type="file" accept="image/*" multiple className="hidden" disabled={busy || locked || items.length >= MAX_IMAGES}
             onChange={(e) => {
               const input = e.currentTarget;
               const picked = Array.from(input.files ?? []);
@@ -163,10 +166,10 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload, loadFail
       </div>
 
       <div className="mt-2 flex gap-2">
-        <input className="input flex-1 text-xs" dir="ltr" placeholder="https://…" value={draft} disabled={busy || loadFailed}
+        <input className="input flex-1 text-xs" dir="ltr" placeholder="https://…" value={draft} disabled={busy || locked}
           onChange={(e) => setDraft(e.target.value)} />
         <button type="button" className="btn btn-outline py-1 text-xs"
-          disabled={busy || !draft.trim() || items.length >= MAX_IMAGES}
+          disabled={busy || locked || !draft.trim() || items.length >= MAX_IMAGES}
           onClick={addUrl}>{ar ? "ضيف اللينك" : "Add link"}</button>
       </div>
 

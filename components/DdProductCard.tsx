@@ -51,7 +51,7 @@ export default function DdProductCard({ p, lang, texts, priority = false, prefet
   } : null;
   return (
     <article className="dd-pc">
-      <Link href={href} prefetch={prefetch} className="dd-pc-media" aria-label={t(p.name, lang)} tabIndex={-1}>
+      <Link href={href} prefetch={prefetch} className="dd-pc-media" aria-hidden="true" tabIndex={-1}>
         {out
           ? <span className="dd-pc-badge is-out">{tr("outOfStock", lang, texts)}</span>
           : off > 0 && <span className="dd-pc-badge">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}

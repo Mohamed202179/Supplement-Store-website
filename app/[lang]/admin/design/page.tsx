@@ -24,9 +24,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   useEffect(() => {
     let live = true;
-    setLoadFailed(false);
+    // القفل بيفضل شغال طول إعادة المحاولة لحد ما القراءة تنجح فعلًا،
+    // عشان حفظ سريع ما يكتبش الافتراضي فوق المحفوظ.
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
-      .then((v) => { if (live) setFont(isSiteFont((v?.font_family ?? "").trim()) ? ((v.font_family).trim() as SiteFont) : "cairo"); })
+      .then((v) => { if (live) { setLoadFailed(false); setMissing(false); setError(""); setFont(isSiteFont((v?.font_family ?? "").trim()) ? ((v.font_family).trim() as SiteFont) : "cairo"); } })
       .catch((e) => {
         if (!live) return;
         setLoadFailed(true);

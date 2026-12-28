@@ -48,8 +48,12 @@ export function variantCandidates(url: string, size: ImgSize): string[] {
   if (/-w(600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return [url]; // النسخة نفسها
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return [url];
-  // الأصل WebP (زي اللي الـPOS بيرفعه 1200px) هو نفسه نسخة الكبير، فبياخده زي ما هو.
-  if (size === "hero" && /\.webp$/i.test(url)) return [url];
+  // الأصل WebP كمان ليه نسخ w600/w1200 بنفس التسمية: الموبايل ما ينزّلش
+  // الأصل الكامل (١٣٠–١٩٥KB) ونسخة أصغر موجودة. الرجوع للأصل في السلسلة
+  // بيغطي نسخة ناقصة.
+  if (size === "hero" && /\.webp$/i.test(url)) {
+    return [`${m[1]}-w1200.webp?v=${WEBP_VERSION}`, `${m[1]}-w600.webp?v=${WEBP_VERSION}`, url];
+  }
   if (size === "hero") {
     // الـWebP الأول لأنه بيحفظ الشفافية، والـJPEG احتياطي.
     // 1200 WebP لو موجودة، وبعدها 600 WebP (شفافة دايماً وموجودة لكل صورة)،
@@ -94,7 +98,6 @@ export function heroSrcSet(url: string): string | undefined {
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return undefined;
-  if (/\.webp$/i.test(url)) return undefined; // الأصل WebP هو نفسه نسخة الكبير
   return `${m[1]}-w600.webp?v=${WEBP_VERSION} 600w, ${m[1]}-w1200.webp?v=${WEBP_VERSION} 1200w`;
 }
 

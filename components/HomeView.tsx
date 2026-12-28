@@ -68,12 +68,13 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     // من غير عرض، والعرض على النوع التاني). فبنبني الكارت من النوع اللي عليه عرض
     // فعلًا وبسعره وسعر قايمته هو — مش من سعر المنتج الأرخص. مفيش نوع عليه عرض
     // = مفيش كارت، ومفيش نسبة مخترعة ولا كارت ٠٪.
-    const onOffer = (p.variants ?? []).filter((v) => v.onOffer && Number(v.compareAt) > Number(v.price));
+    // نوع نافد ما يروّجش في شريحة العرض: أفضل نوع عليه عرض ومتوفر بس.
+    const onOffer = (p.variants ?? []).filter((v) => v.onOffer && v.stock > 0 && Number(v.compareAt) > Number(v.price));
     if (onOffer.length) {
       // لو الأرخص نفسه عليه عرض، نفضل على الأرخص زي ما الكارت كان بيعمل قبل كده
       // بالظبط. لو الأرخص من غير عرض (Big man creatine)، ناخد النوع اللي عليه
       // العرض — وأكتره خصمًا لو أكتر من نوع.
-      const cheapestVariant = (p.variants ?? []).reduce((a, b) => (b.price < a.price ? b : a));
+      const cheapestVariant = (p.variants ?? []).filter((v) => v.stock > 0).reduce((a, b) => (b.price < a.price ? b : a), onOffer[0]);
       const best = onOffer.includes(cheapestVariant)
         ? cheapestVariant
         : onOffer.reduce((a, b) =>
@@ -94,6 +95,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         endsAt: deal.endsAt,
       }];
     }
+    if (!(p.variants ?? []).some((v) => v.stock > 0)) return [];
     const basePrice = p.compareAt ?? 0;
     const percent = discountPercent(basePrice, p.price);
     if (percent <= 0) return [];

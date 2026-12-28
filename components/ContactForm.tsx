@@ -64,7 +64,7 @@ export default function ContactForm({ lang, whatsapp, email }: { lang: Lang; wha
       {/* إيميل أو موبايل: نص حر مش type=email عشان رقم الموبايل يعدي. */}
       <label className="block">
         <span className="mb-1 block text-sm font-bold">{tr("contactFormEmail", lang)}</span>
-        <input required name="contact" className="input" dir="ltr" placeholder={tr("contactFormEmail", lang)} />
+        <input required name="contact" className="input" dir="auto" autoComplete="email" placeholder={tr("contactFormEmail", lang)} />
       </label>
       <label className="block">
         <span className="mb-1 block text-sm font-bold">{tr("contactFormMessage", lang)}</span>

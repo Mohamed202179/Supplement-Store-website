@@ -10,7 +10,7 @@
 }
 .dd-announce-track { display: flex; width: max-content; animation: ddmarq 40s linear infinite; will-change: transform; }
 [dir="rtl"] .dd-announce-track { animation-name: ddmarqr; }
-.dd-announce:hover .dd-announce-track, .dd-announce:focus-within .dd-announce-track { animation-play-state: paused; }
+.dd-announce:hover .dd-announce-track, .dd-announce:active .dd-announce-track, .dd-announce:focus-within .dd-announce-track { animation-play-state: paused; }
 .dd-announce-item { display: inline-flex; align-items: center; gap: 16px; padding: 0 18px; white-space: nowrap; }
 /* الفاصل معيّن مرسوم بالCSS: حرف ✦ مش موجود في خط الموقع فكان بيظهر مربع. */
 .dd-announce-item i { flex: none; width: 6px; height: 6px; background: currentColor; opacity: .45; transform: rotate(45deg); }

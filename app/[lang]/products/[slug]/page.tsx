@@ -80,7 +80,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
     name: t(p.name, lang),
     ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
     ...(t(p.description, lang) ? { description: clip(arDigitsText(arContentUnits(t(p.description, lang), lang), lang), 500) } : {}),
-    ...(p.image || p.images?.length ? { image: (p.images?.length ? p.images : [p.image]).map((u) => shareImage(u)) } : {}),
+    ...(() => { const imgs = [...new Set((p.images?.length ? p.images : [p.image]).filter(Boolean).map((u) => shareImage(u as string)).filter(Boolean))]; return imgs.length ? { image: imgs } : {}; })(),
     ...(Number.isFinite(lowPrice) && lowPrice > 0 ? { offers: inStock && highPrice > lowPrice
       ? {
           "@type": "AggregateOffer",

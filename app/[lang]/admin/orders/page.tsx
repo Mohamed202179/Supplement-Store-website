@@ -43,7 +43,7 @@ export default function AdminOrders() {
     } catch (e: any) {
       if (seq !== loadSeq.current) return;
       setError(e.message || "error");
-      if (String(e.message).includes("انتهت") || String(e.message).includes("expired")) { clearSession(); setSession(null); }
+      if (String(e.message).includes("انتهت") || String(e.message).includes("expired")) { clearSession(); setSession(null); setOrders([]); setQ(""); setFilter(""); }
     } finally { if (seq === loadSeq.current) setLoading(false); }
   }, [rpc]);
 
@@ -56,6 +56,8 @@ export default function AdminOrders() {
       // نفس دخول باقي الأدمن: بيحفظ refresh token فالجلسة بتتجدد بدل ما
       // تموت بعد ساعة وتكتب فوق جلسة سليمة من شاشة تانية.
       const s = await adminSignIn(email, password, ar);
+      // حساب جديد على نفس الجهاز ما يشوفش طلبات اللي قبله لحظة التحميل.
+      loadSeq.current++; setOrders([]); setQ(""); setFilter(""); setError("");
       setSession(s); setPassword("");
     } catch (e: any) { setError(e?.message || (ar ? "مش قادرين نسجل الدخول" : "Could not sign in")); }
     finally { setBusy(false); }
@@ -95,7 +97,7 @@ export default function AdminOrders() {
   }
 
   const tabs: (OrderState | "")[] = ["", "awaiting_transfer", "new", "transfer_received", "shipped", "delivered", "cancelled"];
-  const needle = q.trim().toLowerCase();
+  const needle = q.trim().toLowerCase().replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
   const visible = needle
     ? orders.filter((o) => `${o.invoice_number ?? ""} ${o.phone ?? ""} ${o.customer_name ?? ""}`.toLowerCase().includes(needle))
     : orders;
@@ -109,7 +111,7 @@ export default function AdminOrders() {
         <div className="flex items-center gap-2 text-sm">
           <span className="text-neutral-500">{session.email}</span>
           <button className="btn btn-outline" onClick={() => load(session, filter)} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : ""} /></button>
-          <button className="btn btn-outline" onClick={() => { clearSession(); setSession(null); }}><LogOut size={14} /></button>
+          <button className="btn btn-outline" onClick={() => { clearSession(); loadSeq.current++; setOrders([]); setQ(""); setFilter(""); setError(""); setSession(null); }}><LogOut size={14} /></button>
         </div>
       </div>
 

@@ -28,8 +28,18 @@ export const arDigits = (s: string, lang: Lang) =>
 // بيفضل زي ما هو عشان يتنسخ ويتداس عليه صح. عرض فقط، المحفوظ ما بيتلمسش.
 export function arDigitsText(s: string, lang: Lang): string {
   if (lang !== "ar" || !s) return s;
-  return s.split(/(\s+)/).map((tok) =>
-    tok.includes("@") || /\d{7,}/.test(tok) ? tok : arDigits(tok, lang),
+  return s.split(/(\s+)/).map((tok, i, toks) =>
+    // كود دولة قبل رقم طويل («+20 1090663336») بيعدي كله لاتيني زي
+    // الفوتر، بدل مخلوط «+٢٠ 1090663336» في صفحة الخصوصية.
+    tok.includes("@") || /\d{7,}/.test(tok) ||
+    (/^\+?[0-9]+$/.test(tok) && /\d{7,}/.test(toks[i + 2] ?? ""))
+      ? tok
+      : arDigits(tok, lang)
+          // ٪ والفاصلة العشرية/الآلاف العربية جوه الأرقام المعربة:
+          // «٩٩.٩٢%» بتبقى «٩٩٫٩٢٪» و«١,٠٠٠» بتبقى «١٬٠٠٠». عرض فقط.
+          .replace(/([٠-٩])\s*%/g, "$1٪")
+          .replace(/([٠-٩])\.([٠-٩])/g, "$1٫$2")
+          .replace(/([٠-٩]),([٠-٩]{3}\b)/g, "$1٬$2"),
   ).join("");
 }
 // كلمات وحدات إنجليزية باقية جوه محتوى عربي حر (وصف منتج مثلًا: «٦٠
@@ -56,7 +66,12 @@ export function arContentUnits(s: string, lang: Lang): string {
     .replace(/([٠-٩0-9]+(?:[.,٫][٠-٩0-9]+)?)\s*mg\b/gi, "$1 مجم")
     .replace(/([٠-٩0-9]+(?:[.,٫][٠-٩0-9]+)?)\s*ml\b/gi, "$1 مل")
     .replace(/([٠-٩0-9]+(?:[.,٫][٠-٩0-9]+)?)\s*g\b/gi, "$1 جم")
-    .replace(/([٠-٩0-9]+)\s*mesh\b/gi, "$1 مش");
+    .replace(/([٠-٩0-9]+)\s*mesh\b/gi, "$1 مش")
+    .replace(/([٠-٩0-9]+)\s*softgels?\b/gi, "$1 كبسولة جيلاتينية")
+    .replace(/\bsoftgels\b/gi, "كبسولات جيلاتينية")
+    .replace(/\bsoftgel\b/gi, "كبسولة جيلاتينية")
+    .replace(/\bheaped scoops?\b/gi, "سكوب ممتلئ")
+    .replace(/½\s*سكوب/g, "نص سكوب");
 }
 // طبقة توحيد عرض للنصوص القصيرة الجاية من إعدادات/محتوى محفوظ (شريط ثقة،
 // وصف ميتا، عناوين أقسام، FAQ الرئيسية): أرقام مشرقية و٪ وإملاء «أسعار

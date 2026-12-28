@@ -69,9 +69,10 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   useEffect(() => { if (maxSelectable > 0) setQty((q) => Math.min(q, maxSelectable)); }, [v?.id, maxSelectable]);
 
   useEffect(() => {
-    const f = () => { const el = main.current; if (el) setStuck(el.getBoundingClientRect().bottom < 0); };
+    let raf = 0;
+    const f = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const el = main.current; if (el) setStuck(el.getBoundingClientRect().bottom < 0); }); };
     f(); window.addEventListener("scroll", f, { passive: true });
-    return () => window.removeEventListener("scroll", f);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", f); };
   }, []);
 
   const add = (e?: React.MouseEvent<HTMLElement>) => {

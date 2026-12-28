@@ -58,7 +58,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
 
   return (
     <article className="dd-bc">
-      <Link href={href} prefetch={false} className={`dd-bc-visual${art ? " has-art" : ""}`} aria-label={name}>
+      <Link href={href} prefetch={false} className={`dd-bc-visual${art ? " has-art" : ""}`} aria-hidden="true" tabIndex={-1}>
         {saving > 0 && pct > 0 && (
           <span className="dd-bc-badge">{ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>
         )}

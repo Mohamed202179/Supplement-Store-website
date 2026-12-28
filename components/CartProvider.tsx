@@ -8,7 +8,7 @@ export interface CartLine { variantId: string; bundleId?: string; slug: string; 
   maxQty?: number }
 interface Ctx {
   lines: CartLine[]; count: number; subtotal: number; open: boolean; setOpen: (v: boolean) => void;
-  add: (l: Omit<CartLine, "qty">, qty?: number, openDelay?: number) => void; setQty: (id: string, q: number) => void; remove: (id: string) => void; clear: () => void;
+  add: (l: Omit<CartLine, "qty">, qty?: number, openDelay?: number) => void; setQty: (id: string, q: number) => void; remove: (id: string) => void; clear: () => void; clearSent: (sent: { variantId: string; qty: number }[]) => void;
 }
 const C = createContext<Ctx | null>(null);
 const KEY = "store_cart_v1";
@@ -224,6 +224,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setQty: (id, q) => applyLines(!Number.isFinite(q) || q <= 0 ? linesRef.current.filter((x) => x.variantId !== id) : linesRef.current.map((x) => x.variantId === id ? { ...x, qty: x.maxQty === 0 ? Math.min(Math.floor(q), x.qty) : Math.min(Math.floor(q), x.bundleId ? BUNDLE_QTY_CAP : 20, x.maxQty ?? (x.bundleId ? BUNDLE_QTY_CAP : 20)) } : x)),
     remove: (id) => applyLines(linesRef.current.filter((x) => x.variantId !== id)),
     clear: () => applyLines([]),
+    // بعد نجاح طلب: بنطرح الكميات المرسلة بس، فإضافة دخلت السلة أثناء
+    // انتظار الرد (درج/تبويب تاني) ما تتمسحش وهي مش في الطلب.
+    clearSent: (sent) => {
+      const taken = new Map(sent.map((s) => [s.variantId, s.qty]));
+      applyLines(linesRef.current.flatMap((x) => {
+        const q = taken.get(x.variantId);
+        if (!q) return [x];
+        return x.qty > q ? [{ ...x, qty: x.qty - q }] : [];
+      }));
+    },
   }), [lines, open, onCartPage, path]);
   return (
     <C.Provider value={v}>

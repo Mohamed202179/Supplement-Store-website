@@ -42,9 +42,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   useEffect(() => {
     let live = true;
-    setOffline(false);
+    // القفل بيفضل شغال طول إعادة المحاولة لحد نجاح القراءة.
     adminRpc<PageRow[]>("web_admin_pages", {}, session.token, ar)
-      .then((v) => { if (live) setRows(Array.isArray(v) ? v : []); })
+      .then((v) => { if (live) { setOffline(false); setMissing(false); setError(""); setRows(Array.isArray(v) ? v : []); } })
       .catch((e) => {
         if (!live) return;
         // مفيش بيانات من السيرفر: بنعرض النصوص الافتراضية عشان الشاشة تفضل شغالة.

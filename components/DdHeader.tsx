@@ -46,10 +46,11 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const f = () => setScrolled(window.scrollY > 8);
+    let raf = 0;
+    const f = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setScrolled(window.scrollY > 8)); };
     f();
     window.addEventListener("scroll", f, { passive: true });
-    return () => window.removeEventListener("scroll", f);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", f); };
   }, []);
   // أي تنقل بين الصفحات بيقفل القائمة والبحث
   useEffect(() => { setMenu(false); setS(false); }, [path]);
@@ -168,7 +169,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
               <Link key={n.key} href={n.href} className={samePath(n.href) ? "active" : ""} aria-current={samePath(n.href) ? "page" : undefined} onClick={() => setMenu(false)}>{n.label}</Link>
             ))}
             <button className="dd-menu-cart" onClick={() => { setMenu(false); cart.setOpen(true); }}>
-              {tr("cart", lang)}{cart.count > 0 ? ` (${cart.count})` : ""}
+              {tr("cart", lang)}{cart.count > 0 ? ` (${num(cart.count, lang)})` : ""}
             </button>
           </nav>
         )}

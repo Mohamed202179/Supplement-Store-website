@@ -8,7 +8,7 @@ import BundleGallery from "@/components/BundleGallery";
 import { getSiteContent } from "@/lib/site";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
-import { money, num, productCount, t } from "@/lib/format";
+import { arContentUnits, arDigitsText, money, num, productCount, t } from "@/lib/format";
 import { breadcrumbLd, clip, shareMeta, SITE_URL } from "@/lib/seo";
 import { shareImage } from "@/lib/images";
 import type { Lang } from "@/lib/types";
@@ -134,7 +134,7 @@ export default async function BundlePage({ params }: { params: { lang: string; i
           {description && (
             <div>
               <h2 className="mb-2 text-sm font-black">{ar ? "عن الباندل" : "About this bundle"}</h2>
-              <p className="whitespace-pre-line text-sm text-neutral-700">{description}</p>
+              <p className="whitespace-pre-line text-sm text-neutral-700">{arDigitsText(arContentUnits(description, lang), lang)}</p>
             </div>
           )}
         </div>

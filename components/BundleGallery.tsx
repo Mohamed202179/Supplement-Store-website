@@ -44,7 +44,7 @@ export default function BundleGallery({
               key={`${url}-${i}`}
               type="button"
               onClick={() => setPick(i)}
-              aria-label={lang === "ar" ? `${name} — صورة ${i + 1}` : `${name} — photo ${i + 1}`}
+              aria-label={lang === "ar" ? `${name} — صورة ${(i + 1).toLocaleString("ar-EG")}` : `${name} — photo ${i + 1}`}
               aria-current={i === safePick ? "true" : undefined}
               className={`block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${i === safePick ? "" : "opacity-70 hover:opacity-100"}`}
             >

@@ -42,7 +42,10 @@ function mergeItems(raw: unknown, idField: "product_id" | "bundle_id", maxQty: n
     const qty = (entry as Record<string, unknown>).qty;
     if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return null;
     if (typeof qty !== "number" || !Number.isInteger(qty) || qty <= 0) return null;
-    merged.set(id, (merged.get(id) ?? 0) + qty);
+    // نفس المعرّف بحروف كبيرة وصغيرة بند واحد: من غير التطبيع سقف
+    // الكمية كان بيتجاوز بسطرين لنفس المنتج.
+    const normId = id.toLowerCase();
+    merged.set(normId, (merged.get(normId) ?? 0) + qty);
   }
   for (const qty of merged.values()) if (qty > maxQty) return null;
   return merged;

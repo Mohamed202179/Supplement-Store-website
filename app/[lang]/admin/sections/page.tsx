@@ -34,9 +34,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   useEffect(() => {
     let live = true;
-    setLoadFailed(false);
+    // القفل بيفضل شغال طول إعادة المحاولة لحد نجاح القراءة.
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
-      .then((v) => { if (live) setRows(parseHomeSections(v?.home_sections)); })
+      .then((v) => { if (live) { setLoadFailed(false); setMissing(false); setError(""); setRows(parseHomeSections(v?.home_sections)); } })
       .catch((e) => {
         if (!live) return;
         setLoadFailed(true);
@@ -85,14 +85,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               <span className="flex-1 text-sm font-bold">{ar ? meta.ar : meta.en}</span>
               <button
                 type="button" disabled={loadFailed}
-                onClick={() => setRows(rows.map((x, j) => (j === i ? { ...x, visible: !x.visible } : x)))}
+                onClick={() => { setSaved(false); setRows(rows.map((x, j) => (j === i ? { ...x, visible: !x.visible } : x))); }}
                 className={`rounded border p-1.5 ${r.visible ? "text-green-700" : "text-neutral-400"}`}
                 title={ar ? "إظهار/إخفاء" : "Show/hide"}
               >
                 {r.visible ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
-              <button type="button" disabled={loadFailed || i === 0} onClick={() => setRows(move(rows, i, i - 1))} className="rounded border p-1.5 disabled:opacity-30"><ArrowUp size={14} /></button>
-              <button type="button" disabled={loadFailed || i === rows.length - 1} onClick={() => setRows(move(rows, i, i + 1))} className="rounded border p-1.5 disabled:opacity-30"><ArrowDown size={14} /></button>
+              <button type="button" disabled={loadFailed || i === 0} onClick={() => { setSaved(false); setRows(move(rows, i, i - 1)); }} className="rounded border p-1.5 disabled:opacity-30"><ArrowUp size={14} /></button>
+              <button type="button" disabled={loadFailed || i === rows.length - 1} onClick={() => { setSaved(false); setRows(move(rows, i, i + 1)); }} className="rounded border p-1.5 disabled:opacity-30"><ArrowDown size={14} /></button>
             </li>
           );
         })}
@@ -104,7 +104,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <button
           type="button"
           className="btn btn-outline py-2 text-xs" disabled={loadFailed}
-          onClick={() => { setRows(parseHomeSections(undefined)); setSaved(false); }}
+          onClick={() => { if (!confirm(ar ? "ترجّع ترتيب الأقسام للافتراضي؟ ترتيبك الحالي في الشاشة هيضيع قبل الحفظ." : "Reset the section order to default? Your current on-screen order will be lost.")) return; setRows(parseHomeSections(undefined)); setSaved(false); }}
         >
           {ar ? "رجّع الترتيب الافتراضي" : "Reset to default order"}
         </button>

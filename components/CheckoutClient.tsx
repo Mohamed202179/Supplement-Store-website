@@ -260,6 +260,13 @@ export default function CheckoutClient() {
     setError("");
     setSessionChoice(false);
     if (!method || !methods.includes(method)) { setMethod(""); setError(ar ? "اختار طريقة الدفع" : "Choose a payment method"); return; }
+    // سطر غير متاح (نفد بعد الإضافة) ما يتبعتش فيفشل الطلب كله متأخرًا:
+    // العميل يشيله بنفسه من الملخص، من غير حذف صامت.
+    if (c.lines.some((l) => l.maxQty === 0)) {
+      setError(ar ? "في منتج في سلتك بقى غير متاح. شيله من ملخص الطلب الأول وبعدين أكّد الطلب." : "An item in your cart became unavailable. Remove it from the order summary first, then place the order.");
+      return;
+    }
+    const sentLines = c.lines.map((l) => ({ variantId: l.variantId, qty: l.qty }));
     setSending(true);
     // مفتاح الطلب مربوط بمحتوى المحاولة: لو السلة/البيانات/الدفع اتغيروا بعد
     // محاولة فاشلة، مفتاح جديد — عشان ما يرجعش طلب قديم بـ duplicate ويتمسح
@@ -358,7 +365,7 @@ export default function CheckoutClient() {
       // الطلب اتأكد: مفتاح المحاولة وكوبونها ما يتلقطوش في طلب جديد.
       try { sessionStorage.removeItem("dd-order-key"); } catch { /* ignore */ }
       try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
-      c.clear();
+      c.clearSent(sentLines);
     } catch (e) {
       if (e instanceof Error && e.name === "AbortError") {
         setError(ar ? "الطلب أخد وقت طويل ومش متأكدين إنه وصل ولا لأ. ما تكررش الطلب قبل ما تتأكد مننا أو من «طلباتي» — ولو حاولت تاني بنفس البيانات مش هيتعمل طلب مكرر." : "The order took too long and we could not confirm whether it went through. Please do not place it again before checking with us or in “My orders” — retrying with the same details will not create a duplicate.");
@@ -374,7 +381,7 @@ export default function CheckoutClient() {
       <ol className="mb-8 flex items-center gap-3 text-sm font-bold">
         {steps.map((s, i) => (
           <li key={s} aria-current={step === i + 1 ? "step" : undefined} className="flex items-center gap-2">
-            <span className={`flex h-7 w-7 items-center justify-center rounded-full ${step > i + 1 ? "bg-green-600 text-white" : step === i + 1 ? "bg-brand-600 text-white" : "bg-neutral-200"}`}>{step > i + 1 ? <Check size={14} /> : i + 1}</span>{s}
+            <span className={`flex h-7 w-7 items-center justify-center rounded-full ${step > i + 1 ? "bg-green-600 text-white" : step === i + 1 ? "bg-brand-600 text-white" : "bg-neutral-200"}`}>{step > i + 1 ? <Check size={14} /> : num(i + 1, lang)}</span>{s}
             {i === 0 && <span className="mx-2 h-px w-10 bg-neutral-300" />}
           </li>
         ))}
@@ -396,15 +403,15 @@ export default function CheckoutClient() {
               }
               setStep(2); window.scrollTo({ top: 0 });
             }}>
-              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "الاسم بالكامل" : "Full name"}</span><input required name="name" aria-invalid={tried && !nameOk ? true : undefined} autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></label>
+              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "الاسم بالكامل" : "Full name"}</span><input required name="name" maxLength={120} aria-invalid={tried && !nameOk ? true : undefined} autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></label>
               <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "رقم الموبايل" : "Mobile number"}</span><input required name="phone" aria-invalid={tried && !phoneOk ? true : undefined} autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => setForm({ ...form, phone: cleanPhone(e.target.value) })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></label>
               <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "المحافظة" : "Governorate"}</span><select required name="governorate" aria-invalid={tried && !governorateOk ? true : undefined} autoComplete="address-level1" aria-label={ar ? "المحافظة" : "Governorate"} className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
                 <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
                 {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}
               </select></label>
-              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "المدينة / المنطقة" : "City / area"}</span><input name="city" autoComplete="address-level2" aria-label={ar ? "المدينة / المنطقة" : "City / area"} className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} /></label>
-              <label className="block sm:col-span-2"><span className="mb-1 block text-sm font-bold">{ar ? "العنوان بالتفصيل" : "Street address"}</span><input required name="address" aria-invalid={tried && !addressOk ? true : undefined} autoComplete="street-address" aria-label={ar ? "العنوان بالتفصيل" : "Street address"} minLength={6} className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} /></label>
-              <label className="block sm:col-span-2"><span className="mb-1 block text-sm font-bold">{ar ? "ملاحظات (اختياري)" : "Notes (optional)"}</span><textarea name="notes" aria-label={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} className="input" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} /></label>
+              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "المدينة / المنطقة" : "City / area"}</span><input name="city" maxLength={60} autoComplete="address-level2" aria-label={ar ? "المدينة / المنطقة" : "City / area"} className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} /></label>
+              <label className="block sm:col-span-2"><span className="mb-1 block text-sm font-bold">{ar ? "العنوان بالتفصيل" : "Street address"}</span><input required name="address" maxLength={400} aria-invalid={tried && !addressOk ? true : undefined} autoComplete="street-address" aria-label={ar ? "العنوان بالتفصيل" : "Street address"} minLength={6} className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} /></label>
+              <label className="block sm:col-span-2"><span className="mb-1 block text-sm font-bold">{ar ? "ملاحظات (اختياري)" : "Notes (optional)"}</span><textarea name="notes" maxLength={400} aria-label={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} className="input" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} /></label>
               {(() => {
                 // الزرار باهت لحد ما الأساسيات تكتمل، وسطر تحته بيقول إيه
                 // الناقص بالظبط بدل ما العميل يخمّن. الزرار لسه قابل للضغط
@@ -486,7 +493,7 @@ export default function CheckoutClient() {
               {method && method !== "cod" && (
                 <div className="space-y-2 rounded-xl border-2 border-brand-100 bg-brand-50/40 p-4">
                   <p className="text-sm font-bold">{ar ? "بعد ما تحوّل، قولنا إنك دفعت" : "Once you have transferred, tell us you paid"}</p>
-                  <input name="transfer-reference" autoComplete="off" aria-label={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} />
+                  <input name="transfer-reference" maxLength={120} autoComplete="off" aria-label={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} />
                   <p className="text-xs text-neutral-600">
                     {ar ? "الطلب بيتسجل «بانتظار تأكيد الدفع» لحد ما نتأكد من التحويل، وبعدها بنجهّزه."
                         : "The order is held as awaiting payment until we confirm the transfer, then we prepare it."}
@@ -508,7 +515,7 @@ export default function CheckoutClient() {
 
               <div className="flex gap-3">
                 <button className="btn btn-outline" onClick={() => setStep(1)} disabled={sending}>{ar ? "رجوع" : "Back"}</button>
-                <button className="btn btn-primary flex-1 shadow-lg shadow-brand-600/25" onClick={() => { void submit(); }} disabled={sending || methods.length === 0}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
+                <button className="btn btn-primary flex-1 shadow-lg shadow-brand-600/25" onClick={() => { void submit(); }} disabled={sending || methods.length === 0 || c.lines.some((l) => l.maxQty === 0)}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
               </div>
               <p className="flex items-center gap-2 text-xs text-neutral-500"><Lock size={12} />{ar ? "السعر والمخزون بيتأكدوا من قاعدة البيانات وقت الطلب." : "Price and stock are checked against the database when you order."}</p>
           {customerEmail
@@ -518,10 +525,27 @@ export default function CheckoutClient() {
           )}
         </div>
         <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5 text-sm">
-          <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {num(l.qty, lang)}</span><br /><span className="text-xs text-neutral-500"><bdi>{l.variant}</bdi></span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
+          <ul className="divide-y">{c.lines.map((l) => (
+            <li key={l.variantId} className="flex justify-between gap-3 py-2">
+              <span>{l.name} <span className="text-neutral-500">× {num(l.qty, lang)}</span><br /><span className="text-xs text-neutral-500"><bdi>{l.variant}</bdi></span>
+                {l.maxQty === 0 && (
+                  <span className="mt-1 flex items-center gap-2">
+                    <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-700">{ar ? "غير متاح حاليًا" : "Currently unavailable"}</span>
+                    <button type="button" className="text-[11px] font-bold text-red-700 underline" onClick={() => c.remove(l.variantId)}>{ar ? "شيله من السلة" : "Remove from cart"}</button>
+                  </span>
+                )}
+              </span>
+              <b>{money(l.price * l.qty, lang)}</b>
+            </li>
+          ))}</ul>
+          {c.lines.some((l) => l.maxQty === 0) && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs font-bold text-red-700">
+              {ar ? "في منتج غير متاح في الطلب — شيله الأول عشان الطلب يتبعت." : "An unavailable item is in the order — remove it first so the order can be placed."}
+            </p>
+          )}
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           <div className="flex gap-2">
-            <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if (coupon && v.trim() !== coupon.code) { couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <input name="coupon" maxLength={40} autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if (coupon && v.trim() !== coupon.code) { couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
           </div>
           {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}

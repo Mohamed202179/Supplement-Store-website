@@ -11,6 +11,8 @@ export async function generateMetadata({ params }: { params: { lang: string } })
   const site = await getSiteContent();
   return {
     title: `${lang === "ar" ? "حسابي" : "My account"} | ${t(site.storeName, lang)}`,
+    openGraph: { title: `${lang === "ar" ? "حسابي" : "My account"} | ${t(site.storeName, lang)}` },
+    twitter: { title: `${lang === "ar" ? "حسابي" : "My account"} | ${t(site.storeName, lang)}` },
     robots: { index: false, follow: false },
   };
 }

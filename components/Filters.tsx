@@ -123,7 +123,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
         <p aria-live="polite" className="sr-only">{total === all ? `${num(all, lang)} ${tr("products", lang)}` : `${num(total, lang)} ${tr("of", lang)} ${num(all, lang)} ${tr("products", lang)}`}</p>
         <label className="ms-auto flex items-center gap-2 text-sm">
           <span className="hidden sm:inline">{tr("sort", lang)}</span>
-          <select aria-label={tr("sort", lang)} value={sort} onChange={(e) => push((p) => p.set("sort", e.target.value))} className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold">
+          <select aria-label={tr("sort", lang)} value={sort} onChange={(e) => push((p) => p.set("sort", e.target.value))} className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base font-semibold">
             {sp.get("q") && <option value="relevance">{lang === "ar" ? "الأكثر صلة" : "Relevance"}</option>}
             {SORTS.map(([v, k]) => <option key={v} value={v}>{tr(k, lang)}</option>)}
           </select>
@@ -131,7 +131,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       </div>
       {tags.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          {tags.map((t) => <button key={t.k + t.v} aria-label={`${lang === "ar" ? "إزالة فلتر" : "Remove filter"}: ${t.label}`} onClick={() => rm(t)} className="flex items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold hover:bg-neutral-200">{t.label}<X size={12} /></button>)}
+          {tags.map((t) => <button key={t.k + t.v} aria-label={`${lang === "ar" ? "إزالة فلتر" : "Remove filter"}: ${t.label}`} onClick={() => rm(t)} className="flex min-h-10 items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold hover:bg-neutral-200">{t.label}<X size={12} /></button>)}
           <button onClick={clearAll} className="text-xs font-bold underline">{tr("removeAll", lang)}</button>
         </div>
       )}

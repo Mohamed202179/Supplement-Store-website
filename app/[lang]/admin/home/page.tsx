@@ -71,6 +71,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [couponSynced, setCouponSynced] = useState(false);
   // أقسام المتجر الحقيقية عشان الزرار التاني يختار منها، مش لينك مكتوب بإيده.
   const [cats, setCats] = useState<{ slug: string; name: string }[]>([]);
+  // كروت الأقسام ما تتركبش غير لما قراءتا الأقسام والصور تنجحا فعلًا:
+  // تركيبها من بيانات متأخرة كان ممكن يحفظ قائمة ناقصة فوق الرئيسية.
+  const [catDataParts, setCatDataParts] = useState(0);
+  const [catDataFailed, setCatDataFailed] = useState(false);
   // صور بلاطات «تسوّق حسب القسم»: القسم ← لينك الصورة.
   const [imgs, setImgs] = useState<Record<string, string> | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -92,15 +96,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       .then((v) => { if (live) setValues(v || {}); })
       .catch((e: any) => { if (live) setError(e?.message || "error"); });
     adminRpc<{ categories?: { slug: string; name: string }[] }>("web_admin_links", {}, session.token, ar)
-      .then((v) => { if (live) setCats(v?.categories ?? []); })
-      .catch(() => { if (live) setCats([]); });
+      .then((v) => { if (live) { setCats(v?.categories ?? []); setCatDataParts((n) => n + 1); } })
+      .catch(() => { if (live) setCatDataFailed(true); });
     adminRpc<{ category_id: string; name: string; image_url: string }[]>("web_admin_category_images", {}, session.token, ar)
       .then((v) => {
         if (!live) return;
         const list = Array.isArray(v) ? v : [];
         setImgs(Object.fromEntries(list.map((i) => [i.category_id, i.image_url ?? ""])));
+        setCatDataParts((n) => n + 1);
       })
-      .catch(() => { if (live) setImgs({}); });
+      .catch(() => { if (live) { setImgs({}); setCatDataFailed(true); } });
     return () => { live = false; };
   }, [session.token, ar]);
 
@@ -112,8 +117,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // بانرات الهيرو: قراءة/كتابة مفتاح واحد، وكل خانة فاضية = النص الحالي زي ما هو.
   const slides = parseDdSlides(values?.ui_dd_slides_json);
   function setSlide(i: number, key: keyof DdSlideText, value: string) {
-    const next = slides.map((sl, k) => (k === i ? { ...sl, [key]: value } : sl));
-    set(DD_SLIDES_KEY, serializeDdSlides(next));
+    // تحديث وظيفي من أحدث values: رفع صورة بيخلص بعد await، فبناء
+    // المصفوفة من لقطة render قديمة كان بيمسح تعديلات اتعملت أثناء الرفع.
+    setSaved(false);
+    setValues((v) => {
+      const cur = parseDdSlides(v?.[DD_SLIDES_KEY]);
+      const next = cur.map((sl, k) => (k === i ? { ...sl, [key]: value } : sl));
+      return { ...(v || {}), [DD_SLIDES_KEY]: serializeDdSlides(next) };
+    });
   }
   async function uploadSlideImage(i: number, file: File | undefined, desktop = false) {
     if (!file) return;
@@ -450,8 +461,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           );
         })}
         {imgError && <p className="text-xs text-red-700">{imgError}</p>}
-        <CatCardsAdmin ar={ar} token={session.token} cats={cats}
-          imgs={imgs ?? {}} initial={values?.[DD_CAT_CARDS_KEY] ?? ""} />
+        {catDataParts >= 2 && !catDataFailed ? (
+          <CatCardsAdmin ar={ar} token={session.token} cats={cats}
+            imgs={imgs ?? {}} initial={values?.[DD_CAT_CARDS_KEY] ?? ""} />
+        ) : (
+          <p className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
+            {catDataFailed
+              ? (ar ? "مش قادرين نحمّل الأقسام وصورها، فكروت الأقسام مقفولة عشان حفظ ناقص ما يمسحش ترتيب الرئيسية. حدّث الصفحة وحاول تاني." : "Could not load categories and their images, so category cards are locked to protect the saved home order. Refresh and try again.")
+              : "…"}
+          </p>
+        )}
       </Card>
 
       <Card title={ar ? "الشريط المتحرك فوق" : "Announcement bar"}>

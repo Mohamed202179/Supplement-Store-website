@@ -33,7 +33,6 @@ export default function DdAccordion({ items, lang }: { items: AccItem[]; lang: "
           </div>
         );
       })}
-      <span hidden>{lang}</span>
     </div>
   );
 }

@@ -45,10 +45,15 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
   };
   async function upload(i: number, file: File | undefined) {
     if (!file) return;
-    setBusy(`up-${i}`); setErr("");
+    // النتيجة مربوطة بـslug الكارت مش بمؤشره: نقل/حذف أثناء الرفع ما
+    // يطبقش الصورة على كارت تاني.
+    const slug = cards[i]?.slug;
+    if (!slug) return;
+    setBusy(`up-${slug}`); setErr("");
     try {
-      const url = await adminUploadImage(file, `cat-${cards[i]?.slug || "card"}`, token);
-      patch(i, "img", url);
+      const url = await adminUploadImage(file, `cat-${slug}`, token);
+      setMsg("");
+      setCards((cs) => cs.map((c) => (c.slug === slug ? { ...c, img: url } : c)));
     } catch (e: any) {
       setErr(e?.message || "upload failed");
     } finally { setBusy(""); }
@@ -91,7 +96,8 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
 
       <div className="space-y-2">
         {cards.map((c, i) => {
-          const upBusy = busy === `up-${i}`;
+          const upBusy = busy === `up-${c.slug}`;
+          const anyUpload = busy.startsWith("up-");
           return (
             <div key={c.slug + i} className="rounded-lg border p-2">
               <div className="flex items-start gap-2">
@@ -133,11 +139,11 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-col gap-1">
-                  <button type="button" className="btn btn-outline px-2 py-0 text-xs" disabled={i === 0}
+                  <button type="button" className="btn btn-outline px-2 py-0 text-xs" disabled={i === 0 || anyUpload}
                     onClick={() => move(i, -1)} aria-label={ar ? "لأعلى" : "Move up"}>↑</button>
-                  <button type="button" className="btn btn-outline px-2 py-0 text-xs" disabled={i === cards.length - 1}
+                  <button type="button" className="btn btn-outline px-2 py-0 text-xs" disabled={i === cards.length - 1 || anyUpload}
                     onClick={() => move(i, 1)} aria-label={ar ? "لأسفل" : "Move down"}>↓</button>
-                  <button type="button" className="text-xs text-red-700" onClick={() => remove(i)}>
+                  <button type="button" className="text-xs text-red-700" disabled={anyUpload} onClick={() => remove(i)}>
                     {ar ? "شيل" : "Remove"}
                   </button>
                 </div>
@@ -151,11 +157,11 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
         <button type="button" className="btn btn-outline py-1 text-xs" onClick={add}>
           {ar ? "+ كارت قسم جديد" : "+ New category card"}
         </button>
-        <button type="button" className="btn btn-primary py-1 text-xs" disabled={busy === "save"}
+        <button type="button" className="btn btn-primary py-1 text-xs" disabled={busy === "save" || busy.startsWith("up-")}
           onClick={() => save(cards)}>
           {busy === "save" ? "…" : (ar ? "حفظ الترتيب" : "Save order")}
         </button>
-        <button type="button" className="btn btn-outline py-1 text-xs" disabled={busy === "save"}
+        <button type="button" className="btn btn-outline py-1 text-xs" disabled={busy === "save" || busy.startsWith("up-")}
           onClick={reset}>
           {ar ? "رجّع ترتيب المتجر" : "Reset to store order"}
         </button>

@@ -194,7 +194,7 @@
 [data-brand="daily_dose"] .dd-bc-itemmeta { color: rgb(110, 111, 140); font-weight: 600; font-size: 12px; }
 /* قبل/بعد لكل منتج على كارت الباكدج: القديم مشطوب وخفيف، والجديد بعد خصمه bold.
    الاتنين في سطر واحد جوه عمود السعر عشان الكارت يفضل مقروء على ٣٩٠ والاسم يلف لوحده. */
-[data-brand="daily_dose"] .dd-bc-itemold { color: rgb(140, 141, 165); font-weight: 500; font-size: 12.8px; text-decoration: line-through; }
+[data-brand="daily_dose"] .dd-bc-itemold { color: rgb(110, 111, 140); font-weight: 500; font-size: 12.8px; text-decoration: line-through; }
 [data-brand="daily_dose"] .dd-bc-itemnet { color: rgb(20, 18, 58); font-weight: 800; margin-inline-start: 6px; }
 [data-brand="daily_dose"] .dd-bc-itemname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 [data-brand="daily_dose"] .dd-bc-buy {
