@@ -17,7 +17,7 @@ export default function Footer({
   const tr = makeTr(texts);
   const col = "space-y-2 text-sm text-white/70";
   return (
-    <footer className="mt-20 bg-brand-darker text-white">
+    <footer className="mt-20 bg-brand-darker text-white md:pb-24">
       {/* شريط المزايا الأربعة اللي كان فوق الفوتر: اتشال على ديلي دوز بطلب المالك.
           باقي البراندات زي ما هي، والفوتر نفسه (اللوجو واللينكات وكل اللي تحته) ما اتلمسش. */}
       {brand.slug !== "daily_dose" ? (

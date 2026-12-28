@@ -1,6 +1,14 @@
 import type { Category, ListQuery, Product } from "../types";
 
-export const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u064B-\u065F]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+// تطبيع البحث: أرقام عربية مشرقية/فارسية لأرقام لاتينية (الموقع بيعرض
+// أرقامًا عربية في العربي، فبحث «٥ lb» لازم يلاقي مقاس 5)، حذف التطويل
+// والتشكيل وعلامات اللاتيني المركبة، وتوحيد الهمزات/الياء/التاء.
+export const norm = (s: string) => s.toLowerCase().normalize("NFKD")
+  .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+  .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+  .replace(/[\u064B-\u065F\u0640\u0300-\u036F]/g, "")
+  .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+  .replace(/ؤ/g, "و").replace(/ئ/g, "ي");
 const inStock = (p: Product) => p.variants.some((v) => v.stock > 0);
 // نفس خريطة البحث العربي اللي في الـPOS: المنتجات أسماؤها إنجليزي، فالكلمة العربي
 // بتتحوّل لكلمات إنجليزي بتدور بيها. أي إضافة هنا تتحط في الاتنين.
@@ -44,22 +52,36 @@ const AR_ALIASES: Record<string, string> = {
 // الوصف العابرة (كلمة muscle في وصف منتج تاني) ما تغرقش النتائج.
 const fields = (p: Product) => ({
   brand: norm(p.brand ?? ""),
-  name: norm(`${p.name.ar} ${p.name.en}`),
-  variant: norm((p.variants ?? []).map((v) => `${v.flavor?.ar ?? ""} ${v.flavor?.en ?? ""} ${v.size}`).join(" ")),
-  desc: norm(`${p.description.ar} ${p.description.en}`),
+  // الاسم الحي واحد للغتين: مضاعفته كانت بتصنع عبارة وهمية عبر حد النسختين.
+  name: norm(p.name.ar === p.name.en ? p.name.en : `${p.name.ar} ${p.name.en}`),
+  // كل نوع لوحده: نكهة نوع ومقاس نوع تاني ما يعملوش نوع مش موجود.
+  variants: (p.variants ?? []).map((v) => norm(`${v.flavor?.ar ?? ""} ${v.flavor?.en ?? ""} ${v.size}`)),
+  desc: norm(p.description.ar === p.description.en ? p.description.en : `${p.description.ar} ${p.description.en}`),
 });
-const wordsOf = (q: string) => norm(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// تكرار كلمة البحث ما يضخمش الدرجة («whey whey»).
+const wordsOf = (q: string) => Array.from(new Set(norm(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean)));
 const aliasOf = (w: string) => AR_ALIASES[w] ?? Object.entries(AR_ALIASES).find(([k]) => norm(k) === w)?.[1];
 // وزن كلمة واحدة في منتج: صفر = مش موجودة. العلامة أعلى وزن لأن بحث
 // «علامة + نوع» هو اللي كان بيضيع وسط النتائج العامة.
+// مطابقة كلمة: كلمة كاملة أو بداية كلمة = وزن الحقل كامل؛ وجودها جوه
+// كلمة تانية بس (iso جوه cortisol) = وزن ضعيف، مش مطابقة قوية.
+function fieldWeight(text: string, cands: string[], full: number): number {
+  if (!text) return 0;
+  const tokens = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  let weak = false;
+  for (const c of cands) {
+    if (tokens.some((tok) => tok === c || tok.startsWith(c))) return full;
+    if (text.includes(c)) weak = true;
+  }
+  return weak ? 1 : 0;
+}
 function wordWeight(f: ReturnType<typeof fields>, w: string): number {
   const cands = [w, ...(aliasOf(w)?.split(" ") ?? [])].filter(Boolean);
-  const inField = (text: string) => cands.some((c) => text.includes(c));
-  if (inField(f.brand)) return 8;
-  if (inField(f.name)) return 6;
-  if (inField(f.variant)) return 3;
-  if (inField(f.desc)) return 1;
-  return 0;
+  return Math.max(
+    fieldWeight(f.brand, cands, 8),
+    fieldWeight(f.name, cands, 6),
+    fieldWeight(f.desc, cands, 1),
+  );
 }
 export interface Relevance { matched: number; strong: number; weight: number }
 export function relevance(p: Product, q: string): Relevance {
@@ -69,9 +91,22 @@ export function relevance(p: Product, q: string): Relevance {
   let matched = 0;
   let strong = 0;
   let weight = 0;
+  const baseStrong = new Set<string>();
   for (const w of words) {
     const wt = wordWeight(f, w);
-    if (wt > 0) { matched += 1; weight += wt; if (wt > 1) strong += 1; }
+    if (wt > 0) { matched += 1; weight += wt; if (wt > 1) { strong += 1; baseStrong.add(w); } }
+  }
+  // كلمات النوع (نكهة/مقاس) بتتحسب على أفضل نوع واحد، مش مجموع الأنواع:
+  // «chocolate 5 lb» ما يطابقش منتج عنده Chocolate 2lb وVanilla 5lb.
+  let bestVariant: string[] = [];
+  for (const vt of f.variants) {
+    const hits = words.filter((w) => !baseStrong.has(w)
+      && fieldWeight(vt, [w, ...(aliasOf(w)?.split(" ") ?? [])].filter(Boolean), 3) > 1);
+    if (hits.length > bestVariant.length) bestVariant = hits;
+  }
+  for (const w of bestVariant) {
+    strong += 1; weight += 3;
+    if (!words.some((x) => x === w && wordWeight(f, x) > 0)) matched += 1;
   }
   if (!matched) return { matched: 0, strong: 0, weight: 0 };
   // العلامة كلها مكتوبة في البحث (Muscle Add) أو العبارة كاملة في الاسم/
@@ -92,6 +127,18 @@ export function matches(p: Product, q: string) {
   return !norm(q).trim() || relevance(p, q).matched > 0;
 }
 
+// حد الصلة المشترك بين صفحة البحث والاقتراحات: الاقتراح اللي يظهر لازم
+// يفضل ظاهر بعد الضغط، فالاتنين بيستخدموا نفس الحد بالحرف.
+function relevanceFloor(rel: Map<string, Relevance>, q: string): number {
+  const wordCount = wordsOf(q).length;
+  const bestStrong = Math.max(0, ...Array.from(rel.values()).map((r) => r.strong));
+  // كلمة واحدة: مطابقة قوية موجودة = الضعيفة جوه كلمة تانية تخرج
+  // («iso» ما يرجعش Cortisol). مفيش قوية = الضعيفة تفضل كبحث تقريبي.
+  if (wordCount === 1) return bestStrong >= 1 ? 1 : 0;
+  if (wordCount < 2 || bestStrong < 2) return 0;
+  return bestStrong >= wordCount ? wordCount : 2;
+}
+
 // Same filter/sort rules as the mock adapter, over any product list (used by the live catalog and by the browser).
 export function listFrom(products: Product[], categories: Category[], q: ListQuery) {
     // سياسة النافد (قرار محمد 2026-12-26): المنتج النافد يفضل ظاهر عادي في
@@ -108,11 +155,10 @@ export function listFrom(products: Product[], categories: Category[], q: ListQue
         const r = relevance(p, q.q);
         if (r.matched > 0) rel.set(p.id, r);
       }
-      const wordCount = wordsOf(q.q).length;
-      // الحد على المطابقات القوية (علامة/اسم/نوع) مش الوصف: واي عام
-      // وصفه فيه muscle بيحقق كلمتين شكليًا ولسه عام.
-      const bestStrong = Math.max(0, ...Array.from(rel.values()).map((r) => r.strong));
-      const floor = wordCount >= 2 && bestStrong >= 2 ? 2 : 0;
+      // الحد على المطابقات القوية (علامة/اسم/نوع) مش الوصف، ولو فيه
+      // منتج حقق كل الكلمات بقوة اللي حقق أقل من الكل بيخرج
+      // («Muscle Add Whey» كان بيرجع واي عام حقق كلمتين من تلاتة).
+      const floor = relevanceFloor(rel, q.q);
       base = base.filter((p) => (rel.get(p.id)?.strong ?? 0) >= floor && (rel.get(p.id)?.matched ?? 0) > 0);
       hits = new Map(Array.from(rel.entries()).map(([id, r]) => [id, r.weight]));
     }
@@ -136,21 +182,27 @@ export function listFrom(products: Product[], categories: Category[], q: ListQue
       "created-descending": (a, b) => b.createdAt.localeCompare(a.createdAt),
       "best-selling": (a, b) => (b.sold30 ?? 0) - (a.sold30 ?? 0),
       featured: (a, b) => b.sold * b.rating - a.sold * a.rating,
-      relevance: (a, b) => (hits?.get(b.id) ?? 0) - (hits?.get(a.id) ?? 0) || b.sold - a.sold,
+      relevance: (a, b) => (hits?.get(b.id) ?? 0) - (hits?.get(a.id) ?? 0) || (b.sold30 ?? 0) - (a.sold30 ?? 0) || a.name.en.localeCompare(b.name.en),
     };
     items = [...items].sort(sorters[s] || sorters.featured);
     return { items, total: items.length, all, brands, maxPrice };
 }
 
 export function suggestFrom(products: Product[], categories: Category[], q: string) {
-  // الاقتراحات بنفس صلة البحث: الأقوى الأول، مش ترتيب الكتالوج.
-  const items = products
-    .map((p) => ({ p, r: relevance(p, q) }))
-    .filter((x) => x.r.matched > 0)
-    .sort((a, b) => b.r.weight - a.r.weight || b.p.sold - a.p.sold)
+  // الاقتراحات بنفس صلة وحد صفحة البحث بالحرف: اللي يظهر هنا يفضل
+  // ظاهر بعد الضغط، والمصطلحات من نفس القائمة المفلترة.
+  const scored = products.map((p) => ({ p, r: relevance(p, q) })).filter((x) => x.r.matched > 0);
+  const floor = relevanceFloor(new Map(scored.map((x) => [x.p.id, x.r])), q);
+  const items = scored
+    .filter((x) => x.r.strong >= floor)
+    .sort((a, b) => b.r.weight - a.r.weight || (b.p.sold30 ?? 0) - (a.p.sold30 ?? 0) || a.p.name.en.localeCompare(b.p.name.en))
     .map((x) => x.p);
-  const nq = norm(q);
-  const cats = categories.filter((c) => norm(c.name.ar + c.name.en).includes(nq));
-  const terms = Array.from(new Set(items.map((p) => p.name.en))).slice(0, 5);
+  // الأقسام بالكلمات والمرادفات العربية، مش الاستعلام كله كسلسلة واحدة.
+  const qWords = wordsOf(q);
+  const cats = categories.filter((c) => {
+    const text = norm(`${c.name.ar} ${c.name.en}`);
+    return qWords.some((w) => fieldWeight(text, [w, ...(aliasOf(w)?.split(" ") ?? [])].filter(Boolean), 6) > 1);
+  });
+  const terms = Array.from(new Set(items.slice(0, 4).map((p) => p.name.en))).slice(0, 5);
   return { products: items.slice(0, 4), categories: cats, terms };
 }

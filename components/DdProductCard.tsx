@@ -2,7 +2,7 @@ import Link from "next/link";
 import ProductImage from "./ProductImage";
 import { money, num, t } from "@/lib/format";
 import { tr, type TextOverrides } from "@/lib/i18n";
-import { cardLabel, neutralLabel, normalizeSizeLabel, pickVariant, variantImage } from "@/lib/variantPick";
+import { cardLabel, localizeFlavor, localizeSizeLabel, nameStartsWithBrand, neutralLabel, pickVariant, variantImage } from "@/lib/variantPick";
 import CardAddButton, { type CardAddLine } from "./CardAddButton";
 import type { Lang, Product } from "@/lib/types";
 
@@ -42,7 +42,7 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
     variantId: only.id,
     slug: p.slug,
     name: t(p.name, lang),
-    variant: [only.flavor ? t(only.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), normalizeSizeLabel(only.size)].filter(Boolean).join(" / "),
+    variant: [only.flavor ? localizeFlavor(t(only.flavor, lang), lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), localizeSizeLabel(only.size, lang)].filter(Boolean).join(" / "),
     price: only.price,
     maxQty: only.stock,
     categoryId: p.categoryId,
@@ -61,7 +61,7 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
         </span>
       </Link>
       <div className="dd-pc-body">
-        <small className="dd-pc-brand">{p.brand}</small>
+        {p.brand && !nameStartsWithBrand(t(p.name, lang), p.brand) ? <small className="dd-pc-brand">{p.brand}</small> : <small className="dd-pc-brand" aria-hidden="true" />}
         <Link href={href} className="dd-pc-title">{t(p.name, lang)}</Link>
         <div className="dd-pc-price">
           <strong>{money(shownPrice, lang)}</strong>

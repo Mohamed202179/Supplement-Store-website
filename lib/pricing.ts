@@ -4,7 +4,8 @@
 import { brand } from "./brand";
 import { BUNDLE_ORDER_KEY, parseBundleOrder, sortBundlesByOrder } from "./bundles";
 import { displaySize } from "./displayOverrides";
-import { normalizeSizeLabel } from "./variantPick";
+import { localizeFlavor, localizeSizeLabel, normalizeSizeLabel } from "./variantPick";
+import type { Lang } from "./types";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -31,15 +32,22 @@ export interface BundlePart {
   servings?: string;
 }
 
-// سطر تعريف مكوّن الباندل: نكهة · حجم · حصص (اللي موجود بس، من غير تخمين).
-export function bundlePartMeta(it: BundlePart): string {
+// سطر تعريف مكوّن الباندل: نكهة · حجم · حصص (اللي موجود بس، من غير تخمين)،
+ // بلغة الصفحة: الحصص كانت بتطلع رقم عاري («300 g · 60») والنكهة/الحجم
+ // بالإنجليزية في العربي (فحص 2026-12-28). الرقم العاري بيتسمى حصص،
+ // والقيمة اللي فيها وحدة أصلًا بتتعرب زي الحجم.
+export function bundlePartMeta(it: BundlePart, lang: Lang = "en"): string {
   const parts: string[] = [];
   const flavor = (it.flavor ?? "").trim();
-  if (flavor && !it.name.toLowerCase().includes(flavor.toLowerCase())) parts.push(flavor);
+  if (flavor && !it.name.toLowerCase().includes(flavor.toLowerCase())) parts.push(localizeFlavor(flavor, lang));
   const size = normalizeSizeLabel((it.size ?? "").trim());
-  if (size) parts.push(size);
+  if (size) parts.push(localizeSizeLabel(size, lang));
   const servings = (it.servings ?? "").trim();
-  if (servings && !size.toLowerCase().includes(servings.toLowerCase())) parts.push(servings);
+  if (servings && !size.toLowerCase().includes(servings.toLowerCase())) {
+    parts.push(/^\d+(\.\d+)?$/.test(servings)
+      ? localizeSizeLabel(`${servings} servings`, lang)
+      : localizeSizeLabel(servings, lang));
+  }
   return parts.join(" · ");
 }
 export interface BundleImage { image_url: string; is_main: boolean }

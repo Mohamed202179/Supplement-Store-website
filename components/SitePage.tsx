@@ -6,7 +6,7 @@ import { getSiteContent, getSitePage, type PageSlug } from "@/lib/site";
 import { readPreviewDraft } from "@/lib/preview";
 import { fixPaymentWording } from "@/lib/paymentWording";
 import { fixExpiryClaimWording } from "@/lib/claimWording";
-import { t } from "@/lib/format";
+import { arDigitsText, t } from "@/lib/format";
 import { fillShippingNumbers, fixFreeShippingWording } from "@/lib/shipping";
 import type { Lang, L10n } from "@/lib/types";
 import type { Metadata } from "next";
@@ -16,7 +16,7 @@ export const PAGE_LABEL: Record<PageSlug, L10n> = {
   about: { ar: "من نحن", en: "About us" },
   returns: { ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
   terms: { ar: "الشروط والأحكام", en: "Terms & conditions" },
-  shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+  shipping: { ar: "الشحن والتوصيل", en: "Shipping & delivery" },
   faq: { ar: "الأسئلة الشائعة", en: "FAQ" },
   contact: { ar: "تواصل معنا", en: "Contact" },
   privacy: { ar: "سياسة الخصوصية", en: "Privacy policy" },
@@ -25,7 +25,15 @@ export const PAGE_LABEL: Record<PageSlug, L10n> = {
 export type Block = { kind: "h" | "p" | "ul"; text?: string; items?: string[] };
 
 export function parseBody(body: string): Block[] {
-  const chunks = (body ?? "").split(/\n{2,}/).map((c) => c.trim()).filter(Boolean);
+  let chunks = (body ?? "").split(/\n{2,}/).map((c) => c.trim()).filter(Boolean);
+  // جسم الصفحة كله ملصوق مرتين حرفيًا في الأدمن (تواصل إنجليزي، فحص
+  // 2026-12-28): بنعرض نسخة واحدة. الشرط صارم — النصفين متطابقين
+  // بالحرف — فتكرار مقصود جزئي (أسئلة/سياسات) ما بيتلمسش، والمحفوظ
+  // في الأدمن زي ما هو لحد ما يتنضف من مصدره.
+  if (chunks.length >= 2 && chunks.length % 2 === 0) {
+    const half = chunks.length / 2;
+    if (chunks.slice(0, half).join("\n\n") === chunks.slice(half).join("\n\n")) chunks = chunks.slice(0, half);
+  }
   return chunks.map((chunk) => {
     const lines = chunk.split("\n").map((l) => l.trim()).filter(Boolean);
     if (lines.length > 0 && lines.every((l) => /^[-•*]\s+/.test(l))) {
@@ -77,7 +85,7 @@ export default async function SitePage({
   const [page, site] = await Promise.all([getSitePage(slug, readPreviewDraft()), getSiteContent(readPreviewDraft())]);
   const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
   // نفس فكرة الشريط المتحرك: {free} و{flat} بيتحولوا لأرقام إعدادات المتجر قبل الرسم.
-  const blocks = parseBody(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(fillShippingNumbers(page?.body[lang] ?? "", site, lang), lang), lang), lang));
+  const blocks = parseBody(arDigitsText(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(fillShippingNumbers(page?.body[lang] ?? "", site, lang), lang), lang), lang), lang));
   return (
     <>
       <PageHero title={title} sub={t(site.tagline, lang)} />

@@ -6,7 +6,7 @@ export type EditablePageSlug = "about" | "returns" | "terms" | "shipping" | "faq
 
 export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body: L10n }>> = {
   shipping: {
-    title: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+    title: { ar: "الشحن والتوصيل", en: "Shipping & delivery" },
     body: {
       // أرقام الشحن بتتحسب من إعدادات المتجر: {flat} = سعر الشحن، {free} = حد الشحن المجاني.
       ar: [

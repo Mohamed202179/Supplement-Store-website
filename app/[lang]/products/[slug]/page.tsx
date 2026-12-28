@@ -10,11 +10,11 @@ import ProductCard from "@/components/ProductCard";
 import { store } from "@/lib/data";
 import { isLang, makeTr, goals as G } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
-import { t, num } from "@/lib/format";
+import { t, num, arDigitsText } from "@/lib/format";
 import type { Metadata } from "next";
 import { clip, shareMeta, SITE_URL } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
-import { pickVariant } from "@/lib/variantPick";
+import { nameStartsWithBrand, pickVariant } from "@/lib/variantPick";
 
 export async function generateStaticParams() { const { items } = await store.listProducts({}); return ["ar", "en"].flatMap((lang) => items.map((p) => ({ lang, slug: p.slug }))); }
 export const dynamicParams = true;
@@ -59,7 +59,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
     ...p.goals.map((g) => ({ key: g, text: G[g]?.[lang] ?? g })),
     ...(p.goalsText ?? []).map((g, i) => ({ key: `content-${i}`, text: g[lang] })),
   ].filter((g) => g.text);
-  const benefits = p.benefits.map(b => b[lang]).filter(Boolean);
+  const benefits = p.benefits.map(b => arDigitsText(b[lang], lang)).filter(Boolean);
   const inStock = p.variants.some((v) => v.stock > 0);
   // سعر JSON-LD لازم يطابق اللي العميل شايفه عند فتح الصفحة: أرخص نوع
   // متاح (pickVariant، نفس الكارت وصفحة المنتج). p.price هو أرخص نوع
@@ -70,9 +70,9 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   const offerPrices = p.variants.filter((v) => v.stock > 0).map((v) => v.price);
   const highPrice = offerPrices.length ? Math.max(...offerPrices) : lowPrice;
   const productUrl = `${SITE_URL}/${lang}/products/${p.slug}/`;
-  // سطر الماركة فوق العنوان: الماركة لو مكتوبة، وإلا اسم القسم، وإلا مفيش
-  // سطر فاضي — من غير اختراع ماركة لمنتج بلا ماركة.
-  const eyebrow = p.brand || (cat ? t(cat.name, lang) : "");
+  // سطر الماركة فوق العنوان: الماركة لو مكتوبة والاسم مش بيبدأ بها (وإلا
+  // بتتكرر حرفيًا فوق العنوان)، وإلا اسم القسم — من غير اختراع ماركة.
+  const eyebrow = (p.brand && !nameStartsWithBrand(t(p.name, lang), p.brand) ? p.brand : "") || (cat ? t(cat.name, lang) : "");
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -117,7 +117,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
             <h1 className="dd-ptitle mt-1 text-3xl font-black">{t(p.name, lang)}</h1>
             {p.reviews > 0 && p.rating > 0 && <div className="mt-2 flex items-center gap-2 text-sm text-neutral-600"><Star size={16} className="fill-amber-400 text-amber-400" /><b>{num(p.rating, lang)}</b> ({num(p.reviews, lang)} {tr("reviews", lang)})</div>}
           </div>
-          {t(p.description, lang) && <p className="whitespace-pre-line leading-7 text-neutral-700">{t(p.description, lang)}</p>}
+          {t(p.description, lang) && <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(t(p.description, lang), lang)}</p>}
           <AddToCart p={p} lang={lang} />
           <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
             <div className="rounded-lg bg-neutral-50 p-3"><ShieldCheck className="mx-auto mb-1 text-brand-600" />{tr("trust1", lang)}</div>
@@ -132,7 +132,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
           <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("benefits", lang)}</h2>
             <ul className="space-y-2">{benefits.map((b, i) => <li key={i} className="flex items-start gap-2"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-600" />{b}</li>)}</ul></section>
         )}
-        <ProductFacts p={p} category={cat ? t(cat.name, lang) : tr("uncategorized", lang)} labels={{ title: tr("facts", lang), size: tr("size", lang), servings: tr("factServings", lang),
+        <ProductFacts p={p} lang={lang} category={cat ? t(cat.name, lang) : tr("uncategorized", lang)} labels={{ title: tr("facts", lang), size: tr("size", lang), servings: tr("factServings", lang),
           serving: tr("factServing", lang), protein: tr("factProtein", lang), brand: tr("factBrand", lang),
           category: tr("factCategory", lang) }} />
       </div>
@@ -142,11 +142,11 @@ export default async function ProductPage({ params }: { params: { lang: string; 
         <div className="mt-10 grid gap-8 md:grid-cols-2">
           {p.ingredients && (
             <section className="rv"><h2 className="h-section mb-3 !text-xl">{tr("ingredients", lang)}</h2>
-              <p className="whitespace-pre-line leading-7 text-neutral-700">{t(p.ingredients, lang)}</p></section>
+              <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(t(p.ingredients, lang), lang)}</p></section>
           )}
           {p.usage && (
             <section className="rv"><h2 className="h-section mb-3 !text-xl">{tr("usage", lang)}</h2>
-              <p className="whitespace-pre-line leading-7 text-neutral-700">{t(p.usage, lang)}</p></section>
+              <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(t(p.usage, lang), lang)}</p></section>
           )}
         </div>
       )}
@@ -158,7 +158,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
             <TriangleAlert size={22} className="shrink-0 text-amber-600" aria-hidden />
             {tr("warnings", lang)}
           </h2>
-          <p className="whitespace-pre-line leading-7 text-neutral-800">{t(p.warnings, lang)}</p>
+          <p className="whitespace-pre-line leading-7 text-neutral-800">{arDigitsText(t(p.warnings, lang), lang)}</p>
         </section>
       )}
       <section className="mt-12">

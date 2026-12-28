@@ -7,7 +7,7 @@ const D = {
   announce: { ar: "شحن مجاني للطلبات من {free} ج.م • الدفع عند الاستلام قريبًا", en: "Free shipping from LE {free} • Cash on delivery coming soon" },
   home: { ar: "الرئيسية", en: "Home" }, shop: { ar: "تسوّق", en: "Shop" }, all: { ar: "كل المنتجات", en: "All products" },
   about: { ar: "من نحن", en: "About us" }, contact: { ar: "تواصل معنا", en: "Contact" }, stores: { ar: "فروعنا", en: "Our stores" },
-  faq: { ar: "الأسئلة الشائعة", en: "FAQ" }, shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+  faq: { ar: "الأسئلة الشائعة", en: "FAQ" }, shipping: { ar: "الشحن والتوصيل", en: "Shipping & delivery" },
   search: { ar: "ابحث عن منتج...", en: "Search products..." }, cart: { ar: "السلة", en: "Cart" },
   addToCart: { ar: "أضف للسلة", en: "Add to cart" }, chooseOpts: { ar: "اختر النوع", en: "Choose options" },
   outOfStock: { ar: "نفد المخزون", en: "Out of stock" }, inStock: { ar: "متوفر", en: "In stock" },

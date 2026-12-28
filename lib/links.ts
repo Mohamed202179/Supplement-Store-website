@@ -26,7 +26,7 @@ export const LINKABLE_PAGES: { slug: string; ar: string; en: string }[] = [
   { slug: "", ar: "الرئيسية", en: "Home" },
   { slug: "about", ar: "من نحن", en: "About us" },
   { slug: "faq", ar: "الأسئلة الشائعة", en: "FAQ" },
-  { slug: "shipping", ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+  { slug: "shipping", ar: "الشحن والتوصيل", en: "Shipping & delivery" },
   { slug: "returns", ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
   { slug: "terms", ar: "الشروط والأحكام", en: "Terms & conditions" },
   { slug: "contact", ar: "تواصل معنا", en: "Contact" },
@@ -71,7 +71,11 @@ export function resolveLinks(links: SiteLink[], lang: Lang, cats: Category[], te
     } else if (l.target_type === "page") {
       if (!LINKABLE_PAGES.some((p) => p.slug === l.target)) continue;
       const href = l.target ? `/${lang}/${l.target}` : `/${lang}`;
-      out.push({ key, href, label: label || t(pageLabel(l.target), lang) });
+      // تسمية الشحن المحفوظة القديمة («الشحن والاسترجاع») بتتعرض بعنوان
+      // الصفحة الحالي («الشحن والتوصيل») — الاسترجاع له صفحة ولينك لوحده،
+      // والتسمية المحفوظة نفسها ما بتتعدلش في قاعدة البيانات.
+      const stale = l.target === "shipping" && (label === "الشحن والاسترجاع" || label === "Shipping & returns");
+      out.push({ key, href, label: stale ? t(pageLabel(l.target), lang) : label || t(pageLabel(l.target), lang) });
     } else if (l.target_type === "url") {
       const href = safeHref(l.target);
       out.push({ key, href, label: label || href });
@@ -95,7 +99,7 @@ export const DEFAULT_LINKS: Omit<SiteLink, "id" | "sort" | "visible">[] = [
   L("footer", "shop", "categories", "", "", "", 6),
   L("footer", "pages", "page", "about", "من نحن", "About us"),
   L("footer", "pages", "page", "faq", "الأسئلة الشائعة", "FAQ"),
-  L("footer", "pages", "page", "shipping", "الشحن والاسترجاع", "Shipping & returns"),
+  L("footer", "pages", "page", "shipping", "الشحن والتوصيل", "Shipping & delivery"),
   L("footer", "pages", "page", "returns", "الاسترجاع والاستبدال", "Returns & exchange"),
   L("footer", "pages", "page", "terms", "الشروط والأحكام", "Terms & conditions"),
   L("footer", "pages", "page", "privacy", "سياسة الخصوصية", "Privacy policy"),

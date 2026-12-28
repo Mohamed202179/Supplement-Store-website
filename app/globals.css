@@ -100,7 +100,7 @@ html.js .rv.in, html.js .stagger > *.in { opacity: 1; translate: 0 0; }
 .img-pop { animation: imgpop .7s var(--ease); }
 /* whatsapp pulse */
 @keyframes ring { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(1.9); opacity: 0; } }
-.wa-pulse::before { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: #25D366; animation: ring 2.2s ease-out infinite; z-index: -1; }
+.wa-pulse::before { content: ""; pointer-events: none; position: absolute; inset: 0; border-radius: 9999px; background: #25D366; animation: ring 2.2s ease-out infinite; z-index: -1; }
 /* hover lifts */
 @media (hover: hover) { .lift:hover { transform: translateY(-4px); box-shadow: 0 14px 28px -14px rgba(0,0,0,.35); } }
 .lift:active { transform: scale(.98); }

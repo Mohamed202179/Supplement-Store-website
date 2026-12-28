@@ -18,7 +18,7 @@ const LABEL: Record<PageRow["slug"], { ar: string; en: string }> = {
   about: { ar: "من نحن", en: "About us" },
   returns: { ar: "الاسترجاع والاستبدال", en: "Returns & exchange" },
   terms: { ar: "الشروط والأحكام", en: "Terms & conditions" },
-  shipping: { ar: "الشحن والاسترجاع", en: "Shipping & returns" },
+  shipping: { ar: "الشحن والتوصيل", en: "Shipping & delivery" },
   faq: { ar: "الأسئلة الشائعة", en: "FAQ" },
   contact: { ar: "تواصل معنا", en: "Contact" },
 };

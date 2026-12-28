@@ -7,7 +7,7 @@ import { useCart } from "./CartProvider";
 import { useAdminMode } from "./AdminModeProvider";
 import { useVariantPick } from "./VariantPick";
 import { money, num, t } from "@/lib/format";
-import { flavorKey, neutralLabel, normalizeSizeLabel, pickVariant, sizeOptions, type SizeOption } from "@/lib/variantPick";
+import { flavorKey, localizeFlavor, localizeSizeLabel, neutralLabel, pickVariant, sizeOptions, type SizeOption } from "@/lib/variantPick";
 import { useTr } from "./TextProvider";
 import { flyToCart } from "@/lib/fly";
 import type { Lang, Product } from "@/lib/types";
@@ -46,7 +46,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const atCap = !out && !!v && inCartQty >= Math.min(20, v.stock);
   // اختيار المقاس الحالي بعد الدمج، وتسميته المطبّعة للعنوان وشريط الشراء.
   const currentSize = sizes.find((o) => o.raws.includes(v?.size ?? "")) ?? null;
-  const sizeLabel = currentSize?.label ?? sizes[0]?.label ?? "";
+  const sizeLabel = localizeSizeLabel(currentSize?.label ?? sizes[0]?.label ?? "", lang);
 
   // كارت نوع واحد في «كل المنتجات» بيفتح الصفحة بـ?v=: بنبدأ على نفس النوع
   // اللي الكارت كان بيعرضه (نفس الصورة والسعر). الاختيار اليدوي بعد كده زي ما هو.
@@ -73,7 +73,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const add = (e?: React.MouseEvent<HTMLElement>) => {
     if (!v || out || atCap) return;
     const delay = flyToCart((e?.currentTarget as HTMLElement) ?? null);
-    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), normalizeSizeLabel(v.size)].filter(Boolean).join(" / "), price: v.price, maxQty: v.stock, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
+    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? localizeFlavor(t(v.flavor, lang), lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), localizeSizeLabel(v.size, lang)].filter(Boolean).join(" / "), price: v.price, maxQty: v.stock, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
     setAdded(true); setTimeout(() => setAdded(false), 1500);
   };
   // اختيار نكهة: بنروح لأقرب نوع بالمفتاح ده وبنحافظ على المقاس المختار لو موجود.
@@ -96,7 +96,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   };
   const flavorLabelOf = (k: string) => {
     const f = p.variants.find((x) => flavorKey(x) === k)?.flavor;
-    return f ? t(f, lang) : neutralLabel(lang);
+    return f ? localizeFlavor(t(f, lang), lang) : neutralLabel(lang);
   };
   const stockOf = (k: string, s: string) => (p.variants.find((x) => flavorKey(x) === k && x.size === s)?.stock ?? 0) > 0;
 
@@ -136,7 +136,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
                 والـchip كان تكرار لنفس النص من غير اختيار. مع أكتر من
                 حجم الـchips اختيار فعلي وبتفضل زي ما هي. */}
             {sizes.length > 1 && (
-              <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s.label}</button>)}</div>
+              <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{localizeSizeLabel(s.label, lang)}</button>)}</div>
             )}
           </div>
         )}

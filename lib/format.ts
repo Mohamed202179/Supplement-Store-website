@@ -23,6 +23,15 @@ export function moneyExact(n: number, lang: Lang) {
 // ما بيتلمسوش. الإنجليزي يفضل زي ما هو.
 export const arDigits = (s: string, lang: Lang) =>
   lang === "ar" ? s.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]) : s;
+// نفس التحويل لنص محتوى طويل (وصف منتج/صفحة ثابتة): الأرقام الغربية في
+// المحتوى العربي بتبقى مشرقية زي الواجهة، بس رقم تليفون طويل أو إيميل
+// بيفضل زي ما هو عشان يتنسخ ويتداس عليه صح. عرض فقط، المحفوظ ما بيتلمسش.
+export function arDigitsText(s: string, lang: Lang): string {
+  if (lang !== "ar" || !s) return s;
+  return s.split(/(\s+)/).map((tok) =>
+    tok.includes("@") || /\d{7,}/.test(tok) ? tok : arDigits(tok, lang),
+  ).join("");
+}
 export function productCount(n: number, lang: Lang) {
   const c = Math.round(safe(n));
   if (lang !== "ar") return `${num(c, lang)} ${c === 1 ? "product" : "products"}`;

@@ -1,21 +1,27 @@
 "use client";
-import type { Product } from "@/lib/types";
+import type { Lang, Product } from "@/lib/types";
 import { useVariantPick } from "./VariantPick";
-import { normalizeSizeLabel, sizeOptions } from "@/lib/variantPick";
+import { localizeSizeLabel, sizeOptions } from "@/lib/variantPick";
 
 // صندوق المعلومات بيظهر دايمًا: سطر القسم موجود حتى لو المنتج بلا ماركة
 // أو بلا قسم («بدون قسم» من الصفحة)، والماركة بتظهر بس لو مكتوبة فعلًا —
 // مفيش ماركة مخترعة. كده منتج زي Shdad 8 أو EZE ما بيبقاش بلا صندوق.
-export default function ProductFacts({ p, category, labels }: { p: Product; category: string; labels: Record<"title" | "size" | "servings" | "serving" | "protein" | "brand" | "category", string> }) {
+export default function ProductFacts({ p, category, labels, lang = "en" }: { p: Product; category: string; lang?: Lang; labels: Record<"title" | "size" | "servings" | "serving" | "protein" | "brand" | "category", string> }) {
   const { id } = useVariantPick();
   const variant = p.variants.find(v => v.id === id);
   const current = variant?.facts;
   // الحجم دايمًا ظاهر لو موجود في البيانات، مطبّع العرض، وبيتبع المقاس المختار.
   const sizes = sizeOptions(p);
-  const size = variant?.size?.trim() ? normalizeSizeLabel(variant.size) : (sizes.length === 1 ? sizes[0].label : "");
+  const size = variant?.size?.trim() ? localizeSizeLabel(variant.size, lang) : (sizes.length === 1 ? localizeSizeLabel(sizes[0].label, lang) : "");
   // Live catalog product-wide serving values are blank; only demo data has these defaults.
-  const rows = [[labels.size, size], [labels.servings, current?.servings ?? p.facts.servings], [labels.serving, current?.serving ?? p.facts.serving],
-    [labels.protein, p.facts.protein], [labels.brand, p.brand], [labels.category, category]].filter(([,value]) => value?.trim());
+  // حجم الجرعة كان بيطلع خام («3gm»): نفس تطبيع/تعريب الحجم. والحصص رقم
+  // عاري بيتحول لأرقام عربية في العربي بس.
+  const servingsRaw = (current?.servings ?? p.facts.servings ?? "").trim();
+  const servings = /^\d+(\.\d+)?$/.test(servingsRaw) && lang === "ar"
+    ? servingsRaw.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)])
+    : localizeSizeLabel(servingsRaw, lang);
+  const rows = [[labels.size, size], [labels.servings, servings], [labels.serving, localizeSizeLabel(current?.serving ?? p.facts.serving ?? "", lang)],
+    [labels.protein, localizeSizeLabel(p.facts.protein ?? "", lang)], [labels.brand, p.brand], [labels.category, category]].filter(([,value]) => value?.trim());
   if (!rows.length) return null;
   return <section className="rv"><h2 className="h-section mb-4 !text-xl">{labels.title}</h2>
     <dl className="divide-y rounded-xl border text-sm">{rows.map(([label, value]) => (

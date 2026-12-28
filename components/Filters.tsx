@@ -33,7 +33,9 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   const get = (k: string) => sp.getAll(k);
   const push = (mut: (p: URLSearchParams) => void) => { const p = new URLSearchParams(sp.toString()); mut(p); router.push(`${path}?${p.toString()}`, { scroll: false }); };
   const toggle = (k: string, v: string) => push((p) => { const cur = p.getAll(k); p.delete(k); (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]).forEach((x) => p.append(k, x)); });
-  const sort = sp.get("sort") || (sp.get("q") ? "relevance" : "featured");
+  const VALID_SORTS = ["featured", "relevance", "best-selling", "created-descending", "price-ascending", "price-descending", "title-ascending"];
+  const sortParam = sp.get("sort") || "";
+  const sort = VALID_SORTS.includes(sortParam) ? sortParam : (sp.get("q") ? "relevance" : "featured");
   const max = Number(sp.get("max") || maxPrice);
   // السلايدر بيتحرك محليًا والرابط بيتحدث عند ما العميل يسيبه، مش مع كل خطوة
   const [slider, setSlider] = useState<number | null>(null);

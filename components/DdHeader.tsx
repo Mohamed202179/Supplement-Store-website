@@ -19,6 +19,9 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
   const tr = useTr();
   const cart = useCart();
   const path = usePathname() || `/${lang}`;
+  // المسار الحالي بشرطة أخيرة والروابط من غيرها: المقارنة بعد توحيد الشرطة
+  // وإلا حالة «active» وaria-current ما بيتحققوش أبدًا.
+  const samePath = (href: string) => path.replace(/\/+$/, "") === href.replace(/\/+$/, "");
   const router = useRouter();
   const [menu, setMenu] = useState(false);
   const [s, setS] = useState(false);
@@ -89,7 +92,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
           </Link>
           <nav className="dd-nav" aria-label={lang === "ar" ? "التنقل الرئيسي" : "Main navigation"}>
             {nav.slice(0, 7).map((n) => (
-              <Link key={n.key} href={n.href} className={path === n.href ? "active" : ""} aria-current={path === n.href ? "page" : undefined}>{n.label}</Link>
+              <Link key={n.key} href={n.href} className={samePath(n.href) ? "active" : ""} aria-current={samePath(n.href) ? "page" : undefined}>{n.label}</Link>
             ))}
           </nav>
           <div className="dd-actions">
@@ -128,7 +131,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
               </Link>
             </div>
             {nav.map((n) => (
-              <Link key={n.key} href={n.href} className={path === n.href ? "active" : ""} onClick={() => setMenu(false)}>{n.label}</Link>
+              <Link key={n.key} href={n.href} className={samePath(n.href) ? "active" : ""} aria-current={samePath(n.href) ? "page" : undefined} onClick={() => setMenu(false)}>{n.label}</Link>
             ))}
             <button className="dd-menu-cart" onClick={() => { setMenu(false); cart.setOpen(true); }}>
               {tr("cart", lang)}{cart.count > 0 ? ` (${cart.count})` : ""}

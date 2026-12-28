@@ -29,6 +29,76 @@ export function normalizeSizeLabel(size: string): string {
   return `${m[1]} ${SIZE_UNITS[m[2].toLowerCase()] ?? m[2].toLowerCase()}`;
 }
 
+// عرض الحجم/الجرعة بلغة الصفحة (فحص 2026-12-28: «الحجم: 60 servings»
+// و«90 caps» و«3gm» في العربي): الوحدات المعروفة بتتعرب والأرقام بتبقى
+// عربية مشرقية زي باقي الواجهة، واللي مش معروف بيعدي مطبّعًا زي ما هو.
+// عرض فقط — قيمة الـPOS/المحتوى ما بتتلمسش، والمقارنة والدمج فوق على
+// الصيغة المطبّعة الإنجليزية زي ما هي.
+const AR_UNITS: Record<string, string> = {
+  g: "جم", kg: "كجم", mg: "مجم", ml: "مل", l: "لتر",
+  servings: "حصة", serving: "حصة", caps: "كبسولة", cap: "كبسولة",
+  capsules: "كبسولة", capsule: "كبسولة", tabs: "قرص", tab: "قرص",
+  tablets: "قرص", tablet: "قرص", drops: "نقطة", drop: "نقطة",
+  sachets: "كيس", sachet: "كيس", sticks: "ستيك", stick: "ستيك",
+  scoops: "سكوب", scoop: "سكوب",
+};
+const arNum = (s: string) => s.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]).replace(/\./g, "٫");
+const EN_UNITS: Record<string, string> = {
+  "جم": "g", "كجم": "kg", "مجم": "mg", "مل": "ml", "لتر": "l",
+  "حصة": "servings", "حصص": "servings", "كبسولة": "caps", "قرص": "tabs",
+  "نقطة": "drops", "كيس": "sachets",
+};
+export function localizeSizeLabel(size: string, lang: Lang): string {
+  const s = normalizeSizeLabel(size ?? "");
+  if (!s) return s;
+  if (lang !== "ar") {
+    // حجم محفوظ بالعربي («300 جم») بيطلع بوحدة إنجليزية في الإنجليزي.
+    return s.replace(/([\d.,]+)\s*(جم|كجم|مجم|مل|لتر|حصة|حصص|كبسولة|قرص|نقطة|كيس)/g,
+      (all, n: string, u: string) => `${n} ${EN_UNITS[u] ?? u}`);
+  }
+  const m = s.match(/^([\d.,]+)\s+([A-Za-z]+)$/);
+  if (m) return `${arNum(m[1])} ${AR_UNITS[m[2].toLowerCase()] ?? m[2]}`;
+  // صيغة مركبة («30 g / 60 servings»): كل رقم+وحدة معروفة بتتعرب في مكانها.
+  return arNum(s.replace(/([\d.,]+)\s*(servings?|capsules?|caps?|tablets?|tabs?|drops?|sachets?|sticks?|scoops?|kg|mg|ml|g|l)\b/gi,
+    (all, n: string, u: string) => `${n} ${AR_UNITS[u.toLowerCase()] ?? u}`));
+}
+
+// نكهة بلغة الصفحة: النكهة محفوظة بنص واحد للغتين، فالمعروفة بتترجم
+// عرضًا (بطيخ في الإنجليزي وUnflavored في العربي كانوا بيظهروا زي ما
+// هما)، والمجهولة بتعدي زي ما هي — مفيش ترجمة مخترعة لاسم مش معروف.
+const FLAVORS: [string, string][] = [
+  ["Unflavored", "بدون نكهة"], ["Unflavoured", "بدون نكهة"],
+  ["Watermelon", "بطيخ"], ["Strawberry", "فراولة"], ["Chocolate", "شوكولاتة"],
+  ["Vanilla", "فانيليا"], ["Cookies and cream", "كوكيز وكريمة"],
+  ["Cookies & cream", "كوكيز وكريمة"], ["Orange", "برتقال"], ["Lemon", "ليمون"],
+  ["Mango", "مانجو"], ["Banana", "موز"], ["Coffee", "قهوة"], ["Caramel", "كراميل"],
+  ["Mint", "نعناع"], ["Grape", "عنب"], ["Apple", "تفاح"], ["Pineapple", "أناناس"],
+  ["Peach", "خوخ"], ["Cola", "كولا"], ["Blueberry", "توت أزرق"], ["Berry", "توت"],
+  ["Strawberry ice cream", "فراولة آيس كريم"], ["Vanilla ice cream", "فانيليا آيس كريم"],
+  ["Chocolate ice cream", "شوكولاتة آيس كريم"], ["Gourmet chocolate", "شوكولاتة جورميه"],
+  ["French vanilla", "فانيليا فرنسية"], ["Double chocolate", "شوكولاتة مضاعفة"],
+  ["Fruit punch", "فواكه"], ["Green apple", "تفاح أخضر"], ["Blue raspberry", "توت أزرق"],
+  ["Raspberry", "توت العليق"], ["Cherry", "كرز"], ["Lime", "ليمون أخضر"],
+  ["Coconut", "جوز الهند"], ["Hazelnut", "بندق"], ["Peanut butter", "زبدة فول سوداني"],
+  ["Salted caramel", "كراميل مملح"], ["Cinnamon", "قرفة"], ["Honey", "عسل"],
+];
+export function localizeFlavor(flavor: string, lang: Lang): string {
+  const s = (flavor ?? "").trim();
+  if (!s) return s;
+  const hit = FLAVORS.find(([en, ar]) => en.toLowerCase() === s.toLowerCase() || ar === s);
+  if (!hit) return s;
+  return lang === "ar" ? hit[1] : hit[0];
+}
+
+// الماركة مكررة فوق الاسم: اسم POS بيبدأ بالماركة غالبًا، فالسطر الصغير
+// فوق العنوان/الكارت بيكررها حرفيًا. بنخفي السطر بس لما الاسم يبدأ بها
+// فعلًا (مقارنة بلا حساسية لحالة الحروف والترقيم) — الاسم نفسه ما بيتقصش.
+export function nameStartsWithBrand(name: string, brand: string): boolean {
+  const clean = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const n = clean(name ?? ""), b = clean(brand ?? "");
+  return !!b && (n === b || n.startsWith(`${b} `));
+}
+
 export interface SizeOption { key: string; label: string; raws: string[] }
 
 // مقاسات العرض: «3kg» و«3 kg» مقاس وهمي مكرر، بيندمجوا في اختيار واحد
@@ -63,9 +133,9 @@ export const neutralLabel = (lang: Lang): string => (lang === "ar" ? "النوع
 export function cardLabel(p: Product, v: Variant | null, lang: Lang): string {
   if (!v) return "";
   const parts: string[] = [];
-  if (v.flavor) parts.push(v.flavor[lang]);
+  if (v.flavor) parts.push(localizeFlavor(v.flavor[lang], lang));
   else if ((p.variants?.length ?? 0) > 1) parts.push(neutralLabel(lang));
-  if (v.size?.trim()) parts.push(normalizeSizeLabel(v.size));
+  if (v.size?.trim()) parts.push(localizeSizeLabel(v.size, lang));
   return parts.join(" · ");
 }
 

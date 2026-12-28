@@ -24,7 +24,7 @@ export default function SearchPage({ lang }: { lang: Lang }) {
   }).total;
   return (
     <div className="container-x py-8">
-      <h1 className="mb-6 text-3xl font-black">{`${num(n, lang)} ${tr("results", lang)} "${q}"`}</h1>
+      <h1 className="mb-6 text-3xl font-black">{q.trim() ? `${num(n, lang)} ${tr("results", lang)} "${q}"` : (lang === "ar" ? "كل المنتجات" : "All products")}</h1>
       <Listing lang={lang} />
     </div>
   );

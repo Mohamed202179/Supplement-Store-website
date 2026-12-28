@@ -56,7 +56,7 @@ export default function BundleInside({
                   </Link>
                 </p>
                 <p className="text-xs text-neutral-500">
-                  {bundlePartMeta(it) && <><bdi>{bundlePartMeta(it)}</bdi>{" · "}</>}
+                  {bundlePartMeta(it, lang) && <><bdi>{bundlePartMeta(it, lang)}</bdi>{" · "}</>}
                   {ar ? "الكمية" : "Qty"}: {num(Number(it.qty), lang)}
                 </p>
                 {saved > 0 && (

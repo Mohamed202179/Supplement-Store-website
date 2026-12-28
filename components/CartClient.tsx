@@ -78,12 +78,12 @@ export default function CartClient() {
       <h1 className="mb-6 text-3xl font-black">{tr("cart", lang)}</h1>
       <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
         <ul className="divide-y rounded-xl border">
-          {c.lines.map((l) => (
+          {c.lines.map((l, i) => (
             <li key={l.variantId} className="flex gap-4 p-4">
               {useBundleCollage(l, products) ? (
                 <span className="dd-cart-art h-24 w-24 shrink-0"><BundleArt items={useBundleCollage(l, products)!} size="cart" /></span>
               ) : (
-                <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: cartLineImage(l, products) }} size="card" priority className="h-24 w-24 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
+                <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: cartLineImage(l, products) }} size="card" priority={i === 0} className="h-24 w-24 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
               )}
               <div className="flex flex-1 flex-col justify-between">
                 <div><Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} className="font-bold hover:underline">{l.name}</Link><p className="text-sm text-neutral-500"><bdi>{l.variant}</bdi></p></div>

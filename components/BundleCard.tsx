@@ -83,7 +83,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
             const struck = bundleLineStruck(it);
             return (
               <li key={it.product_id}>
-                <span className="dd-bc-itemname">{it.name}{bundlePartMeta(it) && <small className="dd-bc-itemmeta" dir="auto"> · {bundlePartMeta(it)}</small>}</span>
+                <span className="dd-bc-itemname">{it.name}{bundlePartMeta(it, lang) && <small className="dd-bc-itemmeta" dir="auto"> · {bundlePartMeta(it, lang)}</small>}</span>
                 <span className="dd-bc-itemprice">
                   {line > 0 ? (
                     struck > net ? (
