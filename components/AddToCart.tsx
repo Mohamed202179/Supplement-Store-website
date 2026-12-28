@@ -125,10 +125,11 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         {sizes.length > 0 && (
           <div>
             <p className="mb-2 text-sm font-bold">{tr("size", lang)}: <span className="font-normal text-neutral-600" dir="ltr">{sizeLabel}</span></p>
-            {sizes.length > 1 ? (
+            {/* حجم واحد بس: سطر «الحجم: …» فوق كفاية (الحجم ظاهر دايمًا)،
+                والـchip كان تكرار لنفس النص من غير اختيار. مع أكتر من
+                حجم الـchips اختيار فعلي وبتفضل زي ما هي. */}
+            {sizes.length > 1 && (
               <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{s.label}</button>)}</div>
-            ) : (
-              <div className="flex flex-wrap gap-2"><span dir="ltr" className="rounded-lg border border-brand-600 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-600">{sizes[0].label}</span></div>
             )}
           </div>
         )}

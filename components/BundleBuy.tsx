@@ -48,7 +48,9 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
       </button>
       {!out && available <= 3 && (
         <p className="text-center text-xs font-bold text-amber-700">
-          {lang === "ar" ? `فاضل ${num(available, lang)} باندل بس` : `Only ${available} left`}
+          {lang === "ar"
+            ? available === 1 ? "فاضل باندل واحد بس" : available === 2 ? "فاضل باندلين بس" : `فاضل ${num(available, lang)} باندل بس`
+            : `Only ${available} left`}
         </p>
       )}
     </div>

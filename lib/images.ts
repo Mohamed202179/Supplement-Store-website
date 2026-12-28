@@ -85,6 +85,18 @@ export function cardSrcSet(url: string): string | undefined {
   return `${m[1]}-w400.webp?v=${WEBP_VERSION} 400w, ${m[1]}-w600.webp?v=${WEBP_VERSION} 600w`;
 }
 
+// الهيرو بيغطي عرض الشاشة كله: الموبايل بياخد w600 والديسكتوب/الريتينا w1200
+// بدل الأصل الخام (الهيرو الحالي 253KB خام، ونسختاه 38KB و95KB).
+// اللينك الخارجي أو اللي هو نسخة أصلًا بيرجع undefined وبيتعرض زي ما هو.
+export function heroSrcSet(url: string): string | undefined {
+  if (!url || !url.includes(STORAGE)) return undefined;
+  if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
+  const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
+  if (!m) return undefined;
+  if (/\.webp$/i.test(url)) return undefined; // الأصل WebP هو نفسه نسخة الكبير
+  return `${m[1]}-w600.webp?v=${WEBP_VERSION} 600w, ${m[1]}-w1200.webp?v=${WEBP_VERSION} 1200w`;
+}
+
 export function variantSrc(url: string, size: ImgSize, format: VariantFormat = "jpg"): string {
   const candidates = variantCandidates(url, size);
   const wanted = candidates.find((c) => c.includes(`-w${WIDTH[size]}.${format}`));

@@ -5,6 +5,7 @@ import { money, num } from "@/lib/format";
 import { useTr } from "./TextProvider";
 import type { Lang } from "@/lib/types";
 import { DD_SLIDE_IMAGES, type DdSlideText } from "@/lib/ddSlides";
+import { heroSrcSet } from "@/lib/images";
 import OfferCountdown from "./OfferCountdown";
 import VariantImg from "./VariantImg";
 
@@ -363,8 +364,11 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
         >
           <article className="dd-slide" aria-hidden={visual !== 0} inert={visual !== 0 ? true : undefined} aria-label={ar ? `١ من ${num(slides, lang)}: الهيرو` : `1 of ${slides}: Hero`}>
             <picture>
-              {img0d && <source media="(min-width: 768px)" srcSet={img0d} />}
-              <img className="dd-slide-img" src={img0} alt="" fetchPriority="high" decoding="async" />
+              {img0d && <source media="(min-width: 768px)" srcSet={heroSrcSet(img0d) ?? img0d} sizes="100vw" />}
+              {/* الهيرو كان بيطلب الأصل الخام (253KB) رغم إن نسختيه w600/w1200
+                  موجودتين على التخزين؛ VariantImg بيختار على قد الشاشة وبيرجع
+                  للأصل في صمت لو نسخة ناقصة. */}
+              <VariantImg src={img0} size="hero" sizes="100vw" priority className="dd-slide-img" />
             </picture>
             {/* مفيش كلام فوق الصورة: الشارة والعنوان والوصف اتشالوا بطلب المالك.
                 العنوان لسه موجود كـ h1 مخفي بصريًا عشان الصفحة متبقاش من غير h1. */}
@@ -444,8 +448,8 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           </article>
           <article className="dd-slide" aria-hidden="true" inert>
             <picture>
-              {img0d && <source media="(min-width: 768px)" srcSet={img0d} />}
-              <img className="dd-slide-img" src={img0} alt="" loading="lazy" decoding="async" />
+              {img0d && <source media="(min-width: 768px)" srcSet={heroSrcSet(img0d) ?? img0d} sizes="100vw" />}
+              <VariantImg src={img0} size="hero" sizes="100vw" className="dd-slide-img" />
             </picture>
             <div className="dd-ctas">
               <Link href={href0} className="dd-btn" tabIndex={-1}>{btn0}</Link>

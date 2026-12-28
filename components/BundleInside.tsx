@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
 import { bundleLineStruck, type BundlePart } from "@/lib/pricing";
-import { moneyExact } from "@/lib/format";
+import { moneyExact, num } from "@/lib/format";
 import VariantImg from "./VariantImg";
 
 // «اللي جوه الباندل» على صفحة الباكدج.
@@ -41,7 +41,7 @@ export default function BundleInside({
             <li key={it.product_id} className="flex items-center gap-3 p-3">
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-white">
                 {it.image_url ? (
-                  <VariantImg src={it.image_url} size="card" sizes="128px" className="h-full w-full object-contain" />
+                  <VariantImg src={it.image_url} size="card" sizes="128px" alt={it.name} className="h-full w-full object-contain" />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center text-lg font-black text-neutral-300">
                     {it.name.slice(0, 1)}
@@ -50,12 +50,13 @@ export default function BundleInside({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">
-                  <Link href={`/${lang}/search?q=${encodeURIComponent(it.name)}`} className="hover:text-brand-600 hover:underline">
+                  {/* صفحة المنتج مباشرة لو slug معروف، والبحث احتياط بس. */}
+                  <Link href={it.slug ? `/${lang}/products/${it.slug}` : `/${lang}/search?q=${encodeURIComponent(it.name)}`} className="hover:text-brand-600 hover:underline">
                     {it.name}
                   </Link>
                 </p>
                 <p className="text-xs text-neutral-500">
-                  {ar ? "الكمية" : "Qty"}: {it.qty}
+                  {ar ? "الكمية" : "Qty"}: {num(Number(it.qty), lang)}
                 </p>
                 {saved > 0 && (
                   <p className="text-[11px] font-bold text-emerald-600">

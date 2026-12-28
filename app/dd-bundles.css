@@ -91,6 +91,9 @@
   animation: dd-bc-shimmer 1.4s linear infinite;
 }
 [data-brand="daily_dose"] .dd-bc-visual.has-art:has(> img.is-loaded) { background: #fff; animation: none; }
+/* صورة فشلت نهائيًا (is-failed من VariantImg): الهيكل يقف بدل shimmer للأبد. */
+[data-brand="daily_dose"] .dd-bc-visual.has-art:has(> img.is-failed),
+[data-brand="daily_dose"] .dd-bc-pack:has(> img.is-failed) { background: none; animation: none; }
 @media (prefers-reduced-motion: reduce) {
   [data-brand="daily_dose"] .dd-bc-visual.has-art { animation: none; }
 }

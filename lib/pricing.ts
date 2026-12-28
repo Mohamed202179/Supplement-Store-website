@@ -18,6 +18,9 @@ export interface BundlePart {
   // السعر الأصلي للمنتج نفسه (compareAt) اللي بياخده من عرض المتجر — بيتحسب وقت
   // العرض من غير ما يتكتب في صفوف الباكدج، فبيشتغل على كل الباكدجات القديمة كمان.
   compare_at?: number | null;
+  // slug صفحة المنتج (group_id ?? variant_id) بيتحسب وقت العرض من نفس
+  // استعلام withCompareAt، عشان مكوّن الباندل يربط لصفحة منتجه مباشرة.
+  slug?: string;
 }
 export interface BundleImage { image_url: string; is_main: boolean }
 export interface SiteBundle {
@@ -106,8 +109,12 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
     const prc = (await pr.json()) as { product_id: string; base_price?: number | string; site_price?: number | string; on_offer?: boolean }[];
     const priceOf = new Map(prc.map((r) => [r.product_id, r]));
     const cheapest = new Map<string, { site: number; base: number | null }>();
+    // خريطة النوع لمجموعته: product_id بتاع مكوّن الباندل هو variant_id،
+    // بينما slug صفحة المنتج وبحث compare_at بمفتاح المجموعة.
+    const groupOf = new Map<string, string>();
     for (const r of cat) {
       const gid = r.group_id ?? r.variant_id;
+      groupOf.set(r.variant_id, gid);
       const p = priceOf.get(r.variant_id);
       const site = Number(p?.site_price ?? r.price ?? 0);
       const cur = cheapest.get(gid);
@@ -118,8 +125,12 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
     return bundles.map((b) => ({
       ...b,
       items: (b.items ?? []).map((i) => {
-        const base = cheapest.get(i.product_id)?.base ?? null;
-        return base && base > 0 ? { ...i, compare_at: base } : i;
+        const slug = groupOf.get(i.product_id);
+        // compare_at بمفتاح المجموعة (الخريطة مفهرسة بيه) مش بمعرّف النوع:
+        // قبل كده منتجات مجمّعة كتير ما كانش بيلاقيها البحث فالمشطوب
+        // كان بيبقى سعر السطر نفسه بدل السعر الأصلي للمنتج.
+        const base = cheapest.get(slug ?? i.product_id)?.base ?? null;
+        return { ...i, ...(slug ? { slug } : {}), ...(base && base > 0 ? { compare_at: base } : {}) };
       }),
     }));
   } catch { return bundles; }

@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Boxes, RotateCcw, ShieldCheck, Truck } from "luc
 import BundleBuy from "@/components/BundleBuy";
 import BundleInside from "@/components/BundleInside";
 import BundleArt from "@/components/BundleArt";
-import VariantImg from "@/components/VariantImg";
+import BundleGallery from "@/components/BundleGallery";
 import { getSiteContent } from "@/lib/site";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
@@ -52,39 +52,19 @@ export default async function BundlePage({ params }: { params: { lang: string; i
       </p>
 
       <div className="grid gap-6 md:grid-cols-2 md:gap-8">
-        {/* الصور: الأساسية كبيرة، والباقي تحتها */}
-        <div className="space-y-3">
-          <div className="relative aspect-square overflow-hidden rounded-2xl border-2 border-neutral-200 bg-neutral-50">
-            {images[0] ? (
-              <VariantImg src={images[0]} size="hero" alt={name} priority className="h-full w-full object-cover" />
-            ) : (
-              <BundleArt items={b.items} size="hero" />
-            )}
-            {saving > 0 && (
-              <span className="absolute end-3 top-3 rounded-full bg-brand-accent px-3 py-1.5 text-xs font-black text-black shadow">
-                {ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}
-              </span>
-            )}
-            {available <= 0 && (
-              <span className="absolute inset-0 flex items-center justify-center bg-white/75 text-base font-black text-neutral-700">
-                {ar ? "نفد المخزون" : "Sold out"}
-              </span>
-            )}
-          </div>
-          {images.length > 1 && (
-            <div className="grid grid-cols-4 gap-2">
-              {images.slice(0, 8).map((url, i) => (
-                <VariantImg
-                  key={url}
-                  src={url}
-                  size="card"
-                  sizes="(min-width: 768px) 160px, 25vw"
-                  className={`aspect-square w-full rounded-lg border-2 object-cover ${i === 0 ? "border-brand-600" : "border-neutral-200"}`}
-                />
-              ))}
-            </div>
+        {/* الصور: المختارة كبيرة والمصغّرات أزرار بتبدّلها (BundleGallery) */}
+        <BundleGallery images={images} name={name} lang={lang} fallback={<BundleArt items={b.items} size="hero" />}>
+          {saving > 0 && (
+            <span className="absolute end-3 top-3 rounded-full bg-brand-accent px-3 py-1.5 text-xs font-black text-black shadow">
+              {ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}
+            </span>
           )}
-        </div>
+          {available <= 0 && (
+            <span className="absolute inset-0 flex items-center justify-center bg-white/75 text-base font-black text-neutral-700">
+              {ar ? "نفد المخزون" : "Sold out"}
+            </span>
+          )}
+        </BundleGallery>
 
         {/* التفاصيل */}
         <div className="space-y-5">

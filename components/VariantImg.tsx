@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { cardCandidates, cardSrcSet, variantCandidates, type ImgSize } from "@/lib/images";
+import { cardCandidates, cardSrcSet, heroSrcSet, variantCandidates, type ImgSize } from "@/lib/images";
 
 // صورة عادية بنسخ التخزين الحالية (نفس نظام ProductImage، من غير محسن خارجي):
 // الكارت بيطلب w400/w600 WebP على حسب الشاشة، والكبير w1200، ولو النسخة
@@ -39,10 +39,13 @@ export default function VariantImg({
   const candidates = size === "card" ? cardCandidates(full) : variantCandidates(full, size);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  // فشل نهائي (كل النسخ والأصل): حالة أخيرة بتوقف هيكل التحميل وبتخفي
+  // أيقونة الصورة المكسورة، بدل shimmer بيتحرك للأبد. onFinalError زي ما هو.
+  const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
-  useEffect(() => { setAttempt(0); setLoaded(false); }, [full, size]);
+  useEffect(() => { setAttempt(0); setLoaded(false); setFailed(false); }, [full, size]);
   const src = candidates[Math.min(attempt, candidates.length - 1)] ?? full;
-  const srcSet = attempt === 0 && size === "card" ? cardSrcSet(full) : undefined;
+  const srcSet = attempt === 0 ? (size === "card" ? cardSrcSet(full) : heroSrcSet(full)) : undefined;
   // النسخة ممكن تفشل قبل ما React يركّب onError (تحميل مع أول HTML)،
   // فبنقرأ حالة الصورة بنفسنا ونكمّل سلسلة الرجوع للأصل. ونفس الفحص
   // بيعلّم الصورة اللي خلّصت قبل الـhydration إنها محمّلة.
@@ -51,17 +54,17 @@ export default function VariantImg({
     if (!el || !el.complete) return;
     if (el.naturalWidth > 0) { setLoaded(true); return; }
     if (attempt < candidates.length - 1) setAttempt(attempt + 1);
-    else onFinalError?.();
+    else { setFailed(true); onFinalError?.(); }
   }, [src, attempt, candidates.length, onFinalError]);
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       ref={imgRef}
       src={src}
-      {...(srcSet ? { srcSet, sizes: sizes ?? "(min-width: 768px) 300px, 50vw" } : {})}
+      {...(srcSet ? { srcSet, sizes: sizes ?? (size === "card" ? "(min-width: 768px) 300px, 50vw" : "100vw") } : {})}
       alt={alt}
-      className={loaded ? `${className ?? ""} is-loaded`.trim() : className}
-      style={style}
+      className={[className, loaded ? "is-loaded" : "", failed ? "is-failed" : ""].filter(Boolean).join(" ") || undefined}
+      style={failed ? { ...style, opacity: 0 } : style}
       loading={priority || eager ? "eager" : "lazy"}
       decoding="async"
       {...(priority
@@ -73,7 +76,7 @@ export default function VariantImg({
       onError={() => {
         setLoaded(false);
         if (attempt < candidates.length - 1) setAttempt(attempt + 1);
-        else onFinalError?.();
+        else { setFailed(true); onFinalError?.(); }
       }}
     />
   );

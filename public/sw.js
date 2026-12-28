@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261227-1";
+const VERSION = "dd-20261228-1";
 const PAGES = VERSION + "-pages";
 const FILES = VERSION + "-files";
 
@@ -28,7 +28,16 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  // نسخ صور التخزين المصغّرة (w400/w600/w1200 WebP برقم نسخة في اللينك):
+  // التخزين بيرد private, no-cache فكل زيارة متكررة كانت بتعيد طلب كل صورة.
+  // النسخ دي ثابتة المحتوى (أي استبدال بيرفع رقم ?v= في lib/images.ts)،
+  // فبتتكاش كاش-الأول هنا. الأصول الخام واللينكات الخارجية بره الكاش تمامًا.
+  const isVariantImg =
+    url.hostname.endsWith(".supabase.co") &&
+    url.pathname.indexOf("/storage/v1/object/public/") !== -1 &&
+    /-w(400|600|1200)\.webp$/.test(url.pathname) &&
+    url.searchParams.has("v");
+  if (url.origin !== self.location.origin && !isVariantImg) return;
   // طلبات البيانات (RSC / بيانات المتجر) دايمًا من الشبكة.
   if (url.searchParams.has("_rsc")) return;
 
@@ -53,7 +62,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // ملفات ثابتة (بصمة في الاسم) وصور: كاش الأول، وبعدين الشبكة.
-  const cacheable = url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/brand/") || url.pathname.startsWith("/brand-logos/") || /\.(png|jpg|jpeg|webp|avif|svg|ico|woff2?)$/i.test(url.pathname);
+  const cacheable = isVariantImg || url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/brand/") || url.pathname.startsWith("/brand-logos/") || /\.(png|jpg|jpeg|webp|avif|svg|ico|woff2?)$/i.test(url.pathname);
   if (!cacheable) return;
   event.respondWith((async () => {
     const cached = await caches.match(req);

@@ -5,7 +5,17 @@ module.exports = {
   trailingSlash: true,
   poweredByHeader: false,
   images: { unoptimized: true },
-  async redirects() { return [{ source: "/", destination: "/ar/", permanent: false }]; },
+  async redirects() {
+    // مسارات متوقعة لأي متجر (/shop وأقسام/منتجات من غير slug) كانت بتقع 404؛
+    // بتروح لكل المنتجات بنفس اللغة، والـquery بيعدي زي ما هو (سلوك Next).
+    return [
+      { source: "/", destination: "/ar/", permanent: false },
+      { source: "/shop", destination: "/ar/collections/all/", permanent: false },
+      { source: "/:lang(ar|en)/shop", destination: "/:lang/collections/all/", permanent: false },
+      { source: "/:lang(ar|en)/collections", destination: "/:lang/collections/all/", permanent: false },
+      { source: "/:lang(ar|en)/products", destination: "/:lang/collections/all/", permanent: false },
+    ];
+  },
   async headers() {
     return [{
       source: "/:path*",
