@@ -41,7 +41,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
     <div ref={box} className="relative w-full" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <form onSubmit={go} role="search" className="relative">
         <input value={q} maxLength={60} onChange={(e) => setQ(e.target.value.slice(0, 60))} onFocus={() => res && setOpen(true)} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} autoFocus={autoFocus}
-          type="search" name="q" autoComplete="off" aria-label={tr("search", lang)} placeholder={tr("search", lang)} className="w-full rounded-full border-0 bg-white py-2.5 ps-4 pe-24 text-base text-neutral-900 outline-none ring-2 ring-transparent focus:ring-brand-accent" />
+          type="search" name="q" autoComplete="off" aria-label={tr("search", lang)} aria-expanded={open && !!res && resFor === q} aria-controls={panelId} placeholder={tr("search", lang)} className="w-full rounded-full border-0 bg-white py-2.5 ps-4 pe-24 text-base text-neutral-900 outline-none ring-2 ring-transparent focus:ring-brand-accent" />
         {q && <button type="button" aria-label={lang === "ar" ? "مسح البحث" : "Clear search"} onClick={() => { setQ(""); setRes(null); }} className="absolute end-10 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-neutral-600"><X size={16} /></button>}
         <button aria-label={tr("search", lang)} className="absolute end-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-white"><Search size={16} /></button>
       </form>

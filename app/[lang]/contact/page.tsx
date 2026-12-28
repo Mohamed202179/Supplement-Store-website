@@ -7,6 +7,7 @@ import { waLink } from "@/lib/whatsapp";
 import { telLink } from "@/lib/phone";
 import { isLang } from "@/lib/i18n";
 import { arDigits, t } from "@/lib/format";
+import { SITE_URL } from "@/lib/seo";
 
 // صفحة التواصل: النص من لوحة التحكم، وبيانات الاتصال من إعدادات المتجر،
 // والنموذج بيفتح واتساب برقم المتجر والرسالة جاهزة (قرار 2026-12-28).
@@ -20,8 +21,21 @@ export default async function Contact({ params }: { params: { lang: string } }) 
     [Mail, site.email, site.email.trim() ? `mailto:${site.email.trim()}` : ""],
     [Clock, arDigits(t(site.hours, lang), lang), ""],
   ] as const).filter(([, label, href]) => Boolean(String(label).trim()) && (href || label !== "WhatsApp"));
+  // LocalBusiness من بيانات التواصل المعروضة أصلًا في الصفحة بس.
+  const localBusiness: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: t(site.storeName, lang),
+    ...(SITE_URL ? { url: `${SITE_URL}/${lang}/contact/` } : {}),
+    ...(site.phone.trim() ? { telephone: site.phone.trim() } : {}),
+    ...(site.email.trim() ? { email: site.email.trim() } : {}),
+    ...(t(site.address, lang).trim()
+      ? { address: { "@type": "PostalAddress", streetAddress: t(site.address, lang).trim(), addressCountry: "EG" } }
+      : {}),
+  };
   return (
     <SitePage lang={lang} slug="contact">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusiness).replace(/</g, "\\u003c") }} />
       <div className="mt-8 grid gap-10 md:grid-cols-2">
         <ul className="space-y-4">{rows.map(([I, label, href, wa], i) => <li key={i} className="flex items-center gap-3 rounded-xl border p-4"><I className={wa ? "dd-wa-ico" : "text-brand-600"} />{href ? <a href={href} dir="ltr" className={`font-bold hover:underline${wa ? " dd-wa-link" : ""}`}>{label}</a> : <span className="font-bold">{label}</span>}</li>)}</ul>
         <ContactForm lang={lang} whatsapp={site.whatsapp} email={site.email} />

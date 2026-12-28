@@ -1,0 +1,30 @@
+// قراءة جسم طلب بحد بايتات فعلي: بنقرا بالبث ونوقف أول ما نتجاوز الحد،
+// بدل تحميل الجسم كله في الذاكرة قبل الرفض (Content-Length المعلن ممكن
+// يغيب أو يكذب مع chunked). بيرجع null لو الجسم أكبر من الحد أو مش JSON.
+export async function readJsonLimited(req: Request, maxBytes: number): Promise<unknown> {
+  const declared = Number(req.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
+  const reader = req.body?.getReader();
+  if (!reader) {
+    const text = await req.text().catch(() => "");
+    if (new TextEncoder().encode(text).length > maxBytes) return null;
+    try { return JSON.parse(text); } catch { return null; }
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch { /* ignore */ }
+      return null;
+    }
+    chunks.push(value);
+  }
+  const buf = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
+  try { return JSON.parse(new TextDecoder().decode(buf)); } catch { return null; }
+}

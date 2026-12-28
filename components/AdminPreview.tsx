@@ -6,7 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Eye, Loader2, X } from "lucide-react";
 import type { Lang } from "@/lib/types";
-import { PREVIEW_PATH_KEY } from "@/lib/previewDraft";
+import { draftPath } from "@/lib/previewDraft";
 
 type Ctx = {
   register: (v: Record<string, string> | null) => void;
@@ -30,6 +30,9 @@ export function useAdminPreviewValues(values: Record<string, string> | null | un
 
 export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: boolean; children: React.ReactNode }) {
   const valuesRef = useRef<Record<string, string> | null>(null);
+  // تسلسل فتح/إغلاق: إغلاق أثناء فتح جارٍ ما يسيبش DELETE قديم يمسح
+  // مسودة فتح أحدث، وفتح اتلغى بإغلاق ما يفتحش الإطار بعدها.
+  const opSeq = useRef(0);
   const [hasValues, setHasValues] = useState(false);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -44,6 +47,7 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
   const openPreview = useCallback(async () => {
     const sent = valuesRef.current;
     if (!sent) return;
+    const seq = ++opSeq.current;
     setBusy(true); setError("");
     try {
       const r = await fetch("/api/preview", {
@@ -65,7 +69,13 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
         setError(ar ? "المعاينة وقفت: اللي وصل للمعاينة أقل من اللي في الشاشة، فمش هنعرض نسخة ناقصة." : "Preview stopped: less reached the preview than is on screen, so we will not show an incomplete copy.");
         return;
       }
-      const target = (sent[PREVIEW_PATH_KEY] ?? "").trim();
+      if (seq !== opSeq.current) {
+        // اتقفلت المعاينة أثناء الفتح: بنمسح المسودة اللي لسه محطوطة
+        // وما نفتحش إطار المالك قفله بنفسه.
+        try { await fetch("/api/preview", { method: "DELETE" }); } catch { /* الكوكي بيخلص لوحده */ }
+        return;
+      }
+      const target = draftPath(sent);
       setSrc(`/preview/${lang}${target}?t=${Date.now()}`);
       setOpen(true);
     } catch {
@@ -76,6 +86,7 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
   }, [lang, ar]);
 
   const closePreview = useCallback(async () => {
+    opSeq.current++;
     setOpen(false); setSrc("");
     try { await fetch("/api/preview", { method: "DELETE" }); } catch { /* الكوكي بيخلص لوحده */ }
   }, []);

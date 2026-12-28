@@ -26,15 +26,26 @@ export type DdCategoryCard = {
 //   شفاف كبير بيتوسّط وبيكبر لحد سقف آمن، بدل ما يبان نقطة حتى وهو في المقدمة.
 // - لو كل نسخ الصورة والأصل فشلوا، أو الصورة فاضية المحتوى، بيظهر بديل محلي
 //   شفاف بدل خانة فاضية صامتة.
+// نتيجة قياس حدود الصورة بتتخزن بمفتاحها: رجوع نفس الصورة في اللفة
+// ما يعيدش مسح البكسلات على الخيط الرئيسي.
+const orbitFitCache = new Map<string, string | undefined>();
+// مرشح العرض نفسه (sizes=240px): ريتينا بيطلب w600 وDPR1 بيطلب w400،
+// فالقياس والتحميل المسبق على نفس المقاس اللي هيتعرض، مش مقاس زائد.
+export function orbitCandidate(url: string): string {
+  const c = cardCandidates(url)[0] ?? url;
+  return (typeof window !== "undefined" && window.devicePixelRatio >= 2) ? c : c.replace("-w600.webp", "-w400.webp");
+}
+
 function OrbitImage({ src, swapDelay, fallback }: { src: string; swapDelay: string; fallback: string }) {
   const [current, setCurrent] = useState(src);
   const [fit, setFit] = useState<string | undefined>(undefined);
 
-  useEffect(() => { setCurrent(src); setFit(undefined); }, [src]);
+  useEffect(() => { setCurrent(src); setFit(orbitFitCache.get(src)); }, [src]);
 
   useEffect(() => {
+    if (orbitFitCache.has(current)) { setFit(orbitFitCache.get(current)); return; }
     let alive = true;
-    const measureSrc = (cardCandidates(current)[0] ?? current).replace("-w600.webp", "-w400.webp");
+    const measureSrc = orbitCandidate(current);
     const im = new Image();
     im.crossOrigin = "anonymous";
     im.onload = () => {
@@ -82,7 +93,11 @@ function OrbitImage({ src, swapDelay, fallback }: { src: string; swapDelay: stri
           const scale = Math.min(1.45, 0.88 / maxDim);
           const dx = ((0.5 - centerX) * 100).toFixed(2);
           const dy = ((0.5 - centerY) * 100).toFixed(2);
-          setFit(`translate(${dx}%, ${dy}%) scale(${scale.toFixed(3)})`);
+          const fitValue = `translate(${dx}%, ${dy}%) scale(${scale.toFixed(3)})`;
+          orbitFitCache.set(current, fitValue);
+          setFit(fitValue);
+        } else {
+          orbitFitCache.set(current, undefined);
         }
       } catch {
         // CORS أو صيغة مش قابلة للقياس: الصورة بتتعرض زي ما هي.
@@ -193,7 +208,7 @@ function OrbitImages({ pool }: { pool: string[] }) {
         setDisplayed(next);
       }
     };
-    const id = window.setInterval(tick, 120);
+    const id = window.setInterval(tick, 300);
     tick();
     return () => window.clearInterval(id);
   }, [unique, slots, active]);
@@ -210,7 +225,7 @@ function OrbitImages({ pool }: { pool: string[] }) {
     }
     if (guard >= unique.length) return;
     const im = new Image();
-    im.src = cardCandidates(unique[idx])[0] ?? unique[idx];
+    im.src = orbitCandidate(unique[idx]);
   }, [displayed, unique, slots, active]);
 
   const geo = slots >= 6
@@ -359,6 +374,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
       <div
         className="dd-cat-rail"
         ref={rail}
+        role="region"
         aria-label={ar ? "أقسام قابلة للسحب" : "Swipeable categories"}
         onMouseEnter={pause}
         onMouseLeave={resumeSoon}
@@ -381,7 +397,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                   ))}
                 </span>
               ) : c.img ? (
-                <CategoryFit src={c.img} />
+                <CategoryFit src={c.img} alt={c.label} />
               ) : (
                 <span className="dd-cat-letter">{c.label.trim().charAt(0)}</span>
               )}

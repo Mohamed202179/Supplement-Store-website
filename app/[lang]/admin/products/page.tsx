@@ -2,7 +2,7 @@
 // Products he can edit from the site. Same rows the POS uses: a group with its
 // variants (flavour/size), each with a price and an active switch.
 // Cost, barcode and stock are never loaded here - the RPC does not return them.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { AlertCircle, Check, ChevronLeft, Loader2, Search } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -71,6 +71,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [catsFailed, setCatsFailed] = useState(false);
   const [offersFailed, setOffersFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const openedVariant = useRef(false);
 
   useEffect(() => {
     let live = true;
@@ -137,9 +138,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           if (!live) return;
           const list = Array.isArray(v) ? v : [];
           setItems(list);
-          if (wantVariant) {
+          // variant= بيفتح مرة واحدة بس: بحث أثناء تعديل مفتوح ما يمسحش
+          // تعديلات غير محفوظة بإعادة فتح نفس المنتج.
+          if (wantVariant && !openedVariant.current) {
             const hit = list.find((x) => x.variants.some((y) => y.id === wantVariant));
-            if (hit) { setOpen(hit); setDisc({}); setDmode({}); setPriceText({}); }
+            if (hit) { openedVariant.current = true; setOpen(hit); setDisc({}); setDmode({}); setPriceText({}); }
           }
         })
         .catch((e: any) => { if (live) { setError(e?.message || "error"); setItems([]); } });
@@ -172,6 +175,20 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }
   // حالة العرض المحفوظ في المعاينة: فعّال/مجدول/منتهٍ حسب نافذته،
   // من غير أي تغيير لسياسة الخصم أو توقيته.
+  // كل عروض النوع وحالاتها: المجدول وغير النشط والمنتهي والنوع التاني
+  // بيبانوا في الشاشة، مش بس اللي الخانة واخداه.
+  function offerState(o: Offer): string {
+    const now = Date.now();
+    const start = o.starts_at ? Date.parse(o.starts_at) : NaN;
+    const end = o.ends_at ? Date.parse(o.ends_at) : NaN;
+    if (!o.is_active) return ar ? "غير نشط" : "inactive";
+    if (Number.isFinite(start) && start > now) return ar ? "مجدول" : "scheduled";
+    if (Number.isFinite(end) && end <= now) return ar ? "منتهٍ" : "ended";
+    return ar ? "فعّال" : "live";
+  }
+  function allOffers(vid: string): Offer[] {
+    return offers?.[vid] ?? [];
+  }
   function offerStatus(vid: string): string {
     const o = offerOf(vid);
     if (!o) return "";
@@ -316,12 +333,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         if (want > 0) {
           await adminRpc("web_admin_offer_save", {
             p_id: cur?.id ?? null, p_product_id: v.id, p_kind: kind, p_value: want,
-            p_starts_at: cur?.starts_at ?? null, p_ends_at: cur?.ends_at ?? null, p_is_active: true,
+            p_starts_at: cur?.starts_at ?? null, p_ends_at: cur?.ends_at ?? null, p_is_active: cur ? cur.is_active : true,
           }, session.token, ar);
-        } else {
-          for (const o of (offers?.[v.id] ?? [])) {
-            await adminRpc("web_admin_offer_delete", { p_id: o.id }, session.token, ar);
-          }
+        } else if (cur) {
+          // تصفير الخانة بيحذف العرض الظاهر فيها بس. المجدول/غير النشط/
+          // النوع التاني ما بيتمسحوش بصمت — حذفهم من شاشة العروض.
+          await adminRpc("web_admin_offer_delete", { p_id: cur.id }, session.token, ar);
         }
         stage = ar ? "المنتج والأسعار وجزء من الخصومات اتحفظوا" : "The product, prices and some discounts were saved";
       }
@@ -411,7 +428,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               </div>
             )}
 
-            <ImageList ar={ar} loadFailed={imgsFailed} onRetry={() => setRetry((n) => n + 1)} list={imgs === null ? null : (imgs[open.id] ?? [])}
+            <ImageList key={`p-${open.id}`} ar={ar} loadFailed={imgsFailed} onRetry={() => setRetry((n) => n + 1)} list={imgs === null ? null : (imgs[open.id] ?? [])}
               empty={ar ? "مفيش صور زيادة للمنتج ده. اللي فوق هي الصورة الوحيدة." : "No extra photos for this product. The URL above is the only image."}
               sqlFile="sql/17_web_product_images.sql"
               onChange={(next) => saveImgs(open.id, next)}
@@ -470,16 +487,29 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                   {offerStatus(v.id) && (
                     <p className="mt-1 text-[11px] font-bold text-neutral-600">{offerStatus(v.id)}</p>
                   )}
-                  {amountOf(v.id) && (
-                    <p className="mt-1 text-[11px] text-neutral-500">
-                      {ar ? "عليه كمان عرض بمبلغ ثابت من صفحة العروض." : "Also has a fixed-amount offer from the Offers page."}
-                    </p>
+                  {allOffers(v.id).length > 0 && (
+                    <ul className="mt-1 space-y-0.5 text-[11px] text-neutral-500">
+                      {allOffers(v.id).map((o) => (
+                        <li key={o.id}>
+                          {ar ? "عرض" : "Offer"}: {o.kind === "percent" ? `${Number(o.value)}%` : `${Number(o.value)} ${ar ? "ج.م" : "EGP"}`}
+                          {" · "}{offerState(o)}
+                          {o.starts_at ? ` · ${ar ? "من" : "from"} ${String(o.starts_at).slice(0, 10)}` : ""}
+                          {o.ends_at ? ` · ${ar ? "لحد" : "until"} ${String(o.ends_at).slice(0, 10)}` : ""}
+                          {offerOf(v.id)?.id === o.id ? (ar ? " · ده اللي في الخانة" : " · shown in the field") : ""}
+                        </li>
+                      ))}
+                      {allOffers(v.id).some((o) => offerOf(v.id)?.id !== o.id) && (
+                        <li className="font-bold text-amber-700">
+                          {ar ? "تصفير الخانة بيحذف العرض الظاهر فيها بس — باقي العروض دي بتفضل، وحذفها من شاشة العروض." : "Clearing the field deletes only the offer shown in it — the others stay; delete them from the Offers screen."}
+                        </li>
+                      )}
+                    </ul>
                   )}
                   <div className="mt-1 rounded-lg border border-dashed bg-white p-2">
                     <p className="text-[11px] font-bold text-brand-700">
                       {ar ? "صور النوع ده (اختياري)" : "Photos for this variant (optional)"}
                     </p>
-                    <ImageList ar={ar} loadFailed={vImgsFailed} onRetry={() => setRetry((n) => n + 1)} list={vImgs === null ? null : (vImgs[v.id] ?? [])}
+                    <ImageList key={`v-${v.id}`} ar={ar} loadFailed={vImgsFailed} onRetry={() => setRetry((n) => n + 1)} list={vImgs === null ? null : (vImgs[v.id] ?? [])}
                       empty={ar ? "من غير صور خاصة، النوع ده بياخد صور المنتج." : "No photos of its own, so this variant uses the product photos."}
                       sqlFile="sql/22_web_variant_images.sql"
                       onChange={(next) => saveVImgs(v.id, next)}

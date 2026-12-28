@@ -5,7 +5,8 @@ import { HomeView } from "@/components/HomeView";
 import { getSiteContent } from "@/lib/site";
 import { isLang } from "@/lib/i18n";
 import { t, arDisplayText } from "@/lib/format";
-import { shareMeta } from "@/lib/seo";
+import { shareMeta, SITE_URL } from "@/lib/seo";
+import { brand } from "@/lib/brand";
 import type { Lang } from "@/lib/types";
 
 export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
@@ -15,5 +16,31 @@ export async function generateMetadata({ params }: { params: { lang: string } })
 }
 
 export default async function Home({ params }: { params: { lang: string } }) {
-  return <HomeView lang={params.lang} />;
+  const lang: Lang = isLang(params.lang) ? params.lang : "ar";
+  const site = await getSiteContent();
+  // بيانات منظمة من بيانات موجودة أصلًا على الموقع بس — صفر ادعاءات جديدة.
+  const org: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: t(site.storeName, lang),
+    ...(SITE_URL ? { url: `${SITE_URL}/${lang}/` } : {}),
+    ...(brand.logo?.lockup && SITE_URL ? { logo: `${SITE_URL}${brand.logo.lockup}` } : {}),
+    ...(site.phone.trim() ? { telephone: site.phone.trim() } : {}),
+    ...(site.email.trim() ? { email: site.email.trim() } : {}),
+    ...(/^https?:\/\//i.test(site.instagram.trim()) ? { sameAs: [site.instagram.trim()] } : {}),
+  };
+  const website = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: t(site.storeName, lang),
+    ...(SITE_URL ? { url: `${SITE_URL}/${lang}/` } : {}),
+    inLanguage: lang === "ar" ? "ar-EG" : "en",
+  };
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(org).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, "\\u003c") }} />
+      <HomeView lang={params.lang} />
+    </>
+  );
 }

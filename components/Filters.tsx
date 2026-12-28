@@ -90,7 +90,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
         <h4 className="mb-2 font-extrabold">{tr("availability", lang)}</h4>
         {(["in", "out"] as const).map((v) => (
           <label key={v} className="flex cursor-pointer items-center gap-2 py-2">
-            <input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={sp.get("stock") === v} onChange={() => push((p) => sp.get("stock") === v ? p.delete("stock") : p.set("stock", v))} />
+            <input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={sp.get("stock") === v} onChange={() => push((p) => p.get("stock") === v ? p.delete("stock") : p.set("stock", v))} />
             {tr(v === "in" ? "inStock" : "outOfStock", lang)}
           </label>
         ))}
@@ -132,7 +132,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       {tags.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {tags.map((t) => <button key={t.k + t.v} aria-label={`${lang === "ar" ? "إزالة فلتر" : "Remove filter"}: ${t.label}`} onClick={() => rm(t)} className="flex min-h-10 items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold hover:bg-neutral-200">{t.label}<X size={12} /></button>)}
-          <button onClick={clearAll} className="text-xs font-bold underline">{tr("removeAll", lang)}</button>
+          <button onClick={clearAll} className="flex min-h-10 items-center px-1 text-xs font-bold underline">{tr("removeAll", lang)}</button>
         </div>
       )}
       {/* صفر نتائج: لوحة الفلاتر والزرار يفضلوا ظاهرين وقابلين للتعديل،

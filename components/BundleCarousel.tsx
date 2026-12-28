@@ -81,7 +81,7 @@ export default function BundleCarousel({ count, lang, children }: { count: numbe
 
   return (
     <div className="dd-car">
-      <div className="dd-car-track" ref={track}>
+      <div className="dd-car-track" ref={track} role="region" aria-label={lang === "ar" ? "الباكدجات" : "Bundles"}>
         {Array.isArray(children)
           ? children.map((c, i) => <div className="dd-car-slide" key={i}>{c}</div>)
           : <div className="dd-car-slide">{children}</div>}

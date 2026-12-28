@@ -28,7 +28,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
   const stock = sp.get("stock");
   const num = (k: string) => { const n = sp.get(k) ? Number(sp.get(k)) : NaN; return Number.isFinite(n) && n >= 0 ? n : undefined; };
   const source = flatVariants ? variantCards(products) : products;
-  const r = listFrom(source, categories, { category, q: sp.get("q") || undefined, sort: sp.get("sort") || undefined, inStock: stock === "in", outOfStock: stock === "out", min: num("min"), max: num("max"), brands: sp.getAll("brand"), goals: sp.getAll("goal") });
+  const r = listFrom(source, categories, { category, q: (sp.get("q") || "").slice(0, 60) || undefined, sort: sp.get("sort") || undefined, inStock: stock === "in", outOfStock: stock === "out", min: num("min"), max: num("max"), brands: sp.getAll("brand"), goals: sp.getAll("goal") });
   // «وصل حديثًا» (كل المنتجات مرتّبة بالأحدث) بيقف عند ٤٥ كارت — كل كارت منتج
   // بيشوفه ويقدر يدوس عليه.
   // حد الأحدث للعرض غير المفلتر بس: أي فلتر (ماركة/هدف/مخزون/سعر) يلغيه

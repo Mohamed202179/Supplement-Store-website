@@ -15,7 +15,7 @@ import VariantImg from "@/components/VariantImg";
 // صورة المنتجات اللي جواه، شارة الخصم بالنسبة، اسم الباكدج، صف لكل منتج بسعره،
 // والإجمالي جنب السعر القديم المشطوب، وزرار سلة دايرة على الشمال.
 // الضغط على الصورة أو الاسم يفتح صفحة الباكدج، وزرار السلة بيضيفه من غير ما يفتح حاجة.
-export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
+export default function BundleCard({ b, lang, priority = false }: { b: SiteBundle; lang: Lang; priority?: boolean }) {
   const cart = useCart();
   const ar = lang === "ar";
   const name = ar ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
@@ -63,9 +63,9 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
           <span className="dd-bc-badge">{ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>
         )}
         {art ? (
-          <VariantImg src={art} size="card" sizes="(min-width: 768px) 480px, 100vw" alt="" eager className="dd-bc-art" />
+          <VariantImg src={art} size="card" sizes="(min-width: 768px) 480px, 100vw" alt="" priority={priority} eager className="dd-bc-art" />
         ) : (
-          <BundleArt items={b.items} />
+          <BundleArt items={b.items} priority={priority} />
         )}
         {out && <span className="dd-bc-out">{ar ? "نفد المخزون" : "Sold out"}</span>}
       </Link>

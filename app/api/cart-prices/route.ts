@@ -2,6 +2,7 @@
 // الحقيقي لو العرض بدأ أو خلص وهي مفتوحة.
 import { NextResponse } from "next/server";
 import { currentPrices, currentBundles, currentVariantStock } from "@/lib/currentPrices";
+import { readJsonLimited } from "@/lib/limitedBody";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +18,8 @@ const fail = (status: number) =>
   );
 
 export async function POST(req: Request) {
-  const declaredLength = Number(req.headers.get("content-length") ?? 0);
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) return fail(413);
-  const body = (await req.json().catch(() => null)) as { ids?: unknown; bundleIds?: unknown } | null;
+  // حد بايتات فعلي بالبث، مش Content-Length المعلن بس.
+  const body = (await readJsonLimited(req, MAX_BODY_BYTES)) as { ids?: unknown; bundleIds?: unknown } | null;
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400);
   if ((body.ids !== undefined && !Array.isArray(body.ids)) || (body.bundleIds !== undefined && !Array.isArray(body.bundleIds))) {
     return fail(400);

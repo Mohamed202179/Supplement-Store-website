@@ -50,6 +50,9 @@ export default function CheckoutClient() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  // لقطة طريقة/حساب التحويل اللي اتبعتت فعلًا: شاشة النجاح تعرضها هي،
+  // مش الاختيار الحالي لو اتغير أثناء الإرسال أو الإعدادات اتبدلت بعده.
+  const [placedPay, setPlacedPay] = useState<{ method: PaymentMethod; account: string } | null>(null);
   // الطلب اتسجل بس ربطه بالحساب فشل: تنبيه في شاشة النجاح بدل ما العميل
   // يكتشف بنفسه إنه مش ظاهر في «طلباتي».
   const [placedUnlinked, setPlacedUnlinked] = useState(false);
@@ -165,6 +168,7 @@ export default function CheckoutClient() {
   }, [methodsKey]);
 
   async function applyCoupon() {
+    if (sending) return;
     const code = couponInput.trim();
     setCouponMsg("");
     if (!code) { couponSeq.current++; setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
@@ -225,7 +229,7 @@ export default function CheckoutClient() {
           {placed.state === "awaiting_transfer" && (
             <div className="mb-4 rounded-lg bg-white p-4 text-sm text-neutral-800">
               {ar ? "حوّل المبلغ على " : "Transfer to "}
-              <b>{method === "instapay" ? settings.instapay : settings.vodafoneCash}</b>
+              <b>{placedPay?.account || (placedPay?.method === "instapay" ? settings.instapay : settings.vodafoneCash)}</b>
               {ar ? " وابعت صورة التحويل على واتساب عشان نأكد الطلب." : " and send the receipt on WhatsApp to confirm."}
             </div>
           )}
@@ -251,7 +255,7 @@ export default function CheckoutClient() {
     );
   }
 
-  if (c.lines.length === 0) return <div className="container-x py-24 text-center"><p className="mb-4 font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>;
+  if (c.lines.length === 0) return <div className="container-x py-24 text-center"><h1 className="mb-4 text-3xl font-black">{tr("checkout", lang)}</h1><p className="mb-4 font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>;
 
   const steps = [ar ? "بيانات التوصيل" : "Delivery details", ar ? "الدفع" : "Payment"];
 
@@ -267,6 +271,8 @@ export default function CheckoutClient() {
       return;
     }
     const sentLines = c.lines.map((l) => ({ variantId: l.variantId, qty: l.qty }));
+    const sentMethod = method;
+    const sentAccount = method === "instapay" ? settings.instapay : method === "vodafone_cash" ? settings.vodafoneCash : "";
     setSending(true);
     // مفتاح الطلب مربوط بمحتوى المحاولة: لو السلة/البيانات/الدفع اتغيروا بعد
     // محاولة فاشلة، مفتاح جديد — عشان ما يرجعش طلب قديم بـ duplicate ويتمسح
@@ -360,6 +366,7 @@ export default function CheckoutClient() {
         setError(ar ? "مش متأكدين إن الطلب وصل ولا لأ. ما تكررش الطلب قبل ما تتأكد مننا أو من «طلباتي»." : "We could not confirm whether your order went through. Please do not place it again before checking with us or in “My orders”.");
         return;
       }
+      setPlacedPay({ method: sentMethod, account: sentAccount });
       setPlaced(ord);
       setPlacedUnlinked(Boolean(session) && j.linked === false);
       // الطلب اتأكد: مفتاح المحاولة وكوبونها ما يتلقطوش في طلب جديد.
@@ -439,7 +446,7 @@ export default function CheckoutClient() {
               <div className="rounded-xl border bg-white p-5 text-sm">
                 <div className="mb-2 flex items-center justify-between font-bold">
                   <span>{ar ? "التوصيل إلى" : "Deliver to"}</span>
-                  <button type="button" className="text-brand-600 underline" onClick={() => setStep(1)}>{ar ? "تعديل" : "Edit"}</button>
+                  <button type="button" className="text-brand-600 underline" disabled={sending} onClick={() => setStep(1)}>{ar ? "تعديل" : "Edit"}</button>
                 </div>
                 <p>{form.name} · <span dir="ltr">{form.phone}</span></p>
                 <p className="text-neutral-600">{[GOVERNORATES.find((g) => g.ar === form.governorate)?.[lang] ?? form.governorate, form.city, form.address].filter(Boolean).join(" — ")}</p>
@@ -465,7 +472,7 @@ export default function CheckoutClient() {
                 )}
                 {methods.map((m) => (
                   <label key={m} className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 ${method === m ? "border-brand-600 bg-brand-50" : "border-neutral-200"}`}>
-                    <input type="radio" name="pm" className="mt-1" checked={method === m} onChange={() => { setMethod(m); setReference(""); }} />
+                    <input type="radio" name="pm" className="mt-1" disabled={sending} checked={method === m} onChange={() => { setMethod(m); setReference(""); }} />
                     <span className="flex-1">
                       <span className="flex items-center gap-2 font-bold">
                         {m === "instapay" ? <Wallet size={16} /> : m === "vodafone_cash" ? <Banknote size={16} /> : <Truck size={16} />}
@@ -493,7 +500,7 @@ export default function CheckoutClient() {
               {method && method !== "cod" && (
                 <div className="space-y-2 rounded-xl border-2 border-brand-100 bg-brand-50/40 p-4">
                   <p className="text-sm font-bold">{ar ? "بعد ما تحوّل، قولنا إنك دفعت" : "Once you have transferred, tell us you paid"}</p>
-                  <input name="transfer-reference" maxLength={120} autoComplete="off" aria-label={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} />
+                  <input name="transfer-reference" maxLength={120} autoComplete="off" disabled={sending} aria-label={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={ar ? "رقم عملية التحويل (اختياري)" : "Transfer reference (optional)"} />
                   <p className="text-xs text-neutral-600">
                     {ar ? "الطلب بيتسجل «بانتظار تأكيد الدفع» لحد ما نتأكد من التحويل، وبعدها بنجهّزه."
                         : "The order is held as awaiting payment until we confirm the transfer, then we prepare it."}
@@ -531,7 +538,7 @@ export default function CheckoutClient() {
                 {l.maxQty === 0 && (
                   <span className="mt-1 flex items-center gap-2">
                     <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-700">{ar ? "غير متاح حاليًا" : "Currently unavailable"}</span>
-                    <button type="button" className="text-[11px] font-bold text-red-700 underline" onClick={() => c.remove(l.variantId)}>{ar ? "شيله من السلة" : "Remove from cart"}</button>
+                    <button type="button" className="text-[11px] font-bold text-red-700 underline" disabled={sending} onClick={() => c.remove(l.variantId)}>{ar ? "شيله من السلة" : "Remove from cart"}</button>
                   </span>
                 )}
               </span>
@@ -545,8 +552,8 @@ export default function CheckoutClient() {
           )}
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           <div className="flex gap-2">
-            <input name="coupon" maxLength={40} autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if (coupon && v.trim() !== coupon.code) { couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
-            <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
+            <input name="coupon" maxLength={40} autoComplete="off" disabled={checking || sending} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if (coupon && v.trim() !== coupon.code) { couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking || sending}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
           </div>
           {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
           {discount > 0 && <div className="flex justify-between text-green-700"><span>{ar ? "الخصم" : "Discount"}</span><b>-{money(discount, lang)}</b></div>}

@@ -16,9 +16,16 @@ export default function DdBrands({ lang, logos, brands }: Props) {
   // قايمة محفوظة فاضية = مفيش شريط (المالك حذف الكل)؛ الافتراضية بس
   // لما مفيش قايمة أصلًا.
   const list = (logos === undefined ? DEFAULT_BRAND_LOGOS : logos).filter(Boolean);
-  const [dx, setDx] = useState(0);
+  // السحب بيكتب transform مباشرة بدل setState يعيد رندر ٤٠ لوجو مع كل
+  // حركة، وعرض الشريط بيتماس مرة عند بداية السحب مش مع كل حركة.
+  const dragEl = useRef<HTMLDivElement>(null);
+  const dxRef = useRef(0);
   const [dragging, setDragging] = useState(false);
-  const start = useRef({ x: 0, base: 0, moved: false });
+  const start = useRef({ x: 0, base: 0, moved: false, limit: 1200, width: 0 });
+  const applyDx = (px: number) => {
+    dxRef.current = px;
+    if (dragEl.current) dragEl.current.style.transform = `translateX(${px}px)`;
+  };
   const draggingRef = useRef(false);
   if (!list.length) return null;
 
@@ -59,11 +66,12 @@ export default function DdBrands({ lang, logos, brands }: Props) {
       <h2 className="dd-bs-head">{ar ? "تسوق حسب الماركة" : "Shop by brand"}</h2>
       <div className="dd-bm">
         <div
+          ref={dragEl}
           className={`dd-bm-drag${dragging ? " is-dragging" : ""}`}
-          style={{ transform: `translateX(${dx}px)` }}
           onDragStart={(e) => e.preventDefault()}
           onPointerDown={(e) => {
-            start.current = { x: e.clientX, base: dx, moved: false };
+            const w = (e.currentTarget as HTMLElement).scrollWidth || 1200;
+            start.current = { x: e.clientX, base: dxRef.current, moved: false, limit: Math.max(300, w / 2), width: w / 2 };
             draggingRef.current = true;
             setDragging(true);
             // الالتقاط بيحصل بس بعد ما السحب يبدأ فعلًا: الالتقاط من أول
@@ -77,11 +85,11 @@ export default function DdBrands({ lang, logos, brands }: Props) {
               (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
             }
             // حد للسحب: نص عرض الشريط، عشان اللوجوهات ما تترميش بره الشاشة
-            const limit = Math.max(300, ((e.currentTarget as HTMLElement).scrollWidth || 1200) / 2);
-            setDx(Math.max(-limit, Math.min(limit, start.current.base + d)));
+            const limit = start.current.limit;
+            applyDx(Math.max(-limit, Math.min(limit, start.current.base + d)));
           }}
-          onPointerUp={(e) => { draggingRef.current = false; setDragging(false); const w = (e.currentTarget as HTMLElement).scrollWidth / 2; if (w > 0) setDx((d) => d % w); }}
-          onPointerCancel={(e) => { draggingRef.current = false; setDragging(false); const w = (e.currentTarget as HTMLElement).scrollWidth / 2; if (w > 0) setDx((d) => d % w); }}
+          onPointerUp={() => { draggingRef.current = false; setDragging(false); const w = start.current.width; if (w > 0) applyDx(dxRef.current % w); }}
+          onPointerCancel={() => { draggingRef.current = false; setDragging(false); const w = start.current.width; if (w > 0) applyDx(dxRef.current % w); }}
           // السحب مش بيفتح لينك: بنلغي ضغطة السحب مرة واحدة بس، وضغطة
           // الكيبورد (detail=0) ما بتتلغيش أبدًا. الإزاحة بتتطبّع modulo
           // عرض مجموعة واحدة عند الرفع، فالشريط ما يبانش فاضي واللفة متماثلة.

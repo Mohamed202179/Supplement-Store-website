@@ -23,7 +23,7 @@ function parseCart(rawText: string | null): CartLine[] {
   try {
     const raw = JSON.parse(rawText || "[]");
     const merged = new Map<string, CartLine>();
-    if (Array.isArray(raw)) for (const l of raw.slice(0, 50)) {
+    if (Array.isArray(raw)) for (const l of raw.slice(0, 500)) {
       if (!l || typeof l.variantId !== "string" || !l.variantId || l.variantId.length > 64) continue;
       if (!Number.isFinite(l.price) || l.price < 0 || l.price > 1000000) continue;
       if (!Number.isInteger(l.qty) || l.qty <= 0) continue;
@@ -43,7 +43,8 @@ function parseCart(rawText: string | null): CartLine[] {
       merged.set(line.variantId, prev ? { ...prev, qty: prev.maxQty === 0 ? Math.min(qtyCap, prev.qty + line.qty) : Math.min(qtyCap, prev.maxQty ?? qtyCap, prev.qty + line.qty) } : line);
     }
     let bundles = 0;
-    return [...merged.values()].filter((l) => !l.bundleId || ++bundles <= BUNDLE_LINES_CAP);
+    // القص بعد التحقق والدمج: سطور تالفة في الأول ما تدفعش سطور صالحة للضياع.
+    return [...merged.values()].filter((l) => !l.bundleId || ++bundles <= BUNDLE_LINES_CAP).slice(0, 50);
   } catch { return []; }
 }
 

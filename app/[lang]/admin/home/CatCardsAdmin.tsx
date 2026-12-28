@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { adminRpc, adminUploadImage } from "@/lib/admin";
 import { DD_CAT_CARDS_KEY, parseDdCatCards, serializeDdCatCards, seedCatCards, type DdCatCard } from "@/lib/ddCatCards";
+import { corruptJsonArray, CORRUPT_MSG } from "@/lib/corruptJson";
 
 type Cat = { slug: string; name: string };
 
@@ -11,6 +12,7 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
   ar: boolean; token: string; cats: Cat[]; imgs: Record<string, string>; initial: string;
 }) {
   const saved = parseDdCatCards(initial);
+  const corrupt = corruptJsonArray(initial);
   const [cards, setCards] = useState<DdCatCard[]>(
     saved.length
       ? saved
@@ -59,6 +61,7 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
     } finally { setBusy(""); }
   }
   async function save(list: DdCatCard[]): Promise<boolean> {
+    if (corrupt) { setErr(ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en); return false; }
     // كارت من غير اسم (عربي وإنجليزي) بيقع من قراءة الموقع بصمت، فمنع حفظه
     // أوضح من حفظ يختفي. والهدف الفاضي نفس الحكاية.
     if (list.some((c) => !(c.name_ar.trim() || c.name_en.trim()) || !c.target.trim())) {

@@ -4,7 +4,7 @@
 // مفيش خانات نص ولا أي إعداد تاني. كل حركة بتتحفظ على طول في إعدادات الموقع
 // (نفس مفتاح ui_brand_logos) بالترتيب اللي انت شايفه، والشريط في الرئيسية بيقرا
 // نفس القايمة. الرفع نفس رفع المنتجات (adminUploadImage) ونفس التخزين.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Plus, Trash2, Upload } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { useAdminPreviewValues } from "@/components/AdminPreview";
@@ -12,6 +12,7 @@ import { adminRpc, adminUploadImage, type AdminSession } from "@/lib/admin";
 import { Card, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
 import { DEFAULT_BRAND_LOGOS, parseBrandLogos } from "@/lib/brandLogos";
 import { brand } from "@/lib/brand";
+import { corruptJsonArray, corruptJsonObject, CORRUPT_MSG } from "@/lib/corruptJson";
 
 // مطابقة اسم ملف اللوجو باسم ماركة في الكتالوج: بتقبل بس المطابقة النضيفة
 // (نفس الاسم بعد شيل الشرطات والمسافات وحالة الحروف)، ولو الاسم متكرر بصيغتين
@@ -37,6 +38,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [brands, setBrands] = useState<string[]>([]);
   useAdminPreviewValues(logos ? { ui_brand_logos: JSON.stringify(logos), ui_brand_logo_brands: JSON.stringify(map) } : null);
   const [busy, setBusy] = useState<string>("");
+  // مرآة أحدث حالة: عملية بتخلص بعد رفع طويل تبني على أحدث قايمة/خريطة،
+  // مش لقطة وقت الضغط، فما تمسحش مطابقة تلقائية أو تعديل وصل في النص.
+  const stateRef = useRef({ logos, map });
+  stateRef.current = { logos, map };
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
@@ -46,6 +51,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => {
         if (!live) return;
+        // JSON محفوظ تالف مش «مفيش حاجة»: قفل الحفظ بدل كتابة الافتراضية فوقه.
+        if (corruptJsonArray(v?.ui_brand_logos ?? v?.brand_logos) || corruptJsonObject(v?.ui_brand_logo_brands)) {
+          setLoadFailed(true); setError(ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en); return;
+        }
         // مفيش حاجة محفوظة = بنبدأ بقايمة اللوجوهات الافتراضية، وأي تعديل بيحفظ القايمة كلها.
         const list = v?.ui_brand_logos === undefined && v?.brand_logos === undefined ? DEFAULT_BRAND_LOGOS : parseBrandLogos(v?.ui_brand_logos ?? v?.brand_logos);
         setLogos(list);
@@ -85,7 +94,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   // المطابقة التلقائية: بتتطبق على اللوجوهات اللي لسه ملهاش اختيار، وبتتحفظ مع أول حفظ.
   useEffect(() => {
-    if (!logos || !brands.length) return;
+    if (!logos || !brands.length || busy) return;
     setMap((cur) => {
       const next = { ...cur };
       let changed = false;
@@ -96,7 +105,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       }
       return changed ? next : cur;
     });
-  }, [logos, brands]);
+  }, [logos, brands, busy]);
 
   async function save(next: string[], nextMap: Record<string, string> = map) {
     await adminRpc("web_admin_settings_save", { p_values: { ui_brand_logos: JSON.stringify(next), ui_brand_logo_brands: JSON.stringify(nextMap) } }, session.token, ar);
@@ -106,7 +115,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   // اختيار ماركة للوجو (أو فصله): بيتحفظ على طول، وبيغلب أي مطابقة تلقائية.
   async function pickBrand(url: string, value: string) {
-    if (!logos) return;
+    if (!logos || busy) return;
     const nextMap = { ...map };
     if (value) nextMap[url] = value; else delete nextMap[url];
     setBusy(`b${url}`); setError(""); setSaved(false);
@@ -117,12 +126,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   // تغيير صورة: نفس المكان في الترتيب، صورة جديدة.
   async function replace(i: number, file: File | undefined) {
-    if (!file || !logos) return;
+    if (!file || !logos || busy) return;
     setBusy(`r${i}`); setError(""); setSaved(false);
     try {
       const url = await adminUploadImage(file, "brands", session.token);
-      const next = logos.map((u, k) => (k === i ? url : u));
-      await save(next);
+      const cur = stateRef.current.logos ?? logos;
+      const next = cur.map((u, k) => (k === i ? url : u));
+      await save(next, stateRef.current.map);
     } catch (e: any) {
       setError(e?.message || "error");
     } finally { setBusy(""); }
@@ -130,18 +140,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   // إضافة صورة زيادة: آخر الشريط.
   async function add(file: File | undefined) {
-    if (!file || !logos) return;
+    if (!file || !logos || busy) return;
     setBusy("add"); setError(""); setSaved(false);
     try {
       const url = await adminUploadImage(file, "brands", session.token);
-      await save([...logos, url]);
+      await save([...(stateRef.current.logos ?? logos), url], stateRef.current.map);
     } catch (e: any) {
       setError(e?.message || "error");
     } finally { setBusy(""); }
   }
 
   async function remove(i: number) {
-    if (!logos) return;
+    if (!logos || busy) return;
     setBusy(`d${i}`); setError(""); setSaved(false);
     try {
       await save(logos.filter((_, k) => k !== i));
@@ -169,7 +179,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {logos.map((url, i) => {
-            const working = busy === `r${i}` || busy === `d${i}`;
+            const working = busy !== "";
             return (
               <div key={`${url}-${i}`} className="rounded-lg border border-neutral-200 p-2">
                 <span className="grid h-16 place-items-center overflow-hidden rounded-md bg-neutral-50 px-2">
@@ -189,7 +199,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                 <select
                   className="input mt-2 w-full py-1 text-xs"
                   value={map[url] ?? ""}
-                  disabled={busy === `b${url}`}
+                  disabled={busy !== ""}
                   onChange={(e) => void pickBrand(url, e.target.value)}
                   title={ar ? "الضغط على اللوجو يفتح منتجات الماركة دي" : "Tapping the logo opens this brand"}
                 >
@@ -208,7 +218,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                 {!logos.length && <ImageIcon size={14} className="text-neutral-300" />}
               </>
             )}
-            <input type="file" accept="image/*" className="hidden" disabled={busy === "add"}
+            <input type="file" accept="image/*" className="hidden" disabled={busy !== ""}
               onChange={(e) => { void add(e.target.files?.[0]); e.currentTarget.value = ""; }} />
           </label>
         </div>

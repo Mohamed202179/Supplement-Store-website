@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { LogOut, Package, User, AlertCircle, Check } from "lucide-react";
@@ -66,7 +66,7 @@ export default function AccountPage() {
   useEffect(() => {
     (async () => {
       // رابط التأكيد أو إعادة التعيين بيرجّع التوكن في العنوان.
-      const h = takeHashSession();
+      const h = await takeHashSession();
       if (h?.type === "recovery") {
         setRecovery(true); setSignedIn(true); setReady(true);
         return;
@@ -89,9 +89,15 @@ export default function AccountPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // رقم جيل لكل تحديث: نتيجة تحديث قديم (بعد خروج أو دخول حساب تاني)
+  // ما ترجعش تعبّي بيانات الحساب السابق فوق الشاشة.
+  const refreshGen = useRef(0);
   async function refresh() {
+    const gen = ++refreshGen.current;
+    const owner = loadCustomer()?.email ?? "";
     // كل مصدر لوحده: فشل البروفايل ما يوقفش بيانات الحساب ولا الطلبات.
     const [pRes, uRes, oRes] = await Promise.allSettled([loadProfile(), loadAuthUser(), loadMyOrders()]);
+    if (gen !== refreshGen.current || (loadCustomer()?.email ?? "") !== owner) return;
     const p = pRes.status === "fulfilled" ? pRes.value : null;
     const u = uRes.status === "fulfilled" ? uRes.value : null;
     setEmailShown(p?.email || u?.email || "");
@@ -109,6 +115,7 @@ export default function AccountPage() {
             try {
               const r = await fetch("/api/offer/", { method: "POST", headers: { Authorization: `Bearer ${s.access_token}` }, signal: ctrl.signal });
               const j = await r.json().catch(() => null);
+              if (gen !== refreshGen.current || (loadCustomer()?.email ?? "") !== owner) return;
               if (j?.ok && typeof j.code === "string") setOfferCode(j.code);
             } finally { clearTimeout(timer); }
           } catch { /* الكود ما يظهرش لو الطلب فشل، وباقي الحساب شغال */ }
@@ -203,6 +210,7 @@ export default function AccountPage() {
   }
 
   async function doLogout() {
+    refreshGen.current++;
     await signOut();
     setSignedIn(false); setOrders(null); setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" }); setEmailShown("");
     // الخروج ما يسيبش بيانات الدخول في النموذج (جهاز مشترك): الباسورد
@@ -235,7 +243,7 @@ export default function AccountPage() {
     finally { setBusy(false); }
   }
 
-  if (!ready) return <div role="status" aria-busy="true" className="container-x py-24 text-center text-neutral-500">{ar ? "جاري التحميل…" : "Loading…"}</div>;
+  if (!ready) return <div role="status" aria-busy="true" className="container-x py-24 text-center text-neutral-500"><h1 className="mb-4 text-3xl font-black text-neutral-900">{ar ? "حسابي" : "My account"}</h1>{ar ? "جاري التحميل…" : "Loading…"}</div>;
 
   if (recovery) {
     return (

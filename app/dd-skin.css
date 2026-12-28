@@ -216,7 +216,7 @@
   background: rgba(20, 18, 58, .25); transition: width .3s ease, background .3s ease;
 }
 /* منطقة لمس ٤٠px حوالين النقطة من غير ما الشكل يكبر */
-.dd-dot::after { content: ""; position: absolute; inset: -16px -10px; }
+.dd-dot::after { content: ""; position: absolute; inset: -16px -4px; }
 .dd-dot.on { width: 26px; background: var(--brand-600); }
 
 /* الشريحة التالتة — اتجاه «اختر هدفك» (اختيار المالك 2026-12-26):
@@ -253,7 +253,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
   stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 .dd-pick-tile b { font-size: 20px; font-weight: 900; line-height: 1.5; }
-.dd-pick-tile small { color: #7a7a92; font-size: 13.5px; font-weight: 700; line-height: 1.6; }
+.dd-pick-tile small { color: #5f6076; font-size: 13.5px; font-weight: 700; line-height: 1.6; }
 .dd-pick-cta { margin-top: 24px; display: flex; align-items: center; gap: 16px; }
 .dd-pick-cta small { color: #6a6a84; font-size: 14px; font-weight: 700; }
 .dd-pick-wa { border-radius: 999px; padding: 14px 32px; font-size: 17px; }
@@ -858,7 +858,7 @@ a.dd-pc-btn { text-decoration: none; }
 
 /* صفحة التواصل: أيقونة ولينك واتساب */
 [data-brand="daily_dose"] .dd-wa-ico { color: #25D366; }
-[data-brand="daily_dose"] a.dd-wa-link { color: #128C7E; }
+[data-brand="daily_dose"] a.dd-wa-link { color: #0b6e5f; }
 [data-brand="daily_dose"] a.dd-wa-link:hover { color: #1DA851; }
 
 /* تبديل اللغة في أول القائمة الجانبية: بيل هادي (كرة أرضية + اسم اللغة اللي هتروح لها) */
@@ -1059,7 +1059,7 @@ a.dd-pc-btn { text-decoration: none; }
 .dd-deal-name { margin: 0; font-size: clamp(1.5rem, 3.4vw, 3rem); font-weight: 900; line-height: 1.3; }
 .dd-deal-prices { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; }
 .dd-deal-new { font-size: clamp(1.6rem, 3.2vw, 2.7rem); font-weight: 900; color: #2A28A0; }
-.dd-deal-old { font-size: 1.15rem; font-weight: 700; color: #8a8aa3; }
+.dd-deal-old { font-size: 1.15rem; font-weight: 700; color: #62637c; }
 .dd-deal-rule { height: 1px; background: linear-gradient(90deg, transparent, rgba(42, 40, 160, .45), transparent); }
 .dd-deal-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
 .dd-deal-sub { font-size: 13.5px; font-weight: 700; color: #5a5b78; }

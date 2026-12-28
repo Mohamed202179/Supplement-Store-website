@@ -24,17 +24,25 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  async function load() {
-    setErr("");
+  async function load(): Promise<boolean> {
     try {
       const c = await adminRpc<Coupon[]>("web_admin_coupons", {}, session.token, ar);
       setRows(Array.isArray(c) ? c : []);
-    } catch (e: any) { setErr(e?.message || "error"); setRows([]); }
+      setLoadFailed(false);
+      return true;
+    } catch (e: any) {
+      // فشل التحميل مش «مفيش كوبونات»: الإنشاء/التبديل/الحذف مقفولين
+      // لحد نجاح القراءة، عشان كود موجود ما يتكتبش فوقه من غير ما يبان.
+      setErr(e?.message || "error"); setLoadFailed(true);
+      return false;
+    }
   }
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session.token]);
 
   async function save() {
+    if (loadFailed) { setErr(ar ? "الكوبونات ما اتحمّلتش، فالإضافة مقفولة لحد ما نقراها. حدّث الصفحة وحاول تاني." : "Coupons did not load, so adding is locked until they do. Refresh and try again."); return; }
     // تحقق واضح قبل الإرسال: كود فاضي أو قيمة غلط ما توصلش لقاعدة البيانات أصلًا.
     // دلالة التواريخ وسياسة استبدال كود موجود قرارات منفصلة ما اتلمستش هنا.
     const code = form.code.trim();
@@ -58,11 +66,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_starts_at: form.starts_at || null, p_ends_at: form.ends_at || null,
         p_is_active: true, p_original_code: null,
       }, session.token, ar);
-      setOk(true); setForm(EMPTY); await load();
+      setOk(true); setForm(EMPTY);
+      if (!(await load())) setErr(ar ? "الكوبون اتضاف، بس إعادة تحميل القايمة فشلت — ما تضيفهوش تاني، حدّث الصفحة." : "The coupon was added, but reloading the list failed — do not add it again, refresh the page.");
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
   }
 
   async function remove(code: string) {
+    if (loadFailed) return;
     if (!confirm(ar ? `تحذف الكوبون ${code}؟` : `Delete coupon ${code}?`)) return;
     setBusy(true); setErr("");
     try { await adminRpc("web_admin_coupon_delete", { p_code: code }, session.token, ar); await load(); }
@@ -70,12 +80,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }
 
   async function toggle(c: Coupon) {
+    if (loadFailed) return;
     setBusy(true); setErr("");
     try {
+      // إعادة قراءة قبل التبديل: القيم والحد والتواريخ من أحدث صف،
+      // مش لقطة الشاشة، فتعديل من تبويب تاني ما يرجعش لقيم قديمة.
+      const fresh = await adminRpc<Coupon[]>("web_admin_coupons", {}, session.token, ar);
+      const cur = (Array.isArray(fresh) ? fresh : []).find((x) => x.code === c.code);
+      if (!cur) { setErr(ar ? "الكوبون ده ما بقاش موجود — حدّث الصفحة." : "That coupon no longer exists — refresh the page."); await load(); return; }
       await adminRpc("web_admin_coupon_save", {
-        p_code: c.code, p_kind: c.kind, p_value: Number(c.value), p_min_total: Number(c.min_total),
-        p_max_uses: c.max_uses, p_starts_at: c.starts_at, p_ends_at: c.ends_at,
-        p_is_active: !c.is_active, p_original_code: c.code,
+        p_code: cur.code, p_kind: cur.kind, p_value: Number(cur.value), p_min_total: Number(cur.min_total),
+        p_max_uses: cur.max_uses, p_starts_at: cur.starts_at, p_ends_at: cur.ends_at,
+        p_is_active: !cur.is_active, p_original_code: cur.code,
       }, session.token, ar);
       await load();
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
@@ -110,12 +126,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         </div>
         {err && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{err}</p>}
         <div className="flex items-center gap-3">
-          <button className="btn btn-primary" onClick={save} disabled={busy}><Plus size={16} />{busy ? "…" : (ar ? "إضافة الكوبون" : "Add coupon")}</button>
+          <button className="btn btn-primary" onClick={save} disabled={busy || loadFailed}><Plus size={16} />{busy ? "…" : (ar ? "إضافة الكوبون" : "Add coupon")}</button>
           {ok && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتضاف" : "Added"}</span>}
         </div>
       </div>
 
-      {!rows ? <div className="py-10 text-center text-neutral-400"><Loader2 className="mx-auto animate-spin" /></div> : rows.length === 0 ? (
+      {loadFailed ? (
+        <p className="rounded-xl border border-dashed border-red-300 p-8 text-center text-sm font-bold text-red-700">{ar ? "مش قادرين نحمّل الكوبونات — الإضافة والتبديل والحذف مقفولين لحد ما تتحمّل." : "Could not load coupons — adding, toggling and deleting are locked until they load."}</p>
+      ) : !rows ? <div className="py-10 text-center text-neutral-400"><Loader2 className="mx-auto animate-spin" /></div> : rows.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-neutral-500">{ar ? "مفيش كوبونات." : "No coupons yet."}</p>
       ) : (
         <ul className="divide-y rounded-xl border">
@@ -130,10 +148,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                   {c.ends_at ? ` · ${ar ? "لحد" : "until"} ${String(c.ends_at).slice(0, 10)}` : ""}
                 </p>
               </div>
-              <button className={`rounded-full px-3 py-1 text-xs font-bold ${c.is_active ? "bg-green-100 text-green-800" : "bg-neutral-200 text-neutral-600"}`} onClick={() => toggle(c)} disabled={busy}>
+              <button className={`rounded-full px-3 py-1 text-xs font-bold ${c.is_active ? "bg-green-100 text-green-800" : "bg-neutral-200 text-neutral-600"}`} onClick={() => toggle(c)} disabled={busy || loadFailed}>
                 {c.is_active ? (ar ? "شغّال" : "Live") : (ar ? "متوقف" : "Paused")}
               </button>
-              <button className="text-neutral-500 hover:text-red-700" onClick={() => remove(c.code)} disabled={busy}><Trash2 size={16} /></button>
+              <button className="text-neutral-500 hover:text-red-700" onClick={() => remove(c.code)} disabled={busy || loadFailed}><Trash2 size={16} /></button>
             </li>
           ))}
         </ul>

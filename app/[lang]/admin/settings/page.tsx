@@ -1,7 +1,7 @@
 "use client";
 // Store settings the site reads: shipping price, free-shipping threshold,
 // the two transfer handles and the WhatsApp number.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -25,6 +25,13 @@ const PAY_TOGGLES = [
   { key: "ui_pay_cod", ar: "الدفع عند الاستلام", en: "Cash on delivery" },
 ];
 
+// أرقام عربية بتتقرا قبل التحقق، بدل ما تتحول لصفر أو تترفض وهي صح.
+const normDigits = (t: string) => t
+  .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+  .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+  .replace(/٫/g, ".")
+  .replace(/[\s,٬]/g, "");
+
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [values, setValues] = useState<Values | null>(null);
@@ -36,10 +43,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [mode, setMode] = useState<"guest" | "account" | null>(null);
   const [modeBusy, setModeBusy] = useState(false);
 
+  const loadedRef = useRef<Values | null>(null);
   useEffect(() => {
     let live = true;
     adminRpc<Values>("web_admin_settings", {}, session.token, ar)
-      .then((v) => { if (live) setValues(v || {}); })
+      .then((v) => { if (live) { loadedRef.current = v || {}; setValues(v || {}); } })
       .catch((e: any) => { if (live) setError(e?.message || "error"); });
     // وضع الشراء: بحساب ولا للزوار. لو ملف 11 لسه ما اتشغّلش، السطر بيختفي.
     adminRpc<string>("web_checkout_mode", {}, session.token, ar)
@@ -64,12 +72,56 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!values) return;
+    // تحقق شكلي قبل أي حفظ — رفض بس، من غير اختيار قيمة مكان المالك:
+    // شحن سالب أو غير رقمي، رقم محفظة/واتساب شكله مش رقم، أو حساب تحويل
+    // فيه مسافات، كلها بتقف هنا بدل ما تتعرض للعميل غلط. الفراغ زي ما هو
+    // (دلالته قرار المالك)، والقيم المحفوظة ما بتتغيرش من نفسها.
+    const bad = (arMsg: string, enMsg: string) => { setError(ar ? arMsg : enMsg); setSaved(false); };
+    for (const key of ["shipping_flat", "free_shipping_from"]) {
+      const raw = normDigits((values[key] ?? "").trim());
+      if (raw !== "" && (!/^\d+(\.\d+)?$/.test(raw) || Number(raw) < 0)) {
+        return bad("أرقام الشحن لازم تكون أرقام صفر أو أكتر — راجع خانات الشحن.", "Shipping figures must be numbers, zero or more — check the shipping fields.");
+      }
+    }
+    const voda = normDigits((values.vodafone_cash ?? "").trim()).replace(/[^0-9+]/g, "");
+    if (voda && !/^(\+?20)?0?1[0125][0-9]{8}$/.test(voda)) {
+      return bad("رقم فودافون كاش شكله مش رقم موبايل مصري — راجعه قبل الحفظ.", "The Vodafone Cash number does not look like an Egyptian mobile — check it before saving.");
+    }
+    const insta = (values.instapay_handle ?? "").trim();
+    if (insta && (/\s/.test(insta) || insta.length < 3)) {
+      return bad("حساب إنستا باي فيه مسافات أو قصير قوي — راجعه قبل الحفظ.", "The InstaPay handle has spaces or is too short — check it before saving.");
+    }
+    const wa = normDigits((values.whatsapp ?? "").trim()).replace(/[^0-9+]/g, "");
+    if (wa && !/^\+?\d{10,15}$/.test(wa)) {
+      return bad("رقم واتساب شكله مش رقم دولي صحيح — راجعه قبل الحفظ.", "The WhatsApp number does not look like a valid international number — check it before saving.");
+    }
+    // إطفاء كل طرق الدفع أو مسح رقم تحويل مفعّل: تأكيد صريح الأول.
+    const loaded = loadedRef.current ?? {};
+    const wasOn = (k: string) => (loaded[k] ?? "").trim().toLowerCase() === "on";
+    const nowOn = (k: string) => (values[k] ?? "").trim().toLowerCase() === "on";
+    const allOffNow = PAY_TOGGLES.every((t) => !nowOn(t.key));
+    const anyWasOn = PAY_TOGGLES.some((t) => wasOn(t.key));
+    const clearedHandle =
+      (wasOn("ui_pay_instapay") && (loaded.instapay_handle ?? "").trim() && !insta) ||
+      (wasOn("ui_pay_vodafone_cash") && (loaded.vodafone_cash ?? "").trim() && !voda);
+    if ((allOffNow && anyWasOn) || clearedHandle) {
+      const msg = ar
+        ? "كده العميل مش هيلاقي طريقة دفع جاهزة في صفحة الدفع. متأكد إنك عايز تحفظ كده؟"
+        : "Customers will have no ready payment method at checkout. Save anyway?";
+      if (!confirm(msg)) return;
+    }
     setBusy(true); setError("");
     try {
       const payload: Values = {};
       for (const f of FIELDS) payload[f.key] = values[f.key] ?? "";
+      // أرقام الشحن/الواتساب بتتحفظ بأرقام لاتينية عشان حساب الموقع يقراها؛
+      // القيمة نفسها ما بتتغيرش.
+      payload.shipping_flat = normDigits(payload.shipping_flat.trim());
+      payload.free_shipping_from = normDigits(payload.free_shipping_from.trim());
+      if (wa) payload.whatsapp = wa.replace(/^\+/, "");
       for (const t of PAY_TOGGLES) payload[t.key] = (values[t.key] ?? "").trim().toLowerCase() === "on" ? "on" : "off";
       await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
+      loadedRef.current = { ...(loadedRef.current ?? {}), ...payload };
       setSaved(true);
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
   }

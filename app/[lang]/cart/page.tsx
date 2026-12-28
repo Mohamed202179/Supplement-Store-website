@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getSiteContent } from "@/lib/site";
 import { t } from "@/lib/format";
 import type { Lang } from "@/lib/types";
+import { pageAlternates } from "@/lib/seo";
 
 // عنوان تبويب مخصص للصفحة بدل عنوان الرئيسية العام، وnoindex زي ما كان.
 // اسم المتجر من إعدادات الأدمن زي باقي الصفحات، مش ثابت في الكود —
@@ -13,6 +14,7 @@ export async function generateMetadata({ params }: { params: { lang: string } })
     title: `${lang === "ar" ? "سلة التسوق" : "Cart"} | ${t(site.storeName, lang)}`,
     openGraph: { title: `${lang === "ar" ? "سلة التسوق" : "Cart"} | ${t(site.storeName, lang)}` },
     twitter: { title: `${lang === "ar" ? "سلة التسوق" : "Cart"} | ${t(site.storeName, lang)}` },
+    alternates: pageAlternates(lang, "cart"),
     robots: { index: false, follow: false },
   };
 }

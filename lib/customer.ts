@@ -61,7 +61,7 @@ function accountRedirect(lang: string, kind: "confirmed" | "reset"): string {
 // بنحوّله لجلسة عادية وبنشيله من العنوان.
 export type HashSessionResult = { type: string; email: string; error?: string; errorCode?: string };
 
-export function takeHashSession(): HashSessionResult | null {
+export async function takeHashSession(): Promise<HashSessionResult | null> {
   try {
     const h = window.location.hash?.replace(/^#/, "");
     if (!h) return null;
@@ -76,9 +76,6 @@ export function takeHashSession(): HashSessionResult | null {
     // أي hash حساب بيتنضف من العنوان دائمًا — نجاح أو خطأ أو نوع غير
     // مقبول — فالتوكنات ما تفضلش في شريط العنوان/السجل.
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    // رابط منتهي/مرفوض: بيرجع خطأ صريح تعرضه صفحة الحساب («الرابط انتهى،
-    // اطلب رسالة جديدة») بدل صمت يخلي العميل يخمّن. بيتحفظ كمان في
-    // sessionStorage عشان لو الصفحة اتعملها reload قبل العرض ما يضيعش.
     if (err || errCode) {
       const message = errDesc || errCode || err || "";
       try { window.sessionStorage.setItem("dd-auth-hash-error", JSON.stringify({ error: message, errorCode: errCode })); } catch { /* ignore */ }
@@ -86,18 +83,44 @@ export function takeHashSession(): HashSessionResult | null {
       return { type: "error", email: "", error: message, errorCode: errCode };
     }
     if (!at || !rt) return null;
-    const type = p.get("type") || "signup";
+    // نوع الرابط لازم يبقى معلن ومقبول: غيابه ما بقاش بيتعامل كتأكيد حساب،
+    // عشان رابط مصنوع يدويًا ما يثبّتش جلسة بصمت.
+    const type = p.get("type") || "";
     if (!["signup", "recovery", "invite", "magiclink", "email_change"].includes(type)) {
       console.error("[dd-customer] auth link with unaccepted type was discarded");
       return { type: "error", email: "", error: "unaccepted_link_type", errorCode: "unaccepted_link_type" };
     }
+    // التحقق من صاحب التوكنات قبل أي حفظ: بنسأل Supabase عن المستخدم
+    // بالتوكن نفسه، والإيميل اللي يتحفظ هو اللي الخدمة رجّعته — مش اللي
+    // مكتوب في الرابط. فشل التحقق = مفيش جلسة بتتثبت، والجلسة القائمة
+    // (لو فيه) بتفضل زي ما هي.
+    let ownerEmail = "";
+    try {
+      const r = await fetch(`${URL_}/auth/v1/user`, {
+        headers: { apikey: KEY!, Authorization: `Bearer ${at}` },
+        signal: timeoutSignal(10000),
+      });
+      if (!r.ok) throw new Error("verify_failed");
+      const u = (await r.json().catch(() => null)) as { email?: unknown } | null;
+      ownerEmail = typeof u?.email === "string" ? u.email.trim() : "";
+      if (!ownerEmail) throw new Error("verify_failed");
+    } catch {
+      console.error("[dd-customer] auth link session could not be verified; not saved");
+      return { type: "error", email: "", error: "unverified_link", errorCode: "unverified_link" };
+    }
+    // إيميل معلن في الرابط ومختلف عن صاحب التوكنات: رابط ملعوب فيه، ما يتثبتش.
+    const claimed = (p.get("email") || "").trim().toLowerCase();
+    if (claimed && claimed !== ownerEmail.toLowerCase()) {
+      console.error("[dd-customer] auth link email does not match token owner; not saved");
+      return { type: "error", email: "", error: "unverified_link", errorCode: "unverified_link" };
+    }
     saveCustomer({
       access_token: at,
       refresh_token: rt,
-      email: p.get("email") || "",
+      email: ownerEmail,
       expires_at: Date.now() + Math.max(0, Number(p.get("expires_in") ?? 3600) - 60) * 1000,
     });
-    return { type, email: p.get("email") || "" };
+    return { type, email: ownerEmail };
   } catch { return null; }
 }
 
@@ -175,6 +198,10 @@ export async function signIn(email: string, password: string, ar: boolean): Prom
 export async function signOut(): Promise<void> {
   const s = loadCustomer();
   saveCustomer(null);
+  // بقايا جلسة الشراء ما تورّثش للي يدخل بعدها على نفس الجهاز/التبويب:
+  // كوبون الترحيب ومفتاح الطلب بيتمسحوا مع الخروج (السلة نفسها قرار منفصل).
+  try { window.sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+  try { window.sessionStorage.removeItem("dd-order-key"); } catch { /* ignore */ }
   if (!s) return;
   try {
     await fetch(`${URL_}/auth/v1/logout`, { method: "POST", headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}` }, signal: timeoutSignal(8000) });

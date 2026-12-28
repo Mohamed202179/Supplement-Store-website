@@ -1,7 +1,7 @@
 "use client";
 // Home page content: hero, announcement bar, the three figures, logo and brand colours.
 // Empty text falls back to the built-in copy; an empty figure number drops that figure.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -14,6 +14,7 @@ import { fillShippingNumbers, retokenizeShipping, type ShippingNumbers } from "@
 import { DD_SLIDE_IMAGES, DD_SLIDES_KEY, parseDdSlides, serializeDdSlides, type DdSlideText } from "@/lib/ddSlides";
 import type { Lang } from "@/lib/types";
 import CatCardsAdmin from "./CatCardsAdmin";
+import { corruptJsonArray, CORRUPT_MSG } from "@/lib/corruptJson";
 import { DD_CAT_CARDS_KEY } from "@/lib/ddCatCards";
 
 type Values = Record<string, string>;
@@ -90,10 +91,17 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // لسه ملف الـ SQL الجديد ما اتشغّلش: الزرار بيتعرض صح لكن حفظه محتاج الملف.
   const [needsSql, setNeedsSql] = useState<string[]>([]);
 
+  // كود/نسبة عرض الترحيب زي ما اتحمّلوا: المزامنة بتحصل بس لو اتغيروا
+  // في الشاشة دي فعلًا، فحفظ هيرو ما يرجّعش نسبة اتعدلت من شاشة الكوبونات.
+  const loadedOffer = useRef<{ code: string; percent: string } | null>(null);
   useEffect(() => {
     let live = true;
     adminRpc<Values>("web_admin_settings", {}, session.token, ar)
-      .then((v) => { if (live) setValues(v || {}); })
+      .then((v) => {
+        if (!live) return;
+        loadedOffer.current = { code: (v?.ui_offer_code ?? "").trim().toUpperCase(), percent: (v?.ui_offer_percent ?? "").trim() };
+        setValues(v || {});
+      })
       .catch((e: any) => { if (live) setError(e?.message || "error"); });
     adminRpc<{ categories?: { slug: string; name: string }[] }>("web_admin_links", {}, session.token, ar)
       .then((v) => { if (live) { setCats(v?.categories ?? []); setCatDataParts((n) => n + 1); } })
@@ -154,6 +162,27 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       setError(ar ? "كود عرض الترحيب أطول من ٤٠ حرف، وطلب الشراء هيرفضه. قصّره قبل الحفظ." : "The welcome offer code is longer than 40 characters and checkout will refuse it. Shorten it before saving.");
       return;
     }
+    // تحقق الكود والنسبة قبل أي حفظ لو اتغيروا هنا: نسبة صفر/١٠٠/سالبة/
+    // غير رقمية ما تتحفظش في الإعدادات وتسيب الكوبون على القديم بصمت،
+    // والكسر بيقف لحد قرار المالك (العرض بيقرب والخصم كان بياخد الكسر).
+    const normPct = (t: string) => t
+      .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+      .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+      .replace(/٫/g, ".").trim();
+    const offerChanged =
+      (values.ui_offer_code ?? "").trim().toUpperCase() !== (loadedOffer.current?.code ?? "") ||
+      normPct(values.ui_offer_percent ?? "") !== normPct(loadedOffer.current?.percent ?? "");
+    if (offerChanged && (values.ui_offer_code ?? "").trim()) {
+      const pct = Number(normPct(values.ui_offer_percent ?? ""));
+      if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) {
+        setError(ar ? "نسبة عرض الترحيب لازم تكون رقم أكبر من صفر وأقل من ١٠٠ قبل الحفظ." : "The welcome offer percent must be a number above zero and below 100 before saving.");
+        return;
+      }
+      if (!Number.isInteger(pct)) {
+        setError(ar ? "نسبة عرض الترحيب كسرية — اكتب نسبة صحيحة عشان اللي يتعرض للعميل يبقى اللي يتخصم بالظبط." : "The welcome offer percent is fractional — use a whole percent so what is shown is exactly what is deducted.");
+        return;
+      }
+    }
     setBusy(true); setError("");
     const base: Values = {};
     for (const k of [
@@ -166,6 +195,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     ]) base[k] = values[k] ?? "";
     // النص بيتخزن برمزه ({free} / {flat}) مش بالرقم اللي ظهر للعميل، فالحفظ
     // عمره ما بيجمّد الرقم جوه النص لو حد كتبه بين قوسين.
+    // شرائح محفوظة تالفة: ما نكتبش فوقها نسخة فاضية — المفتاح بيخرج من
+    // الحفظ والأصل يفضل زي ما هو لحد ما يتصلح من مصدره.
+    const slidesCorrupt = corruptJsonArray(values.ui_dd_slides_json);
+    if (slidesCorrupt) delete base.ui_dd_slides_json;
     base.announce_ar = retokenizeShipping(base.announce_ar, shipNums);
     base.announce_en = retokenizeShipping(base.announce_en, shipNums);
     // الزرار التاني: بيتحفظ مع نفس الزرار، ولو قاعدة البيانات لسه محتاجة ملف sql/14
@@ -188,7 +221,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     // النسبة اللي بيكتبها هنا هي نفسها اللي بتتخصم: بنحدّث كوبون بنفس الكود
     // على نفس النسبة، ولو الكوبون مش موجود بنعمله. مكان واحد بس يعدّل منه.
     const offerCode = (values.ui_offer_code ?? "").trim().toUpperCase();
-    const offerPercent = Number((values.ui_offer_percent ?? "").trim());
+    const offerPercent = Number((values.ui_offer_percent ?? "")
+      .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+      .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+      .replace(/٫/g, ".").trim());
     let failure: any = null;
     try {
       for (const a of attempts) {
@@ -210,26 +246,43 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       // حفظ محتوى الرئيسية ما يمسحش قيود اتظبطت من شاشة الكوبونات ولا
       // يعيد تفعيل كوبون موقوف. ولو قراءة الكوبونات فشلت، ما بنزامنش خالص
       // بدل ما نمسح قيود مش شايفينها.
-      if (offerCode && offerPercent > 0 && offerPercent < 100) {
-        type CouponRow = { code: string; min_total: number; max_uses: number | null; starts_at: string | null; ends_at: string | null; is_active: boolean };
+      if (offerChanged && offerCode && offerPercent > 0 && offerPercent < 100) {
+        type CouponRow = { code: string; kind?: string; min_total: number; max_uses: number | null; starts_at: string | null; ends_at: string | null; is_active: boolean };
         const rows = await adminRpc<CouponRow[]>("web_admin_coupons", {}, session.token, ar).catch(() => null);
         if (!Array.isArray(rows)) {
           setCouponSynced(false);
+          setError(ar ? "إعدادات الرئيسية اتحفظت، بس مزامنة كوبون الترحيب فشلت عشان قراءة الكوبونات وقعت — الكوبون لسه على قيمته القديمة. حاول تحفظ تاني." : "Home settings saved, but syncing the welcome coupon failed because reading coupons failed — the coupon still has its old value. Save again to retry.");
         } else {
           const existing = rows.find((c) => (c.code ?? "").toUpperCase() === offerCode);
-          await adminRpc("web_admin_coupon_save", {
-            p_code: offerCode, p_kind: "percent", p_value: offerPercent,
-            p_min_total: existing ? Number(existing.min_total) || 0 : 0,
-            p_max_uses: existing ? existing.max_uses : null,
-            p_starts_at: existing ? existing.starts_at : null,
-            p_ends_at: existing ? existing.ends_at : null,
-            p_is_active: existing ? existing.is_active : true,
-            p_original_code: existing ? offerCode : null,
-          }, session.token, ar);
-          setCouponSynced(true);
+          if (existing && existing.kind && existing.kind !== "percent") {
+            // كوبون مبلغ ثابت ما يتحولش لنسبة بصمت من شاشة الرئيسية.
+            setCouponSynced(false);
+            setError(ar ? "إعدادات الرئيسية اتحفظت، بس الكوبون ده مبلغ ثابت مش نسبة، فما حوّلناهوش. عدّله من شاشة الكوبونات لو عايز تغيّر نوعه." : "Home settings saved, but that coupon is a fixed amount, not a percent, so it was not converted. Change its type from the Coupons screen if you want.");
+          } else {
+            try {
+              await adminRpc("web_admin_coupon_save", {
+                p_code: offerCode, p_kind: "percent", p_value: offerPercent,
+                p_min_total: existing ? Number(existing.min_total) || 0 : 0,
+                p_max_uses: existing ? existing.max_uses : null,
+                p_starts_at: existing ? existing.starts_at : null,
+                p_ends_at: existing ? existing.ends_at : null,
+                p_is_active: existing ? existing.is_active : true,
+                p_original_code: existing ? offerCode : null,
+              }, session.token, ar);
+              setCouponSynced(true);
+              loadedOffer.current = { code: offerCode, percent: String(offerPercent) };
+            } catch (e: any) {
+              setCouponSynced(false);
+              setError(ar ? `إعدادات الرئيسية اتحفظت، بس مزامنة كوبون الترحيب فشلت: ${e?.message || "error"} — الكوبون لسه على قيمته القديمة.` : `Home settings saved, but syncing the welcome coupon failed: ${e?.message || "error"} — the coupon still has its old value.`);
+            }
+          }
         }
       } else {
         setCouponSynced(false);
+        if (!offerChanged) loadedOffer.current = { code: offerCode, percent: (values.ui_offer_percent ?? "").trim() };
+      }
+      if (slidesCorrupt) {
+        setError((prev) => prev || (ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en));
       }
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
   }

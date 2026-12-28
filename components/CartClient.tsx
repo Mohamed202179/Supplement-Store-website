@@ -120,7 +120,7 @@ export default function CartClient() {
   const left = settings.shipping ? leftForFreeShipping(c.subtotal, settings.shipping) : null;
   const pct = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
   if (c.lines.length === 0) return (
-    <div className="container-x flex flex-col items-center gap-4 py-24 text-neutral-500"><ShoppingBag size={56} /><p className="text-lg font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>
+    <div className="container-x flex flex-col items-center gap-4 py-24 text-neutral-500"><h1 className="text-3xl font-black text-neutral-900">{tr("cart", lang)}</h1><ShoppingBag size={56} /><p className="text-lg font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>
   );
   return (
     <div className="container-x py-8">

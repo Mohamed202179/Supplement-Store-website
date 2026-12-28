@@ -9,7 +9,7 @@ export default function SearchPage({ lang }: { lang: Lang }) {
   const tr = useTr();
   const { list } = useCatalog();
   const sp = useSearchParams();
-  const q = sp.get("q") || "";
+  const q = (sp.get("q") || "").slice(0, 60);
   // العنوان بيعدّ اللي ظاهر فعلًا بعد الفلاتر (ماركة/سعر/توفر/هدف)،
   // مش كل نتائج البحث قبل الفلترة، والأرقام بأرقام اللغة زي باقي الموقع.
   const stock = sp.get("stock");

@@ -25,24 +25,29 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [form, setForm] = useState({ product_id: "", kind: "percent" as "percent" | "amount", value: "10", starts_at: "", ends_at: "" });
 
   const flat = useMemo(() => products.flatMap((p) => p.variants.map((v) => ({ id: v.id, price: v.price, label: p.name + (v.label ? ` — ${v.label}` : "") }))), [products]);
 
-  async function load() {
-    setErr("");
-    try {
-      const [o, p] = await Promise.all([
-        adminRpc<Offer[]>("web_admin_offers", {}, session.token, ar),
-        adminRpc<Product[]>("web_admin_products", { p_search: null, p_limit: 500 }, session.token, ar),
-      ]);
-      setOffers(Array.isArray(o) ? o : []);
-      setProducts(Array.isArray(p) ? p : []);
-    } catch (e: any) { setErr(e?.message || "error"); setOffers([]); }
+  async function load(): Promise<boolean> {
+    const [oRes, pRes] = await Promise.allSettled([
+      adminRpc<Offer[]>("web_admin_offers", {}, session.token, ar),
+      adminRpc<Product[]>("web_admin_products", { p_search: null, p_limit: 500 }, session.token, ar),
+    ]);
+    if (oRes.status === "fulfilled") { setOffers(Array.isArray(oRes.value) ? oRes.value : []); setLoadFailed(false); }
+    else {
+      // فشل تحميل العروض مش «مفيش عروض»: الإنشاء/التبديل/الحذف مقفولين.
+      setErr(oRes.reason?.message || "error"); setLoadFailed(true);
+    }
+    if (pRes.status === "fulfilled") setProducts(Array.isArray(pRes.value) ? pRes.value : []);
+    else if (oRes.status === "fulfilled") setErr(ar ? "قايمة المنتجات ما اتحمّلتش، فاختيار منتج لعرض جديد مش متاح دلوقتي." : "The product list did not load, so picking a product for a new offer is unavailable.");
+    return oRes.status === "fulfilled";
   }
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session.token]);
 
   async function save() {
+    if (loadFailed) { setErr(ar ? "العروض ما اتحمّلتش، فالإضافة مقفولة لحد ما نقراها. حدّث الصفحة وحاول تاني." : "Offers did not load, so adding is locked until they do. Refresh and try again."); return; }
     if (!form.product_id) { setErr(ar ? "اختار المنتج" : "Pick a product"); return; }
     // تحقق شكلي قبل الإرسال: قيمة موجبة، نسبة ≤١٠٠، مبلغ لا يتجاوز
     // السعر، ونهاية مش قبل بداية. سياسة الخصم نفسها ما بتتغيرش.
@@ -59,11 +64,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_starts_at: form.starts_at || null, p_ends_at: form.ends_at || null, p_is_active: true,
       }, session.token, ar);
       setOk(true); setForm({ ...form, product_id: "", value: "10" });
-      await load();
+      if (!(await load())) setErr(ar ? "العرض اتضاف، بس إعادة تحميل القايمة فشلت — ما تضيفهوش تاني، حدّث الصفحة." : "The offer was added, but reloading the list failed — do not add it again, refresh the page.");
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
   }
 
   async function remove(id: string) {
+    if (loadFailed) return;
     if (!confirm(ar ? "تحذف العرض؟" : "Delete this offer?")) return;
     setBusy(true); setErr("");
     try { await adminRpc("web_admin_offer_delete", { p_id: id }, session.token, ar); await load(); }
@@ -71,11 +77,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }
 
   async function toggle(o: Offer) {
+    if (loadFailed) return;
     setBusy(true); setErr("");
     try {
+      // إعادة قراءة قبل التبديل: القيمة والتواريخ من أحدث صف مش لقطة الشاشة.
+      const fresh = await adminRpc<Offer[]>("web_admin_offers", {}, session.token, ar);
+      const cur = (Array.isArray(fresh) ? fresh : []).find((x) => x.id === o.id);
+      if (!cur) { setErr(ar ? "العرض ده ما بقاش موجود — حدّث الصفحة." : "That offer no longer exists — refresh the page."); await load(); return; }
       await adminRpc("web_admin_offer_save", {
-        p_id: o.id, p_product_id: o.product_id, p_kind: o.kind, p_value: Number(o.value),
-        p_starts_at: o.starts_at, p_ends_at: o.ends_at, p_is_active: !o.is_active,
+        p_id: cur.id, p_product_id: cur.product_id, p_kind: cur.kind, p_value: Number(cur.value),
+        p_starts_at: cur.starts_at, p_ends_at: cur.ends_at, p_is_active: !cur.is_active,
       }, session.token, ar);
       await load();
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
@@ -110,12 +121,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         </div>
         {err && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{err}</p>}
         <div className="flex items-center gap-3">
-          <button className="btn btn-primary" onClick={save} disabled={busy}><Plus size={16} />{busy ? "…" : (ar ? "إضافة العرض" : "Add offer")}</button>
+          <button className="btn btn-primary" onClick={save} disabled={busy || loadFailed}><Plus size={16} />{busy ? "…" : (ar ? "إضافة العرض" : "Add offer")}</button>
           {ok && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتضاف" : "Added"}</span>}
         </div>
       </div>
 
-      {!offers ? <div className="py-10 text-center text-neutral-400"><Loader2 className="mx-auto animate-spin" /></div> : offers.length === 0 ? (
+      {loadFailed ? (
+        <p className="rounded-xl border border-dashed border-red-300 p-8 text-center text-sm font-bold text-red-700">{ar ? "مش قادرين نحمّل العروض — الإضافة والتبديل والحذف مقفولين لحد ما تتحمّل." : "Could not load offers — adding, toggling and deleting are locked until they load."}</p>
+      ) : !offers ? <div className="py-10 text-center text-neutral-400"><Loader2 className="mx-auto animate-spin" /></div> : offers.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-neutral-500">{ar ? "مفيش عروض شغّالة دلوقتي." : "No offers yet."}</p>
       ) : (
         <ul className="divide-y rounded-xl border">
@@ -129,10 +142,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                   {o.ends_at ? ` · ${ar ? "لحد" : "until"} ${String(o.ends_at).slice(0, 10)}` : ""}
                 </p>
               </div>
-              <button className={`rounded-full px-3 py-1 text-xs font-bold ${o.is_active ? "bg-green-100 text-green-800" : "bg-neutral-200 text-neutral-600"}`} onClick={() => toggle(o)} disabled={busy}>
+              <button className={`rounded-full px-3 py-1 text-xs font-bold ${o.is_active ? "bg-green-100 text-green-800" : "bg-neutral-200 text-neutral-600"}`} onClick={() => toggle(o)} disabled={busy || loadFailed}>
                 {o.is_active ? (ar ? "شغّال" : "Live") : (ar ? "متوقف" : "Paused")}
               </button>
-              <button className="text-neutral-500 hover:text-red-700" onClick={() => remove(o.id)} disabled={busy}><Trash2 size={16} /></button>
+              <button className="text-neutral-500 hover:text-red-700" onClick={() => remove(o.id)} disabled={busy || loadFailed}><Trash2 size={16} /></button>
             </li>
           ))}
         </ul>

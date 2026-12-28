@@ -60,7 +60,7 @@
   width: 100%; min-height: 56px; margin-top: 6px; border: 0; border-radius: 999px; cursor: pointer;
   background: rgb(42, 40, 160); color: #fff; font: inherit; font-size: 1.05rem; font-weight: 800;
 }
-.dd-offer-later { margin: 2px 0 6px; border: 0; background: transparent; color: #5a5b78; font: inherit; cursor: pointer; padding: 8px; }
+.dd-offer-later { margin: 2px 0 6px; border: 0; background: transparent; color: #5a5b78; font: inherit; cursor: pointer; padding: 8px; min-height: 40px; }
 .dd-offer-later:hover { color: rgb(20, 18, 58); }
 .dd-offer-error { margin: 2px 0 0; color: #b42318; font-weight: 700; font-size: .92rem; text-align: start; }
 .dd-offer-ok { margin: 6px 0 0; color: #027a48; font-weight: 700; font-size: .92rem; }
@@ -102,12 +102,12 @@
 .dd-offer-form--tight .dd-offer-label { font-size: .82rem; }
 .dd-offer-form--tight .dd-offer-input { min-height: 42px; padding: 8px 12px; }
 .dd-offer-form--tight .dd-offer-submit { min-height: 48px; margin-top: 4px; font-size: 1rem; }
-.dd-offer-form--tight .dd-offer-later { padding: 4px; margin: 0; }
+.dd-offer-form--tight .dd-offer-later { padding: 4px 8px; margin: 0; min-height: 40px; }
 @media (max-width: 640px) {
   .dd-offer-stage { height: 150px; }
   .dd-offer-body { padding: 16px 18px 6px; }
   .dd-offer-form { margin-top: 12px; }
-  .dd-offer-later { padding: 4px; margin: 0; }
+  .dd-offer-later { padding: 4px 8px; margin: 0; min-height: 40px; }
   .dd-offer-strip { margin-top: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {

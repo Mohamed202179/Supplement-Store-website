@@ -2,6 +2,7 @@
 // مفيش أي حفظ في قاعدة البيانات هنا — لو الحفظ اتشال، مفيش أي أثر بيفضل.
 import { NextResponse } from "next/server";
 import { PREVIEW_CHUNK, PREVIEW_COOKIE, PREVIEW_MAX_AGE, PREVIEW_MAX_PARTS, PREVIEW_PARTS } from "@/lib/preview";
+import { readJsonLimited } from "@/lib/limitedBody";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,9 @@ export async function POST(req: Request) {
     try { if (new URL(origin).host !== req.headers.get("host")) return NextResponse.json({ ok: false, error: "bad_origin" }, { status: 403 }); }
     catch { return NextResponse.json({ ok: false, error: "bad_origin" }, { status: 403 }); }
   }
-  const body = (await req.json().catch(() => null)) as { values?: Record<string, unknown> } | null;
+  // المسودة اللي تقدر تدخل الكوكيز أصلًا سقفها ~36KB مرمّزة، فجسم أكبر
+  // من 64KB مش هيعدّي بأي حال — بيترفض وهو بيتبث بدل ما يتحمّل كله.
+  const body = (await readJsonLimited(req, 64 * 1024)) as { values?: Record<string, unknown> } | null;
   const values = body?.values;
   if (!values || typeof values !== "object" || Array.isArray(values)) {
     return NextResponse.json({ ok: false, error: "values required" }, { status: 400 });
@@ -54,6 +57,12 @@ export async function POST(req: Request) {
   return res;
 }
 
-export async function DELETE() {
+export async function DELETE(req: Request) {
+  // نفس فحص Origin بتاع POST: موقع تاني ما يمسحش معاينة المالك من متصفحه.
+  const origin = req.headers.get("origin");
+  if (origin) {
+    try { if (new URL(origin).host !== req.headers.get("host")) return NextResponse.json({ ok: false, error: "bad_origin" }, { status: 403 }); }
+    catch { return NextResponse.json({ ok: false, error: "bad_origin" }, { status: 403 }); }
+  }
   return clear(NextResponse.json({ ok: true }));
 }

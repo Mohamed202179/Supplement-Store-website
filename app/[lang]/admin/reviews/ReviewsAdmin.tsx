@@ -11,6 +11,7 @@ import { adminRpc, type AdminSession } from "@/lib/admin";
 import { Card, ErrorLine, Field, Loading, SavedLine, Select } from "@/components/AdminUI";
 import { parseReviews, serializeReviews, REVIEWS_KEY, type SiteReview } from "@/lib/reviews";
 import type { Lang } from "@/lib/types";
+import { corruptJsonArray, CORRUPT_MSG } from "@/lib/corruptJson";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -30,7 +31,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     let live = true;
     setList(null); setLoadFailed(false); setError("");
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
-      .then((v) => { if (live) setList(parseReviews(v?.[REVIEWS_KEY] ?? v?.reviews)); })
+      .then((v) => {
+        if (!live) return;
+        if (corruptJsonArray(v?.[REVIEWS_KEY] ?? v?.reviews)) { setLoadFailed(true); setError(ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en); return; }
+        setList(parseReviews(v?.[REVIEWS_KEY] ?? v?.reviews));
+      })
       // فشل التحميل مش معناه «مفيش آراء»: لو فتحنا الشاشة فاضية، إضافة رأي
       // واحد هتحفظ القائمة كلها وتمسح المحفوظ الحقيقي. بنقفل الحفظ لحد ما
       // التحميل ينجح.

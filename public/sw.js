@@ -5,9 +5,14 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261228-5";
+const VERSION = "dd-20261228-6";
 const PAGES = VERSION + "-pages";
-const FILES = VERSION + "-files";
+// كاش الصور والملفات ثابت الاسم عبر النسخ: مصغّرات التخزين محتواها مربوط
+// برقم ?v= في الرابط، فمسحها مع كل نشر كان بيخلي أول زيارة بعد النشر
+// تعيد تنزيل كل صورة شافها العميل. كاش الصفحات وحده مربوط بالنسخة،
+// والملفات ذات البصمة بتتقلم بسقفها بدل الحذف الكامل (صفحة قديمة مفتوحة
+// ما تلاقيش الـchunks بتاعتها اتمسحت من تحتها).
+const FILES = "dd-files-v1";
 // سقوف مدخلات لكل كاش: تقليم FIFO (الأقدم الأول) عند كل كتابة، عشان الكاش
 // ما يكبرش لحد ما المتصفح يطرد أصل الموقع كله.
 const CAPS = { [PAGES]: 60, [FILES]: 300 };
@@ -37,9 +42,9 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    // نشيل أي كاش من نسخة قديمة.
+    // نشيل كاش صفحات النسخ القديمة بس؛ كاش الملفات/الصور الثابت يفضل.
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.indexOf(VERSION) !== 0).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k !== PAGES && k !== FILES).map((k) => caches.delete(k)));
     // ناخد السيطرة على الصفحات المفتوحة من غير ما المستخدم يعمل ريفريش.
     await self.clients.claim();
   })());
@@ -105,7 +110,18 @@ self.addEventListener("fetch", (event) => {
   if (!cacheable) return;
   event.respondWith((async () => {
     const cached = await caches.match(req);
-    if (cached) return cached;
+    if (cached) {
+      // الصور المحلية بلا رقم نسخة في الرابط: استبدال ملف بنفس الاسم لازم
+      // يبان للزائر السابق، فبنحدّثها في الخلفية (stale-while-revalidate).
+      // مصغّرات التخزين وملفات البصمة ثابتة المحتوى فبتفضل كاش-الأول صِرف.
+      const localImg = !isVariantImg && !url.pathname.startsWith("/_next/static/");
+      if (localImg) {
+        event.waitUntil(fetch(req).then((fresh) => {
+          if (fresh && fresh.ok) return putTrimmed(FILES, req, fresh.clone());
+        }).catch(() => {}));
+      }
+      return cached;
+    }
     const fresh = await fetch(req);
     if (fresh && fresh.ok) {
       event.waitUntil(putTrimmed(FILES, req, fresh.clone()).catch(() => {}));

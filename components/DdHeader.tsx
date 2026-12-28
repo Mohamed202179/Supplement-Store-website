@@ -95,7 +95,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
 
   return (
     <>
-      <div className="dd-announce" aria-label={announce}>
+      <div className="dd-announce" role="region" aria-label={announce}>
         <div className="dd-announce-track">
           {Array.from({ length: 8 }).map((_, i) => (
             <span key={i} className="dd-announce-item" aria-hidden={i > 0}>{announce} <i aria-hidden="true" /></span>

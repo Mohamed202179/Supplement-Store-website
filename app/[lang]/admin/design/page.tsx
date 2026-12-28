@@ -9,6 +9,7 @@ import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/l
 import { isSiteFont, SITE_FONTS, type SiteFont } from "@/lib/fonts";
 import { Banner, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
+import { altFontVars } from "@/components/AltFontVars";
 
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
@@ -54,7 +55,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   if (!font) return <Loading />;
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className={`max-w-2xl space-y-4 ${altFontVars}`}>
       {missing && <Banner>{dbNotReadyMessage(ar)}</Banner>}
       {loadFailed && (
         <Banner>

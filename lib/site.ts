@@ -119,8 +119,15 @@ const HERO_EN_CAPS = "Your Daily Dose Of Strength";
 const heroEn = (s: string) => (s.trim().toLowerCase() === HERO_EN_CAPS.toLowerCase() ? HERO_EN_CAPS : s);
 
 function num(v: string | undefined, d: number) {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : d;
+  // أرقام عربية وفواصل آلاف بتتقرا زي ما المالك كتبها، وقيمة سالبة
+  // ما تتعرضش كخصم من الإجمالي — بترجع للافتراضي (صفر = غير مضبوط).
+  const clean = String(v ?? "")
+    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+    .replace(/٫/g, ".")
+    .replace(/[\s,٬]/g, "");
+  const n = Number(clean);
+  return clean !== "" && Number.isFinite(n) && n >= 0 ? n : d;
 }
 
 // preview: مسودة المالك اللي لسه ما اتحفظتش (شاشة الأدمن ← معاينة). بتتحط فوق

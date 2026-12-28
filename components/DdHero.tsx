@@ -138,7 +138,6 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     const t = setTimeout(resetClone, 900);
     return () => clearTimeout(t);
   }, [i, slides]);
-  const [countdown, setCountdown] = useState("");
   const sign = ar ? 1 : -1;
   // السحب بالإيد/الماوس: البانر بيتبع الصباع أثناء السحب وبعدين يثبت على
   // أقرب شريحة. الاتجاه معكوس بين العربي والإنجليزي لأن ترتيب الشرائح
@@ -146,7 +145,10 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // يجيبها، وفي العربي الجاية على الشمال فالسحب لليمين هو اللي يجيبها.
   // (قبل كده السحب لليسار كان «التالي» في اللغتين، ففي العربي الحركة
   // كانت عكس اتجاه الصباع.)
-  const [drag, setDrag] = useState(0);
+  // السحب بيكتب transform على التراك مباشرة (ref) بدل setState مع كل
+  // حركة صباع تعيد رندر الهيرو كله. الحالة بتتثبت مرة عند الرفع بنفس
+  // العتبات والقيم حرفيًا.
+  const trackRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: number; x: number; y: number; moved: boolean; lastDx: number } | null>(null);
   const suppressClick = useRef(false);
   // التشغيل التلقائي بيقف بس أثناء سحب شغال فعلًا. الهوفر والتركيز
@@ -160,10 +162,16 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // اتقاست فعلًا، مش إلغاء أعمى يرجّع البانر مكانه مهما سحب العميل —
   // ده بالظبط اللي في تسجيل المالك: سحبة كاملة والبانر يرجع مكانه.
   // forceSnap للنهايات اللي مش سحب أصلًا (إخفاء الصفحة/تبديل تطبيق).
+  const applyDrag = (px: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.style.transition = px === 0 ? "" : "none";
+    el.style.transform = `translateX(calc(${sign * i * 100}% + ${px}px))`;
+  };
   const endDrag = (clientX: number | null, forceSnap = false) => {
     const d0 = dragRef.current;
     dragRef.current = null;
-    setDrag(0);
+    applyDrag(0);
     syncPaused();
     if (!d0) return;
     // لو معاد الشريحة الجاية عدى أثناء اللمس، تتحرك بعد مهلة قصيرة
@@ -230,21 +238,6 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     }, 250);
     return () => clearInterval(id);
   }, [paused, slides]);
-
-  useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      const end = new Date(now);
-      end.setDate(now.getDate() + ((7 - now.getDay()) % 7 || 7));
-      end.setHours(23, 59, 59, 0);
-      const d = Math.max(0, end.getTime() - now.getTime());
-      const days = Math.floor(d / 86400000), h = Math.floor(d / 3600000) % 24, m = Math.floor(d / 60000) % 60;
-      setCountdown(ar ? `${num(days, lang)} يوم و${num(h, lang)} ساعة و${num(m, lang)} دقيقة` : `${days}d ${h}h ${m}m`);
-    };
-    tick();
-    const t = setInterval(tick, 30000);
-    return () => clearInterval(t);
-  }, [lang, ar]);
 
   const waHref = whatsapp ? `https://wa.me/${String(whatsapp).replace(/\D/g, "")}` : "";
   const dealIndex = 1;
@@ -364,7 +357,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             }
             // مقاومة عند أول شريحة لما السحب رايح للي قبلها (مفيش قبلها).
             const resist = visual === 0 && dx * sign < 0;
-            setDrag(resist ? dx * 0.35 : dx);
+            applyDrag(resist ? dx * 0.35 : dx);
           }}
           onPointerUp={(e) => { if (dragRef.current?.id === e.pointerId) endDrag(e.clientX); }}
           onPointerCancel={() => endDrag(null)}
@@ -378,10 +371,11 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
           onDragStart={(e) => e.preventDefault()}
       >
         <div
+          ref={trackRef}
           className="dd-hero-track"
           style={{
-            transform: `translateX(calc(${sign * i * 100}% + ${drag}px))`,
-            transition: snap || dragRef.current ? "none" : undefined,
+            transform: `translateX(calc(${sign * i * 100}% + 0px))`,
+            transition: snap ? "none" : undefined,
           }}
           onTransitionEnd={() => { if (i === slides) resetClone(); }}
         >

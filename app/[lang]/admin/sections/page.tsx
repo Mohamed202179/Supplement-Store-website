@@ -11,6 +11,7 @@ import { adminRpc, dbNotReadyMessage, isMissingFn, type AdminSession } from "@/l
 import { HOME_SECTIONS, parseHomeSections, type HomeSectionState } from "@/lib/homeSections";
 import { ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
+import { corruptJsonArray, CORRUPT_MSG } from "@/lib/corruptJson";
 
 function move<T>(list: T[], from: number, to: number): T[] {
   if (to < 0 || to >= list.length) return list;
@@ -36,7 +37,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     let live = true;
     // القفل بيفضل شغال طول إعادة المحاولة لحد نجاح القراءة.
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
-      .then((v) => { if (live) { setLoadFailed(false); setMissing(false); setError(""); setRows(parseHomeSections(v?.home_sections)); } })
+      .then((v) => {
+        if (!live) return;
+        if (corruptJsonArray(v?.home_sections)) {
+          setLoadFailed(true); setMissing(false); setError(ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en);
+          setRows(parseHomeSections(undefined)); return;
+        }
+        setLoadFailed(false); setMissing(false); setError(""); setRows(parseHomeSections(v?.home_sections));
+      })
       .catch((e) => {
         if (!live) return;
         setLoadFailed(true);

@@ -12,6 +12,7 @@ import { Banner, ErrorLine } from "@/components/AdminUI";
 import { ImageList, MAX_IMAGES, type Img } from "@/components/AdminImageList";
 import type { Lang } from "@/lib/types";
 import { BUNDLE_ORDER_KEY, parseBundleOrder, sortBundlesByOrder } from "@/lib/bundles";
+import { corruptJsonArray, CORRUPT_MSG } from "@/lib/corruptJson";
 
 type Part = { product_id: string; name: string; qty: number; price: number };
 type Bundle = {
@@ -63,6 +64,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [ordBusy, setOrdBusy] = useState(false);
   const [orderFailed, setOrderFailed] = useState(false);
   const [ordOk, setOrdOk] = useState(false);
+  // فشل تحميل الباكدجات/المنتجات: الإنشاء مقفول لحد نجاح القراءة،
+  // بدل «مفيش باكدجات» فوق محفوظ مش باين.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const flat = useMemo(
     () => products.flatMap((p) => p.variants.map((v) => ({
@@ -89,13 +93,15 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       ]);
       setRows(Array.isArray(b) ? b : []);
       setProducts(Array.isArray(p) ? p : []);
-    } catch (e: any) { setErr(e?.message || "error"); setRows([]); }
+      setLoadFailed(false);
+      if (Array.isArray(p) && p.length >= 500) setErr(ar ? "معروض أول 500 منتج بس في قايمة الاختيار — لو منتج مش باين، ده حد القايمة مش غيابه." : "Only the first 500 products are in the picker — a missing product may be past that limit.");
+    } catch (e: any) { setErr(e?.message || "error"); setRows([]); setLoadFailed(true); }
     // ترتيب الباكدجات: فشل القراءة بيقفل الحركة والحفظ، عشان ترتيب
     // افتراضي ما يكتبش فوق ترتيب المالك اليدوي.
     try {
       const v = await adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar);
-      setOrder(parseBundleOrder(v?.[BUNDLE_ORDER_KEY] ?? ""));
-      setOrderFailed(false);
+      if (corruptJsonArray(v?.[BUNDLE_ORDER_KEY])) { setOrderFailed(true); setErr(ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en); }
+      else { setOrder(parseBundleOrder(v?.[BUNDLE_ORDER_KEY] ?? "")); setOrderFailed(false); }
     } catch { setOrderFailed(true); }
     // صور الباكدجات: لو الملف لسه مش متشغّل في القاعدة، بنكمّل من غير صور.
     try {
@@ -148,7 +154,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     if (!open || !pick.product_id) return;
     const v = flat.find((x) => x.id === pick.product_id);
     if (!v) return;
-    const qty = Math.max(1, Number(pick.qty) || 1);
+    const qty = Math.min(99, Math.max(1, Number(normDigits(pick.qty)) || 1));
     setOk(false);
     // منتج موجود أصلًا: الكمية بتتزود على اللي عنده بدل ما تستبدلها.
     const existing = open.items.find((i) => i.product_id === v.id);
@@ -163,6 +169,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (!open) return;
+    if (loadFailed) { setErr(ar ? "التحميل فشل، فالحفظ مقفول لحد ما نقرا المحفوظ. حدّث الصفحة وحاول تاني." : "Loading failed, so saving is locked until the saved data loads. Refresh and try again."); return; }
+    if (!open.name_ar.trim() && !open.name_en.trim()) { setErr(ar ? "اكتب اسم الباكدج (عربي أو إنجليزي) قبل الحفظ." : "Type the bundle name (Arabic or English) before saving."); return; }
+    if (!open.items.length) { setErr(ar ? "ضيف منتج واحد على الأقل قبل الحفظ." : "Add at least one product before saving."); return; }
+    if (open.items.some((i) => !Number.isInteger(Number(i.qty)) || Number(i.qty) < 1 || Number(i.qty) > 99)) {
+      setErr(ar ? "كمية كل منتج لازم تكون رقم صحيح من ١ لـ٩٩." : "Each product quantity must be a whole number from 1 to 99."); return;
+    }
     const price = parsePrice(priceText);
     if (price === null) {
       setErr(ar ? "سعر الباكدج فاضي أو مش رقم صحيح. اكتب السعر (الصفر والكسور مسموحين) وبعدين احفظ." : "The bundle price is empty or not a valid number. Type the price (zero and fractions are allowed), then save.");
@@ -205,7 +217,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     const saved: Img[] = (Array.isArray(r?.images) ? r.images : [])
       .map((x) => ({ image_url: x.image_url, position: Number(x.position) || 0, is_main: !!x.is_main }))
       .sort((a, b) => a.position - b.position);
-    setImgs((prev) => ({ ...(prev ?? {}), [bundleId]: saved }));
+    // رد فارغ رغم نجاح الحفظ ما يمسحش الجاليري من الشاشة: بنفضل على
+    // القايمة المرسلة لحد إعادة قراءة، فإضافة تالية ما تحفظش صورة واحدة فوق الكل.
+    setImgs((prev) => ({ ...(prev ?? {}), [bundleId]: saved.length ? saved : next }));
   }
 
   async function remove(id: string) {
@@ -325,7 +339,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                     </span>
                   </span>
                   <input className="input !w-16 shrink-0" dir="ltr" inputMode="numeric" value={String(i.qty)}
-                    onChange={(e) => patchOpen({ items: open.items.map((x) => (x.product_id === i.product_id ? { ...x, qty: Math.max(1, Number(e.target.value.replace(/[^0-9]/g, "")) || 1) } : x)) })} />
+                    onChange={(e) => patchOpen({ items: open.items.map((x) => (x.product_id === i.product_id ? { ...x, qty: Math.min(99, Math.max(1, Number(normDigits(e.target.value).replace(/[^0-9]/g, "")) || 1)) } : x)) })} />
                   <span className="shrink-0 text-xs font-bold text-neutral-700">{Number(Number(i.price) * Number(i.qty)).toFixed(0)}</span>
                   <button className="text-neutral-500 hover:text-red-700" onClick={() => patchOpen({ items: open.items.filter((x) => x.product_id !== i.product_id) })}><Trash2 size={15} /></button>
                 </div>
@@ -366,7 +380,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   return (
     <div className="max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button className="btn btn-primary" onClick={() => { setOpen(blank()); setPriceText(""); setErr(""); setOk(false); }}><Plus size={16} />{ar ? "باكدج جديد" : "New bundle"}</button>
+        <button className="btn btn-primary" disabled={loadFailed} onClick={() => { setOpen(blank()); setPriceText(""); setErr(""); setOk(false); }}><Plus size={16} />{ar ? "باكدج جديد" : "New bundle"}</button>
         <Link href={`/${lang}/bundles`} target="_blank" className="btn border text-xs"><ExternalLink size={14} />{ar ? "صفحة الباكدجات على الموقع" : "Bundles page on the site"}</Link>
         {order.length > 0 && (
           <button className="btn border text-xs" onClick={() => saveOrder([])} disabled={ordBusy || orderFailed}>

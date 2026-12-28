@@ -519,7 +519,7 @@ function Rail({ title, viewAll, href, lang, texts, items, dd = false }: { title:
         // ديلي دوز: صف واحد بيسحب أفقيًا زي صفوف القالب (سكرول + سناب، من غير شريط تمرير).
         // نفس الكارت ونفس العنوان ولينك «عرض الكل» — الفرق إن مفيش صف تاني تحت.
         // من غير .stagger هنا: الأطفال اللي برة الشاشة أفقيًا مش هياخدوا .in فيفضلوا مخفيين.
-        <div className="dd-pc-row">{items.map((p) => <DdProductCard key={p.id} p={p} lang={lang} texts={texts} />)}</div>
+        <div className="dd-pc-row" role="region" aria-label={title}>{items.map((p) => <DdProductCard key={p.id} p={p} lang={lang} texts={texts} />)}</div>
       ) : (
         <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">{items.map((p) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} />)}</div>
       )}

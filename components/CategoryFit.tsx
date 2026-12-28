@@ -4,14 +4,14 @@
 // هنا بنقيس حدود المحتوى الحقيقية (الشفاف أو الأبيض = هامش) وبنكبّر الصورة
 // الصغيرة لحد ارتفاع ثابت — من غير ما نلمس ملف المالك. الصور اللي خلفيتها
 // حقيقية (مش هامش) ما بتتكبرش، عشان ما يبانش إطار حوالين صورة كاملة.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cardCandidates, cardSrcSet } from "@/lib/images";
 
 const TARGET_H = 0.84; // ارتفاع المحتوى المستهدف نسبةً لارتفاع الصورة
 const MIN_H = 0.8;     // أقل من كده الصورة بتتكبر
 const MAX_SCALE = 1.4; // سقف التكبير (الصور 1000px فمفيش فقد جودة)
 
-export default function CategoryFit({ src: full, className = "dd-cat-img" }: { src: string; className?: string }) {
+export default function CategoryFit({ src: full, className = "dd-cat-img", alt = "" }: { src: string; className?: string; alt?: string }) {
   const [scale, setScale] = useState(1);
   // نسخة الكارت (w400/w600) بدل الأصل الخام، والقياس على نفس النسخة المعروضة
   // عشان الصورة ما تتنزّلش مرتين. لو النسخة مش موجودة بنرجع للأصل.
@@ -19,6 +19,7 @@ export default function CategoryFit({ src: full, className = "dd-cat-img" }: { s
   const [attempt, setAttempt] = useState(0);
   const src = candidates[Math.min(attempt, candidates.length - 1)] ?? full;
   const srcSet = attempt === 0 ? cardSrcSet(full) : undefined;
+  const imgRef = useRef<HTMLImageElement | null>(null);
   useEffect(() => { setAttempt(0); setScale(1); }, [full]);
 
   useEffect(() => {
@@ -60,18 +61,21 @@ export default function CategoryFit({ src: full, className = "dd-cat-img" }: { s
         // صورة مش مسموح نقراها (CORS) أو صيغة غريبة: بنسيبها زي ما هي.
       }
     };
-    im.onerror = () => { if (alive && attempt < candidates.length - 1) setAttempt(attempt + 1); };
-    im.src = src;
+    // خطأ القياس ما يقدّمش سلسلة عرض الصورة: القياس على نفس النسخة
+    // المعروضة فعلًا (currentSrc) وفشله بيعدي بصمت.
+    im.onerror = () => { /* القياس اختياري */ };
+    im.src = imgRef.current?.currentSrc || src;
     return () => { alive = false; };
   }, [src, attempt, candidates.length]);
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={imgRef}
       className={className}
       src={src}
       {...(srcSet ? { srcSet, sizes: "320px" } : {})}
-      alt=""
+      alt={alt}
       loading="lazy"
       decoding="async"
       onError={() => { if (attempt < candidates.length - 1) setAttempt(attempt + 1); }}

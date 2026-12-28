@@ -12,25 +12,47 @@ export default function SwRegister() {
     // واحدة لما السيطرة تتغير بتقفل الخليط. صفحات الدفع/السلة/الحساب/
     // الأدمن مستثناة عشان ما نضيّعش إدخال العميل.
     const hadController = !!navigator.serviceWorker.controller;
-    let reloaded = false;
+    let reloadedFor: ServiceWorker | null = null;
     const onControllerChange = () => {
-      if (!hadController || reloaded) return;
+      if (!hadController) return;
       if (/^\/(ar|en)\/(admin|account|checkout|cart)(\/|$)/.test(window.location.pathname)) return;
-      try {
-        if (sessionStorage.getItem("dd-sw-reloaded") === "1") return;
-        sessionStorage.setItem("dd-sw-reloaded", "1");
-      } catch { /* بدون تخزين: علم الذاكرة كفاية */ }
-      reloaded = true;
+      // إعادة تحميل واحدة لكل نسخة SW جديدة بعينها (هوية الـcontroller):
+      // نشر تانٍ في جلسة طويلة يعيد التحميل مرة كمان بدل خلط نسختين،
+      // ونفس النسخة ما تعيدش مرتين. بعد إعادة التحميل مفيش controllerchange
+      // جديد غير بنشر جديد، فمفيش حلقة.
+      const ctrl = navigator.serviceWorker.controller;
+      if (!ctrl || reloadedFor === ctrl) return;
+      reloadedFor = ctrl;
       window.location.reload();
     };
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+    let registration: ServiceWorkerRegistration | null = null;
+    let lastCheck = 0;
+    const checkUpdate = () => {
+      if (!registration) return;
+      const now = Date.now();
+      if (now - lastCheck < 15 * 60 * 1000) return;
+      lastCheck = now;
+      void registration.update().catch(() => {});
+    };
     const start = () => {
       navigator.serviceWorker.register("/sw.js", { scope: "/" })
-        .then((reg) => { void reg.update().catch(() => {}); })
+        .then((reg) => { registration = reg; lastCheck = Date.now(); void reg.update().catch(() => {}); })
         .catch(() => { /* المتصفح رفض: الموقع بيفضل شغال عادي */ });
     };
     if (document.readyState === "complete") start();
     else window.addEventListener("load", start, { once: true });
+    // جلسة هوم سكرين طويلة بتنقّلات SPA بس: فحص تحديث عند الرجوع للواجهة
+    // ودوريًا كل ساعة (بحد أدنى ربع ساعة بين الفحوص)، فالنشر الجديد يوصل
+    // من غير إعادة تحميل كاملة يدوية. منطق إعادة التحميل واستثناءاته زي ما هي.
+    const onVisible = () => { if (!document.hidden) checkUpdate(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(checkUpdate, 60 * 60 * 1000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+    };
   }, []);
   return null;
 }

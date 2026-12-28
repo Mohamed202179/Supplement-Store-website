@@ -59,8 +59,8 @@ export default async function BundlesPage({ params }: { params: { lang: string }
         </p>
       ) : (
         <BundleCarousel count={bundles.length} lang={lang}>
-          {bundles.map((b) => (
-            <BundleCard key={b.id} b={b} lang={lang} />
+          {bundles.map((b, idx) => (
+            <BundleCard key={b.id} b={b} lang={lang} priority={idx < 2} />
           ))}
         </BundleCarousel>
       )}

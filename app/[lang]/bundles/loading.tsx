@@ -9,13 +9,15 @@ export default function Loading() {
       <span className="sr-only dd-load-en" lang="en">Loading…</span>
       <div aria-hidden="true">
         <div className="mb-6 h-9 w-52 animate-pulse rounded bg-neutral-100" />
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+        {/* كاروسيل هيكلي: كارت واحد 84vw/380px بارتفاع الكارت الفعلي الأدنى */}
+        <div className="flex gap-4 overflow-hidden">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="animate-pulse rounded-2xl border border-neutral-100 bg-white p-3">
-              <div className="aspect-square rounded-xl bg-neutral-100" />
+            <div key={i} className="min-h-[555px] w-[84vw] max-w-[380px] shrink-0 animate-pulse rounded-2xl border border-neutral-100 bg-white p-3">
+              <div className="aspect-[314/270] rounded-xl bg-neutral-100" />
               <div className="mt-3 h-3 w-3/4 rounded bg-neutral-100" />
               <div className="mt-2 h-3 w-1/2 rounded bg-neutral-100" />
-              <div className="mt-3 h-9 rounded-xl bg-neutral-100" />
+              <div className="mt-2 h-3 w-2/3 rounded bg-neutral-100" />
+              <div className="mt-3 h-11 rounded-xl bg-neutral-100" />
             </div>
           ))}
         </div>
