@@ -26,6 +26,7 @@ const KNOWN_EN: Record<string, string> = {
   "إعدادات المتجر غير مكتملة": "The store is not fully set up yet — please try again later",
   "إعدادات المتجر غير مكتملة على السيرفر": "The store is not fully set up yet — please try again later",
   "مش قادرين نوصل للسيرفر، جرّب تاني": "Cannot reach the server, try again",
+  "مش قادرين نتحقق من الكوبون دلوقتي، جرّب تاني": "We could not verify the coupon right now — please try again",
   "مش قادرين نسجّل الطلب، جرّب تاني": "We could not place your order — please try again",
   "رد غير متوقع من السيرفر": "Unexpected response from the server — please try again",
   "طلب غير صالح": "Invalid request — please try again",

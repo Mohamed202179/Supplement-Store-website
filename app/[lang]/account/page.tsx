@@ -296,7 +296,7 @@ export default function AccountPage() {
               {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
               {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
               <button className="btn btn-primary w-full" disabled={busy}>{busy ? "…" : (ar ? "دخول" : "Sign in")}</button>
-              <button type="button" disabled={busy} className="w-full text-sm text-brand-600 underline disabled:opacity-50" onClick={doForgot}>{ar ? "نسيت الباسورد؟" : "Forgot password?"}</button>
+              <button type="button" disabled={busy} className="min-h-11 w-full text-sm text-brand-600 underline disabled:opacity-50" onClick={doForgot}>{ar ? "نسيت الباسورد؟" : "Forgot password?"}</button>
             </form>
           ) : (
             <form className="space-y-3" onSubmit={doSignup}>
@@ -310,7 +310,7 @@ export default function AccountPage() {
             </form>
           )}
           <p className="mt-6 text-center text-sm text-neutral-500">
-            <Link href={`/${lang}`} className="underline">{ar ? "رجوع للمتجر" : "Back to the store"}</Link>
+            <Link href={`/${lang}`} className="inline-flex min-h-11 items-center underline">{ar ? "رجوع للمتجر" : "Back to the store"}</Link>
           </p>
         </div>
       </div>

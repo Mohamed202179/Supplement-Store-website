@@ -72,6 +72,7 @@ export default function BundleCard({ b, lang, priority = false }: { b: SiteBundl
 
       <div className="dd-bc-body">
         <h3 className="dd-bc-title"><Link href={href} prefetch={false}>{name}</Link></h3>
+        {(out || (saving > 0 && pct > 0)) && <span className="sr-only">{out ? (ar ? "نفد المخزون" : "Sold out") : ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>}
         <ul className="dd-bc-items">
           {b.items.map((it) => {
             // نفس حساب صفحة الباكدج بالحرف: سعر السطر = سعر المنتج × الكمية،
@@ -108,7 +109,7 @@ export default function BundleCard({ b, lang, priority = false }: { b: SiteBundl
             className="dd-bc-cart"
             onClick={add}
             disabled={out || atCap}
-            aria-label={atCap ? (ar ? `وصلت لأقصى كمية متاحة من باكدج ${name} — موجود في السلة` : `Maximum available of ${name} bundle — already in your cart`) : ar ? `ضيف باكدج ${name} للسلة` : `Add ${name} bundle to cart`}
+            aria-label={out ? (ar ? `باكدج ${name} — نفد المخزون` : `${name} bundle — sold out`) : atCap ? (ar ? `وصلت لأقصى كمية متاحة من باكدج ${name} — موجود في السلة` : `Maximum available of ${name} bundle — already in your cart`) : ar ? `ضيف باكدج ${name} للسلة` : `Add ${name} bundle to cart`}
             title={atCap ? (ar ? "وصلت لأقصى كمية متاحة — موجود في السلة" : "Maximum available — already in your cart") : undefined}
           >
             {added ? <Check size={21} /> : <ShoppingBag size={21} />}

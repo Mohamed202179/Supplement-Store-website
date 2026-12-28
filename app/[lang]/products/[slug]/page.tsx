@@ -115,7 +115,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
       <div className="grid gap-8 md:grid-cols-2">
         {gallery || hasVariantImages ? <ProductGallery p={p} images={fallback} variantImages={variantImages} lang={lang} /> : (
           <div className="rv grid gap-3">
-            <ProductImage p={p} size="hero" priority alt="" className="aspect-square w-full rounded-2xl" />
+            <ProductImage p={p} size="hero" priority className="aspect-square w-full rounded-2xl" />
           </div>
         )}
         <div className="rv space-y-5">

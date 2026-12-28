@@ -2,6 +2,7 @@
 // والتوكن بيتحفظ عشان العميل يفضل داخل. كل قراءة أو كتابة لبياناته بتمر
 // بدوال قاعدة البيانات اللي بتتأكد من صاحب الجلسة.
 import { brand } from "./brand";
+import { localizeStoreError } from "./errorMessages";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -166,7 +167,10 @@ function authError(j: any, ar: boolean, fallback: string) {
   if (String(j?.msg || "").toLowerCase().includes("is invalid")) return ar ? "الإيميل ده غير صحيح، اكتب إيميل شغال" : "That email is not valid";
   if (code.includes("signup_disabled")) return ar ? "التسجيل متوقف حاليًا" : "Signups are disabled";
   if (code.includes("email_exists")) return ar ? "الإيميل ده متسجل قبل كده" : "This email is already registered";
-  return j?.msg || j?.error_description || fallback;
+  // رسالة خام غير معروفة ما تتعرضش للعميل بلغة تانية/تقنية: fallback
+  // بلغة الصفحة، والرمز بيتلوج بس (continue11).
+  console.error("[dd-customer] auth error", code || j?.status || "unknown");
+  return fallback;
 }
 
 export async function signUp(email: string, password: string, fullName: string, phone: string, ar: boolean, lang = "ar"): Promise<{ needsConfirm: boolean }> {
@@ -337,7 +341,12 @@ export async function customerRpc<T>(fn: string, body: unknown, ar = true): Prom
   const text = await r.text();
   if (!r.ok) {
     let msg = ar ? "حصلت مشكلة، جرّب تاني" : "Something went wrong, try again";
-    try { const j = JSON.parse(text); if (j?.message) msg = j.message; } catch { /* keep */ }
+    try {
+      const j = JSON.parse(text);
+      // رسائل قاعدة البيانات عربية: للعربي زي ما هي، وللإنجليزي من خريطة
+      // الرسائل المعروفة أو عامة — النص الخام ما يعديش (continue11).
+      if (j?.message) msg = ar ? String(j.message) : localizeStoreError(String(j.message), "en", "order") === "We could not place your order — please try again" ? msg : localizeStoreError(String(j.message), "en", "order");
+    } catch { /* keep */ }
     if (r.status >= 500) console.error("[dd-customer] rpc", fn, "failed with status", r.status);
     throw new Error(r.status === 401 ? (ar ? "الجلسة انتهت، سجّل دخول تاني" : "Session expired, sign in again") : msg);
   }

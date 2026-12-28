@@ -50,11 +50,17 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
     const seq = ++opSeq.current;
     setBusy(true); setError("");
     try {
-      const r = await fetch("/api/preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ values: sent }),
-      });
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 10000);
+      let r: Response;
+      try {
+        r = await fetch("/api/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ values: sent }),
+          signal: ctrl.signal,
+        });
+      } finally { clearTimeout(timer); }
       const j = (await r.json().catch(() => null)) as { ok?: boolean; keys?: number; dropped?: string[] } | null;
       if (!r.ok || !j?.ok) {
         // مفاتيح اترفضت (قيمة أطول من الحد مثلًا): بنسمّيها وما نفتحش معاينة ناقصة.
@@ -72,7 +78,7 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
       if (seq !== opSeq.current) {
         // اتقفلت المعاينة أثناء الفتح: بنمسح المسودة اللي لسه محطوطة
         // وما نفتحش إطار المالك قفله بنفسه.
-        try { await fetch("/api/preview", { method: "DELETE" }); } catch { /* الكوكي بيخلص لوحده */ }
+        try { await fetch("/api/preview", { method: "DELETE", signal: AbortSignal.timeout(5000) }); } catch { /* الكوكي بيخلص لوحده */ }
         return;
       }
       const target = draftPath(sent);
@@ -88,7 +94,7 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
   const closePreview = useCallback(async () => {
     opSeq.current++;
     setOpen(false); setSrc("");
-    try { await fetch("/api/preview", { method: "DELETE" }); } catch { /* الكوكي بيخلص لوحده */ }
+    try { await fetch("/api/preview", { method: "DELETE", signal: AbortSignal.timeout(5000) }); } catch { /* الكوكي بيخلص لوحده */ }
   }, []);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 // نصوص الموقع: كل جملة وزر وعنوان في الواجهة، مقسّمة مجموعات.
 // أي خانة تسيبها فاضية، الموقع بيستخدم النص الافتراضي المكتوب في الكود.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
 import { useAdminPreviewValues } from "@/components/AdminPreview";
@@ -21,11 +21,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const loadedRef = useRef<Record<string, string>>({});
 
   useEffect(() => {
     let live = true;
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
-      .then((v) => { if (live) setValues(v || {}); })
+      .then((v) => { if (live) { loadedRef.current = v || {}; setValues(v || {}); } })
       .catch((e: any) => {
         if (!live) return;
         // مفيش جدول إعدادات في قاعدة البيانات: بنعرض النصوص الحالية بدل شاشة فاضية.
@@ -57,13 +58,22 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         shippingFlat: toNum(values.shipping_flat),
         freeFrom: toNum(values.free_shipping_from),
       };
+      // المتغير بس (مقارنة الخام قبل retokenize): حفظ نص واحد ما يرجّعش
+      // نصوص أحدث اتعدلت من تبويب تاني (continue11).
       for (const g of TEXT_GROUPS) {
         for (const k of g.keys) {
-          payload[`ui_${k}_ar`] = retokenizeShipping(values[`ui_${k}_ar`] ?? "", ship);
-          payload[`ui_${k}_en`] = retokenizeShipping(values[`ui_${k}_en`] ?? "", ship);
+          for (const lng of ["ar", "en"] as const) {
+            const key = `ui_${k}_${lng}`;
+            if ((values[key] ?? "") !== (loadedRef.current[key] ?? "")) {
+              payload[key] = retokenizeShipping(values[key] ?? "", ship);
+            }
+          }
         }
       }
-      await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
+      if (Object.keys(payload).length > 0) {
+        await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
+        loadedRef.current = { ...loadedRef.current, ...payload };
+      }
       setSaved(true);
     } catch (e: any) {
       const msg = String(e?.message || "error");

@@ -42,10 +42,16 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 // ومن غير ما نقرأ من القاعدة في كل زيارة (الصفحة نفسها بتتقدم من كاش ISR).
 async function rest<T>(path: string, ttl = 60): Promise<T> {
   if (!URL_ || !KEY) throw new Error("NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY missing");
-  const r = await fetch(`${URL_}/rest/v1/${path}`, {
-    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": brand.data.schema },
-    next: { revalidate: ttl },
-  });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  let r: Response;
+  try {
+    r = await fetch(`${URL_}/rest/v1/${path}`, {
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": brand.data.schema },
+      next: { revalidate: ttl },
+      signal: ctrl.signal,
+    });
+  } finally { clearTimeout(timer); }
   if (!r.ok) throw new Error(`catalog read failed ${r.status}`);
   return r.json();
 }

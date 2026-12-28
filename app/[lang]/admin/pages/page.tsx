@@ -39,6 +39,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [missing, setMissing] = useState(false);
   // أرقام الشحن من الإعدادات، عشان نص الصفحة يتخزن برموزه مش برقم متجمّد.
   const [ship, setShip] = useState<ShippingNumbers>({ shippingFlat: 0, freeFrom: 0 });
+  // حالة أرقام الشحن: الحفظ قبل وصولها/عند فشلها كان بيجمّد الرقم جوه
+  // النص بدل الرمز الحي {free}/{flat} (continue11).
+  const [shipState, setShipState] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
     let live = true;
@@ -59,6 +62,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         setMissing(isMissingFn(e));
         if (!isMissingFn(e)) setError(e?.message || "error");
       });
+    setShipState("loading");
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((m) => {
         if (!live) return;
@@ -68,8 +72,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           return raw !== "" && Number.isFinite(n) ? n : 0;
         };
         setShip({ shippingFlat: toNum(m?.shipping_flat), freeFrom: toNum(m?.free_shipping_from) });
+        setShipState("ready");
       })
-      .catch(() => { if (live) setShip({ shippingFlat: 0, freeFrom: 0 }); });
+      .catch(() => { if (live) setShipState("failed"); });
     return () => { live = false; };
   }, [session.token, ar, retry]);
 
@@ -110,7 +115,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }
 
   async function save() {
-    if (!current || offline) return;
+    if (!current || offline || shipState !== "ready") return;
     setBusy(true); setError("");
     try {
       await adminRpc("web_admin_page_save", {
@@ -173,8 +178,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               : "Leave a blank line between paragraphs. Sub-heading: start the line with ## . List: start each line with - . On the FAQ page every ## line becomes a question in a collapsible box and what follows is the answer. Shipping numbers: write {free} for the free-shipping threshold and {flat} for the shipping price, and the site fills in the values from Store settings."}
           </p>
           {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
+          {shipState !== "ready" && (
+            <p className="text-sm font-bold text-amber-700">
+              {shipState === "loading"
+                ? (ar ? "بنقرا أرقام الشحن من الإعدادات، الحفظ هيتفتح أول ما توصل عشان الرقم ما يتجمّدش في النص." : "Reading shipping numbers from settings — saving unlocks once they arrive so numbers are not frozen into the text.")
+                : (ar ? "أرقام الشحن ما اتقرتش، الحفظ مقفول عشان الرقم ما يتجمّدش في النص." : "Shipping numbers could not be read — saving is locked so numbers are not frozen into the text.")}
+              {shipState === "failed" && <button type="button" className="ms-2 font-bold underline" onClick={() => setRetry((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>}
+            </p>
+          )}
           <div className="flex items-center gap-3">
-            <button className="btn btn-primary" onClick={save} disabled={busy || offline}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+            <button className="btn btn-primary" onClick={save} disabled={busy || offline || shipState !== "ready"}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
             {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
           </div>
         </div>

@@ -20,6 +20,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const panelId = useId().replace(/[^a-zA-Z0-9]/g, "");
 
   useEffect(() => {
@@ -40,15 +41,15 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
   return (
     <div ref={box} className="relative w-full" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <form onSubmit={go} role="search" className="relative">
-        <input value={q} maxLength={60} onChange={(e) => setQ(e.target.value.slice(0, 60))} onFocus={() => res && setOpen(true)} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} autoFocus={autoFocus}
+        <input ref={inputRef} value={q} maxLength={60} onChange={(e) => setQ(e.target.value.slice(0, 60))} onFocus={() => res && setOpen(true)} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} autoFocus={autoFocus}
           type="search" name="q" autoComplete="off" aria-label={tr("search", lang)} aria-expanded={open && !!res && resFor === q} aria-controls={panelId} placeholder={tr("search", lang)} className="w-full rounded-full border-0 bg-white py-2.5 ps-4 pe-24 text-base text-neutral-900 outline-none ring-2 ring-transparent focus:ring-brand-accent" />
-        {q && <button type="button" aria-label={lang === "ar" ? "مسح البحث" : "Clear search"} onClick={() => { setQ(""); setRes(null); }} className="absolute end-10 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-neutral-600"><X size={16} /></button>}
+        {q && <button type="button" aria-label={lang === "ar" ? "مسح البحث" : "Clear search"} onClick={() => { setQ(""); setRes(null); inputRef.current?.focus(); }} className="absolute end-10 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-neutral-600"><X size={16} /></button>}
         <button aria-label={tr("search", lang)} className="absolute end-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-white"><Search size={16} /></button>
       </form>
       <p aria-live="polite" className="sr-only">{open && res && resFor === q ? (lang === "ar" ? `${num(res.products.length, lang)} نتيجة بحث` : `${num(res.products.length, lang)} search results`) : ""}</p>
       {open && res && resFor === q && (
         <div id={panelId} className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border bg-white p-4 text-neutral-900 shadow-2xl md:min-w-[640px] md:end-0 md:start-auto">
-          <button onClick={go} className="mb-3 block w-full text-start text-sm font-bold text-brand-600">{tr("searchFor", lang)} &quot;{q}&quot;</button>
+          <button onClick={go} className="mb-3 flex min-h-11 w-full items-center text-start text-sm font-bold text-brand-600">{tr("searchFor", lang)} &quot;{q}&quot;</button>
           <div className={`grid gap-4 ${res.terms.length && res.categories.length ? "md:grid-cols-[1fr_2fr_1fr]" : res.terms.length || res.categories.length ? "md:grid-cols-[1fr_2fr]" : ""}`}>
             {res.terms.length > 0 && (
             <div>

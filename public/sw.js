@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261228-6";
+const VERSION = "dd-20261228-7";
 const PAGES = VERSION + "-pages";
 // كاش الصور والملفات ثابت الاسم عبر النسخ: مصغّرات التخزين محتواها مربوط
 // برقم ?v= في الرابط، فمسحها مع كل نشر كان بيخلي أول زيارة بعد النشر
@@ -115,7 +115,11 @@ self.addEventListener("fetch", (event) => {
       // يبان للزائر السابق، فبنحدّثها في الخلفية (stale-while-revalidate).
       // مصغّرات التخزين وملفات البصمة ثابتة المحتوى فبتفضل كاش-الأول صِرف.
       const localImg = !isVariantImg && !url.pathname.startsWith("/_next/static/");
-      if (localImg) {
+      // خنق إعادة التحقق: مرة كل ٢٤ ساعة لكل ملف (بعمر رد الكاش)، بدل
+      // عشرات الطلبات الخلفية مع كل فتح صفحة (continue11).
+      const cachedDate = Date.parse(cached.headers.get("date") || "");
+      const stale = !Number.isFinite(cachedDate) || Date.now() - cachedDate > 24 * 60 * 60 * 1000;
+      if (localImg && stale) {
         event.waitUntil(fetch(req).then((fresh) => {
           if (fresh && fresh.ok) return putTrimmed(FILES, req, fresh.clone());
         }).catch(() => {}));

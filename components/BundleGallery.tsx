@@ -26,12 +26,12 @@ export default function BundleGallery({
   useEffect(() => { if (pick >= images.length) setPick(0); }, [images.length, pick]);
   const safePick = pick < images.length ? pick : 0;
   const shown = images[safePick] ?? images[0];
-  const thumbs = images.slice(0, 8);
+  const thumbs = images; // الأدمن بيسمح بـ12: قص 8 كان بيخفي الباقي نهائيًا
   return (
     <div className="space-y-3">
       <div className="relative aspect-square overflow-hidden rounded-2xl border-2 border-neutral-200 bg-neutral-50">
         {shown ? (
-          <VariantImg src={shown} size="hero" alt="" priority className="h-full w-full object-cover" />
+          <VariantImg src={shown} size="hero" alt={name} sizes="(min-width: 1024px) 600px, 100vw" priority className="h-full w-full object-cover" />
         ) : (
           fallback
         )}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { brand } from "@/lib/brand";
 import { localizeStoreError } from "@/lib/errorMessages";
 import { GOVERNORATES } from "@/lib/orders";
+import { readJsonLimitedResult } from "@/lib/limitedBody";
 import type { Lang } from "@/lib/types";
 
 // Places a storefront order through <brand schema>.web_place_order (brand.data.schema).
@@ -93,14 +94,11 @@ export async function POST(req: NextRequest) {
   const auth = token.split(".").length === 3 ? token : KEY;
   const signedIn = auth !== KEY;
 
-  const declaredLength = Number(req.headers.get("content-length") ?? 0);
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) return fail("طلب غير صالح", 413);
-  let body: any;
-  try {
-    const text = await req.text();
-    if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) return fail("طلب غير صالح", 413);
-    body = JSON.parse(text);
-  } catch { return fail("طلب غير صالح"); }
+  // قراءة بالبث بحد فعلي: Content-Length ممكن يغيب أو يكذب مع chunked،
+  // فالحد بيُفرض أثناء القراءة مش بعد تحميل الجسم كله (continue11).
+  const parsed = await readJsonLimitedResult(req, MAX_BODY_BYTES);
+  if (!parsed.ok) return fail("طلب غير صالح", parsed.tooLarge ? 413 : 400);
+  const body: any = parsed.value;
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail("طلب غير صالح");
   reqLang = body?.lang === "en" ? "en" : "ar";
 

@@ -63,6 +63,7 @@ export default function DdProductCard({ p, lang, texts, priority = false, prefet
       <div className="dd-pc-body">
         {p.brand && !nameStartsWithBrand(t(p.name, lang), p.brand) ? <small className="dd-pc-brand">{p.brand}</small> : <small className="dd-pc-brand" aria-hidden="true" />}
         <h3 className="dd-pc-title"><Link href={href} prefetch={prefetch}>{t(p.name, lang)}</Link></h3>
+        {(out || low || off > 0) && <span className="sr-only">{out ? tr("outOfStock", lang, texts) : [off > 0 ? (lang === "ar" ? `خصم ${num(off, lang)}٪` : `${off}% off`) : "", low ? tr("lowStock", lang, texts) : ""].filter(Boolean).join(" — ")}</span>}
         <div className="dd-pc-price">
           <strong>{money(shownPrice, lang)}</strong>
           {was && was > shownPrice ? <del>{money(was, lang)}</del> : null}

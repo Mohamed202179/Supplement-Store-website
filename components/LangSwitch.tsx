@@ -13,7 +13,7 @@ export default function LangSwitch({ lang }: { lang: Lang }) {
     const qs = typeof window === "undefined" ? "" : window.location.search.replace(/^\?/, "");
     void switchLang((h) => router.push(h), path, target, qs);
   };
-  const cls = (active: boolean) => `rounded border px-3 py-1 ${active ? "border-brand-accent text-brand-accent" : "border-white/30"}`;
+  const cls = (active: boolean) => `min-h-11 rounded border px-3 py-2 ${active ? "border-brand-accent text-brand-accent" : "border-white/30"}`;
   return (
     <div className="flex gap-2 text-sm">
       <button type="button" lang="ar" aria-pressed={lang === "ar"} onClick={() => go("ar")} className={cls(lang === "ar")}>العربية</button>

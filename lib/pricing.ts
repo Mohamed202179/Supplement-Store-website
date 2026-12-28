@@ -17,6 +17,20 @@ const schema = brand.data.schema;
 const logPricing = (label: string, detail: unknown) =>
   console.error(`[dd-pricing] ${label}:`, detail instanceof Error ? detail.message : detail);
 
+// رفض كوبون صريح من قاعدة البيانات غير عطل عابر (شبكة/مهلة/5xx):
+// الأول يمسح الكود المحفوظ، والتاني يخليه ويعرض «جرّب تاني» — عميل
+// كوبونه صحيح ما يخسرهوش عشان بطء لحظي (فحص continue11).
+export class CouponCheckError extends Error {
+  kind: "rejected" | "unavailable";
+  constructor(kind: "rejected" | "unavailable", message: string) {
+    super(message);
+    this.kind = kind;
+  }
+}
+export function couponUnavailable(e: unknown): boolean {
+  return e instanceof CouponCheckError && e.kind === "unavailable";
+}
+
 function timeoutSignal(ms: number): AbortSignal {
   const ctrl = new AbortController();
   setTimeout(() => ctrl.abort(), ms);
@@ -122,6 +136,7 @@ async function loadBundleOrder(ttl = 0): Promise<string[]> {
     const r = await fetch(`${URL_}/rest/v1/storefront_settings?select=key,value&key=eq.${BUNDLE_ORDER_KEY}`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
       ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }),
+      signal: timeoutSignal(8000),
     });
     if (!r.ok) { logPricing("bundle order read failed with status", r.status); return []; }
     const rows = (await r.json()) as { key: string; value: string | null }[];
@@ -138,7 +153,7 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
   for (const b of bundles) for (const i of b.items ?? []) if (i.product_id) ids.add(i.product_id);
   if (ids.size === 0) return bundles;
   const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema };
-  const get = (q: string) => fetch(`${URL_}/rest/v1/${q}`, { headers, ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }) });
+  const get = (q: string) => fetch(`${URL_}/rest/v1/${q}`, { headers, ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }), signal: timeoutSignal(8000) });
   try {
     const [cr, pr] = await Promise.all([
       get("storefront_catalog?select=group_id,variant_id,price,size,flavor&limit=2000"),
@@ -203,6 +218,7 @@ export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
       fetch(`${URL_}/rest/v1/storefront_bundles?select=*&order=price.asc`, {
         headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
         ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }),
+        signal: timeoutSignal(8000),
       }),
       loadBundleOrder(ttl),
     ]);
@@ -219,6 +235,7 @@ export async function loadBundle(id: string): Promise<SiteBundle | null> {
     const r = await fetch(`${URL_}/rest/v1/storefront_bundles?id=eq.${id}&select=*`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
       cache: "no-store",
+      signal: timeoutSignal(8000),
     });
     if (!r.ok) { logPricing("bundle read failed with status", r.status); return null; }
     const rows = (await r.json()) as SiteBundle[];
@@ -230,20 +247,31 @@ export async function loadBundle(id: string): Promise<SiteBundle | null> {
 
 // بيرجع الخصم، أو بيرمي رسالة الخطأ العربي اللي جاية من قاعدة البيانات.
 export async function checkCoupon(code: string, subtotal: number): Promise<{ code: string; discount: number }> {
-  if (!URL_ || !KEY) throw new Error("إعدادات المتجر غير مكتملة");
-  const r = await fetch(`${URL_}/rest/v1/rpc/web_coupon_check`, {
-    method: "POST",
-    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "Accept-Profile": schema, "Content-Profile": schema },
-    body: JSON.stringify({ p_code: code.trim().toUpperCase(), p_subtotal: subtotal }),
-    signal: timeoutSignal(10000),
-  });
+  if (!URL_ || !KEY) throw new CouponCheckError("unavailable", "إعدادات المتجر غير مكتملة");
+  let r: Response;
+  try {
+    r = await fetch(`${URL_}/rest/v1/rpc/web_coupon_check`, {
+      method: "POST",
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "Accept-Profile": schema, "Content-Profile": schema },
+      body: JSON.stringify({ p_code: code.trim().toUpperCase(), p_subtotal: subtotal }),
+      signal: timeoutSignal(10000),
+    });
+  } catch {
+    throw new CouponCheckError("unavailable", "مش قادرين نتحقق من الكوبون دلوقتي، جرّب تاني");
+  }
   const j: any = await r.json().catch(() => null);
-  if (!r.ok || !j) throw new Error(j?.message || "الكوبون غير صحيح");
+  if (!r.ok || !j) {
+    // رفض صريح من الدالة (400 برسالة) غير عطل خادم/رد مشوّه.
+    if (r.status === 400 && typeof j?.message === "string" && j.message) {
+      throw new CouponCheckError("rejected", j.message);
+    }
+    throw new CouponCheckError("unavailable", "مش قادرين نتحقق من الكوبون دلوقتي، جرّب تاني");
+  }
   // رد شاذ (خصم سالب/NaN/أكبر من المجموع) ما يتعرضش خصمًا غريبًا على
   // العميل؛ بيترفض كخطأ كوبون عادي والسيرفر بيحسب النهائي عند الطلب.
   const discount = Number(j.discount ?? 0);
   if (!Number.isFinite(discount) || discount < 0 || discount > Math.max(0, subtotal)) {
-    throw new Error("الكوبون غير صحيح");
+    throw new CouponCheckError("rejected", "الكوبون غير صحيح");
   }
   return { code: String(j.code ?? code), discount };
 }
@@ -268,6 +296,7 @@ export async function hasBundles(): Promise<boolean> {
     const r = await fetch(`${URL_}/rest/v1/storefront_bundles?select=id&limit=1`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
       next: { revalidate: 300 },
+      signal: timeoutSignal(8000),
     });
     if (!r.ok) { logPricing("hasBundles read failed with status", r.status); return false; }
     const rows = (await r.json()) as unknown[];

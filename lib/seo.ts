@@ -46,7 +46,11 @@ export const NOINDEX: Metadata = { robots: { index: false, follow: false } };
 export function clip(text: string, max = 160): string {
   const clean = (text || "").replace(/\s+/g, " ").trim();
   const chars = Array.from(clean);
-  return chars.length <= max ? clean : `${chars.slice(0, max - 1).join("").trim()}…`;
+  if (chars.length <= max) return clean;
+  // قص عند حد كلمة مش في نصها (وصف جوجل/المشاركة كان بينتهي «الفيتامين…»).
+  const cut = chars.slice(0, max - 1).join("");
+  const atWord = cut.replace(/\s+\S*$/, "").trim();
+  return `${atWord.length >= max * 0.6 ? atWord : cut.trim()}…`;
 }
 
 // BreadcrumbList مرآة لمسار التنقل المعروض حرفيًا (نفس العناصر والروابط

@@ -14,7 +14,7 @@ import { useAdminMode } from "./AdminModeProvider";
 import ProductImage from "./ProductImage";
 import { money, num } from "@/lib/format";
 import { useTr } from "./TextProvider";
-import { checkCoupon } from "@/lib/pricing";
+import { checkCoupon, couponUnavailable, CouponCheckError } from "@/lib/pricing";
 import { trapTab } from "./useFocusTrap";
 import { localizeStoreError } from "@/lib/errorMessages";
 import type { Lang } from "@/lib/types";
@@ -70,7 +70,9 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
       })
       .catch((e: any) => {
         if (couponSeq.current !== seq) return;
-        try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+        // عطل عابر: الكود المحفوظ يفضل ويتعاد فحصه، الرفض الصريح بس بيمسحه.
+        if (couponUnavailable(e)) pickedCoupon.current = false;
+        else try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
         setCoupon(null);
         setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
       });
@@ -94,7 +96,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
       .catch((e: any) => {
         if (couponSeq.current !== seq) return;
         pickedCoupon.current = false;
-        try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+        if (!couponUnavailable(e)) try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
         setCoupon(null);
         setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
       });
@@ -110,7 +112,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     try {
       const r = await Promise.race([
         checkCoupon(code, c.subtotal),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error(ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new CouponCheckError("unavailable", ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
       ]);
       if (couponSeq.current !== seq) return; // فحص أحدث بدأ: نتيجته هي اللي تثبت
       if (subtotalRef.current !== subtotalAtStart) return; // السلة اتغيرت أثناء الفحص: نتيجة قديمة ما تثبّتش
@@ -120,7 +122,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     } catch (e: any) {
       if (couponSeq.current !== seq) return;
       setCoupon(null);
-      try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+      if (!couponUnavailable(e)) try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
     } finally { if (couponSeq.current === seq) setChecking(false); }
   }

@@ -27,7 +27,10 @@ export default async function Home({ params }: { params: { lang: string } }) {
     ...(brand.logo?.lockup && SITE_URL ? { logo: `${SITE_URL}${brand.logo.lockup}` } : {}),
     ...(site.phone.trim() ? { telephone: site.phone.trim() } : {}),
     ...(site.email.trim() ? { email: site.email.trim() } : {}),
-    ...(/^https?:\/\//i.test(site.instagram.trim()) ? { sameAs: [site.instagram.trim()] } : {}),
+    ...(() => {
+      const ig = site.instagram.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/$/, "");
+      return ig && /^[A-Za-z0-9._]+$/.test(ig) ? { sameAs: [`https://instagram.com/${ig}`] } : {};
+    })(),
   };
   const website = {
     "@context": "https://schema.org",

@@ -2,7 +2,7 @@
 // نصوص وبيانات القالب: اسم المتجر، الوصف، التليفون، الإيميل، إنستجرام، العنوان،
 // المواعيد، سطر الحقوق في الفوتر، الجمل الأربعة تحت الهيرو، وبلوك الواتساب.
 // كل حقل فاضي بيرجع للقيمة المدمجة في الكود، فالموقع عمره ما يبقى فاضي.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -92,6 +92,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [needsSql16, setNeedsSql16] = useState(false);
   // فروع المتجر: بنستخدمها بس عشان نقول له سطر المواعيد جايب منين.
   const [branches, setBranches] = useState<SiteBranch[]>([]);
+  const loadedRef = useRef<Values>({});
 
   useEffect(() => {
     let live = true;
@@ -99,7 +100,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       .then((v) => { if (live) setBranches(Array.isArray(v) ? v : []); })
       .catch(() => { if (live) setBranches([]); });
     adminRpc<Values>("web_admin_settings", {}, session.token, ar)
-      .then((v) => { if (live) setValues(v || {}); })
+      .then((v) => { if (live) { loadedRef.current = v || {}; setValues(v || {}); } })
       .catch((e: any) => { if (live) setError(e?.message || "error"); });
     return () => { live = false; };
   }, [session.token, ar]);
@@ -111,19 +112,51 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (!values) return;
+    // المتغير بس بيتبعت، وتحقق التواصل على المتغير بس (قيمة قديمة ما
+    // لمسهاش ما تحبسش الحفظ) — نفس تحقق شاشة الإعدادات (continue11).
+    const loaded = loadedRef.current;
+    const changed = (k: string) => (values[k] ?? "") !== (loaded[k] ?? "");
+    const normDigits = (t: string) => t
+      .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660))
+      .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0));
+    const bad = (arMsg: string, enMsg: string) => { setError(ar ? arMsg : enMsg); setSaved(false); };
+    if (changed("whatsapp")) {
+      const wa = normDigits((values.whatsapp ?? "").trim()).replace(/[^0-9+]/g, "");
+      if (wa && !/^\+?\d{10,15}$/.test(wa)) return bad("رقم واتساب شكله مش رقم دولي صحيح — راجعه قبل الحفظ.", "The WhatsApp number does not look like a valid international number — check it before saving.");
+    }
+    if (changed("phone")) {
+      const ph = normDigits((values.phone ?? "").trim()).replace(/[^0-9+]/g, "");
+      if (ph && !/^\+?\d{8,15}$/.test(ph)) return bad("رقم التليفون شكله مش رقم صحيح — راجعه قبل الحفظ.", "The phone number does not look valid — check it before saving.");
+    }
+    if (changed("email")) {
+      const em = (values.email ?? "").trim();
+      if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return bad("الإيميل شكله مش صحيح — راجعه قبل الحفظ.", "The email does not look valid — check it before saving.");
+    }
+    if (changed("instagram")) {
+      const ig = (values.instagram ?? "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/$/, "");
+      if (ig && !/^[A-Za-z0-9._]+$/.test(ig)) return bad("اسم إنستجرام فيه حروف مش مسموحة — اكتبه من غير @ ومن غير مسافات.", "The Instagram name has invalid characters — write it without @ or spaces.");
+    }
+    const payload: Values = {};
+    for (const k of ALL_KEYS) if (changed(k)) payload[k] = values[k] ?? "";
+    if ("whatsapp" in payload) {
+      const wa = normDigits(payload.whatsapp.trim()).replace(/[^0-9+]/g, "");
+      if (wa) payload.whatsapp = wa.replace(/^\+/, "");
+    }
+    if ("phone" in payload) payload.phone = normDigits(payload.phone.trim());
+    if (Object.keys(payload).length === 0) { setSaved(true); return; }
     setBusy(true); setError("");
     try {
-      const payload: Values = {};
-      for (const k of ALL_KEYS) payload[k] = values[k] ?? "";
       try {
         await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
         setNeedsSql16(false);
+        loadedRef.current = { ...loaded, ...payload };
       } catch (e: any) {
         if (String(e?.message || "").indexOf("مفتاح غير معروف") < 0) throw e;
         // مفاتيح «الجمل اللي فوق الفوتر» لسه مش مفعّلة: بنحفظ الباقي بدل ما الحفظ كله يفشل.
         const rest: Values = {};
-        for (const k of ALL_KEYS) if (!k.startsWith("footer_trust_")) rest[k] = values[k] ?? "";
-        await adminRpc("web_admin_settings_save", { p_values: rest }, session.token, ar);
+        for (const k of Object.keys(payload)) if (!k.startsWith("footer_trust_")) rest[k] = payload[k];
+        if (Object.keys(rest).length > 0) await adminRpc("web_admin_settings_save", { p_values: rest }, session.token, ar);
+        loadedRef.current = { ...loaded, ...rest };
         setNeedsSql16(true);
       }
       setSaved(true);

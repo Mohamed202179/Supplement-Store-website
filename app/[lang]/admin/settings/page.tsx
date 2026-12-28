@@ -110,16 +110,23 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         : "Customers will have no ready payment method at checkout. Save anyway?";
       if (!confirm(msg)) return;
     }
+    // المتغير بس بيتبعت: إعادة كتابة كل المفاتيح من لقطة فتح الشاشة كانت
+    // بترجّع إعداد أحدث اتغير من شاشة/تبويب تاني (continue11).
+    const payload: Values = {};
+    for (const f of FIELDS) {
+      if ((values[f.key] ?? "") === (loaded[f.key] ?? "")) continue;
+      payload[f.key] = values[f.key] ?? "";
+    }
+    if ("shipping_flat" in payload) payload.shipping_flat = normDigits(payload.shipping_flat.trim());
+    if ("free_shipping_from" in payload) payload.free_shipping_from = normDigits(payload.free_shipping_from.trim());
+    if ("whatsapp" in payload && wa) payload.whatsapp = wa.replace(/^\+/, "");
+    for (const t of PAY_TOGGLES) {
+      const v = (values[t.key] ?? "").trim().toLowerCase() === "on" ? "on" : "off";
+      if (v !== ((loaded[t.key] ?? "").trim().toLowerCase() === "on" ? "on" : "off")) payload[t.key] = v;
+    }
+    if (Object.keys(payload).length === 0) { setSaved(true); return; }
     setBusy(true); setError("");
     try {
-      const payload: Values = {};
-      for (const f of FIELDS) payload[f.key] = values[f.key] ?? "";
-      // أرقام الشحن/الواتساب بتتحفظ بأرقام لاتينية عشان حساب الموقع يقراها؛
-      // القيمة نفسها ما بتتغيرش.
-      payload.shipping_flat = normDigits(payload.shipping_flat.trim());
-      payload.free_shipping_from = normDigits(payload.free_shipping_from.trim());
-      if (wa) payload.whatsapp = wa.replace(/^\+/, "");
-      for (const t of PAY_TOGGLES) payload[t.key] = (values[t.key] ?? "").trim().toLowerCase() === "on" ? "on" : "off";
       await adminRpc("web_admin_settings_save", { p_values: payload }, session.token, ar);
       loadedRef.current = { ...(loadedRef.current ?? {}), ...payload };
       setSaved(true);

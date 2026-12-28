@@ -53,6 +53,10 @@ export default function DdOffer({ lang, percent, image }: { lang: "ar" | "en"; p
     // أول ما النافذة تظهر وبيغطيها. العميل يدوس الخانة بنفسه لو عايز يكتب.
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       cardRef.current?.querySelector<HTMLInputElement>("#dd-offer-email")?.focus();
+    } else {
+      // لمس: التركيز على الكارت نفسه بدل ما يفضل ورا aria-modal،
+      // ومن غير فتح كيبورد (continue11).
+      cardRef.current?.focus({ preventScroll: true });
     }
     // حبس Tab على الـwrap كله بنفس نمط درج السلة/الفلاتر: الحبس القديم
     // كان بيبص على الكارت بس، فالتركيز لو برّه الكارت بيهرب للصفحة
@@ -91,13 +95,13 @@ export default function DdOffer({ lang, percent, image }: { lang: "ar" | "en"; p
       {/* الخلفية للضغط بالماوس/اللمس بس: برّه Tab عشان ما تبقاش محطة
           تركيز مكررة (زرار الإغلاق وEscape موجودين) ولا مخرج من الحبس. */}
       <button className="dd-offer-backdrop" tabIndex={-1} aria-hidden="true" onClick={close} />
-      <div className="dd-offer-card" ref={cardRef}>
+      <div className="dd-offer-card" ref={cardRef} tabIndex={-1}>
         <button className="dd-offer-close" aria-label={ar ? "إغلاق" : "Close"} onClick={close}>×</button>
         <div className="dd-offer-stage" aria-hidden="true">
           {image ? (
             // صورة المالك: بتغطي البلوك بالكامل بتقص (cover) من غير تشويه،
             // وبنسخة w1200 من نفس نظام النسخ بدل الأصل الخام.
-            <VariantImg className="dd-offer-photo" src={image} size="hero" />
+            <VariantImg className="dd-offer-photo" src={image} size="hero" sizes="(max-width: 640px) 100vw, 560px" />
           ) : null}
         </div>
         <div className="dd-offer-body">

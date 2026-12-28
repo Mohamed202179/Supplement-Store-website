@@ -12,7 +12,7 @@ import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, newIdempotencyKey, type Payme
 import { enabledMethods, payOptions } from "@/lib/payments";
 import { useStoreSettings } from "@/components/SettingsProvider";
 import { shippingFor } from "@/lib/shipping";
-import { checkCoupon } from "@/lib/pricing";
+import { checkCoupon, couponUnavailable, CouponCheckError } from "@/lib/pricing";
 import { localizeStoreError } from "@/lib/errorMessages";
 import { validSession, loadProfile, loadCustomer } from "@/lib/customer";
 import { useAdminMode } from "@/components/AdminModeProvider";
@@ -69,6 +69,7 @@ export default function CheckoutClient() {
   // نفس الإعدادات اللي صفحة السلة ودرج السلة بيقروا منها (SettingsProvider).
   const settings = useStoreSettings();
   const step2Ref = useRef<HTMLDivElement>(null);
+  const step1Ref = useRef<HTMLFormElement>(null);
   const placedRef = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
   // انتقال الخطوة/نجاح الطلب بينقل التركيز للعنوان الجديد، بدل ما يسقط
@@ -76,6 +77,7 @@ export default function CheckoutClient() {
   useEffect(() => {
     if (firstStep.current) { firstStep.current = false; return; }
     if (step === 2) step2Ref.current?.focus();
+    else step1Ref.current?.focus({ preventScroll: true });
   }, [step]);
   useEffect(() => { if (placed) placedRef.current?.focus(); }, [placed]);
 
@@ -145,7 +147,9 @@ export default function CheckoutClient() {
       })
       .catch((e: any) => {
         if (couponSeq.current !== seq) return;
-        try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+        // عطل عابر: الكود المحفوظ يفضل ويتعاد فحصه، الرفض الصريح بس بيمسحه.
+        if (couponUnavailable(e)) pickedCoupon.current = false;
+        else try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
         setCoupon(null);
         setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
       });
@@ -178,7 +182,7 @@ export default function CheckoutClient() {
     try {
       const r = await Promise.race([
         checkCoupon(code, c.subtotal),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error(ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new CouponCheckError("unavailable", ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
       ]);
       if (couponSeq.current !== seq) return;
       if (subtotalRef.current !== subtotalAtStart) return; // نتيجة فحص على مجموع قديم ما تثبّتش
@@ -188,7 +192,7 @@ export default function CheckoutClient() {
     } catch (e: any) {
       if (couponSeq.current !== seq) return;
       setCoupon(null);
-      try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+      if (!couponUnavailable(e)) try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
     } finally { if (couponSeq.current === seq) setChecking(false); }
   }
@@ -396,7 +400,7 @@ export default function CheckoutClient() {
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
         <div>
           {step === 1 ? (
-            <form noValidate className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => {
+            <form ref={step1Ref} tabIndex={-1} noValidate className="grid gap-4 outline-none sm:grid-cols-2" onSubmit={(e) => {
               e.preventDefault();
               const f = e.currentTarget;
               // الصلاحية الفعلية بعد القص: اسم/عنوان مسافات ما يعدّيش
@@ -446,7 +450,7 @@ export default function CheckoutClient() {
               <div className="rounded-xl border bg-white p-5 text-sm">
                 <div className="mb-2 flex items-center justify-between font-bold">
                   <span>{ar ? "التوصيل إلى" : "Deliver to"}</span>
-                  <button type="button" className="text-brand-600 underline" disabled={sending} onClick={() => setStep(1)}>{ar ? "تعديل" : "Edit"}</button>
+                  <button type="button" className="inline-flex min-h-11 items-center text-brand-600 underline" disabled={sending} onClick={() => setStep(1)}>{ar ? "تعديل" : "Edit"}</button>
                 </div>
                 <p>{form.name} · <span dir="ltr">{form.phone}</span></p>
                 <p className="text-neutral-600">{[GOVERNORATES.find((g) => g.ar === form.governorate)?.[lang] ?? form.governorate, form.city, form.address].filter(Boolean).join(" — ")}</p>
@@ -538,7 +542,7 @@ export default function CheckoutClient() {
                 {l.maxQty === 0 && (
                   <span className="mt-1 flex items-center gap-2">
                     <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-700">{ar ? "غير متاح حاليًا" : "Currently unavailable"}</span>
-                    <button type="button" className="text-[11px] font-bold text-red-700 underline" disabled={sending} onClick={() => c.remove(l.variantId)}>{ar ? "شيله من السلة" : "Remove from cart"}</button>
+                    <button type="button" className="inline-flex min-h-11 items-center text-xs font-bold text-red-700 underline" disabled={sending} onClick={() => c.remove(l.variantId)}>{ar ? "شيله من السلة" : "Remove from cart"}</button>
                   </span>
                 )}
               </span>
