@@ -53,6 +53,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   // السلة الحالي، فالخصم ما يختفيش من العرض لما العميل يتنقل بين الشاشات.
   const pickedCoupon = useRef(false);
   const couponSeq = useRef(0);
+  const pendingCoupon = useRef(""); // كوبون ملتقط من الجلسة وفحصه جارٍ: تعديل الخانة يلغيه
   const recheckCode = useRef("");
   useEffect(() => {
     if (c.open === false || pickedCoupon.current || couponRef.current || c.subtotal <= 0) return;
@@ -60,6 +61,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     try { code = sessionStorage.getItem("dd-coupon") || ""; } catch { /* ignore */ }
     if (!code) return;
     pickedCoupon.current = true;
+    pendingCoupon.current = code;
     setCouponInput(code);
     const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
@@ -77,7 +79,8 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
         else try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
         setCoupon(null);
         setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
-      });
+      })
+      .finally(() => { if (pendingCoupon.current === code) pendingCoupon.current = ""; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c.subtotal, c.open]);
   useEffect(() => {
@@ -211,7 +214,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
               <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{ship === null ? tr("shipAtCheckout", lang) : ship === 0 ? tr("free", lang) : money(ship, lang)}</span></div>
               {coupon && <div className="flex justify-between text-sm text-green-700"><span>{ar ? "خصم الكوبون" : "Coupon discount"} ({coupon.code})</span><span>−{money(coupon.discount, lang)}</span></div>}
               <div className="flex gap-2">
-                <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if ((coupon && v.trim() !== coupon.code) || (recheckCode.current && v.trim() !== recheckCode.current)) { recheckCode.current = ""; couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+                <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if ((coupon && v.trim() !== coupon.code) || (recheckCode.current && v.trim() !== recheckCode.current) || (pendingCoupon.current && v.trim() !== pendingCoupon.current)) { recheckCode.current = ""; pendingCoupon.current = ""; couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
                 <button type="button" onClick={() => void applyCoupon()} disabled={checking} className="btn btn-outline shrink-0 !py-2 text-sm">{checking ? "…" : ar ? "تطبيق" : "Apply"}</button>
               </div>
               {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}

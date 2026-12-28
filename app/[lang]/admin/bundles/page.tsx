@@ -2,7 +2,7 @@
 // الباكدجات: كذا منتج بيتباعوا مع بعض بسعر واحد.
 // الموقع بيعرض التوفير، والأوردر بيوصل الـPOS بوسم الباندل على بنود الفاتورة
 // (sql/24_web_bundles_pos.sql)، والمخزون بينزل من كل منتج جوه الباندل.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, ArrowDown, ArrowUp, Check, ChevronLeft, ExternalLink, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
@@ -84,18 +84,21 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     return flat.filter((v) => `${v.label} ${v.brand}`.toLowerCase().includes(needle));
   }, [flat, q]);
 
+  const loadGen = useRef(0);
   async function load() {
+    const gen = ++loadGen.current;
     setErr("");
     try {
       const [b, p] = await Promise.all([
         adminRpc<Bundle[]>("web_admin_bundles", {}, session.token, ar),
         adminRpc<Product[]>("web_admin_products", { p_search: null, p_limit: 500 }, session.token, ar),
       ]);
+      if (gen !== loadGen.current) return;
       setRows(Array.isArray(b) ? b : []);
       setProducts(Array.isArray(p) ? p : []);
       setLoadFailed(false);
       if (Array.isArray(p) && p.length >= 500) setErr(ar ? "معروض أول 500 منتج بس في قايمة الاختيار — لو منتج مش باين، ده حد القايمة مش غيابه." : "Only the first 500 products are in the picker — a missing product may be past that limit.");
-    } catch (e: any) { setErr(e?.message || "error"); setRows([]); setLoadFailed(true); }
+    } catch (e: any) { if (gen !== loadGen.current) return; setErr(e?.message || "error"); setLoadFailed(true); } // القائمة الحالية تفضل معروضة، الحفظ بس اللي يقفل
     // ترتيب الباكدجات: فشل القراءة بيقفل الحركة والحفظ، عشان ترتيب
     // افتراضي ما يكتبش فوق ترتيب المالك اليدوي.
     try {
@@ -161,7 +164,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     setOpen({
       ...open,
       items: existing
-        ? open.items.map((i) => (i.product_id === v.id ? { ...i, qty: Number(i.qty) + qty } : i))
+        ? open.items.map((i) => (i.product_id === v.id ? { ...i, qty: Math.min(99, Number(i.qty) + qty) } : i))
         : [...open.items, { product_id: v.id, name: v.label, qty, price: v.price }],
     });
     setPick({ product_id: "", qty: "1" });

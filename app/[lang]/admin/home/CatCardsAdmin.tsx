@@ -19,6 +19,7 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
       : seedCatCards(cats).map((c) => ({ ...c, img: c.img || imgs[c.slug] || "" })),
   );
   const [busy, setBusy] = useState("");
+  const [uploading, setUploading] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
@@ -42,7 +43,7 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
   };
   const add = () => {
     setMsg("");
-    const slug = `card-${Date.now().toString(36)}`;
+    const slug = `card-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     setCards((cs) => [...cs, { slug, name_ar: "", name_en: "", target: cats[0]?.slug ?? "/collections/all", img: "" }]);
   };
   async function upload(i: number, file: File | undefined) {
@@ -51,14 +52,14 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
     // يطبقش الصورة على كارت تاني.
     const slug = cards[i]?.slug;
     if (!slug) return;
-    setBusy(`up-${slug}`); setErr("");
+    setUploading((u) => [...u, slug]); setErr("");
     try {
       const url = await adminUploadImage(file, `cat-${slug}`, token);
       setMsg("");
       setCards((cs) => cs.map((c) => (c.slug === slug ? { ...c, img: url } : c)));
     } catch (e: any) {
       setErr(e?.message || "upload failed");
-    } finally { setBusy(""); }
+    } finally { setUploading((u) => u.filter((x) => x !== slug)); }
   }
   async function save(list: DdCatCard[]): Promise<boolean> {
     if (corrupt) { setErr(ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en); return false; }
@@ -99,8 +100,8 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
 
       <div className="space-y-2">
         {cards.map((c, i) => {
-          const upBusy = busy === `up-${c.slug}`;
-          const anyUpload = busy.startsWith("up-");
+          const upBusy = uploading.includes(c.slug);
+          const anyUpload = uploading.length > 0;
           return (
             <div key={c.slug + i} className="rounded-lg border p-2">
               <div className="flex items-start gap-2">
@@ -160,11 +161,11 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
         <button type="button" className="btn btn-outline py-1 text-xs" onClick={add}>
           {ar ? "+ كارت قسم جديد" : "+ New category card"}
         </button>
-        <button type="button" className="btn btn-primary py-1 text-xs" disabled={busy === "save" || busy.startsWith("up-")}
+        <button type="button" className="btn btn-primary py-1 text-xs" disabled={busy === "save" || uploading.length > 0}
           onClick={() => save(cards)}>
           {busy === "save" ? "…" : (ar ? "حفظ الترتيب" : "Save order")}
         </button>
-        <button type="button" className="btn btn-outline py-1 text-xs" disabled={busy === "save" || busy.startsWith("up-")}
+        <button type="button" className="btn btn-outline py-1 text-xs" disabled={busy === "save" || uploading.length > 0}
           onClick={reset}>
           {ar ? "رجّع ترتيب المتجر" : "Reset to store order"}
         </button>

@@ -65,29 +65,31 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
       if (!r.ok || !j?.ok) {
         // مفاتيح اترفضت (قيمة أطول من الحد مثلًا): بنسمّيها وما نفتحش معاينة ناقصة.
         const dropped = Array.isArray(j?.dropped) && j.dropped.length ? j.dropped.join("، ") : "";
-        setError(dropped
+        if (seq === opSeq.current) setError(dropped
           ? (ar ? `المعاينة وقفت: قيمة «${dropped}» أطول من الحد المسموح، فاللي كان هيتعرض مش مسودتك كاملة.` : `Preview stopped: "${dropped}" is longer than the limit, so what would show is not your full draft.`)
           : (ar ? "المعاينة مش راضية تفتح. جرّب تاني." : "Preview could not open. Try again."));
         return;
       }
       // العدد المرجع لازم يطابق المرسل، وإلا المعاينة ناقصة بصمت.
       if (j.keys !== Object.keys(sent).length) {
-        setError(ar ? "المعاينة وقفت: اللي وصل للمعاينة أقل من اللي في الشاشة، فمش هنعرض نسخة ناقصة." : "Preview stopped: less reached the preview than is on screen, so we will not show an incomplete copy.");
+        if (seq === opSeq.current) setError(ar ? "المعاينة وقفت: اللي وصل للمعاينة أقل من اللي في الشاشة، فمش هنعرض نسخة ناقصة." : "Preview stopped: less reached the preview than is on screen, so we will not show an incomplete copy.");
         return;
       }
       if (seq !== opSeq.current) {
-        // اتقفلت المعاينة أثناء الفتح: بنمسح المسودة اللي لسه محطوطة
-        // وما نفتحش إطار المالك قفله بنفسه.
-        try { await fetch("/api/preview", { method: "DELETE", signal: AbortSignal.timeout(5000) }); } catch { /* الكوكي بيخلص لوحده */ }
+        // اتقفلت المعاينة أثناء الفتح: بنمسح المسودة اللي لسه محطوطة، بس
+        // لو فتح أحدث بدأ بعده ما نمسحش مسودته هو.
+        if (opSeq.current === seq + 1) {
+          try { await fetch("/api/preview", { method: "DELETE", signal: AbortSignal.timeout(5000) }); } catch { /* الكوكي بيخلص لوحده */ }
+        }
         return;
       }
       const target = draftPath(sent);
       setSrc(`/preview/${lang}${target}?t=${Date.now()}`);
       setOpen(true);
     } catch {
-      setError(ar ? "المعاينة مش راضية تفتح. جرّب تاني." : "Preview could not open. Try again.");
+      if (seq === opSeq.current) setError(ar ? "المعاينة مش راضية تفتح. جرّب تاني." : "Preview could not open. Try again.");
     } finally {
-      setBusy(false);
+      if (seq === opSeq.current) setBusy(false);
     }
   }, [lang, ar]);
 

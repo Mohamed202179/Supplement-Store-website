@@ -670,7 +670,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       )}
       {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
       <div className="flex items-center gap-3">
-        <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+        <button className="btn btn-primary" onClick={save} disabled={busy || slideBusy !== -1 || offerImgBusy || !!imgBusy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
         {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
         {saved && couponSynced && <span className="text-xs font-bold text-green-700">{ar ? "وكوبون الخصم بقى بنفس النسبة" : "and the coupon now carries the same percentage"}</span>}
       </div>

@@ -70,14 +70,15 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [catsLoaded, setCatsLoaded] = useState(false);
   const [catsFailed, setCatsFailed] = useState(false);
   const [offersFailed, setOffersFailed] = useState(false);
+  const [itemsFailed, setItemsFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const openedVariant = useRef(false);
 
   useEffect(() => {
     let live = true;
-    setCatsLoaded(false); setCatsFailed(false);
+    setCatsLoaded(false);
     adminRpc<Cat[]>("web_admin_categories", {}, session.token, ar)
-      .then((c) => { if (live) { setCats(Array.isArray(c) ? c : []); setCatsLoaded(true); } })
+      .then((c) => { if (live) { setCats(Array.isArray(c) ? c : []); setCatsLoaded(true); setCatsFailed(false); } })
       .catch(() => { if (live) setCatsFailed(true); });
     return () => { live = false; };
   }, [session.token, ar, retry]);
@@ -85,7 +86,6 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // صور المنتجات كلها مرة واحدة: الشاشة بتجمّعها بالمنتج اللي بيفتح.
   useEffect(() => {
     let live = true;
-    setImgsFailed(false);
     adminRpc<{ product_id: string; image_url: string; position: number | string; is_main: boolean }[]>("web_admin_product_images", {}, session.token, ar)
       .then((rows) => {
         if (!live) return;
@@ -94,7 +94,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           (m[r.product_id] ||= []).push({ image_url: r.image_url, position: Number(r.position) || 0, is_main: !!r.is_main });
         }
         for (const k of Object.keys(m)) m[k].sort((a, b) => a.position - b.position);
-        setImgs(m);
+        setImgs(m); setImgsFailed(false);
       })
       .catch((e: any) => {
         if (!live) return;
@@ -109,7 +109,6 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // صور الأنواع كلها مرة واحدة، بنفس طريقة صور المنتجات.
   useEffect(() => {
     let live = true;
-    setVImgsFailed(false);
     adminRpc<{ variant_id: string; image_url: string; position: number | string; is_main: boolean }[]>("web_admin_variant_images", {}, session.token, ar)
       .then((rows) => {
         if (!live) return;
@@ -118,7 +117,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           (m[r.variant_id] ||= []).push({ image_url: r.image_url, position: Number(r.position) || 0, is_main: !!r.is_main });
         }
         for (const k of Object.keys(m)) m[k].sort((a, b) => a.position - b.position);
-        setVImgs(m);
+        setVImgs(m); setVImgsFailed(false);
       })
       .catch((e: any) => {
         if (!live) return;
@@ -137,7 +136,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         .then((v) => {
           if (!live) return;
           const list = Array.isArray(v) ? v : [];
-          setItems(list);
+          setItems(list); setItemsFailed(false);
           // variant= بيفتح مرة واحدة بس: بحث أثناء تعديل مفتوح ما يمسحش
           // تعديلات غير محفوظة بإعادة فتح نفس المنتج.
           if (wantVariant && !openedVariant.current) {
@@ -145,17 +144,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             if (hit) { openedVariant.current = true; setOpen(hit); setDisc({}); setDmode({}); setPriceText({}); }
           }
         })
-        .catch((e: any) => { if (live) { setError(e?.message || "error"); setItems([]); } });
+        .catch((e: any) => { if (live) { setError(e?.message || "error"); setItems([]); setItemsFailed(true); } });
     }, 250);
     return () => { live = false; clearTimeout(t); };
-  }, [session.token, ar, q]);
+  }, [session.token, ar, q, retry]);
 
   // عروض المنتجات كلها مرة واحدة، زي الصور.
   useEffect(() => {
     let live = true;
-    setOffersFailed(false);
     adminRpc<Offer[]>("web_admin_offers", {}, session.token, ar)
-      .then((rows) => { if (live) setOffers(groupOffers(Array.isArray(rows) ? rows : [])); })
+      .then((rows) => { if (live) { setOffers(groupOffers(Array.isArray(rows) ? rows : [])); setOffersFailed(false); } })
       .catch(() => { if (live) { setOffers(null); setOffersFailed(true); } });
     return () => { live = false; };
   }, [session.token, ar, retry]);
@@ -281,6 +279,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   async function save() {
     if (!open) return;
     // الحفظ مقفول لحد ما الأقسام والعروض يتحمّلوا بنجاح.
+    if (!open.name.trim()) { setError(ar ? "اسم المنتج فاضي — اكتبه قبل الحفظ." : "The product name is empty — type it before saving."); return; }
     if (!catsLoaded || catsFailed || offers === null || offersFailed) {
       setError(ar ? "الأقسام أو العروض لسه ما اتحمّلتش، فالحفظ مقفول عشان ما يمسحش حاجة مش شايفها. حاول تاني." : "Categories or offers have not loaded yet, so saving is locked. Try again.");
       return;
@@ -403,6 +402,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             <label className="block"><span className="text-xs font-bold">{ar ? "القسم" : "Category"}</span>
               <select className="input mt-1 w-full" value={open.category_id ?? ""} onChange={(e) => patch({ category_id: e.target.value || null })}>
                 <option value="">{ar ? "بدون قسم" : "No category"}</option>
+                {open.category_id && !cats.some((c) => c.id === open.category_id) && (
+                  <option value={open.category_id}>{ar ? "قسم محفوظ غير ظاهر في القائمة" : "Saved category not in the list"}</option>
+                )}
                 {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select></label>
           </div>
@@ -528,7 +530,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         </div>
       ) : items.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-neutral-500">
-          {ar ? "مفيش منتجات مطابقة." : "No matching products."}
+          {itemsFailed
+            ? (ar ? "تحميل المنتجات فشل — اضغط «حاول تاني» فوق." : "Loading products failed — press Try again above.")
+            : (ar ? "مفيش منتجات مطابقة." : "No matching products.")}
         </p>
       ) : (
         <ul className="divide-y rounded-xl border">

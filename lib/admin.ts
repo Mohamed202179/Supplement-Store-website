@@ -301,10 +301,14 @@ async function isAnimated(file: File): Promise<boolean> {
 }
 
 export async function adminUploadImage(file: File, folder: string, token: string): Promise<string> {
+  // هوية بدء الرفع: لو التوكن اتجدد في تبويب تاني لنفس الحساب، إعادة
+  // المحاولة بالتوكن الجديد آمنة؛ هوية مختلفة ما نعيدش بيها أبدًا.
+  const startSession = loadSession();
+  const startEmail = startSession && startSession.token === token ? startSession.email.toLowerCase() : null;
   await assertUploadable(file);
   const original = await encode(file, 1200, 0.85, "jpeg");
   const base = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const url = await putObject(`${base}.${original.ext}`, original, token);
+  const url = await putObject(`${base}.${original.ext}`, original, token, startEmail);
   // نسخ WebP للصورة الأصلية (شفافة لو الأصل شفاف) — بتشتغل للأصل JPEG والشفاف الاتنين.
   if (original.ext === "jpg" || original.ext === "webp" || original.ext === "png") {
     // النسخ مكمّلة: لو واحدة فشلت، اللي بيطلبها بيرجع للأصل.
@@ -312,7 +316,7 @@ export async function adminUploadImage(file: File, folder: string, token: string
       try {
         const v = await encode(file, w, q);
         if (v.ext !== "webp") continue;
-        await putObject(`${base}-w${w}.webp`, v, token);
+        await putObject(`${base}-w${w}.webp`, v, token, startEmail);
       } catch { /* نسخة مكملة: اللي بيطلبها بيرجع للأصل */ }
     }
   }
@@ -321,7 +325,7 @@ export async function adminUploadImage(file: File, folder: string, token: string
 
 type Encoded = { blob: Blob; type: string; ext: string };
 
-async function putObject(path: string, data: Encoded, token: string): Promise<string> {
+async function putObject(path: string, data: Encoded, token: string, startEmail: string | null = null): Promise<string> {
   const put = (t: string) => fetch(`${URL_}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
     method: "POST",
     headers: {
@@ -340,10 +344,10 @@ async function putObject(path: string, data: Encoded, token: string): Promise<st
   }
   if (r.status === 401) {
     const cur = loadSession();
-    const expected = cur && cur.token === token ? cur.email.toLowerCase() : null;
-    if (cur && cur.token !== token && expected === null) {
-      // التوكن الأصلي مش هو المخزن: ما نعرفش هويته، فما نعيدش بهوية تانية.
-    } else if (cur && cur.token !== token) r = await put(cur.token);
+    if (cur && cur.token !== token && startEmail && cur.email.toLowerCase() === startEmail) r = await put(cur.token);
+    else if (cur && cur.token !== token) {
+      // التوكن المخزن لهوية مختلفة أو مجهولة: ما نعيدش بيه.
+    }
     else if (cur) {
       const next = await refreshSessionShared(cur);
       const fresh = loadSession();

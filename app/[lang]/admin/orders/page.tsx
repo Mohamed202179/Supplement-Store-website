@@ -28,6 +28,8 @@ export default function AdminOrders() {
   const [q, setQ] = useState("");
   // رقم تسلسلي لكل تحميل: رد قديم وصل متأخر ما يكتبش فوق الأحدث.
   const loadSeq = useRef(0);
+  const filterRef = useRef<OrderState | "">("");
+  filterRef.current = filter;
 
   useEffect(() => { setSession(loadSession()); }, []);
 
@@ -43,7 +45,7 @@ export default function AdminOrders() {
     } catch (e: any) {
       if (seq !== loadSeq.current) return;
       setError(e.message || "error");
-      if (/انتهت|expired|has ended|session/i.test(String(e.message))) { clearSession(); setSession(null); setOrders([]); setQ(""); setFilter(""); }
+      if (/انتهت|expired|has ended|session/i.test(String(e.message)) && loadSession()?.token === s.token) { clearSession(); setSession(null); setOrders([]); setQ(""); setFilter(""); }
     } finally { if (seq === loadSeq.current) setLoading(false); }
   }, [rpc]);
 
@@ -77,7 +79,7 @@ export default function AdminOrders() {
     setBusy(true); setError("");
     try {
       await rpc("web_order_set_state", { p_order_id: o.id, p_state: state, p_payment_reference: o.payment_reference }, session.token);
-      await load(session, filter);
+      await load(session, filterRef.current); // الفلتر الحالي وقت إعادة التحميل، مش لقطة وقت الضغط
     } catch (e: any) { setError(e.message || "error"); } finally { setBusy(false); }
   }
 

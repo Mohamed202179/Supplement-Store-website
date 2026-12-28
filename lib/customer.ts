@@ -247,7 +247,7 @@ export async function setPassword(password: string, ar: boolean): Promise<void> 
 // التجديد وعد واحد مشترك: نداءات متوازية (الدفع والحساب بيندهوا كذا مرة)
 // كانت كل واحدة تبعت refresh لوحدها، ومع تدوير التوكن واحدة تنجح وتحفظ
 // جلسة جديدة والتانية تفشل بالقديم وتمسحها — العميل يلاقي نفسه بره.
-let refreshing: Promise<CustomerSession | null> | null = null;
+let refreshing: { refresh: string; promise: Promise<CustomerSession | null> } | null = null;
 
 // رفض صريح من خدمة التوكن (توكن تجديد ميت فعلًا) هو وحده اللي يمسح
 // الجلسة. عطل عابر (5xx/429/شبكة/رد مشوّه) بيحتفظ بالجلسة المحفوظة
@@ -263,9 +263,10 @@ function explicitRefreshRejection(status: number, j: any): boolean {
 }
 
 function refreshStored(s: CustomerSession): Promise<CustomerSession | null> {
-  if (refreshing) return refreshing;
+  // الوعد المشترك مربوط بتوكن التجديد نفسه: حساب تاني ما ياخدش جلسة الأول.
+  if (refreshing && refreshing.refresh === s.refresh_token) return refreshing.promise;
   const refreshToken = s.refresh_token;
-  refreshing = (async (): Promise<CustomerSession | null> => {
+  const promise = (async (): Promise<CustomerSession | null> => {
     try {
       const r = await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`, {
         method: "POST",
@@ -297,9 +298,10 @@ function refreshStored(s: CustomerSession): Promise<CustomerSession | null> {
       const current = loadCustomer();
       return current && current.refresh_token !== refreshToken && current.email.toLowerCase() === s.email.toLowerCase() ? current : null;
     }
-    finally { refreshing = null; }
+    finally { if (refreshing?.refresh === refreshToken) refreshing = null; }
   })();
-  return refreshing;
+  refreshing = { refresh: refreshToken, promise };
+  return promise;
 }
 
 export async function validSession(): Promise<CustomerSession | null> {
@@ -323,6 +325,9 @@ async function forceRefresh(s: CustomerSession): Promise<CustomerSession | null>
 export async function customerRpc<T>(fn: string, body: unknown, ar = true): Promise<T> {
   const s = await validSession();
   if (!s) throw new Error(ar ? "لازم تسجل دخول الأول" : "Sign in first");
+  // الهوية اتبدلت أثناء التجديد: ما ننفذش العملية بتوكن حساب غير المعروض.
+  const stored = loadCustomer();
+  if (!stored || stored.email.toLowerCase() !== s.email.toLowerCase()) throw new Error(ar ? "الجلسة اتغيرت، حدّث الصفحة وحاول تاني" : "Session changed — refresh and try again");
   const call = (token: string) => fetch(`${URL_}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: {

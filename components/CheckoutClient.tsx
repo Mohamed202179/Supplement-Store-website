@@ -134,6 +134,7 @@ export default function CheckoutClient() {
   // كود الجلسة وفحصه على المجموع الجديد، بدل ما الخصم يختفي بصمت والكود
   // لسه مكتوب في الخانة. من غير كوبون مطبق ما بنعملش حاجة (التركيب الأول).
   const couponSeq = useRef(0);
+  const pendingCoupon = useRef(""); // كوبون ملتقط من الجلسة وفحصه جارٍ: تعديل الخانة يلغيه
   useEffect(() => {
     if (!couponRef.current) return;
     couponSeq.current++;
@@ -151,6 +152,7 @@ export default function CheckoutClient() {
     try { code = sessionStorage.getItem("dd-coupon") || ""; } catch { /* ignore */ }
     if (!code) return;
     pickedCoupon.current = true;
+    pendingCoupon.current = code;
     setCouponInput(code);
     const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
@@ -170,7 +172,8 @@ export default function CheckoutClient() {
         else try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
         setCoupon(null);
         setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
-      });
+      })
+      .finally(() => { if (pendingCoupon.current === code) pendingCoupon.current = ""; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c.subtotal]);
 
@@ -282,6 +285,9 @@ export default function CheckoutClient() {
   const steps = [ar ? "بيانات التوصيل" : "Delivery details", ar ? "الدفع" : "Payment"];
 
   async function submit(asGuest = false) {
+    // فحص كوبون جارٍ: التأكيد يستنى نتيجته عشان الخصم ما يضيعش بصمت
+    // ورد متأخر ما يحييش الكوبون بعد نجاح الطلب.
+    if (checking || pendingCoupon.current) { setError(ar ? "بنفحص الكوبون، استنى لحظة وبعدين أكّد الطلب" : "Checking the coupon — wait a moment, then place the order"); return; }
     if (sending) return;
     setError("");
     setSessionChoice(false);
@@ -544,7 +550,7 @@ export default function CheckoutClient() {
 
               <div className="flex gap-3">
                 <button className="btn btn-outline" onClick={() => setStep(1)} disabled={sending}>{ar ? "رجوع" : "Back"}</button>
-                <button className="btn btn-primary flex-1 shadow-lg shadow-brand-600/25" onClick={() => { void submit(); }} disabled={sending || methods.length === 0 || c.lines.some((l) => l.maxQty === 0)}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
+                <button className="btn btn-primary flex-1 shadow-lg shadow-brand-600/25" onClick={() => { void submit(); }} disabled={sending || checking || methods.length === 0 || c.lines.some((l) => l.maxQty === 0)}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>
               </div>
               <p className="flex items-center gap-2 text-xs text-neutral-500"><Lock size={12} />{ar ? "السعر والمخزون بيتأكدوا من قاعدة البيانات وقت الطلب." : "Price and stock are checked against the database when you order."}</p>
           {customerEmail
@@ -574,7 +580,7 @@ export default function CheckoutClient() {
           )}
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           <div className="flex gap-2">
-            <input name="coupon" maxLength={40} autoComplete="off" disabled={checking || sending} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if (coupon && v.trim() !== coupon.code) { couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <input name="coupon" maxLength={40} autoComplete="off" disabled={checking || sending} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if ((coupon && v.trim() !== coupon.code) || (pendingCoupon.current && v.trim() !== pendingCoupon.current)) { pendingCoupon.current = ""; couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking || sending}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
           </div>
           {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}

@@ -79,10 +79,21 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) return;
     let live = true;
-    fetch(`${url}/rest/v1/storefront_catalog?select=brand&limit=1000`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": brand.data.schema },
-    })
-      .then((r) => (r.ok ? r.json() : []))
+    // ترقيم صفحات بترتيب ثابت: ماركة بعد أول 1000 صف ما تختفيش من القائمة.
+    (async () => {
+      const all: { brand?: string }[] = [];
+      for (let from = 0; ; from += 1000) {
+        const r = await fetch(`${url}/rest/v1/storefront_catalog?select=brand&order=brand.asc&limit=1000&offset=${from}`, {
+          headers: { apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": brand.data.schema },
+        });
+        if (!r.ok) break;
+        const page = await r.json().catch(() => []);
+        if (!Array.isArray(page) || !page.length) break;
+        all.push(...page);
+        if (page.length < 1000) break;
+      }
+      return all;
+    })()
       .then((rows: { brand?: string }[]) => {
         if (!live || !Array.isArray(rows)) return;
         const uniq = [...new Set(rows.map((r) => (r.brand ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -99,7 +110,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       const next = { ...cur };
       let changed = false;
       for (const url of logos) {
-        if (next[url]) continue;
+        if (url in next) continue; // قيمة فارغة = فك ربط صريح، المطابقة ما تحييهوش
         const hit = autoBrand(url, brands);
         if (hit) { next[url] = hit; changed = true; }
       }
@@ -120,7 +131,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   async function pickBrand(url: string, value: string) {
     if (!logos || busy) return;
     const nextMap = { ...map };
-    if (value) nextMap[url] = value; else delete nextMap[url];
+    nextMap[url] = value; // الفارغ علامة فك ربط صريح بتتحفظ، مش حذف يرجّع المطابقة
     setBusy(`b${url}`); setError(""); setSaved(false);
     try { await save(logos, nextMap); }
     catch (e: any) { setError(e?.message || "error"); }
@@ -138,7 +149,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       // ربط الماركة بيتنقل للرابط الجديد، وإلا اللوجو المستبدل يفقد لينكه بصمت.
       const nextMap = { ...stateRef.current.map };
       const old = cur[i];
-      if (old && nextMap[old]) { nextMap[url] = nextMap[old]; delete nextMap[old]; }
+      if (old && old in nextMap) { nextMap[url] = nextMap[old]; if (!next.includes(old)) delete nextMap[old]; }
       await save(next, nextMap);
     } catch (e: any) {
       setError(e?.message || "error");

@@ -114,11 +114,11 @@ export default async function ProductPage({ params }: { params: { lang: string; 
       <VariantPick p={p}>
       <div className="grid gap-8 md:grid-cols-2">
         {gallery || hasVariantImages ? <ProductGallery p={p} images={fallback} variantImages={variantImages} lang={lang} /> : (
-          <div className="rv grid gap-3">
+          <div className="grid gap-3">
             <ProductImage p={p} size="hero" priority className="aspect-square w-full rounded-2xl" />
           </div>
         )}
-        <div className="rv space-y-5">
+        <div className="space-y-5">
           <div>
             {eyebrow && <p className="text-sm font-bold text-brand-600">{eyebrow}</p>}
             <h1 className="dd-ptitle mt-1 text-3xl font-black">{t(p.name, lang)}</h1>
