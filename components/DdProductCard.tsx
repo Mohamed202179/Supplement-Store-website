@@ -44,6 +44,7 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
     name: t(p.name, lang),
     variant: [only.flavor ? t(only.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), normalizeSizeLabel(only.size)].filter(Boolean).join(" / "),
     price: only.price,
+    maxQty: only.stock,
     categoryId: p.categoryId,
     brand: p.brand,
     image: variantImage(p, only) || undefined,

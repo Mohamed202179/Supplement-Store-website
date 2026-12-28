@@ -19,6 +19,6 @@ export async function switchLang(
   try {
     const r = await fetch(href, { method: "HEAD" });
     if (r.ok) { push(href); return; }
-  } catch { /* الشبكة: بنجرّب الصفحة نفسها */ }
-  push(href);
+  } catch { /* الشبكة وقعت: الرئيسية أأمن من 404 */ }
+  push(`/${target}`);
 }

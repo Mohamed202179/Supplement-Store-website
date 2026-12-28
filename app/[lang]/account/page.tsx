@@ -160,6 +160,9 @@ export default function AccountPage() {
   async function doLogout() {
     await signOut();
     setSignedIn(false); setOrders(null); setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" }); setEmailShown("");
+    // الخروج ما يسيبش بيانات الدخول في النموذج (جهاز مشترك): الباسورد
+    // والإيميل والحالات المؤقتة بتتصفّر مع الخروج.
+    setEmail(""); setPassword(""); setConfirmed(false); setCopied(false); setNote(""); setError(""); setSaved(false);
   }
 
   async function doSave(e: React.FormEvent) {

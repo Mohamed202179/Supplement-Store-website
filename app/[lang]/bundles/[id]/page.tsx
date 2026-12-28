@@ -9,7 +9,7 @@ import { getSiteContent } from "@/lib/site";
 import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
 import { money, num, productCount, t } from "@/lib/format";
-import { clip, shareMeta } from "@/lib/seo";
+import { clip, shareMeta, SITE_URL } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
 
 // صفحة باندل واحدة: الصور، اللي جواه، السعر القديم مشطوب، والتوفير.
@@ -43,9 +43,26 @@ export default async function BundlePage({ params }: { params: { lang: string; i
   const saving = bundleSaving(b);
   const pct = parts > 0 ? Math.round((saving / parts) * 100) : 0;
   const available = bundleAvailable(b);
+  // JSON-LD زي صفحات المنتج (كانت ناقصة في الباندلز): نفس السعر والتوفر
+  // المعروضين، من غير تقييم مخترع.
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name,
+    ...(description ? { description: clip(description, 500) } : {}),
+    ...(images.length ? { image: images } : {}),
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "EGP",
+      price,
+      availability: available > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      url: `${SITE_URL}/${lang}/bundles/${b.id}/`,
+    },
+  };
 
   return (
     <div className="container-x py-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <p className="mb-4 text-xs text-neutral-500">
         <Link href={`/${lang}`}>{tr("home", lang)}</Link> /{" "}
         <Link href={`/${lang}/bundles`}>{ar ? "الباكدجات" : "Bundles"}</Link> / {name}

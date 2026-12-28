@@ -39,3 +39,31 @@ export async function currentPrices(ids: string[]): Promise<Record<string, numbe
   for (const id of uniq) if (all[id] != null) out[id] = all[id];
   return out;
 }
+
+export interface BundlePrice { price: number; max?: number }
+
+// أسعار الباندلز الحالية في السلة: نفس مصدر صفحة الباندل (storefront_bundles)
+// قراءة فقط. قبل كده سعر الباندل كان بيتجمّد وقت الإضافة ويفضل في
+// localStorage، فلو السعر اتغير من الأدمن العميل يشوف إجمالي قديم لحد ما
+// الطلب يتحسب بسعر مختلف. باندل اختفى من الـview مش بيرجع هنا والسلة
+// بتسيبه زي ما هو (قرار إزالته للمالك، مش هنا).
+export async function currentBundles(ids: string[]): Promise<Record<string, BundlePrice>> {
+  const uniq = [...new Set(ids.filter((x) => typeof x === "string" && /^[0-9a-zA-Z-]{1,64}$/.test(x)))].slice(0, 60);
+  if (!uniq.length || !URL_ || !KEY) return {};
+  try {
+    const r = await fetch(
+      `${URL_}/rest/v1/storefront_bundles?select=id,price,max_bundles&id=in.(${uniq.map(encodeURIComponent).join(",")})`,
+      { headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": SCHEMA }, cache: "no-store" }
+    );
+    if (!r.ok) return {};
+    const rows = (await r.json()) as { id: string; price: number | string; max_bundles?: number | string | null }[];
+    const out: Record<string, BundlePrice> = {};
+    for (const x of rows) {
+      const v = Number(x.price);
+      if (!Number.isFinite(v) || v < 0) continue;
+      const m = x.max_bundles == null ? NaN : Number(x.max_bundles);
+      out[x.id] = { price: v, ...(Number.isInteger(m) && m >= 1 ? { max: Math.min(m, 20) } : {}) };
+    }
+    return out;
+  } catch { return {}; }
+}

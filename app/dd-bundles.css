@@ -132,12 +132,12 @@
 /* أكتر من ٣ منتجات في الباكدج: الصور بتصغر وتقرب من بعضها شوية عشان كلها تبان
    في نفس مساحة الكارت (١٧٨ بكسل على الموبايل و١٩٦ على الديسكتوب) من غير ما تتقص.
    فوق ٥ منتجات: أول ٤ وبعدهم شارة +الباقي. */
-[data-brand="daily_dose"] .dd-bc-packs[data-count="4"] .dd-bc-pack { flex: 0 1 96px; margin-inline: -20px; }
-[data-brand="daily_dose"] .dd-bc-packs[data-count="4"] .dd-bc-packimg { height: 120px; }
-[data-brand="daily_dose"] .dd-bc-packs[data-count="5"] .dd-bc-pack { flex: 0 1 76px; margin-inline: -14px; }
-[data-brand="daily_dose"] .dd-bc-packs[data-count="5"] .dd-bc-packimg { height: 104px; }
-[data-brand="daily_dose"] .dd-bc-packs[data-more="1"] .dd-bc-pack { flex: 0 1 76px; margin-inline: -8px; }
-[data-brand="daily_dose"] .dd-bc-packs[data-more="1"] .dd-bc-packimg { height: 104px; }
+[data-brand="daily_dose"] .dd-bc-packs[data-count="4"]:not(.dd-bc-packs--hero):not(.dd-bc-packs--cart) .dd-bc-pack { flex: 0 1 96px; margin-inline: -20px; }
+[data-brand="daily_dose"] .dd-bc-packs[data-count="4"]:not(.dd-bc-packs--hero):not(.dd-bc-packs--cart) .dd-bc-packimg { height: 120px; }
+[data-brand="daily_dose"] .dd-bc-packs[data-count="5"]:not(.dd-bc-packs--hero):not(.dd-bc-packs--cart) .dd-bc-pack { flex: 0 1 76px; margin-inline: -14px; }
+[data-brand="daily_dose"] .dd-bc-packs[data-count="5"]:not(.dd-bc-packs--hero):not(.dd-bc-packs--cart) .dd-bc-packimg { height: 104px; }
+[data-brand="daily_dose"] .dd-bc-packs[data-more="1"]:not(.dd-bc-packs--hero):not(.dd-bc-packs--cart) .dd-bc-pack { flex: 0 1 76px; margin-inline: -8px; }
+[data-brand="daily_dose"] .dd-bc-packs[data-more="1"]:not(.dd-bc-packs--hero):not(.dd-bc-packs--cart) .dd-bc-packimg { height: 104px; }
 [data-brand="daily_dose"] .dd-bc-packmore { flex: 0 0 auto; margin-inline: 2px; }
 [data-brand="daily_dose"] .dd-bc-packmore-in {
   display: grid; place-items: center; width: 58px; height: 58px; border-radius: 999px;
@@ -145,6 +145,9 @@
 }
 [data-brand="daily_dose"] .dd-bc-packs--hero[data-count="4"] .dd-bc-pack { flex: 0 1 34%; margin-inline: -6%; }
 [data-brand="daily_dose"] .dd-bc-packs--hero[data-count="5"] .dd-bc-pack { flex: 0 1 28%; margin-inline: -5%; }
+/* شارة +الباقي على قد سياقها: في درج السلة أصغر من العبوات مش أكبر منها. */
+[data-brand="daily_dose"] .dd-bc-packs--cart .dd-bc-packmore-in { width: 30px; height: 30px; font-size: 11px; }
+[data-brand="daily_dose"] .dd-bc-packs--hero .dd-bc-packmore-in { width: 72px; height: 72px; font-size: 20px; }
 
 /* نفس الكولاچ في صفحة الباكدج بحجم أكبر: الباكدج اللي ملهوش صورة مرفوعة
    بيبان بصور منتجاته بدل حرف أول اسمه. */

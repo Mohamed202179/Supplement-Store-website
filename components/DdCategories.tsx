@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { productCount } from "@/lib/format";
 import { cardCandidates } from "@/lib/images";
 import CategoryFit from "./CategoryFit";
@@ -109,34 +109,94 @@ function OrbitImage({ src, swapDelay, fallback }: { src: string; swapDelay: stri
 }
 
 function OrbitImages({ pool }: { pool: string[] }) {
-  // طلب المالك: ٦ صور ظاهرة في أي لحظة (نفس المقاسات والحركة)، بس النافذة
-  // بتلف على كل منتجات الكارت — مش أول ٦ ولا أول ١٢. كل ثانية النافذة
-  // بتتقدم صورة واحدة، ولما توصل لآخر القايمة بترجع من الأول، فأي عدد
-  // منتجات (حتى ١٠٠) بيظهر كله مع الوقت.
-  const unique = [...new Set(pool.filter(Boolean))];
+  // طلب المالك: ٦ صور ظاهرة في أي لحظة (الصغير ورا واللي بيجي عليها الدور
+  // بتكبر قدام)، والنافذة بتلف على كل منتجات الكارت من غير سقف ١٢.
+  // اللخبطة اللي حصلت: النافذة كانت بتتقدم كل ثانية فالست صور بيتبدلوا
+  // كلهم في نفس اللحظة وهي بتلف — اللي قدام كبيرة بتتغير في مكانها، وقياس
+  // حدود كل صورة بيتصفّر فالمقاسات بتقفز. الصح: كل صورة تفضل ثابتة في
+  // خانتها وهي بتلف لحد ما تعدّي قدام، والجديدة تدخل بس في الخانة اللي
+  // وصلت ورا فوق (نص اللفة، أصغر مقاس) — خانة واحدة كل ثانية، متزامنة مع
+  // أنيميشن CSS نفسه (بنقرأ طوره) فمفيش انحراف بعد تبويب مخفي أو تحميل بطيء.
+  const poolKey = pool.join("\n");
+  const unique = useMemo(() => [...new Set(pool.filter(Boolean))], [poolKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const slots = Math.min(6, unique.length);
-  const [start, setStart] = useState(0);
+  const [displayed, setDisplayed] = useState<string[]>(() => unique.slice(0, slots));
+  const displayedRef = useRef(displayed);
+  const nextRef = useRef(slots);
+  const armRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const swappedRef = useRef<(number | null)[]>([]);
 
+  // القايمة اتغيرت (باندل اتعدل): نبدأ من الأول بنفس ترتيبها.
   useEffect(() => {
-    if (unique.length <= slots) {
-      setStart(0);
-      return;
-    }
-    const id = setInterval(() => setStart((s) => (s + 1) % unique.length), 1000);
-    return () => clearInterval(id);
-  }, [unique.length, slots]);
+    const first = unique.slice(0, slots);
+    displayedRef.current = first;
+    setDisplayed(first);
+    nextRef.current = slots;
+    swappedRef.current = Array.from({ length: slots }, () => null);
+  }, [unique, slots]);
 
-  // تحميل مسبق للدورة الجاية عشان الصورة ما تبانش فاضية لحظة التبديل.
   useEffect(() => {
     if (unique.length <= slots) return;
-    for (let k = 0; k < slots; k++) {
-      const u = unique[(start + slots + k) % unique.length];
-      if (u) {
-        const im = new Image();
-        im.src = u;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tick = () => {
+      for (let i = 0; i < slots; i++) {
+        const arm = armRefs.current[i];
+        if (!arm) continue;
+        const anim = arm.getAnimations().find(
+          (a) => (a as CSSAnimation).animationName === "dd-orbit-spin",
+        );
+        if (!anim || typeof anim.currentTime !== "number") continue;
+        // currentTime لوحده واحد عند كل الخانات؛ الطور الحقيقي بيزيد عليه
+        // تأخير الخانة السالب (كل خانة سابقة اللي بعدها بثانية في اللفة).
+        const cycles = anim.currentTime / 6000 + i / slots;
+        const phase = cycles - Math.floor(cycles);
+        // نص اللفة = ورا فوق بأصغر مقاس. بنبدّل في أول ربع بعدها بس،
+        // ومرة واحدة في كل لفة للخانة دي.
+        if (phase < 0.5 || phase >= 0.75) continue;
+        const swapKey = Math.floor(cycles - 0.5);
+        if (swappedRef.current[i] === null) {
+          // أول قراءة: الخانة أصلًا في منطقة التبديل، ما نبدّلهاش فجأة
+          // بعد التحميل؛ دورها الجاي بعد لفة كاملة.
+          swappedRef.current[i] = swapKey;
+          continue;
+        }
+        if (swappedRef.current[i] === swapKey) continue;
+        swappedRef.current[i] = swapKey;
+        // الصورة الجاية في القايمة اللي مش ظاهرة دلوقتي في أي خانة،
+        // فمفيش صورتين زي بعض ولا صورة بتتكرر قبل ما الكل يعدّي.
+        let idx = nextRef.current % unique.length;
+        let guard = 0;
+        while (displayedRef.current.includes(unique[idx]) && guard < unique.length) {
+          idx = (idx + 1) % unique.length;
+          guard++;
+        }
+        if (guard >= unique.length) continue;
+        nextRef.current = idx + 1;
+        const next = displayedRef.current.slice();
+        next[i] = unique[idx];
+        displayedRef.current = next;
+        setDisplayed(next);
       }
+    };
+    const id = window.setInterval(tick, 120);
+    tick();
+    return () => window.clearInterval(id);
+  }, [unique, slots]);
+
+  // تحميل مسبق للصورة الجاية بس، بنسختها الخفيفة اللي هتتعرض فعلًا
+  // (مش الأصل الخام)، عشان ما تبانش فاضية لحظة دخولها ورا.
+  useEffect(() => {
+    if (unique.length <= slots) return;
+    let idx = nextRef.current % unique.length;
+    let guard = 0;
+    while (displayed.includes(unique[idx]) && guard < unique.length) {
+      idx = (idx + 1) % unique.length;
+      guard++;
     }
-  }, [start, unique, slots]);
+    if (guard >= unique.length) return;
+    const im = new Image();
+    im.src = cardCandidates(unique[idx])[0] ?? unique[idx];
+  }, [displayed, unique, slots]);
 
   const geo = slots >= 6
     ? { wPx: 42, wCqw: 21.7, rPx: 78, rCqw: 37.7, front: 2.7, back: 0.6 }
@@ -161,13 +221,14 @@ function OrbitImages({ pool }: { pool: string[] }) {
       {Array.from({ length: slots }, (_, i) => (
         <span
           key={i}
+          ref={(el) => { armRefs.current[i] = el; }}
           className="dd-orbit-arm"
           style={{ ["--arm-d" as string]: `${(-(6 / slots) * i).toFixed(3)}s` }}
         >
           <span className="dd-orbit-pos">
             <span className="dd-orbit-tub">
               <OrbitImage
-                src={unique[(start + i) % unique.length]}
+                src={displayed[i] ?? unique[i]}
                 swapDelay="0s"
                 fallback={`/dd-cards/bundles-tub-${(i % 3) + 1}.png`}
               />

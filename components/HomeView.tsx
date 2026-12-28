@@ -195,7 +195,8 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     return [...picked, ...rest].slice(0, 3);
   })();
   // صور حركة كارت «Bundles offers»: بتتجاب من منتجات الباكدجات الشغالة نفسها
-  // (كل صور المنتجات المختلفة)، فالكارت بيتغيّر لوحده لما المالك يغيّر منتجات أي باكدج.
+  // (كل صور المنتجات المختلفة من غير سقف عدد)، فالكارت بيتغيّر لوحده لما المالك يغيّر منتجات أي باكدج.
+  // الظاهر في أي لحظة ٦ بس، والباقي بيدخل خانة الضهر واحدة واحدة (DdCategories).
   // مفيش باكدجات أو صور = بنرجع لصور الكارت الأصلية.
   // صور حركة كارت «Bundles offers»: بتتجاب من منتجات الباكدجات الشغالة نفسها.
   // الكارت مابقاش وراه مربع أبيض، فأي صورة مالهاش شفافية (JPEG مثلاً) هتبان مستطيل
@@ -233,10 +234,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         );
         const pick = cands.find((u) => CAN_ALPHA.test(u));
         if (pick && !out.includes(pick)) out.push(pick);
-        // مفيش سقف ١٢ خلاص: القايمة كلها بتروح للحلقة، والحلقة نفسها بتلف عليها.
-        if (out.length >= 240) break;
       }
-      if (out.length >= 240) break;
     }
     return out.length >= 3
       ? out

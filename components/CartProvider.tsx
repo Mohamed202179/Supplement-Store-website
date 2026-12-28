@@ -55,21 +55,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // خلص (أو بدأ) والسلة لسه فيها، البنود بترجع لسعر المنتج الحالي بدل ما تفضل
   // على سعر وقت الإضافة — نفس الرقم اللي صفحة المنتج والطلب بيحسبوا بيه.
   const idsKey = lines.filter((l) => !l.bundleId).map((l) => l.variantId).sort().join(",");
+  // الباندلز كمان: سعرها ومخزونها بيتحدّثوا من نفس مصدر صفحة الباندل، بدل
+  // ما يتجمّدوا وقت الإضافة. باندل اختفى من المصدر بيفضل زي ما هو لحد قرار
+  // المالك في إزالته — هنا تحديث سعر/سقف بس، مفيش حذف صامت.
+  const bundleIdsKey = lines.filter((l) => l.bundleId).map((l) => l.bundleId as string).sort().join(",");
   useEffect(() => {
-    if (!ready || !idsKey) return;
+    if (!ready || (!idsKey && !bundleIdsKey)) return;
     let dead = false;
     fetch("/api/cart-prices/", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: idsKey.split(",") }),
+      body: JSON.stringify({ ids: idsKey ? idsKey.split(",") : [], bundleIds: bundleIdsKey ? bundleIdsKey.split(",") : [] }),
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { prices?: Record<string, number> } | null) => {
-        if (dead || !d?.prices) return;
-        const prices = d.prices;
+      .then((d: { prices?: Record<string, number>; bundles?: Record<string, { price: number; max?: number }> } | null) => {
+        if (dead || !d) return;
+        const prices = d.prices ?? {};
+        const bundles = d.bundles ?? {};
         setLines((prev) => {
           let changed = false;
           const next = prev.map((l) => {
-            if (l.bundleId) return l;
+            if (l.bundleId) {
+              const b = bundles[l.bundleId];
+              if (!b || !Number.isFinite(b.price) || b.price < 0) return l;
+              const maxQty = Number.isInteger(b.max) && (b.max as number) >= 1 ? Math.min(b.max as number, 20) : l.maxQty;
+              const qty = maxQty ? Math.min(l.qty, maxQty) : l.qty;
+              if (b.price === l.price && maxQty === l.maxQty && qty === l.qty) return l;
+              changed = true;
+              return { ...l, price: b.price, qty, ...(maxQty ? { maxQty } : {}) };
+            }
             const v = prices[l.variantId];
             if (Number.isFinite(v) && v >= 0 && v !== l.price) { changed = true; return { ...l, price: v }; }
             return l;
@@ -79,12 +92,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => { /* الشبكة وقعت: السلة تفضل على سعرها الحالي */ });
     return () => { dead = true; };
-  }, [ready, open, idsKey]);
+  }, [ready, open, idsKey, bundleIdsKey]);
   const v = useMemo<Ctx>(() => ({
     lines, open, setOpen: setOpenGuarded,
     count: lines.reduce((s, l) => s + l.qty, 0),
     subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
-    add: (l, qty = 1, openDelay = 0) => { const cap = Math.min(20, l.maxQty && l.maxQty > 0 ? Math.floor(l.maxQty) : 20); setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => x.variantId === l.variantId ? { ...x, maxQty: cap, qty: Math.min(cap, x.qty + qty) } : x) : [...p, { ...l, maxQty: cap, qty: Math.min(cap, Math.max(1, Math.floor(qty))) }]); if (openDelay > 0) setTimeout(() => setOpenGuarded(true), openDelay); else setOpenGuarded(true); },
+    add: (l, qty = 1, openDelay = 0) => { const cap = Math.min(20, l.maxQty && l.maxQty > 0 ? Math.floor(l.maxQty) : 20); setLines((p) => p.some((x) => x.variantId === l.variantId) ? p.map((x) => { if (x.variantId !== l.variantId) return x; const keep = Math.min(cap, x.maxQty && x.maxQty > 0 ? x.maxQty : 20); return { ...x, maxQty: keep, qty: Math.min(keep, x.qty + qty) }; }) : [...p, { ...l, maxQty: cap, qty: Math.min(cap, Math.max(1, Math.floor(qty))) }]); if (openDelay > 0) setTimeout(() => setOpenGuarded(true), openDelay); else setOpenGuarded(true); },
     setQty: (id, q) => setLines((p) => !Number.isFinite(q) || q <= 0 ? p.filter((x) => x.variantId !== id) : p.map((x) => x.variantId === id ? { ...x, qty: Math.min(Math.floor(q), 20, x.maxQty ?? 20) } : x)),
     remove: (id) => setLines((p) => p.filter((x) => x.variantId !== id)),
     clear: () => setLines([]),

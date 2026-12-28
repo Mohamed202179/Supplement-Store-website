@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import Listing from "@/components/Listing";
+import ListingSkeleton from "@/components/ListingSkeleton";
 import { store } from "@/lib/data";
 import { isLang, makeTr } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
@@ -43,7 +44,7 @@ export default async function Collection({ params }: { params: { lang: string; s
           </div>
         </div>
       </section>
-      <div className="container-x py-8"><Suspense fallback={<div className="min-h-[50vh]" />}><Listing lang={lang} category={cat?.slug} flatVariants={params.slug === "all"} /></Suspense></div>
+      <div className="container-x py-8"><Suspense fallback={<ListingSkeleton lang={lang} />}><Listing lang={lang} category={cat?.slug} flatVariants={params.slug === "all"} /></Suspense></div>
     </>
   );
 }

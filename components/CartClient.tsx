@@ -6,7 +6,7 @@ import { useCart } from "@/components/CartProvider";
 import { useStoreSettings } from "@/components/SettingsProvider";
 import { freeShippingProgress, leftForFreeShipping, shippingFor } from "@/lib/shipping";
 import { checkCoupon } from "@/lib/pricing";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProductImage from "@/components/ProductImage";
 import BundleArt from "@/components/BundleArt";
 import { cartLineImage, useBundleCollage } from "@/lib/cartImage";
@@ -32,22 +32,38 @@ export default function CartClient() {
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
   const [checking, setChecking] = useState(false);
-  useEffect(() => { setCoupon(null); setCouponMsg(""); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } }, [c.subtotal]);
+  const couponRef = useRef<typeof coupon>(null);
+  couponRef.current = coupon;
+  const subtotalRef = useRef(c.subtotal);
+  subtotalRef.current = c.subtotal;
+  // تغيير السلة بعد تطبيق كوبون هنا بيلغيه برسالة واضحة. من غير كوبون محلي
+  // ما بنلمسش كود الجلسة: فتح صفحة السلة بعد الدرج كان بيمسحه عند التركيب
+  // فالكوبون يضيع قبل الدفع.
+  useEffect(() => {
+    if (!couponRef.current) return;
+    setCoupon(null);
+    setCouponMsg(ar ? "السلة اتغيرت، طبّق الكوبون تاني" : "Cart changed — apply the coupon again");
+    try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.subtotal]);
   async function applyCoupon() {
     const code = couponInput.trim();
     setCouponMsg("");
-    if (!code) { setCoupon(null); return; }
+    if (!code) { setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
     setChecking(true);
+    const subtotalAtStart = c.subtotal;
     try {
       const r = await Promise.race([
         checkCoupon(code, c.subtotal),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error(ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
       ]);
+      if (subtotalRef.current !== subtotalAtStart) return; // السلة اتغيرت أثناء الفحص: نتيجة قديمة ما تثبّتش
       setCoupon(r);
       try { sessionStorage.setItem("dd-coupon", r.code); } catch { /* ignore */ }
       setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
     } catch (e: any) {
       setCoupon(null);
+      try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(String(e?.message || (ar ? "الكوبون غير صحيح" : "Invalid coupon")));
     } finally { setChecking(false); }
   }

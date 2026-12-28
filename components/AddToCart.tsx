@@ -56,6 +56,9 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   // بنبلّغ الجاليري بالنوع المختار، عشان يعرض صور النوع ده لو ليه صور.
   const { set: setVariantPick } = useVariantPick();
   useEffect(() => { setVariantPick(v?.id ?? ""); }, [v?.id, setVariantPick]);
+  // تبديل النوع لنوع مخزونه أقل بيقصّ الكمية المختارة على المتاح، بدل ما
+  // تفضل فوق الحد وقابلة للإضافة وترفض عند تأكيد الطلب.
+  useEffect(() => { if (v && v.stock > 0) setQty((q) => Math.min(q, v.stock)); }, [v?.id, v?.stock]);
 
   useEffect(() => {
     const f = () => { const el = main.current; if (el) setStuck(el.getBoundingClientRect().bottom < 0); };
@@ -66,7 +69,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const add = (e?: React.MouseEvent<HTMLElement>) => {
     if (!v || out) return;
     const delay = flyToCart((e?.currentTarget as HTMLElement) ?? null);
-    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), normalizeSizeLabel(v.size)].filter(Boolean).join(" / "), price: v.price, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
+    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), normalizeSizeLabel(v.size)].filter(Boolean).join(" / "), price: v.price, maxQty: v.stock, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
     setAdded(true); setTimeout(() => setAdded(false), 1500);
   };
   // اختيار نكهة: بنروح لأقرب نوع بالمفتاح ده وبنحافظ على المقاس المختار لو موجود.

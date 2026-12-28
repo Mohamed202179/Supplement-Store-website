@@ -69,7 +69,20 @@ export default function CheckoutClient() {
 
   const discount = coupon?.discount ?? 0;
   // لازم كل الـ hooks تتنفذ قبل أي return بدري، وإلا الصفحة بتقع (React #300).
-  useEffect(() => { setCoupon(null); setCouponMsg(""); }, [c.subtotal]);
+  const couponRef = useRef<typeof coupon>(null);
+  couponRef.current = coupon;
+  const subtotalRef = useRef(c.subtotal);
+  subtotalRef.current = c.subtotal;
+  // تغيير المجموع بعد تطبيق كوبون: بنلغيه برسالة واضحة ونسمح بإعادة التقاط
+  // كود الجلسة وفحصه على المجموع الجديد، بدل ما الخصم يختفي بصمت والكود
+  // لسه مكتوب في الخانة. من غير كوبون مطبق ما بنعملش حاجة (التركيب الأول).
+  useEffect(() => {
+    if (!couponRef.current) return;
+    setCoupon(null);
+    setCouponMsg(ar ? "السلة اتغيرت، بنعيد فحص الكوبون" : "Cart changed — rechecking the coupon");
+    pickedCoupon.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.subtotal]);
   // كوبون اتطبق في درج السلة: بيتلقط هنا مرة واحدة ويتفحص من جديد على
   // مجموع السلة الحالي، فمفيش خصم بيعدي من غير فحص السيرفر.
   const pickedCoupon = useRef(false);
@@ -93,17 +106,21 @@ export default function CheckoutClient() {
   async function applyCoupon() {
     const code = couponInput.trim();
     setCouponMsg("");
-    if (!code) { setCoupon(null); return; }
+    if (!code) { setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
     setChecking(true);
+    const subtotalAtStart = c.subtotal;
     try {
       const r = await Promise.race([
         checkCoupon(code, c.subtotal),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error(ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
       ]);
+      if (subtotalRef.current !== subtotalAtStart) return; // نتيجة فحص على مجموع قديم ما تثبّتش
       setCoupon(r);
+      try { sessionStorage.setItem("dd-coupon", r.code); } catch { /* ignore */ }
       setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
     } catch (e: any) {
       setCoupon(null);
+      try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(String(e?.message || (ar ? "الكوبون غير صحيح" : "Invalid coupon")));
     } finally { setChecking(false); }
   }
@@ -230,7 +247,7 @@ export default function CheckoutClient() {
               setStep(2); window.scrollTo({ top: 0 });
             }}>
               <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "الاسم بالكامل" : "Full name"}</span><input required name="name" aria-invalid={tried && !form.name ? true : undefined} autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></label>
-              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "رقم الموبايل" : "Mobile number"}</span><input required name="phone" aria-invalid={tried && !form.phone ? true : undefined} autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => { const raw = e.target.value.replace(/[^0-9+]/g, ""); setForm({ ...form, phone: raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "") }); }} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></label>
+              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "رقم الموبايل" : "Mobile number"}</span><input required name="phone" aria-invalid={tried && !form.phone ? true : undefined} autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => { const raw = e.target.value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[^0-9+]/g, ""); setForm({ ...form, phone: raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "") }); }} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></label>
               <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "المحافظة" : "Governorate"}</span><select required name="governorate" aria-invalid={tried && !form.governorate ? true : undefined} autoComplete="address-level1" aria-label={ar ? "المحافظة" : "Governorate"} className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
                 <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
                 {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}

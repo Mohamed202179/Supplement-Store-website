@@ -24,7 +24,11 @@ export default function BundleArt({
       {shown.map((it) => (
         <span key={it.product_id} className="dd-bc-pack">
           {it.image_url ? (
-            <VariantImg src={it.image_url} size="card" sizes="(min-width: 768px) 300px, 50vw" className="dd-bc-packimg" />
+            // eager (مش lazy): كروت الكاروسيل اللي برّه الشاشة أفقيًا على
+            // الموبايل صورها الـlazy ما بتتحمّلش، فالقلبة تلاقي فراغ
+            // (إصلاح 8e0bd80 رجع بعد ما a9d5118 شاله). درج السلة بس lazy.
+            // sizes على قد العبوة فعلًا عشان الموبايل يطلب w400 مش w600.
+            <VariantImg src={it.image_url} size="card" sizes={size === "hero" ? "(min-width: 768px) 300px, 50vw" : size === "cart" ? "80px" : "160px"} alt={it.name} eager={size !== "cart"} className="dd-bc-packimg" />
           ) : (
             <span className="dd-bc-packph">{it.name.slice(0, 1)}</span>
           )}
