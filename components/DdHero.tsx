@@ -55,7 +55,9 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // في الحالتين الشريحة بتخرج من الدوران لوحدها لما عرض المنتج يخلص.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    // فحص انتهاء العروض بس — العدّاد نفسه مكون منفصل بيعد كل ثانية،
+    // فمفيش داعي نعيد رندر الهيرو كله كل ثانية طول ما الصفحة مفتوحة.
+    const t = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(t);
   }, []);
   const live = offers.filter((o) => !o.endsAt || Date.parse(o.endsAt) > now);

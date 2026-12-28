@@ -32,7 +32,17 @@ export type VariantFormat = "webp" | "jpg";
 // 600 في كل الحالات، وصفحة المنتج 1200، فالنسخة الصغيرة عمرها ما بتستخدم مكان
 // الكبيرة. مفيش نسخة WebP على التخزين لأي صورة اختبرناها (7 صور)، فطلبها كان
 // بيضيّع دورة كاملة فاشلة على كل صورة في الموقع قبل ما نوصل للـJPEG.
+// صور كروت الأقسام المحلية كانت PNG تقيلة (لحد 735KB للكارت الصغير)؛
+// النسخة المعروضة WebP شفافة بنفس الشكل والألوان جوه غلاف SVG نصي،
+// والمسار المحفوظ في الأدمن ما بيتلمسش — التحويل طبقة عرض بس.
+export function localCardWebp(url: string): string | null {
+  const m = /^\/dd-cards\/([a-z0-9-]+)\.png$/i.exec(url || "");
+  return m ? `/dd-cards/${m[1]}.svg` : null;
+}
+
 export function variantCandidates(url: string, size: ImgSize): string[] {
+  const local = localCardWebp(url);
+  if (local) return [local, url];
   if (!url || !url.includes(STORAGE)) return [url];
   if (/-w(600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return [url]; // النسخة نفسها
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
@@ -52,6 +62,8 @@ export function variantCandidates(url: string, size: ImgSize): string[] {
 // سلسلة الكارت: WebP (بيحفظ الشفافية) 400 و600، وبعدين JPEG لو النسخة مش موجودة،
 // وبعدين الأصل. الـJPEG بيلزق الشفافية على أسود، فالـWebP هو اللي بيتعرض الأول.
 export function cardCandidates(url: string): string[] {
+  const local = localCardWebp(url);
+  if (local) return [local, url];
   if (!url || !url.includes(STORAGE)) return [url];
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return [url];
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);

@@ -21,7 +21,11 @@ export default function MotionInit() {
     const seen = new WeakSet<Element>();
     const scan = () => document.querySelectorAll(sel).forEach((el) => { if (!seen.has(el)) { seen.add(el); io.observe(el); } });
     scan();
-    const mo = new MutationObserver(scan);
+    // تجميع المسح في إطار واحد: أي تغييرات متتالية في الـDOM (عدّادات/شرائح)
+    // ما تعملش querySelectorAll على الصفحة كلها مع كل mutation.
+    let queued = false;
+    const queueScan = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; scan(); }); };
+    const mo = new MutationObserver(queueScan);
     mo.observe(document.body, { childList: true, subtree: true });
     const safety = setTimeout(() => document.querySelectorAll(sel).forEach((e) => e.classList.add("in")), 6000);
     return () => { io.disconnect(); mo.disconnect(); clearTimeout(safety); };

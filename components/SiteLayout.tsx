@@ -39,9 +39,24 @@ const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: 
 const fontVars = `${cairo.variable} ${tajawal.variable} ${almarai.variable} ${plexArabic.variable} ${poppins.variable}`;
 
 export default async function SiteLayout({ lang, draft, preview = false, children }: { lang: Lang; draft?: Record<string, string> | null; preview?: boolean; children: React.ReactNode }) {
-  const [cats, { items }, site, links] = await Promise.all([
+  const [cats, { items: fullItems }, site, links] = await Promise.all([
     store.getCategories(), store.listProducts({}), getSiteContent(draft), getSiteLinks(draft),
   ]);
+  // نسخة المتصفح من الكتالوج للبحث والفلاتر والسلة بس: النصوص الطويلة
+  // (وصف/فوائد/مكونات/استخدام/تحذيرات) والجاليري المكرر ما بيتبعتوش في
+  // كل صفحة — صفحة المنتج بتجيب المحتوى الكامل من السيرفر زي ما هي.
+  // الأسعار والمخزون والأنواع والصور الأساسية زي ما هي بالحرف.
+  const items = fullItems.map((p) => ({
+    ...p,
+    description: { ar: "", en: "" },
+    benefits: [],
+    ingredients: undefined,
+    usage: undefined,
+    warnings: undefined,
+    goalsText: undefined,
+    images: undefined,
+    variantOwn: undefined,
+  }));
   // الشريط المتحرك: النص اللي المالك كتبه، وأرقامه ({free} / {flat}) بتتحسب من الإعدادات
   // وقت العرض، فمش ممكن النص يفضل على رقم قديم. لو مفيش نص مكتوب، الافتراضي من lib/i18n.
   const announceSet = Boolean(site.announce.ar.trim() || site.announce.en.trim());
@@ -78,11 +93,13 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
     ...resolveLinks(links.header, lang, cats, site.texts),
     ...(await hasBundles() ? [{ key: "bundles", href: `/${lang}/bundles`, label: lang === "ar" ? "الباكدجات" : "Bundles" }] : []),
   ];
+  // أصل تخزين الصور: اتصال مبكر عشان أول صورة (الهيرو) ما تستناش DNS+TLS.
+  const storageOrigin = (() => { try { return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : ""; } catch { return ""; } })();
   const footerShop = resolveLinks(links.footer.filter((l) => l.grp !== "pages"), lang, cats, site.texts);
   const footerPages = resolveLinks(links.footer.filter((l) => l.grp === "pages"), lang, cats, site.texts);
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} data-brand={brand.slug} className={fontVars}>
-      <head><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
+      <head>{storageOrigin ? <link rel="preconnect" href={storageOrigin} crossOrigin="anonymous" /> : null}<script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
       <body className="font-sans">
         <a href="#main" className="skip-link">{lang === "ar" ? "تخطي للمحتوى" : "Skip to content"}</a>
         <CatalogProvider products={items} categories={cats}>
