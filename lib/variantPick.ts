@@ -58,8 +58,19 @@ export function localizeSizeLabel(size: string, lang: Lang): string {
   }
   const m = s.match(/^([\d.,]+)\s+([A-Za-z]+)$/);
   if (m) return `${arNum(m[1])} ${AR_UNITS[m[2].toLowerCase()] ?? m[2]}`;
-  // صيغة مركبة («30 g / 60 servings»): كل رقم+وحدة معروفة بتتعرب في مكانها.
-  return arNum(s.replace(/([\d.,]+)\s*(servings?|capsules?|caps?|tablets?|tabs?|drops?|sachets?|sticks?|scoops?|kg|mg|ml|g|l)\b/gi,
+  // صيغة مركبة («30 g / 60 servings»): كل رقم+وحدة معروفة بتتعرب في مكانها،
+  // وكلمات جرعة مركبة (heaped scoops/softgel/shot/½ scoop) قبل الوحدات المفردة.
+  const compound = s
+    .replace(/½\s*scoops?\b/gi, "نص سكوب")
+    .replace(/([\d.,]+)\s*heaped scoops?\b/gi, "$1 سكوب ممتلئ")
+    .replace(/\bheaped scoops?\b/gi, "سكوب ممتلئ")
+    .replace(/([\d.,]+)\s*softgels?\b/gi, "$1 كبسولة جيلاتينية")
+    .replace(/\bsoftgels\b/gi, "كبسولات جيلاتينية")
+    .replace(/\bsoftgel\b/gi, "كبسولة جيلاتينية")
+    .replace(/([\d.,]+)\s*shots?\b/gi, "$1 شوت")
+    .replace(/\bin natural flavour\b/gi, "بطعم طبيعي")
+    .replace(/\bin natural flavor\b/gi, "بطعم طبيعي");
+  return arNum(compound.replace(/([\d.,]+)\s*(servings?|capsules?|caps?|tablets?|tabs?|drops?|sachets?|sticks?|scoops?|kg|mg|ml|g|l)\b/gi,
     (all, n: string, u: string) => `${n} ${AR_UNITS[u.toLowerCase()] ?? u}`));
 }
 

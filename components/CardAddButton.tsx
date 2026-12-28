@@ -20,9 +20,12 @@ const CartIco = (
 );
 
 export default function CardAddButton({
-  href, line, addLabel, chooseLabel, outLabel, addedLabel, atCapLabel,
+  href, line, addLabel, chooseLabel, outLabel, addedLabel, atCapLabel, name,
 }: {
   href: string;
+  // اسم المنتج لاسم الزرار عند قارئ الشاشة: عشرات أزرار «أضف للسلة»
+  // بنفس الاسم في قائمة الأزرار ما بتتميزش من بعض.
+  name?: string;
   // سطر السلة لو الإضافة الحقيقية ممكنة (نوع واحد متاح)، وnull لو اختيار نوع.
   line: CardAddLine | null;
   addLabel: string;
@@ -46,7 +49,7 @@ export default function CardAddButton({
   }
   if (!line) {
     return (
-      <Link href={href} prefetch={false} className="dd-pc-btn">
+      <Link href={href} prefetch={false} className="dd-pc-btn" aria-label={name ? `${chooseLabel}: ${name}` : undefined}>
         {CartIco}
         {chooseLabel}
       </Link>
@@ -70,6 +73,7 @@ export default function CardAddButton({
     <button
       type="button"
       className="dd-pc-btn"
+      aria-label={name ? `${added ? addedLabel : addLabel}: ${name}` : undefined}
       onClick={(e) => {
         const delay = flyToCart(e.currentTarget);
         if (!cart.add(line, 1, delay ? delay - 150 : 0)) return;

@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { store } from "@/lib/data";
 import { loadBundles } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/seo";
+import { getSiteContent } from "@/lib/site";
 
 export const revalidate = 3600;
 
@@ -17,15 +18,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority,
       alternates: { languages: { ar: `${base}/ar${path}/`, en: `${base}/en${path}/`, "x-default": `${base}/ar${path}/` } },
     }));
-  const [cats, { items }, bundles] = await Promise.all([store.getCategories(), store.listProducts({}), loadBundles(3600)]);
+  const [cats, { items }, bundles, site] = await Promise.all([store.getCategories(), store.listProducts({}), loadBundles(3600), getSiteContent()]);
+  // قسم بلا منتجات صفحته «لا نتائج»: برّه الـsitemap لحد ما يتملي
+  // (شرائح الواجهة زي ما هي، إخفاؤها قرار مالك). والآراء الفاضية كمان.
+  const filledCats = cats.filter((c) => items.some((p) => p.categoryId === c.id));
   const all = [
     ...entry("", 1, "daily"),
     ...entry("/collections/all", 0.9, "daily"),
-    ...cats.flatMap((c) => entry(`/collections/${c.slug}`, 0.8, "daily")),
+    ...filledCats.flatMap((c) => entry(`/collections/${c.slug}`, 0.8, "daily")),
     ...items.flatMap((p) => entry(`/products/${p.slug}`, 0.8, "daily")),
     ...(bundles.length ? entry("/bundles", 0.7, "daily") : []),
     ...bundles.flatMap((b) => entry(`/bundles/${b.id}`, 0.7, "daily")),
-    ...["about", "faq", "shipping", "returns", "terms", "privacy", "contact", "reviews"].flatMap((s) => entry(`/${s}`, 0.4, "monthly")),
+    ...["about", "faq", "shipping", "returns", "terms", "privacy", "contact", ...(site.reviews.length ? ["reviews"] : [])].flatMap((s) => entry(`/${s}`, 0.4, "monthly")),
   ];
   // dedup بالرابط: slug مكرر في الكتالوج ما يعملش مداخل مكررة.
   const seen = new Set<string>();

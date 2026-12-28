@@ -91,7 +91,7 @@ export default function ProductImage({ p, className = "", size, priority = false
         // النسخة ناقصة (صورة لسه ما اتعالجتش): بنجرب الصيغة التانية، وبعدين الأصل.
         // الصورة مش ظاهرة قبل كده، فمفيش أي لحظة صورة مكسورة.
         onError={(e) => advance(e.currentTarget)}
-        className={`img-pop h-full w-full object-contain transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`} /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
+        className={`${priority ? "" : "img-pop "}h-full w-full object-contain transition-opacity duration-300 ${loaded || priority ? "opacity-100" : "opacity-0"}`} /> : <svg viewBox="0 0 200 240" className="img-pop h-[82%] drop-shadow-xl transition duration-500 ease-out group-hover:-translate-y-2 group-hover:-rotate-3 group-hover:scale-105" aria-hidden>
         {acc ? (
           <>
             <rect x="62" y="40" width="76" height="170" rx="14" fill={tint} />

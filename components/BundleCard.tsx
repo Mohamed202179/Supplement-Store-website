@@ -106,6 +106,7 @@ export default function BundleCard({ b, lang, priority = false }: { b: SiteBundl
             <strong>{money(price, lang)}</strong>
             {parts > price && <del>{money(parts, lang)}</del>}
           </div>
+          <span aria-live="polite" className="sr-only">{added ? (ar ? `اتضاف باكدج ${name} للسلة` : `${name} bundle added to cart`) : ""}</span>
           <button
             type="button"
             className="dd-bc-cart"

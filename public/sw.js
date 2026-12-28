@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261228-12";
+const VERSION = "dd-20261228-13";
 const PAGES = VERSION + "-pages";
 // كاش الصور والملفات ثابت الاسم عبر النسخ: مصغّرات التخزين محتواها مربوط
 // برقم ?v= في الرابط، فمسحها مع كل نشر كان بيخلي أول زيارة بعد النشر
@@ -20,15 +20,12 @@ const BUILD = "dd-build-v1";
 // سقوف مدخلات لكل كاش: تقليم FIFO (الأقدم الأول) عند كل كتابة، عشان الكاش
 // ما يكبرش لحد ما المتصفح يطرد أصل الموقع كله.
 const CAPS = { [PAGES]: 60, [FILES]: 300, [BUILD]: 160 };
-const putCounts = {};
-
 async function putTrimmed(cacheName, req, res) {
   const c = await caches.open(cacheName);
   await c.put(req, res);
-  // تعداد المفاتيح مع كل كتابة غالي (لحد 300): التقليم كل 25 كتابة يكفي
-  // عشان السقف يفضل محترمًا من غير عدّ كامل في كل صورة.
-  putCounts[cacheName] = (putCounts[cacheName] || 0) + 1;
-  if (putCounts[cacheName] % 25 !== 0) return;
+  // التقليم مع كل كتابة: عدّاد في الذاكرة كان بيتصفّر لما المتصفح يقتل
+  // الـSW بعد خمول قصير، فتصفح بطيء (صفحة كل دقيقة) عمره ما وصل لعتبة
+  // التقليم والسقوف اتفلتت. تعداد لحد 300 مفتاح أرخص من تنزيل صورة واحدة.
   const keys = await c.keys();
   const cap = CAPS[cacheName] || 300;
   for (let i = 0; i < keys.length - cap; i++) await c.delete(keys[i]);
@@ -82,22 +79,28 @@ self.addEventListener("fetch", (event) => {
     if (url.pathname.startsWith("/preview/")) return;
     // البحث كمان بره كاش الصفحات: مصطلحات بحث العميل ما تتخزنش على جهاز مشترك.
     if (/^\/(ar|en)\/(admin|account|checkout|cart|search)(\/|$)/.test(url.pathname)) return;
+    // مفتاح كاش الصفحة المسار بس من غير query: تركيبات فلاتر الأقسام
+    // (?brand=&sort=) و?v= النوع HTML بتاعها واحد والقائمة بتقرأ
+    // الباراميترات من الرابط في المتصفح، فكل تركيبة مدخل لوحدها كانت
+    // بتطرد الرئيسية والمنتجات من سقف الـ60، وأوفلاين نفس الصفحة
+    // بتركيبة مختلفة ما تلاقيش نسختها.
+    const pageKey = new Request(url.origin + url.pathname);
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req, { cache: "no-store" });
         if (fresh && fresh.ok) {
           // كتابة الكاش منتظرة بـwaitUntil: المتصفح ما يقتلش الـSW قبل ما تخلص.
-          event.waitUntil(putTrimmed(PAGES, req, fresh.clone()).catch(() => {}));
+          event.waitUntil(putTrimmed(PAGES, pageKey, fresh.clone()).catch(() => {}));
           return fresh;
         }
         // رد 5xx وقت عطل سيرفر: النسخة المكاشة لو موجودة، وإلا الرد نفسه.
         if (fresh && fresh.status >= 500) {
-          const cached = await caches.match(req);
+          const cached = await caches.match(pageKey);
           if (cached) return cached;
         }
         return fresh;
       } catch {
-        const cached = await caches.match(req);
+        const cached = await caches.match(pageKey);
         if (cached) return cached;
         // أوفلاين وصفحة مش مكاشة: صفحة صغيرة ثابتة بلغة المسار بدل
         // بياض 503 فارغ — اختصار الهوم سكرين هو سيناريو الـSW نفسه.

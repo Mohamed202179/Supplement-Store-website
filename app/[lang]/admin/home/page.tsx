@@ -79,11 +79,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // صور بلاطات «تسوّق حسب القسم»: القسم ← لينك الصورة.
   const [imgs, setImgs] = useState<Record<string, string> | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [imgBusy, setImgBusy] = useState("");
+  const [imgBusy, setImgBusy] = useState<ReadonlySet<string>>(new Set());
   const [imgError, setImgError] = useState("");
   const [imgSaved, setImgSaved] = useState("");
   // صور بانرات الهيرو التلاتة: نفس الرفع بتاع صور الأقسام.
-  const [slideBusy, setSlideBusy] = useState(-1);
+  const [slideBusy, setSlideBusy] = useState<ReadonlySet<number>>(new Set());
   const [slideError, setSlideError] = useState("");
   // صورة نافذة عرض الترحيب: نفس صندوق الصور وحدود المقاس بتاعة بانرات الهيرو.
   const [offerImgBusy, setOfferImgBusy] = useState(false);
@@ -140,13 +140,15 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }
   async function uploadSlideImage(i: number, file: File | undefined, desktop = false) {
     if (!file) return;
-    setSlideBusy(i); setSlideError("");
+    // مجموعة عمليات: رفعين متزامنين لشريحتين، انتهاء الأول ما يصفّرش
+    // قفل الحفظ والثاني لسه شغال (كان بيبان «اتحفظ» والصورة ما اتحفظتش).
+    setSlideBusy((s) => new Set(s).add(i)); setSlideError("");
     try {
       const url = await adminUploadImage(file, "hero", session.token);
       setSlide(i, desktop ? "img_desktop" : "img", url);
     } catch (e: any) {
       setSlideError(e?.message || "error");
-    } finally { setSlideBusy(-1); }
+    } finally { setSlideBusy((s) => { const n = new Set(s); n.delete(i); return n; }); }
   }
 
   async function uploadOfferImage(file: File | undefined) {
@@ -317,7 +319,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   // صورة قسم واحدة: بنحفظ اللينك، ولينك فاضي بيرجّع البلاطة للتدرّج اللوني.
   async function saveImage(categoryId: string, url: string) {
-    setImgBusy(categoryId); setImgError(""); setImgSaved("");
+    setImgBusy((s) => new Set(s).add(categoryId)); setImgError(""); setImgSaved("");
     try {
       const r = await adminRpc<{ image_url?: string }>("web_admin_category_image_save",
         { p_category_id: categoryId, p_image_url: url }, session.token, ar);
@@ -326,19 +328,18 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       setImgSaved(categoryId);
     } catch (e: any) {
       setImgError(e?.message || "error");
-    } finally { setImgBusy(""); }
+    } finally { setImgBusy((s) => { const n = new Set(s); n.delete(categoryId); return n; }); }
   }
 
   async function uploadImage(categoryId: string, file: File | undefined) {
     if (!file) return;
-    setImgBusy(categoryId); setImgError(""); setImgSaved("");
+    setImgBusy((s) => new Set(s).add(categoryId)); setImgError(""); setImgSaved("");
     try {
       const url = await adminUploadImage(file, categoryId, session.token);
       await saveImage(categoryId, url);
     } catch (e: any) {
       setImgError(e?.message || "error");
-      setImgBusy("");
-    }
+    } finally { setImgBusy((s) => { const n = new Set(s); n.delete(categoryId); return n; }); }
   }
 
   // أرقام الشحن زي ما هي محفوظة، عشان معاينة الشريط والحفظ يستخدموا نفس الأرقام.
@@ -406,7 +407,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             ? ["الشريحة ١ — الهيرو", "الشريحة ٢ — عرض الأسبوع", "الشريحة ٣ — استشارة واتساب"]
             : ["Slide 1 — Hero", "Slide 2 — Deal of the week", "Slide 3 — Free consultation"];
           const img = sl.img || DD_SLIDE_IMAGES[i];
-          const busy = slideBusy === i;
+          const busy = slideBusy.has(i);
           return (
             <div key={i} className="space-y-2 rounded-lg border p-3">
               <div className="flex items-center gap-3">
@@ -496,7 +497,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         )}
         {(imgs !== null ? cats : []).map((c) => {
           const img = imgs?.[c.slug] ?? "";
-          const busy = imgBusy === c.slug;
+          const busy = imgBusy.has(c.slug);
           return (
             <div key={c.slug} className="rounded-lg border p-3">
               <div className="flex items-center gap-3">
@@ -670,7 +671,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       )}
       {error && <p className="flex items-center gap-2 text-sm text-red-700"><AlertCircle size={14} />{error}</p>}
       <div className="flex items-center gap-3">
-        <button className="btn btn-primary" onClick={save} disabled={busy || slideBusy !== -1 || offerImgBusy || !!imgBusy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+        <button className="btn btn-primary" onClick={save} disabled={busy || slideBusy.size > 0 || offerImgBusy || imgBusy.size > 0}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
         {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
         {saved && couponSynced && <span className="text-xs font-bold text-green-700">{ar ? "وكوبون الخصم بقى بنفس النسبة" : "and the coupon now carries the same percentage"}</span>}
       </div>

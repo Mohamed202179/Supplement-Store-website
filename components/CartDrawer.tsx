@@ -89,6 +89,16 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     const applied = couponRef.current ?? (recheckCode.current ? { code: recheckCode.current } : null);
     if (!applied) return;
     recheckCode.current = applied.code;
+    // إفراغ السلة مؤقتًا ما يمسحش الكوبون: فحصه على مجموع صفر بيترفض
+    // لحد أدنى فيتمسح من الجلسة بصمت وما يرجعش عند إعادة الإضافة.
+    // الخصم بيختفي من العرض بس، والكود يفضل لفحصه عند عودة منتجات.
+    if (c.subtotal <= 0) {
+      couponSeq.current++;
+      pickedCoupon.current = true;
+      setCoupon(null);
+      setCouponMsg("");
+      return;
+    }
     const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
     setCoupon(null);
@@ -162,7 +172,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   return (
     <div className="fixed inset-0 z-[70]">
       <div className={`absolute inset-0 bg-black/50 ${m.closing ? "fade-out" : "fade-in"}`} onClick={() => c.setOpen(false)} />
-      <aside ref={drawerRef} role="dialog" aria-modal="true" aria-label={tr("cart", lang)} className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
+      <aside ref={drawerRef} role="dialog" aria-modal="true" inert={m.closing ? true : undefined} aria-hidden={m.closing || undefined} aria-label={tr("cart", lang)} className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="text-lg font-extrabold">{tr("cart", lang)} ({num(c.count, lang)})</h2>
           <button ref={closeRef} aria-label={lang === "ar" ? "إغلاق السلة" : "Close cart"} className="p-2" onClick={() => c.setOpen(false)}><X /></button>

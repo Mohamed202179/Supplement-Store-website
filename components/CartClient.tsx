@@ -82,6 +82,16 @@ export default function CartClient() {
     const applied = couponRef.current ?? (recheckCode.current ? { code: recheckCode.current } : null);
     if (!applied) return;
     recheckCode.current = applied.code;
+    // إفراغ السلة مؤقتًا ما يمسحش الكوبون: فحصه على مجموع صفر بيترفض
+    // لحد أدنى فيتمسح من الجلسة بصمت وما يرجعش عند إعادة الإضافة.
+    // الخصم بيختفي من العرض بس، والكود يفضل لفحصه عند عودة منتجات.
+    if (c.subtotal <= 0) {
+      couponSeq.current++;
+      pickedCoupon.current = true;
+      setCoupon(null);
+      setCouponMsg("");
+      return;
+    }
     const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
     setCoupon(null);

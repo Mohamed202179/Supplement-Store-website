@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Filters from "./Filters";
 import ProductCard from "./ProductCard";
@@ -41,7 +41,15 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
   // مفتاح الفلاتر الحالي: أي تغيير فيه بيرجّع عدد المعروض لأول صفحة.
   const filterKey = `${category ?? ""}|${flatVariants ? "flat" : "grouped"}|${sp.toString()}`;
   const [visible, setVisible] = useState(PAGE_SIZE);
-  useEffect(() => { setVisible(PAGE_SIZE); }, [filterKey]);
+  // الرجوع من منتج ما يضيّعش مكان العميل: عدد المعروض بيتحفظ في الجلسة
+  // بمفتاح المسار+الفلاتر وبيسترجع قبل الرسم، فاستعادة سكرول المتصفح
+  // تلاقي نفس ارتفاع الصفحة. تغيير فلتر جديد مفتاحه جديد فيبدأ من ٨.
+  const visibleKey = `dd-visible:${path ?? ""}|${filterKey}`;
+  useLayoutEffect(() => {
+    let stored = 0;
+    try { stored = Number(sessionStorage.getItem(visibleKey)) || 0; } catch { /* ignore */ }
+    setVisible(stored >= PAGE_SIZE ? Math.min(stored, 400) : PAGE_SIZE);
+  }, [visibleKey]);
   const shown = items.slice(0, visible);
   const hasMore = visible < items.length;
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -74,6 +82,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
               <button type="button" className="btn btn-primary min-w-52" onClick={() => {
                 const next = visible + PAGE_SIZE;
                 setVisible(next);
+                try { sessionStorage.setItem(visibleKey, String(next)); } catch { /* ignore */ }
                 // آخر دفعة: الزرار بيختفي، فالتركيز بيروح لسطر العدد بدل body.
                 if (next >= items.length) setTimeout(() => statusRef.current?.focus(), 0);
               }}>

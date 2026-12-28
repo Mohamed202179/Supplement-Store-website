@@ -11,7 +11,7 @@ export default function About({ params }: { params: { lang: string } }) {
   return (
     <SitePage lang={lang} slug="about">
       <div className="mt-10 grid gap-3 md:grid-cols-3">
-        {vals.map(([h, d]) => <div key={h} className="rounded-xl border p-5"><h3 className="font-black text-brand-700">{h}</h3><p className="mt-1 text-sm text-neutral-600">{d}</p></div>)}
+        {vals.map(([h, d]) => <div key={h} className="rounded-xl border p-5"><h2 className="font-black text-brand-700">{h}</h2><p className="mt-1 text-sm text-neutral-600">{d}</p></div>)}
       </div>
     </SitePage>
   );

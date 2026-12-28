@@ -343,6 +343,11 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
         className="dd-hero-viewport"
           onPointerDown={(e) => {
             if (e.pointerType === "mouse" && e.button !== 0) return;
+            // صباع تاني أثناء سحبة شغالة ما يخطفش السحبة لمكانه.
+            if (dragRef.current) return;
+            // علم كتم ضغطة السحبة اللي فاتت ممكن يفضل عالق لو انتهت
+            // بـpointercancel من غير click وراها، فيبلع أول دوسة حقيقية.
+            suppressClick.current = false;
             dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, lastDx: 0 };
             syncPaused();
           }}
@@ -362,7 +367,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             applyDrag(resist ? dx * 0.35 : dx);
           }}
           onPointerUp={(e) => { if (dragRef.current?.id === e.pointerId) endDrag(e.clientX); }}
-          onPointerCancel={() => endDrag(null)}
+          onPointerCancel={(e) => { if (dragRef.current?.id === e.pointerId) endDrag(null); }}
           onClickCapture={(e) => {
             if (suppressClick.current) {
               suppressClick.current = false;

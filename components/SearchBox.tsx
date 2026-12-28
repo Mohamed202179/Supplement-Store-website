@@ -31,6 +31,11 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
     }, 180);
     return () => clearTimeout(id);
   }, [q]);
+  // الاقتراح النشط بالأسهم يفضل باين جوه اللوحة القابلة للسكرول.
+  useEffect(() => {
+    if (active < 0) return;
+    document.getElementById(`${panelId}-p${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, panelId]);
   useEffect(() => {
     const f = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", f); return () => document.removeEventListener("mousedown", f);
@@ -49,9 +54,9 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
             else if (e.key === "ArrowUp" && items.length) { e.preventDefault(); setActive((a) => Math.max(a - 1, -1)); }
             else if (e.key === "Enter" && active >= 0 && items[active]) { e.preventDefault(); setOpen(false); router.push(`/${lang}/products/${items[active].slug}/`); }
           }} autoFocus={autoFocus}
-          type="search" name="q" autoComplete="off" role="combobox" aria-label={tr("search", lang)} aria-expanded={open && !!res && resFor === q} aria-controls={panelId} aria-activedescendant={active >= 0 ? `${panelId}-p${active}` : undefined} placeholder={tr("search", lang)} className="w-full rounded-full border-0 bg-white py-2.5 ps-4 pe-24 text-base text-neutral-900 outline-none ring-2 ring-transparent focus:ring-brand-accent" />
-        {q && <button type="button" aria-label={lang === "ar" ? "مسح البحث" : "Clear search"} onClick={() => { setQ(""); setRes(null); inputRef.current?.focus(); }} className="absolute end-10 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-neutral-600"><X size={16} /></button>}
-        <button aria-label={tr("search", lang)} className="absolute end-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-white"><Search size={16} /></button>
+          type="search" name="q" autoComplete="off" role="combobox" aria-autocomplete="list" aria-label={tr("search", lang)} aria-expanded={open && !!res && resFor === q} aria-controls={panelId} aria-activedescendant={active >= 0 ? `${panelId}-p${active}` : undefined} placeholder={tr("search", lang)} className="w-full rounded-full border-0 bg-white py-2.5 ps-4 pe-24 text-base text-neutral-900 outline-none ring-2 ring-transparent focus:ring-brand-accent" />
+        {q && <button type="button" aria-label={lang === "ar" ? "مسح البحث" : "Clear search"} onClick={() => { setQ(""); setRes(null); inputRef.current?.focus(); }} className="absolute end-11 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-neutral-600"><X size={16} /></button>}
+        <button aria-label={tr("search", lang)} className="absolute end-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-white"><Search size={16} /></button>
       </form>
       <p aria-live="polite" className="sr-only">{open && res && resFor === q ? (lang === "ar" ? `${num(res.products.length, lang)} نتيجة بحث` : `${num(res.products.length, lang)} search results`) : ""}</p>
       {open && res && resFor === q && (

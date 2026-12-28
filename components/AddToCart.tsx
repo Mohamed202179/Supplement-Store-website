@@ -134,7 +134,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             <div className="flex flex-wrap gap-2">
               {flavorKeys.map((k) => {
                 const flavorOut = !stockOf(k, v?.size ?? "");
-                return <button key={k || "__none"} aria-pressed={flavorKey(v) === k} aria-label={flavorOut ? `${flavorLabelOf(k)} — ${ar ? "نفدت" : "out of stock"}` : undefined} onClick={() => pickFlavor(k)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${flavorOut ? "text-neutral-500 line-through" : ""}`}>{flavorLabelOf(k)}</button>;
+                return <button key={k || "__none"} aria-pressed={flavorKey(v) === k} aria-label={flavorOut ? `${flavorLabelOf(k)} — ${ar ? "نفدت" : "out of stock"}` : undefined} onClick={() => pickFlavor(k)} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${flavorOut ? "text-neutral-500 line-through" : ""}`}>{flavorLabelOf(k)}</button>;
               })}
             </div>
           </div>
@@ -148,7 +148,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             {sizes.length > 1 && (
               <div className="flex flex-wrap gap-2">{sizes.map((s) => {
                 const sizeOut = !p.variants.some((x) => s.raws.includes(x.size) && flavorKey(x) === flavorKey(v) && x.stock > 0);
-                return <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} aria-label={sizeOut ? `${localizeSizeLabel(s.label, lang)} — ${ar ? "نفد" : "out of stock"}` : undefined} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${sizeOut ? "text-neutral-500 line-through" : ""}`}>{localizeSizeLabel(s.label, lang)}</button>;
+                return <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} aria-label={sizeOut ? `${localizeSizeLabel(s.label, lang)} — ${ar ? "نفد" : "out of stock"}` : undefined} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${sizeOut ? "text-neutral-500 line-through" : ""}`}>{localizeSizeLabel(s.label, lang)}</button>;
               })}</div>
             )}
           </div>
@@ -162,9 +162,9 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
           ) : (
             <>
               <div className="flex items-center rounded-lg border">
-                <button className="p-3 disabled:opacity-40" disabled={out || qty <= 1} aria-label={ar ? "تقليل الكمية" : "Decrease quantity"} onClick={() => setQty(Math.max(1, qty - 1))}><Minus size={16} /></button>
+                <button className="min-h-11 min-w-11 p-3 disabled:opacity-40" disabled={out || qty <= 1} aria-label={ar ? "تقليل الكمية" : "Decrease quantity"} onClick={() => setQty(Math.max(1, qty - 1))}><Minus size={16} /></button>
                 <span key={qty} aria-hidden="true" className="badge-pop w-8 text-center font-bold">{num(qty, lang)}</span><span aria-live="polite" className="sr-only">{ar ? `الكمية ${num(qty, lang)}` : `Quantity ${qty}`}</span>
-                <button className="p-3 disabled:opacity-40" disabled={out || qty >= maxSelectable} aria-label={ar ? "زيادة الكمية" : "Increase quantity"} onClick={() => setQty(Math.min(maxSelectable, qty + 1))}><Plus size={16} /></button>
+                <button className="min-h-11 min-w-11 p-3 disabled:opacity-40" disabled={out || qty >= maxSelectable} aria-label={ar ? "زيادة الكمية" : "Increase quantity"} onClick={() => setQty(Math.min(maxSelectable, qty + 1))}><Plus size={16} /></button>
               </div>
               <button disabled={out || atCap} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓<span className="sr-only">{ar ? "اتضاف للسلة" : "Added to cart"}</span></> : out ? tr("outOfStock", lang) : atCap ? (ar ? "أقصى كمية في السلة" : "Max in cart") : tr("addToCart", lang)}</button>
             </>

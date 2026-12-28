@@ -369,11 +369,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           placeholder={ar ? "دوّر على منتج بالاسم" : "Search products by name"} />
       </div>
 
-      {(catsFailed || offersFailed) && (
+      {(itemsFailed || catsFailed || offersFailed) && (
         <Banner>
           {ar
-            ? `مش قادرين نحمّل ${catsFailed && offersFailed ? "الأقسام والعروض" : catsFailed ? "الأقسام" : "العروض"}، فالحفظ مقفول عشان ما يمسحش حاجة مش شايفها. `
-            : `Could not load ${catsFailed && offersFailed ? "categories and offers" : catsFailed ? "categories" : "offers"}, so saving is locked. `}
+            ? `مش قادرين نحمّل ${[itemsFailed ? "المنتجات" : "", catsFailed ? "الأقسام" : "", offersFailed ? "العروض" : ""].filter(Boolean).join(" و")}، فالحفظ مقفول عشان ما يمسحش حاجة مش شايفها. `
+            : `Could not load ${[itemsFailed ? "products" : "", catsFailed ? "categories" : "", offersFailed ? "offers" : ""].filter(Boolean).join(" and ")}, so saving is locked. `}
+          {itemsFailed && error ? <span dir="auto">{error} </span> : null}
           <button type="button" className="font-bold underline" onClick={() => setRetry((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>
         </Banner>
       )}

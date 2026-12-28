@@ -71,6 +71,7 @@ export default function DdProductCard({ p, lang, texts, priority = false, prefet
         {metaParts.length ? <small className="dd-pc-meta">{metaParts.map((seg, i) => <span key={i} className="dd-pc-seg" dir={seg.ltr ? "ltr" : undefined}>{i > 0 ? " · " : ""}{seg.text}</span>)}</small> : null}
         <CardAddButton
           href={href}
+          name={t(p.name, lang)}
           line={line}
           addLabel={tr("addToCart", lang, texts)}
           chooseLabel={tr("chooseOpts", lang, texts)}

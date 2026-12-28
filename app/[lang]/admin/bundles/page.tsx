@@ -103,9 +103,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     // افتراضي ما يكتبش فوق ترتيب المالك اليدوي.
     try {
       const v = await adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar);
+      if (gen !== loadGen.current) return;
       if (corruptJsonArray(v?.[BUNDLE_ORDER_KEY])) { setOrderFailed(true); setErr(ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en); }
       else { setOrder(parseBundleOrder(v?.[BUNDLE_ORDER_KEY] ?? "")); setOrderFailed(false); }
-    } catch { setOrderFailed(true); }
+    } catch { if (gen === loadGen.current) setOrderFailed(true); }
     // صور الباكدجات: لو الملف لسه مش متشغّل في القاعدة، بنكمّل من غير صور.
     try {
       const list = await adminRpc<{ bundle_id: string; image_url: string; position: number | string; is_main: boolean }[]>(
@@ -115,9 +116,10 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         (m[r.bundle_id] ||= []).push({ image_url: r.image_url, position: Number(r.position) || 0, is_main: !!r.is_main });
       }
       for (const k of Object.keys(m)) m[k].sort((a, b) => a.position - b.position);
+      if (gen !== loadGen.current) return;
       setImgs(m);
     } catch {
-      setImgs(null);
+      if (gen === loadGen.current) setImgs(null);
     }
   }
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session.token]);

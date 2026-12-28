@@ -262,7 +262,7 @@ export const supabaseAdapter: StoreAdapter = {
   async getCategories() { return (await load()).categories; },
   async listProducts(q: ListQuery) { const { categories, products } = await load(); return listFrom(products, categories, q); },
   // صفحة المنتج: كاش 5 ثواني بس (بدل 60) عشان صور/أسعار الـPOS تظهر بسرعة.
-  async getProduct(slug) { return (await load(5, slug)).products.find((p) => p.slug === slug) ?? null; },
+  async getProduct(slug) { const s = slug.toLowerCase(); return (await load(5, s)).products.find((p) => p.slug === s) ?? null; },
   async getRelated(p, limit = 4) {
     const { products } = await load();
     return products.filter((x) => x.id !== p.id && x.categoryId === p.categoryId).concat(products.filter((x) => x.categoryId !== p.categoryId)).slice(0, limit);

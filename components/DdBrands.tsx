@@ -31,7 +31,7 @@ export default function DdBrands({ lang, logos, brands }: Props) {
     if (holdTimer.current) clearTimeout(holdTimer.current);
     holdTimer.current = setTimeout(() => setHold(false), 350);
   };
-  const start = useRef({ x: 0, base: 0, moved: false, limit: 1200, width: 0 });
+  const start = useRef({ x: 0, base: 0, moved: false, limit: 300, width: 0, id: -1 });
   const applyDx = (px: number) => {
     dxRef.current = px;
     if (dragEl.current) dragEl.current.style.transform = `translateX(${px}px)`;
@@ -80,15 +80,17 @@ export default function DdBrands({ lang, logos, brands }: Props) {
           className={`dd-bm-drag${dragging ? " is-dragging" : ""}`}
           onDragStart={(e) => e.preventDefault()}
           onPointerDown={(e) => {
+            // صباع تاني أثناء سحبة شغالة ما يحرّكش الشريط من مكانه.
+            if (draggingRef.current) return;
             const w = (e.currentTarget as HTMLElement).scrollWidth || 1200;
-            start.current = { x: e.clientX, base: dxRef.current, moved: false, limit: Math.max(300, w / 2), width: w / 2 };
+            start.current = { x: e.clientX, base: dxRef.current, moved: false, limit: Math.max(300, w / 2), width: w / 2, id: e.pointerId };
             draggingRef.current = true;
             setDragging(true);
             // الالتقاط بيحصل بس بعد ما السحب يبدأ فعلًا: الالتقاط من أول
             // لمسة كان بيخطف الضغطة من لينك اللوجو فالماوس ما بينقّلش.
           }}
           onPointerMove={(e) => {
-            if (!draggingRef.current) return;
+            if (!draggingRef.current || start.current.id !== e.pointerId) return;
             const d = e.clientX - start.current.x;
             if (Math.abs(d) > 3 && !start.current.moved) {
               start.current.moved = true;
@@ -98,8 +100,8 @@ export default function DdBrands({ lang, logos, brands }: Props) {
             const limit = start.current.limit;
             applyDx(Math.max(-limit, Math.min(limit, start.current.base + d)));
           }}
-          onPointerUp={() => { draggingRef.current = false; setDragging(false); releaseHold(); const w = start.current.width; if (w > 0) applyDx(dxRef.current % w); }}
-          onPointerCancel={() => { draggingRef.current = false; setDragging(false); const w = start.current.width; if (w > 0) applyDx(dxRef.current % w); }}
+          onPointerUp={(e) => { if (start.current.id !== e.pointerId) return; draggingRef.current = false; setDragging(false); releaseHold(); const w = start.current.width; if (w > 0) applyDx(dxRef.current % w); }}
+          onPointerCancel={(e) => { if (start.current.id !== e.pointerId) return; draggingRef.current = false; setDragging(false); const w = start.current.width; if (w > 0) applyDx(dxRef.current % w); }}
           // السحب مش بيفتح لينك: بنلغي ضغطة السحب مرة واحدة بس، وضغطة
           // الكيبورد (detail=0) ما بتتلغيش أبدًا. الإزاحة بتتطبّع modulo
           // عرض مجموعة واحدة عند الرفع، فالشريط ما يبانش فاضي واللفة متماثلة.

@@ -280,8 +280,8 @@ export default function AccountPage() {
         <div className="mx-auto max-w-md">
           <h1 className="mb-6 text-3xl font-black">{ar ? "حسابي" : "My account"}</h1>
           <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-neutral-100 p-1 text-sm font-bold">
-            <button type="button" aria-pressed={tab === "login"} className={`rounded-lg py-2 ${tab === "login" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("login"); setError(""); }}>{ar ? "دخول" : "Sign in"}</button>
-            <button type="button" aria-pressed={tab === "signup"} className={`rounded-lg py-2 ${tab === "signup" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("signup"); setError(""); }}>{ar ? "حساب جديد" : "Create account"}</button>
+            <button type="button" aria-pressed={tab === "login"} className={`min-h-11 rounded-lg py-2 ${tab === "login" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("login"); setError(""); }}>{ar ? "دخول" : "Sign in"}</button>
+            <button type="button" aria-pressed={tab === "signup"} className={`min-h-11 rounded-lg py-2 ${tab === "signup" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("signup"); setError(""); }}>{ar ? "حساب جديد" : "Create account"}</button>
           </div>
 
           {confirmEmail ? (
@@ -292,7 +292,7 @@ export default function AccountPage() {
                   ? `بعتنالك رسالة على ${confirmEmail}. افتحها ودوس على رابط التأكيد، وبعدها سجّل دخول من هنا. لو مش لاقيها بص في الـ Spam أو الـ Promotions.`
                   : `We sent a message to ${confirmEmail}. Open it and click the confirm link, then sign in here. Check spam or promotions if you cannot find it.`}
               </p>
-              <button type="button" className="btn btn-outline !px-3 !py-1.5 text-xs" disabled={busy}
+              <button type="button" className="btn btn-outline min-h-11 !px-3 !py-1.5 text-xs" disabled={busy}
                 onClick={async () => { setBusy(true); try { await resendConfirmation(confirmEmail, ar, lang); setNote(ar ? "بعتناها تاني." : "Sent again."); } catch (err: any) { setError(String(err?.message || "")); } finally { setBusy(false); } }}>
                 {ar ? "ابعت الرسالة تاني" : "Resend the email"}
               </button>

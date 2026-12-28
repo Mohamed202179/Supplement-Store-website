@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import Listing from "@/components/Listing";
 import ListingSkeleton from "@/components/ListingSkeleton";
+import ActiveChipScroll from "@/components/ActiveChipScroll";
 import { store } from "@/lib/data";
 import { isLang, makeTr } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
@@ -18,13 +19,14 @@ export async function generateMetadata({ params }: { params: { lang: string; slu
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
   const [cats, site] = await Promise.all([store.getCategories(), getSiteContent()]);
   const tr = makeTr(site.texts);
-  const cat = cats.find((c) => c.slug === params.slug);
-  if (params.slug !== "all" && !cat) {
+  const slug = params.slug.toLowerCase();
+  const cat = cats.find((c) => c.slug === slug);
+  if (slug !== "all" && !cat) {
     return { title: `${lang === "ar" ? "القسم مش موجود" : "Collection not found"} | ${t(site.storeName, lang)}`, robots: { index: false, follow: false } };
   }
   const title = cat ? t(cat.name, lang) : tr("all", lang);
   const desc = lang === "ar" ? `تسوّق ${title} من ${t(site.storeName, lang)} — ${t(site.tagline, lang)}` : `Shop ${title} at ${t(site.storeName, lang)} — ${t(site.tagline, lang)}`;
-  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, `collections/${params.slug}`, undefined, "website", t(site.storeName, lang));
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, `collections/${slug}`, undefined, "website", t(site.storeName, lang));
 }
 
 export default async function Collection({ params }: { params: { lang: string; slug: string } }) {
@@ -32,26 +34,27 @@ export default async function Collection({ params }: { params: { lang: string; s
   const lang = params.lang;
   const [cats, site] = await Promise.all([store.getCategories(), getSiteContent()]);
   const tr = makeTr(site.texts);
-  const cat = cats.find((c) => c.slug === params.slug);
-  if (params.slug !== "all" && !cat) notFound();
+  const slug = params.slug.toLowerCase();
+  const cat = cats.find((c) => c.slug === slug);
+  if (slug !== "all" && !cat) notFound();
   const title = cat ? t(cat.name, lang) : tr("all", lang);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([
         { name: tr("home", lang), path: lang },
-        { name: title, path: `${lang}/collections/${params.slug}` },
+        { name: title, path: `${lang}/collections/${slug}` },
       ])).replace(/</g, "\\u003c") }} />
       <section className="bg-brand-darker py-10 text-white">
         <div className="container-x">
           <p className="mb-2 text-xs text-white/60"><Link href={`/${lang}`}>{tr("home", lang)}</Link> / {title}</p>
           <h1 className="text-3xl font-black sm:text-4xl">{title}</h1>
-          <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto">
-            <Link href={`/${lang}/collections/all`} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${!cat ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{tr("all", lang)}</Link>
-            {cats.map((c) => <Link key={c.id} href={`/${lang}/collections/${c.slug}`} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${cat?.id === c.id ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{t(c.name, lang)}</Link>)}
+          <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto overscroll-x-contain py-1.5">
+            <Link href={`/${lang}/collections/all`} aria-current={!cat ? "page" : undefined} data-chip-active={!cat ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${!cat ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{tr("all", lang)}</Link>
+            {cats.map((c) => <Link key={c.id} href={`/${lang}/collections/${c.slug}`} aria-current={cat?.id === c.id ? "page" : undefined} data-chip-active={cat?.id === c.id ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${cat?.id === c.id ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{t(c.name, lang)}</Link>)}
           </div>
         </div>
       </section>
-      <div className="container-x py-8"><Suspense fallback={<ListingSkeleton lang={lang} />}><Listing lang={lang} category={cat?.slug} flatVariants={params.slug === "all"} /></Suspense></div>
+      <ActiveChipScroll /><div className="container-x py-8"><Suspense fallback={<ListingSkeleton lang={lang} />}><Listing lang={lang} category={cat?.slug} flatVariants={slug === "all"} /></Suspense></div>
     </>
   );
 }

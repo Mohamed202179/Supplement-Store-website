@@ -13,7 +13,7 @@ export function listSync(q: ListQuery) {
 export const mockAdapter: StoreAdapter = {
   async getCategories() { return categories; },
   async listProducts(q: ListQuery) { return listSync(q); },
-  async getProduct(slug) { return products.find((p) => p.slug === slug) ?? null; },
+  async getProduct(slug) { const s = slug.toLowerCase(); return products.find((p) => p.slug === s) ?? null; },
   async getRelated(p, limit = 4) {
     return products.filter((x) => x.id !== p.id && x.categoryId === p.categoryId).concat(products.filter((x) => x.categoryId !== p.categoryId))
       .slice(0, limit);

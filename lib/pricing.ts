@@ -232,7 +232,7 @@ export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
 export async function loadBundle(id: string): Promise<SiteBundle | null> {
   if (!URL_ || !KEY || !/^[0-9a-f-]{36}$/i.test(id)) return null;
   try {
-    const r = await fetch(`${URL_}/rest/v1/storefront_bundles?id=eq.${id}&select=*`, {
+    const r = await fetch(`${URL_}/rest/v1/storefront_bundles?id=eq.${id.toLowerCase()}&select=*`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
       cache: "no-store",
       signal: timeoutSignal(8000),
