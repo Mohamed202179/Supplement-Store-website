@@ -15,6 +15,9 @@ export interface BundlePart {
   discount?: number | string;
   // سعر السطر بعد خصمه، بترجع من الـview كمان (net) لو موجودة.
   net?: number | string;
+  // السعر الأصلي للمنتج نفسه (compareAt) اللي بياخده من عرض المتجر — بيتحسب وقت
+  // العرض من غير ما يتكتب في صفوف الباكدج، فبيشتغل على كل الباكدجات القديمة كمان.
+  compare_at?: number | null;
 }
 export interface BundleImage { image_url: string; is_main: boolean }
 export interface SiteBundle {
@@ -38,8 +41,19 @@ export function bundleImages(b: SiteBundle): string[] {
   return ordered;
 }
 
+// سعر السطر اللي بيتشطب: سعر المنتج الأصلي (compareAt) لو أعلى من سعر السطر
+// جوه الباكدج، وإلا سعر السطر نفسه. كده العميل بيشوف الأصل الحقيقي وبعده سعر الباكدج.
+export function bundleLineStruck(it: BundlePart): number {
+  const qty = Number(it.qty ?? 0);
+  const line = Number(it.price ?? 0) * qty;
+  const cmp = Number(it.compare_at ?? 0);
+  return cmp > 0 && cmp * qty > line ? cmp * qty : line;
+}
+
+// مجموع الأسعار الأصلية للمنتجات (قبل خصم الباكدج) — بيستخدم في الإجمالي المشطوب
+// وفي نسبة «وفّر»، فالأرقام كلها بتتجمّع بنفس الطريقة.
 export function bundlePartsValue(b: SiteBundle): number {
-  return b.items.reduce((s, i) => s + Number(i.price ?? 0) * Number(i.qty), 0);
+  return b.items.reduce((s, i) => s + bundleLineStruck(i), 0);
 }
 
 export function bundleSaving(b: SiteBundle): number {
@@ -72,6 +86,45 @@ async function loadBundleOrder(ttl = 0): Promise<string[]> {
   } catch { return []; }
 }
 
+// بنجيب السعر الأصلي (compareAt) لكل منتج في الباكدجات من نفس مصادر المتجر:
+// storefront_prices (base_price وقت ما on_offer) + storefront_catalog (ربط المجموعة بالنوع).
+// نفس منطق كارت المنتج: النوع الأرخص هو اللي سعره معروض، فبناخد سعره الأصلي.
+async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle[]> {
+  if (!URL_ || !KEY || bundles.length === 0) return bundles;
+  const ids = new Set<string>();
+  for (const b of bundles) for (const i of b.items ?? []) if (i.product_id) ids.add(i.product_id);
+  if (ids.size === 0) return bundles;
+  const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema };
+  const get = (q: string) => fetch(`${URL_}/rest/v1/${q}`, { headers, ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }) });
+  try {
+    const [cr, pr] = await Promise.all([
+      get("storefront_catalog?select=group_id,variant_id,price&limit=2000"),
+      get("storefront_prices?select=product_id,base_price,site_price,on_offer&limit=5000"),
+    ]);
+    if (!cr.ok || !pr.ok) return bundles;
+    const cat = (await cr.json()) as { group_id?: string; variant_id: string; price?: number | string }[];
+    const prc = (await pr.json()) as { product_id: string; base_price?: number | string; site_price?: number | string; on_offer?: boolean }[];
+    const priceOf = new Map(prc.map((r) => [r.product_id, r]));
+    const cheapest = new Map<string, { site: number; base: number | null }>();
+    for (const r of cat) {
+      const gid = r.group_id ?? r.variant_id;
+      const p = priceOf.get(r.variant_id);
+      const site = Number(p?.site_price ?? r.price ?? 0);
+      const cur = cheapest.get(gid);
+      if (!cur || site < cur.site) {
+        cheapest.set(gid, { site, base: p?.on_offer ? Number(p?.base_price ?? r.price ?? 0) || null : null });
+      }
+    }
+    return bundles.map((b) => ({
+      ...b,
+      items: (b.items ?? []).map((i) => {
+        const base = cheapest.get(i.product_id)?.base ?? null;
+        return base && base > 0 ? { ...i, compare_at: base } : i;
+      }),
+    }));
+  } catch { return bundles; }
+}
+
 export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
   if (!URL_ || !KEY) return [];
   try {
@@ -85,7 +138,7 @@ export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
     if (!r.ok) return [];
     const rows = (await r.json()) as SiteBundle[];
     const live = rows.filter((b) => Array.isArray(b.items) && b.items.length > 0);
-    return sortBundlesByOrder(live, order);
+    return withCompareAt(sortBundlesByOrder(live, order), ttl);
   } catch { return []; }
 }
 
@@ -98,7 +151,9 @@ export async function loadBundle(id: string): Promise<SiteBundle | null> {
     });
     if (!r.ok) return null;
     const rows = (await r.json()) as SiteBundle[];
-    return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    const [one] = await withCompareAt(rows, 0);
+    return one ?? null;
   } catch { return null; }
 }
 

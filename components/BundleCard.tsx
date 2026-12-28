@@ -5,7 +5,7 @@ import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { money, moneyExact, num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
-import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
+import { bundleAvailable, bundleImages, bundleLineStruck, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
 import BundleArt from "@/components/BundleArt";
 import VariantImg from "@/components/VariantImg";
 
@@ -75,14 +75,16 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
             const line = Number(it.price ?? 0) * Number(it.qty);
             const disc = Math.min(Math.max(Number(it.discount ?? 0) || 0, 0), line);
             const net = Math.max(0, line - disc);
+            // اللي بيتشطب هو سعر المنتج الأصلي لو أعلى من سعر السطر، مش سعر السطر.
+            const struck = bundleLineStruck(it);
             return (
               <li key={it.product_id}>
                 <span className="dd-bc-itemname">{it.name}</span>
                 <span className="dd-bc-itemprice">
                   {line > 0 ? (
-                    disc > 0 ? (
+                    struck > net ? (
                       <>
-                        <s className="dd-bc-itemold">{moneyExact(line, lang)}</s>
+                        <s className="dd-bc-itemold">{moneyExact(struck, lang)}</s>
                         <b className="dd-bc-itemnet">{moneyExact(net, lang)}</b>
                       </>
                     ) : money(line, lang)

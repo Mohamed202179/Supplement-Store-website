@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
-import type { BundlePart } from "@/lib/pricing";
+import { bundleLineStruck, type BundlePart } from "@/lib/pricing";
 import { moneyExact } from "@/lib/format";
 import VariantImg from "./VariantImg";
 
 // «اللي جوه الباندل» على صفحة الباكدج.
-// كل منتج بيوري سعره قبل الخصم مشطوب وجنبه سعره بعد خصمه هو (خصم المنتج
-// اللي المالك حاطه في الـ POS)، والفرق بيتحسب من السعر نفسه.
-// باكدج قديم خصمه صفر؟ بيظهر زي الأول بالظبط: سعر المنتج مشطوب ومفيش سطر توفير.
+// كل منتج بيوري سعره الأصلي (compareAt) مشطوب وجنبه سعره جوه الباكدج،
+// وسطر «وفّرت» = المشطوب ناقص الصافي، نفس رقم كارت الباكدج بالظبط،
+// فمجموع سطور التوفير بيساوي التوفير اللي فوق.
 export default function BundleInside({
   items,
   lang,
@@ -33,6 +33,10 @@ export default function BundleInside({
           const line = lineOf(it);
           const disc = discOf(it);
           const net = Math.max(0, line - disc);
+          // نفس كارت الباكدج: المشطوب هو سعر المنتج الأصلي لو أعلى.
+          const struck = bundleLineStruck(it);
+          // التوفير في السطر = المشطوب ناقص الصافي، مش خصم المنتج المخزّن.
+          const saved = Math.max(0, struck - net);
           return (
             <li key={it.product_id} className="flex items-center gap-3 p-3">
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-white">
@@ -53,18 +57,18 @@ export default function BundleInside({
                 <p className="text-xs text-neutral-500">
                   {ar ? "الكمية" : "Qty"}: {it.qty}
                 </p>
-                {disc > 0 && (
+                {saved > 0 && (
                   <p className="text-[11px] font-bold text-emerald-600">
-                    {ar ? `وفّرت ${exact(disc)}` : `You save ${exact(disc)}`}
+                    {ar ? `وفّرت ${exact(saved)}` : `You save ${exact(saved)}`}
                   </p>
                 )}
               </div>
               {line > 0 && (
                 <div className="shrink-0 text-end">
-                  {disc > 0 && (
-                    <div className="text-xs text-neutral-400 line-through">{exact(line)}</div>
+                  {struck > net && (
+                    <div className="text-xs text-neutral-400 line-through">{exact(struck)}</div>
                   )}
-                  <div className={`text-sm font-bold ${disc > 0 ? "text-brand-700" : "text-neutral-400 line-through"}`}>
+                  <div className={`text-sm font-bold ${struck > net ? "text-brand-700" : "text-neutral-400 line-through"}`}>
                     {exact(net)}
                   </div>
                 </div>
