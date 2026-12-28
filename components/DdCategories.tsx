@@ -149,11 +149,16 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                   aria-hidden="true"
                   // كل ما الصور تزيد: الصورة بتصغر شوية والدايرة بتكبر شوية، والمساحة
                   // كلها بتترفع فوق شريط الاسم عشان مفيش صورة تتقطع تحته.
+                  // الحركة كانت بتكبّر الصورة فوق مقاس رسمها (المقاس الأساسي × ٢.٧)،
+                  // فالمنتج الكبير كان بيتطلع ناعم. دلوقتي الصورة بترسم من الأول
+                  // بالمقاس الكبير والحركة بتصغّرها بس، فمفيش تكبير فوق مقاس الرسم،
+                  // والمقاس الظاهر في الآخر زي ما هو بالظبط.
                   style={{
-                    ["--orb-w" as string]: `min(${geo.wPx}px, ${geo.wCqw}cqw)`,
+                    ["--orb-w" as string]: `calc(min(${geo.wPx}px, ${geo.wCqw}cqw) * ${geo.front})`,
                     ["--orb-r" as string]: `min(${geo.rPx}px, ${geo.rCqw}cqw)`,
-                    ["--orb-front" as string]: `${geo.front}`,
-                    ["--orb-back" as string]: `${geo.back}`,
+                    ["--orb-front" as string]: "1",
+                    ["--orb-back" as string]: `${(geo.back / geo.front).toFixed(4)}`,
+                    ["--orb-rm" as string]: `${(0.82 / geo.front).toFixed(4)}`,
                   }}
                 >
                   {Array.from({ length: slots }, (_, i) => (

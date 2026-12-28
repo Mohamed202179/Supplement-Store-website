@@ -509,7 +509,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) {
   .dd-orbit-arm { animation: none; }
   .dd-orbit-pos { animation: none; }
-  .dd-orbit-tub { animation: none; transform: scale(.82) translate(-50%, -50%); }
+  .dd-orbit-tub { animation: none; transform: scale(var(--orb-rm, .82)) translate(-50%, -50%); }
   /* ستة كروت ثابتة موزّعين على الدايرة، كل واحد بأول صورة من صوره. */
   .dd-orbit-arm:nth-child(1) { transform: rotate(0deg); }
   .dd-orbit-arm:nth-child(2) { transform: rotate(-60deg); }
