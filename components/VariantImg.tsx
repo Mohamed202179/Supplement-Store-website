@@ -23,6 +23,7 @@ export default function VariantImg({
   sizes,
   priority = false,
   eager = false,
+  onFinalError,
 }: {
   src: string;
   size?: ImgSize;
@@ -32,6 +33,8 @@ export default function VariantImg({
   sizes?: string;
   priority?: boolean;
   eager?: boolean;
+  // بيتنادى لما كل النسخ والأصل يفشلوا، عشان المكان ما يفضلش فاضي بصمت.
+  onFinalError?: () => void;
 }) {
   const candidates = size === "card" ? cardCandidates(full) : variantCandidates(full, size);
   const [attempt, setAttempt] = useState(0);
@@ -48,7 +51,8 @@ export default function VariantImg({
     if (!el || !el.complete) return;
     if (el.naturalWidth > 0) { setLoaded(true); return; }
     if (attempt < candidates.length - 1) setAttempt(attempt + 1);
-  }, [src, attempt, candidates.length]);
+    else onFinalError?.();
+  }, [src, attempt, candidates.length, onFinalError]);
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -66,7 +70,11 @@ export default function VariantImg({
           ? ({ fetchPriority: "low" } as Record<string, string>)
           : {})}
       onLoad={() => setLoaded(true)}
-      onError={() => { setLoaded(false); if (attempt < candidates.length - 1) setAttempt(attempt + 1); }}
+      onError={() => {
+        setLoaded(false);
+        if (attempt < candidates.length - 1) setAttempt(attempt + 1);
+        else onFinalError?.();
+      }}
     />
   );
 }

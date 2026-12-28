@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { productCount } from "@/lib/format";
+import { cardCandidates } from "@/lib/images";
 import CategoryFit from "./CategoryFit";
 import VariantImg from "./VariantImg";
 import type { Lang } from "@/lib/types";
@@ -17,6 +18,148 @@ export type DdCategoryCard = {
   // واللي في النص بتكبر ٢٥٪ وتثبت ٣ ثواني، والتانيتين بتصغروا ٢٥٪.
   orbit?: string[];
 };
+
+// صورة واحدة في مدار «Bundles offers».
+// - التحميل فوري بأولوية منخفضة: الصور كانت lazy، فالحركة بتبدأ وتبدّل قبل ما
+//   بعض الصور توصل أصلًا، فخانات بتعدّي فاضية واللي بيجي عليها الدور ما بتظهرش.
+// - حدود محتوى الصورة بتتقاس (شفاف/أبيض = هامش): المنتج الصغير جوه مربع
+//   شفاف كبير بيتوسّط وبيكبر لحد سقف آمن، بدل ما يبان نقطة حتى وهو في المقدمة.
+// - لو كل نسخ الصورة والأصل فشلوا، أو الصورة فاضية المحتوى، بيظهر بديل محلي
+//   شفاف بدل خانة فاضية صامتة.
+function OrbitImage({ src, swapDelay, fallback }: { src: string; swapDelay: string; fallback: string }) {
+  const [current, setCurrent] = useState(src);
+  const [fit, setFit] = useState<string | undefined>(undefined);
+
+  useEffect(() => { setCurrent(src); setFit(undefined); }, [src]);
+
+  useEffect(() => {
+    let alive = true;
+    const measureSrc = (cardCandidates(current)[0] ?? current).replace("-w600.webp", "-w400.webp");
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => {
+      try {
+        const W = 160;
+        const h = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * W));
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(im, 0, 0, W, h);
+        const data = ctx.getImageData(0, 0, W, h).data;
+        let left = W, right = -1, top = h, bottom = -1, transparent = 0;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < W; x++) {
+            const i = (y * W + x) * 4;
+            if (data[i + 3] < 16) transparent++;
+            const bg = data[i + 3] < 16 || (data[i] >= 245 && data[i + 1] >= 245 && data[i + 2] >= 245);
+            if (!bg) {
+              if (x < left) left = x;
+              if (x > right) right = x;
+              if (y < top) top = y;
+              if (y > bottom) bottom = y;
+            }
+          }
+        }
+        if (!alive) return;
+        if (right < 0 || bottom < 0) {
+          if (current !== fallback) setCurrent(fallback);
+          return;
+        }
+        const aspect = im.naturalWidth / im.naturalHeight;
+        const displayW = aspect >= 1 ? 1 : aspect;
+        const displayH = aspect >= 1 ? 1 / aspect : 1;
+        const contentW = ((right - left + 1) / W) * displayW;
+        const contentH = ((bottom - top + 1) / h) * displayH;
+        const centerX = 0.5 + (((left + right + 1) / 2 / W) - 0.5) * displayW;
+        const centerY = 0.5 + (((top + bottom + 1) / 2 / h) - 0.5) * displayH;
+        const maxDim = Math.max(contentW, contentH);
+        // صورة معتمة بخلفية بيضاء: التكبير هيكبّر المربع الأبيض نفسه على
+        // الكارت الكحلي، فبتتساب بمقاسها لحد ما تتبدل بصورة شفافة فعلًا.
+        const opaqueWhite = transparent / (W * h) < 0.01;
+        if (!opaqueWhite && maxDim > 0 && maxDim < 0.8) {
+          const scale = Math.min(1.45, 0.88 / maxDim);
+          const dx = ((0.5 - centerX) * 100).toFixed(2);
+          const dy = ((0.5 - centerY) * 100).toFixed(2);
+          setFit(`translate(${dx}%, ${dy}%) scale(${scale.toFixed(3)})`);
+        }
+      } catch {
+        // CORS أو صيغة مش قابلة للقياس: الصورة بتتعرض زي ما هي.
+      }
+    };
+    im.src = measureSrc;
+    return () => { alive = false; };
+  }, [current, fallback]);
+
+  return (
+    <VariantImg
+      src={current}
+      size="card"
+      sizes="240px"
+      eager
+      className="dd-orbit-img"
+      onFinalError={() => { if (current !== fallback) setCurrent(fallback); }}
+      style={{
+        ["--swap-d" as string]: swapDelay,
+        ...(fit ? { transform: fit } : {}),
+      }}
+    />
+  );
+}
+
+function OrbitImages({ pool }: { pool: string[] }) {
+  // طلب المالك: ٦ خانات ظاهرة، الصغير ورا واللي بيجي عليها الدور بتكبر وتظهر.
+  // صورتين لكل خانة بس لما يكون فيه ١٢ صورة مختلفة فعلًا؛ لو العدد بين ٧ و١١
+  // التوزيع القديم بالـmodulo كان بيكرر نفس الصورة في أكتر من خانة فتبان
+  // ملزوقة/متلخبطة مع نفسها، فبنعرض ٦ مختلفة من غير تكرار.
+  const unique = [...new Set(pool.filter(Boolean))];
+  const slots = Math.min(6, unique.length);
+  const per = unique.length >= slots * 2 ? 2 : 1;
+  const usable = unique.slice(0, slots * per);
+  const geo = slots >= 6
+    ? { wPx: 42, wCqw: 21.7, rPx: 78, rCqw: 37.7, front: 2.7, back: 0.6 }
+    : slots === 5
+      ? { wPx: 58, wCqw: 27, rPx: 64, rCqw: 32, front: 1.25, back: 0.75 }
+      : slots === 4
+        ? { wPx: 72, wCqw: 30, rPx: 58, rCqw: 26, front: 1.25, back: 0.75 }
+        : { wPx: 84, wCqw: 33, rPx: 50, rCqw: 22, front: 1.25, back: 0.75 };
+
+  return (
+    <span
+      className="dd-cat-orbit dd-cat-orbit--many dd-cat-orbit--pool"
+      aria-hidden="true"
+      style={{
+        ["--orb-w" as string]: `calc(min(${geo.wPx}px, ${geo.wCqw}cqw) * ${geo.front})`,
+        ["--orb-r" as string]: `min(${geo.rPx}px, ${geo.rCqw}cqw)`,
+        ["--orb-front" as string]: "1",
+        ["--orb-back" as string]: `${(geo.back / geo.front).toFixed(4)}`,
+        ["--orb-rm" as string]: `${(0.82 / geo.front).toFixed(4)}`,
+      }}
+    >
+      {Array.from({ length: slots }, (_, i) => (
+        <span
+          key={i}
+          className="dd-orbit-arm"
+          style={{ ["--arm-d" as string]: `${(-(6 / slots) * i).toFixed(3)}s` }}
+        >
+          <span className="dd-orbit-pos">
+            <span className="dd-orbit-tub">
+              {Array.from({ length: per }, (_, k) => (
+                <OrbitImage
+                  key={k}
+                  src={usable[i + slots * k]}
+                  swapDelay={k === 0 ? "0s" : `-${(6 * k).toFixed(1)}s`}
+                  fallback={`/dd-cards/bundles-tub-${(i % 3) + 1}.png`}
+                />
+              ))}
+            </span>
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
 
 // أقسام المتجر بتصميم القالب الجديد، بنفس قياسات نسخة التصميم:
 // كارت ٢٥٢×٣٦٦ على الديسكتوب و٥ كروت في الصف، صورة القسم ١٩٦×٢٥٨ فوق دايرة منقّطة
@@ -128,65 +271,9 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
           <Link key={c.href} href={c.href} className="dd-cat-card">
             <span className="dd-cat-stage" aria-hidden="true">
               <span className="dd-cat-ring" />
-              {c.orbit && c.orbit.length >= 3 ? (() => {
-                // طلب المالك: ٦ كروت ظاهرة في الحلقة في نفس الوقت، وكل كارت بيبدّل
-                // صورته من بوردة صور منتجات الباكدجات (كل صور المنتجات المختلفة)،
-                // فالكل بيعدّي على الحلقة مع الوقت من غير ما العدد الظاهر يتغيّر.
-                const pool = c.orbit!;
-                const slots = Math.min(6, pool.length);
-                const per = pool.length > slots ? 2 : 1;
-                // مقاس الكارت ونصف قطر الحلقة على حسب عدد الكروت: ٦ كروت محتاجة
-                // كروت أصغر ودايرة أوسع عشان مفيش كارتين يتلامسوا في أي نقطة من اللفة.
-                const geo = slots >= 6
-                  ? { wPx: 42, wCqw: 21.7, rPx: 78, rCqw: 37.7, front: 2.7, back: 0.6 }
-                  : slots === 5
-                    ? { wPx: 58, wCqw: 27, rPx: 64, rCqw: 32, front: 1.25, back: 0.75 }
-                    : slots === 4
-                      ? { wPx: 72, wCqw: 30, rPx: 58, rCqw: 26, front: 1.25, back: 0.75 }
-                      : { wPx: 84, wCqw: 33, rPx: 50, rCqw: 22, front: 1.25, back: 0.75 };
-                return (
-                <span
-                  className="dd-cat-orbit dd-cat-orbit--many dd-cat-orbit--pool"
-                  aria-hidden="true"
-                  // كل ما الصور تزيد: الصورة بتصغر شوية والدايرة بتكبر شوية، والمساحة
-                  // كلها بتترفع فوق شريط الاسم عشان مفيش صورة تتقطع تحته.
-                  // الحركة كانت بتكبّر الصورة فوق مقاس رسمها (المقاس الأساسي × ٢.٧)،
-                  // فالمنتج الكبير كان بيتطلع ناعم. دلوقتي الصورة بترسم من الأول
-                  // بالمقاس الكبير والحركة بتصغّرها بس، فمفيش تكبير فوق مقاس الرسم،
-                  // والمقاس الظاهر في الآخر زي ما هو بالظبط.
-                  style={{
-                    ["--orb-w" as string]: `calc(min(${geo.wPx}px, ${geo.wCqw}cqw) * ${geo.front})`,
-                    ["--orb-r" as string]: `min(${geo.rPx}px, ${geo.rCqw}cqw)`,
-                    ["--orb-front" as string]: "1",
-                    ["--orb-back" as string]: `${(geo.back / geo.front).toFixed(4)}`,
-                    ["--orb-rm" as string]: `${(0.82 / geo.front).toFixed(4)}`,
-                  }}
-                >
-                  {Array.from({ length: slots }, (_, i) => (
-                    <span
-                      key={i}
-                      className="dd-orbit-arm"
-                      style={{ ["--arm-d" as string]: `${(-(10.5 / slots) * i).toFixed(3)}s` }}
-                    >
-                      <span className="dd-orbit-pos">
-                        <span className="dd-orbit-tub">
-                          {Array.from({ length: per }, (_, k) => (
-                            <VariantImg
-                              key={k}
-                              src={pool[(i + slots * k) % pool.length]}
-                              size="card"
-                              sizes="240px"
-                              className="dd-orbit-img"
-                              style={{ ["--swap-d" as string]: k === 0 ? "0s" : `-${(10.5 * k).toFixed(1)}s` }}
-                            />
-                          ))}
-                        </span>
-                      </span>
-                    </span>
-                  ))}
-                </span>
-                );
-              })() : c.imgs && c.imgs.length > 1 ? (
+              {c.orbit && c.orbit.length >= 3 ? (
+                <OrbitImages pool={c.orbit} />
+              ) : c.imgs && c.imgs.length > 1 ? (
                 <span className="dd-cat-packs" aria-hidden="true">
                   {c.imgs.slice(0, 3).map((src, i) => (
                     <VariantImg key={i} src={src} size="card" sizes="320px" className="dd-cat-packimg" />

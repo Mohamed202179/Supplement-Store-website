@@ -206,11 +206,19 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     const byId = new Map<string, string[]>();
     const byName = new Map<string, string[]>();
     for (const p of all.items) {
-      if (!p.image) continue;
+      // كل صور نفس المنتج مرشحة: الأساسية، الجاليري، وصور الأنواع. قبل كده
+      // الأساسية بس كانت بتتفحص، فمنتج صورته الأساسية JPEG كان بيختفي من
+      // الحلقة حتى لو عنده صورة شفافة في الجاليري أو لصورة نوعه.
+      const photos = [
+        p.image,
+        ...(p.images ?? []),
+        ...Object.values(p.variantImages ?? {}).flat(),
+      ].filter((u): u is string => !!u);
+      if (!photos.length) continue;
       const add = (m: Map<string, string[]>, k?: string) => {
         if (!k) return;
         const arr = m.get(k) ?? [];
-        if (!arr.includes(p.image as string)) arr.push(p.image as string);
+        for (const photo of photos) if (!arr.includes(photo)) arr.push(photo);
         m.set(k, arr);
       };
       add(byId, p.id);

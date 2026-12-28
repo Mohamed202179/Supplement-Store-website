@@ -477,12 +477,16 @@ a.dd-pick-tile:active { transform: scale(.98); }
   animation-delay: calc(var(--arm-d, 0s) + var(--swap-d, 0s));
 }
 .dd-orbit-img:only-child { opacity: 1; animation: none; }
+/* التبديل متسلسل مش متداخل: الصورة القديمة بتختفي بالكامل (71%–73%) قبل ما
+   الجديدة تبدأ تظهر (23%–25% عندها = 73%–75% عند القديمة). التداخل القديم
+   كان بيخلي صورتين شفافين فوق بعض في نفس الخانة فيبانوا ملزوقين/متلخبطين،
+   والتبديل نفسه قصير عشان الخانة ما تفضلش باهتة. */
 @keyframes dd-orbit-swap {
   0%   { opacity: 0; }
   23%  { opacity: 0; }
-  27%  { opacity: 1; }
-  73%  { opacity: 1; }
-  77%  { opacity: 0; }
+  25%  { opacity: 1; }
+  71%  { opacity: 1; }
+  73%  { opacity: 0; }
   100% { opacity: 0; }
 }
 @keyframes dd-orbit-spin {
