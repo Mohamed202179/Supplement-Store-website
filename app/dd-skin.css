@@ -1055,7 +1055,9 @@ a.dd-pc-btn { text-decoration: none; }
   padding: 16px; min-height: 300px;
 }
 .dd-deal-shot img { width: 100%; height: 100%; max-height: 468px; object-fit: contain; }
-.dd-deal-body { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: clamp(24px, 3.5vw, 56px) clamp(24px, 5vw, 84px); }
+/* طلب المالك 2026-12-29: الكلام ينزل لتحت شوية — حشو علوي أكبر وسفلي
+   أصغر بيزيح المجموعة لتحت من غير ما يغيّر ارتفاع البانر. */
+.dd-deal-body { display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: clamp(34px, 4.4vw, 64px) clamp(24px, 5vw, 84px) clamp(16px, 2.4vw, 40px); }
 /* طلب المالك 2026-12-28: عنوان العرض والعدّاد والاسم والسعر في نص عمود
    النص (في الإنجليزي ده بيحرّكهم لليمين شوية بعيد عن الصورة)، من غير
    ما يمس الزرار اللي تحتهم. */
@@ -1074,12 +1076,14 @@ a.dd-pc-btn { text-decoration: none; }
 .dd-deal-new { font-size: clamp(1.6rem, 3.2vw, 2.7rem); font-weight: 900; color: #2A28A0; }
 .dd-deal-old { font-size: 1.15rem; font-weight: 700; color: #62637c; }
 .dd-deal-rule { height: 1px; background: linear-gradient(90deg, transparent, rgba(42, 40, 160, .45), transparent); }
-/* طلب المالك 2026-12-29: الزرار في نص الكلام، واسم المنتج بخط أكبر. */
-.dd-deal-foot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+/* طلب المالك 2026-12-29: الزرار في نص الكلام، واسم المنتج بخط أكبر.
+   وطلب 2026-12-29 التاني: الزرار يبعد شوية عن الخط اللي فوقه (margin-top
+   فوق فجوة الجسم) ويكبر شوية في الارتفاع. */
+.dd-deal-foot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
 /* طلب المالك 2026-12-28: زرار شريحة عرض الأسبوع أصغر شوية من زرار
    البانر العادي (ارتفاع وحشو وخط أقل)، من غير ما يمس باقي أزرار الهيرو. */
 [data-brand="daily_dose"] .dd-deal-foot .dd-deal-cta {
-  min-height: 42px; padding: 9px 22px; border-radius: 10px;
+  min-height: 50px; padding: 11px 22px; border-radius: 10px;
   font-size: 14.5px; line-height: 1.45;
 }
 .dd-deal-sub { font-size: 13.5px; font-weight: 700; color: #5a5b78; }
@@ -1088,7 +1092,10 @@ a.dd-pc-btn { text-decoration: none; }
   .dd-deal-card { grid-template-columns: 33% minmax(0, 1fr); width: 100%; }
   .dd-deal-shot { min-height: 0; padding: 6px 4px; }
   .dd-deal-shot img { max-height: 263px; }
-  .dd-deal-body { gap: 7px; padding: 16px 14px; }
+  /* الكلام نازل لتحت شوية (طلب المالك 2026-12-29): حشو علوي أكبر. */
+  .dd-deal-body { gap: 6px; padding: 36px 14px 6px; }
+  /* الزرار أبعد عن الخط اللي فوقه شوية. */
+  .dd-deal-foot { margin-top: 9px; }
   .dd-deal-head { gap: 6px; }
   .dd-deal-ribbon { top: 12px; inset-inline-end: -46px; font-size: 11.5px; padding: 5px 48px; }
   .dd-deal-pill { font-size: 13px; }
@@ -1102,7 +1109,7 @@ a.dd-pc-btn { text-decoration: none; }
   .dd-deal-old { font-size: .9rem; }
   /* الزرار أصغر وعلى قد نصه، مش بعرض الشريحة كله (طلب المالك 2026-12-28). */
   [data-brand="daily_dose"] .dd-deal-foot .dd-deal-cta {
-    flex: 0 1 auto; min-height: 38px; padding: 7px 20px; border-radius: 10px;
+    flex: 0 1 auto; min-height: 46px; padding: 10px 20px; border-radius: 10px;
     font-size: 13px; line-height: 1.4;
   }
   .dd-deal-sub { display: none; }
