@@ -59,12 +59,12 @@ export default function ContactForm({ lang, whatsapp, email }: { lang: Lang; wha
     <form className="grid gap-3" onSubmit={submit} onChange={() => { setOpened(false); setBlockedHref(""); setError(""); }}>
       <label className="block">
         <span className="mb-1 block text-sm font-bold">{tr("contactFormName", lang)}</span>
-        <input required name="name" autoComplete="name" className="input" placeholder={tr("contactFormName", lang)} />
+        <input required name="name" maxLength={80} autoComplete="name" className="input" placeholder={tr("contactFormName", lang)} />
       </label>
       {/* إيميل أو موبايل: نص حر مش type=email عشان رقم الموبايل يعدي. */}
       <label className="block">
         <span className="mb-1 block text-sm font-bold">{tr("contactFormEmail", lang)}</span>
-        <input required name="contact" className="input" dir="auto" autoComplete="off" placeholder={tr("contactFormEmail", lang)} />
+        <input required name="contact" maxLength={120} className="input" dir="auto" autoComplete="off" placeholder={tr("contactFormEmail", lang)} />
       </label>
       <label className="block">
         <span className="mb-1 block text-sm font-bold">{tr("contactFormMessage", lang)}</span>

@@ -72,7 +72,7 @@ export default function CardAddButton({
       className="dd-pc-btn"
       onClick={(e) => {
         const delay = flyToCart(e.currentTarget);
-        cart.add(line, 1, delay ? delay - 150 : 0);
+        if (!cart.add(line, 1, delay ? delay - 150 : 0)) return;
         setAdded(true);
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => setAdded(false), 1500);

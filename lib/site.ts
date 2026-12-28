@@ -217,7 +217,7 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
 
   const stats: SiteStat[] = [];
   for (const i of [1, 2, 3]) {
-    const raw = (m[`stat_${i}_value`] ?? "").trim();
+    const raw = (m[`stat_${i}_value`] ?? "").trim().replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0)).replace(/٫/g, ".");
     if (!raw) continue; // an empty figure drops it from the page
     const value = Number(raw);
     if (!Number.isFinite(value)) continue;

@@ -13,7 +13,7 @@ const imgUrl = (v: string) => (/^https?:\/\/\S+$/i.test(v) || v.startsWith("/") 
 
 export function parseOffer(m: Record<string, string | undefined>): SiteOffer {
   const code = (m[OFFER_CODE_KEY] ?? "").trim().toUpperCase().slice(0, 40);
-  const n = Number((m[OFFER_PERCENT_KEY] ?? "").trim());
+  const n = Number((m[OFFER_PERCENT_KEY] ?? "").trim().replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x6f0)).replace(/٫/g, "."));
   return {
     code,
     percent: Number.isFinite(n) && n > 0 && n < 100 ? Math.round(n) : 0,

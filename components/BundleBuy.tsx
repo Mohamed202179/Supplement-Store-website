@@ -21,7 +21,7 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
 
   function add() {
     if (out || atCap) return;
-    cart.add(
+    const ok = cart.add(
       {
         variantId: `bundle:${b.id}`,
         bundleId: b.id,
@@ -36,8 +36,7 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
       },
       1,
     );
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1500);
+    if (ok) { setAdded(true); setTimeout(() => setAdded(false), 1500); }
   }
 
   return (

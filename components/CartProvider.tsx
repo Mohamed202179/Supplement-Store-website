@@ -8,7 +8,7 @@ export interface CartLine { variantId: string; bundleId?: string; slug: string; 
   maxQty?: number }
 interface Ctx {
   lines: CartLine[]; count: number; subtotal: number; open: boolean; setOpen: (v: boolean) => void;
-  add: (l: Omit<CartLine, "qty">, qty?: number, openDelay?: number) => void; setQty: (id: string, q: number) => void; remove: (id: string) => void; clear: () => void; clearSent: (sent: { variantId: string; qty: number }[]) => void;
+  add: (l: Omit<CartLine, "qty">, qty?: number, openDelay?: number) => boolean; setQty: (id: string, q: number) => void; remove: (id: string) => void; clear: () => void; clearSent: (sent: { variantId: string; qty: number }[]) => void;
 }
 const C = createContext<Ctx | null>(null);
 const KEY = "store_cart_v1";
@@ -177,6 +177,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
     add: (l, qty = 1, openDelay = 0) => {
       const ar = !/^\/en(\/|$)/.test(path ?? "");
+      // سعر مشوّه (NaN/سالب/ضخم) ما يدخلش السلة: كان بيحوّل المجموع NaN
+      // في الجلسة الحالية رغم إن تحميل السلة بيرفضه بعدين.
+      if (!Number.isFinite(l.price) || l.price < 0 || l.price > 1000000) {
+        showNotice(ar ? "المنتج ده غير متاح للشراء دلوقتي" : "This item can't be bought right now");
+        return false;
+      }
       const lineCap = l.bundleId ? BUNDLE_QTY_CAP : 20;
       const freshCap = l.maxQty !== undefined && l.maxQty !== null && Number.isFinite(l.maxQty) ? Math.min(lineCap, Math.max(0, Math.floor(l.maxQty))) : undefined;
       const cap = freshCap ?? lineCap;
@@ -189,7 +195,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (cap === 0) {
         if (existing) applyLines(prev.map((x) => x.variantId === l.variantId ? { ...x, maxQty: 0 } : x));
         showNotice(ar ? "المنتج ده نفد من المخزون" : "This item is out of stock");
-        return;
+        return false;
       }
       if (existing) {
         // إعادة الإضافة بتحدّث السعر/الاسم/الصورة وباقي بيانات العرض من
@@ -209,7 +215,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // الكمية ما زادتش، فبنقول للعميل بدل فتح الدرج كأن الإضافة تمت.
         if (keep === 0) {
           showNotice(ar ? "المنتج ده نفد من المخزون" : "This item is out of stock");
-          return;
+          return false;
+        }
+        // عند السقف أصلًا الكمية ما زادتش: ما نقولش «اتضاف» ولا نفتح الدرج.
+        if (Math.min(keep, existing.qty + want) <= existing.qty) {
+          showNotice(ar ? "وصلت لأقصى كمية متاحة من المنتج ده" : "You've reached the maximum available quantity for this item");
+          return false;
         }
       } else {
         // حد ٥٠ سطرًا مميزًا (نفس حد التحميل وAPI الطلبات): الزيادة
@@ -217,15 +228,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // الطلب مرفوض أو سطور ضاعت بعد إعادة التحميل.
         if (l.bundleId && prev.filter((x) => x.bundleId).length >= BUNDLE_LINES_CAP) {
           showNotice(ar ? "السلة وصلت أقصى عدد باكدجات (٢٠). احذف باكدج الأول عشان تضيف غيره" : "Your cart has the maximum of 20 bundles. Remove one to add another");
-          return;
+          return false;
         }
         if (prev.length >= 50) {
           showNotice(ar ? "السلة وصلت أقصى عدد أصناف (٥٠). احذف صنف الأول عشان تضيف غيره" : "Your cart has the maximum of 50 different items. Remove one to add another");
-          return;
+          return false;
         }
         applyLines([...prev, { ...l, maxQty: cap, qty: Math.min(cap, want) }]);
       }
       if (openDelay > 0) setTimeout(() => setOpenGuarded(true), openDelay); else setOpenGuarded(true);
+      return true;
     },
     setQty: (id, q) => applyLines(!Number.isFinite(q) || q <= 0 ? linesRef.current.filter((x) => x.variantId !== id) : linesRef.current.map((x) => x.variantId === id ? { ...x, qty: x.maxQty === 0 ? Math.min(Math.floor(q), x.qty) : Math.min(Math.floor(q), x.bundleId ? BUNDLE_QTY_CAP : 20, x.maxQty ?? (x.bundleId ? BUNDLE_QTY_CAP : 20)) } : x)),
     remove: (id) => applyLines(linesRef.current.filter((x) => x.variantId !== id)),

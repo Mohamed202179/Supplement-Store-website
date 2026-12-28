@@ -94,12 +94,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // كود/نسبة عرض الترحيب زي ما اتحمّلوا: المزامنة بتحصل بس لو اتغيروا
   // في الشاشة دي فعلًا، فحفظ هيرو ما يرجّعش نسبة اتعدلت من شاشة الكوبونات.
   const loadedOffer = useRef<{ code: string; percent: string } | null>(null);
+  // لقطة التحميل: الحفظ بيبعت المفاتيح المتغيرة بس، فحفظ صغير من تبويب
+  // قديم ما يرجّعش مفاتيح عدّلها تبويب/جهاز تاني لقيم وقت التحميل.
+  const loadedValues = useRef<Values | null>(null);
   useEffect(() => {
     let live = true;
     adminRpc<Values>("web_admin_settings", {}, session.token, ar)
       .then((v) => {
         if (!live) return;
         loadedOffer.current = { code: (v?.ui_offer_code ?? "").trim().toUpperCase(), percent: (v?.ui_offer_percent ?? "").trim() };
+        loadedValues.current = { ...(v || {}) };
         setValues(v || {});
       })
       .catch((e: any) => { if (live) setError(e?.message || "error"); });
@@ -201,6 +205,22 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     if (slidesCorrupt) delete base.ui_dd_slides_json;
     base.announce_ar = retokenizeShipping(base.announce_ar, shipNums);
     base.announce_en = retokenizeShipping(base.announce_en, shipNums);
+    // أرقام عربية في نسبة العرض وقيم الإحصاءات بتتطبع لاتينية قبل الحفظ:
+    // كانت بتتقبل هنا ثم قراءة الموقع بـNumber() تطلع NaN فيختفي العرض/
+    // الإحصاء بصمت. القيمة الرقمية نفسها ما بتتغيرش.
+    for (const k of ["ui_offer_percent", "stat_1_value", "stat_2_value", "stat_3_value"]) {
+      if (base[k] !== undefined) base[k] = normPct(base[k]);
+    }
+    // المفاتيح المتغيرة بس مقارنة بلقطة التحميل (نفس التطبيع على اللقطة).
+    const loaded = loadedValues.current;
+    if (loaded) {
+      for (const k of Object.keys(base)) {
+        let before = loaded[k] ?? "";
+        if (k === "announce_ar" || k === "announce_en") before = retokenizeShipping(before, shipNums);
+        if (["ui_offer_percent", "stat_1_value", "stat_2_value", "stat_3_value"].includes(k)) before = normPct(before);
+        if (base[k] === before) delete base[k];
+      }
+    }
     // الزرار التاني: بيتحفظ مع نفس الزرار، ولو قاعدة البيانات لسه محتاجة ملف sql/14
     // بنحفظ باقي الإعدادات ونقوله يشغّل الملف بدل ما الحفظ كله يفشل.
     const cta: Values = {
@@ -211,6 +231,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     };
     // الحفظ بيحاول بالمفاتيح كلها. لو مفتاح جديد لسه مش مسموح في قاعدة البيانات
     // (ملف SQL ما اتشغّلش)، بنحفظ اللي ينفع ونقول للمالك يشغّل الملف، بدل ما الحفظ كله يفشل.
+    if (loaded) {
+      for (const k of Object.keys(cta)) if (cta[k] === (loaded[k] ?? "")) delete cta[k];
+    }
     const withoutPalette: Values = { ...base };
     for (const k of ["color_100", "color_700", "color_darker"]) delete withoutPalette[k];
     const attempts: { values: Values; missing: string }[] = [
@@ -229,7 +252,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     try {
       for (const a of attempts) {
         try {
-          await adminRpc("web_admin_settings_save", { p_values: a.values }, session.token, ar);
+          if (Object.keys(a.values).length) await adminRpc("web_admin_settings_save", { p_values: a.values }, session.token, ar);
+          if (loadedValues.current) Object.assign(loadedValues.current, a.values);
           setNeedsSql(a.missing ? [a.missing] : []);
           setSaved(true);
           failure = null;

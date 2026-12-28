@@ -12,7 +12,7 @@ export default function NotFound() {
   return (
     <div className="container-x py-28 text-center">
       <p className="text-6xl font-black text-brand-600">{ar ? "٤٠٤" : "404"}</p>
-      <p className="mt-3 text-lg font-bold">{ar ? "الصفحة غير موجودة" : "Page not found"}</p>
+      <h1 className="mt-3 text-lg font-bold">{ar ? "الصفحة غير موجودة" : "Page not found"}</h1>
       <p className="mx-auto mt-2 max-w-md text-sm text-neutral-500">
         {ar ? "الرابط ده مش موجود أو اتنقل. جرّب من الصفحة الرئيسية أو شوف كل المنتجات." : "This link doesn't exist or has moved. Try the home page or browse all products."}
       </p>

@@ -78,8 +78,8 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const add = (e?: React.MouseEvent<HTMLElement>) => {
     if (!v || out || atCap) return;
     const delay = flyToCart((e?.currentTarget as HTMLElement) ?? null);
-    cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? localizeFlavor(t(v.flavor, lang), lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), localizeSizeLabel(v.size, lang)].filter(Boolean).join(" / "), price: v.price, maxQty: v.stock, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
-    setAdded(true); setTimeout(() => setAdded(false), 1500);
+    const ok = cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? localizeFlavor(t(v.flavor, lang), lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), localizeSizeLabel(v.size, lang)].filter(Boolean).join(" / "), price: v.price, maxQty: v.stock, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
+    if (ok) { setAdded(true); setTimeout(() => setAdded(false), 1500); }
   };
   // اختيار نكهة: بنروح لأقرب نوع بالمفتاح ده وبنحافظ على المقاس المختار لو موجود.
   const pickFlavor = (k: string) => {

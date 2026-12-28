@@ -39,7 +39,7 @@ export function arDigitsText(s: string, lang: Lang): string {
           // «٩٩.٩٢%» بتبقى «٩٩٫٩٢٪» و«١,٠٠٠» بتبقى «١٬٠٠٠». عرض فقط.
           .replace(/([٠-٩])\s*%/g, "$1٪")
           .replace(/([٠-٩])\.([٠-٩])/g, "$1٫$2")
-          .replace(/([٠-٩]),([٠-٩]{3}\b)/g, "$1٬$2"),
+          .replace(/([٠-٩]),(?=[٠-٩]{3}(?:[^٠-٩]|$))/g, "$1٬"),
   ).join("");
 }
 // كلمات وحدات إنجليزية باقية جوه محتوى عربي حر (وصف منتج مثلًا: «٦٠
@@ -87,6 +87,6 @@ export function arDisplayText(s: string, lang: Lang): string {
 export function productCount(n: number, lang: Lang) {
   const c = Math.round(safe(n));
   if (lang !== "ar") return `${num(c, lang)} ${c === 1 ? "product" : "products"}`;
-  const noun = c === 1 ? "منتج" : c === 2 ? "منتجان" : c >= 3 && c <= 10 ? "منتجات" : "منتجًا";
+  const noun = c === 0 ? "منتج" : c === 1 ? "منتج" : c === 2 ? "منتجان" : c >= 3 && c <= 10 ? "منتجات" : "منتجًا";
   return `${num(c, lang)} ${noun}`;
 }

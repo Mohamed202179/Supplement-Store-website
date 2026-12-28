@@ -42,8 +42,9 @@ export function parseDraftLinks(draft: Record<string, string> | null | undefined
     const parsed = JSON.parse(raw) as { header?: unknown; footer?: unknown };
     if (!parsed || typeof parsed !== "object") return null;
     const out: { header?: unknown[]; footer?: unknown[] } = {};
-    if (Array.isArray(parsed.header)) out.header = parsed.header;
-    if (Array.isArray(parsed.footer)) out.footer = parsed.footer;
+    const objs = (a: unknown) => Array.isArray(a) ? a.filter((x) => x && typeof x === "object" && !Array.isArray(x)) : undefined;
+    out.header = objs(parsed.header);
+    out.footer = objs(parsed.footer);
     return out;
   } catch {
     return null;

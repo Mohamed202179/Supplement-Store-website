@@ -28,7 +28,12 @@ export function AdminModeProvider({ children, forceCustomer = false }: { childre
   useEffect(() => {
     const s = loadSession();
     setSession(s);
-    try { setPreviewState(localStorage.getItem(PREVIEW_KEY) === "1"); } catch { /* ignore */ }
+    // وضع معاينة من جلسة أدمن سابقة ما يرثش دخول لاحق: من غير جلسة
+    // حالية المفتاح بيتمسح والمعاينة بتبدأ مطفية.
+    try {
+      if (!s) localStorage.removeItem(PREVIEW_KEY);
+      else setPreviewState(localStorage.getItem(PREVIEW_KEY) === "1");
+    } catch { /* ignore */ }
     if (!s) return;
     let live = true;
     // web_admin_categories محمية بـ platform.is_owner: نجاحها معناه إن الحساب مالك.

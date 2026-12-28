@@ -41,6 +41,13 @@ module.exports = {
       source: `/:lang(ar|en)/${p}`,
       headers: [{ key: "Cache-Control", value: "private, no-cache, no-store, max-age=0, must-revalidate" }],
     })),
+    // أصول ثابتة محلية (لوجو/كروت أقسام/لوجوهات ماركات): كاش يوم مع
+    // إعادة تحقق في الخلفية بدل max-age=0 وإعادة طلب كل زيارة برّه الـSW.
+    // مش immutable عشان استبدال ملف بنفس الاسم يبان بعد يوم بالكتير.
+    ...["brand", "dd-cards", "brand-logos"].map((d) => ({
+      source: `/${d}/:path*`,
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+    })),
     {
       source: "/:path*",
       headers: [
