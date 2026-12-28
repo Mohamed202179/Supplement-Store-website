@@ -15,5 +15,6 @@ export function flyToCart(from: HTMLElement | null) {
     { transform: `translate(${x1}px,${y1}px) scale(.25)`, opacity: .6 },
   ], { duration: ms, easing: "cubic-bezier(.4,0,.2,1)" });
   an.onfinish = () => d.remove();
+  an.oncancel = () => d.remove();
   return ms;
 }

@@ -73,7 +73,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // على السلة كان بيفتح الدرج فوقها (فحص 2026-12-27). الحارس هنا مركزي
   // عشان أي زرار يفتح الدرج يخضع لنفس القاعدة.
   const onCartPage = /^\/(ar|en)\/cart\/?$/.test(path ?? "");
-  const setOpenGuarded = (v: boolean) => { if (v && onCartPage) return; setOpen(v); };
+  const pathRef = useRef(path);
+  useEffect(() => { pathRef.current = path; }, [path]);
+  // الحارس بيقرا المسار وقت التنفيذ لا وقت الجدولة: فتح مؤجل بعد تنقّل
+  // لصفحة السلة ما يفتحش الدرج فوقها.
+  const setOpenGuarded = (v: boolean) => { if (v && /^\/(ar|en)\/cart\/?$/.test(pathRef.current ?? "")) return; setOpen(v); };
   const [ready, setReady] = useState(false);
   const lastWritten = useRef<string | null>(null);
   useEffect(() => {
@@ -106,14 +110,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // المالك في إزالته — هنا تحديث سعر/سقف بس، مفيش حذف صامت.
   const bundleIdsKey = lines.filter((l) => l.bundleId).map((l) => l.bundleId as string).sort().join(",");
   const wasOpen = useRef(false);
-  const repriceDone = useRef(false);
+  const repriceFor = useRef("");
   useEffect(() => {
     // إعادة التسعير عند التحميل الأول وعند الانتقال للفتح فقط، مش عند الغلق.
     const justOpened = open && !wasOpen.current;
     wasOpen.current = open;
     if (!ready || (!idsKey && !bundleIdsKey)) return;
-    if (!justOpened && repriceDone.current) return;
-    repriceDone.current = true;
+    const key = `${idsKey}|${bundleIdsKey}`;
+    if (!justOpened && repriceFor.current === key) return;
+    repriceFor.current = key;
     let dead = false;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10000);
@@ -128,7 +133,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // ok:false = فشل تحديث صريح من الخادم: بنلوّجه وبنطبّق اللي وصل
         // فعلًا بس، والسلة تفضل على أسعارها الحالية وتعيد المحاولة عند
         // الفتح الجاي — بدل ما الفشل يتقرأ «مفيش تغيير في الأسعار».
-        if (d.ok === false) console.error("[dd-cart] price refresh failed; keeping current cart prices");
+        if (d.ok === false) { repriceFor.current = ""; console.error("[dd-cart] price refresh failed; keeping current cart prices"); }
         const prices = d.prices ?? {};
         const bundles = d.bundles ?? {};
         const stock = d.stock ?? {};
@@ -162,7 +167,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           if (changed) applyLines(next);
         }
       })
-      .catch(() => { console.error("[dd-cart] price refresh request failed; keeping current cart prices"); })
+      .catch(() => { repriceFor.current = ""; console.error("[dd-cart] price refresh request failed; keeping current cart prices"); })
       .finally(() => clearTimeout(timer));
     return () => { dead = true; };
   }, [ready, open, idsKey, bundleIdsKey]);

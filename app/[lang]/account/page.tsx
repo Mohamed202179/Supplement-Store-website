@@ -331,7 +331,7 @@ export default function AccountPage() {
           <p className="mt-1 text-sm text-neutral-600">{ar ? "استخدم الكود في أول طلب." : "Use the code on your first order."}</p>
           <div className="dd-offer-coupon">
             <bdi dir="ltr">{offerCode}</bdi>
-            <button type="button" aria-live="polite" className="dd-offer-copy" onClick={copyOffer}>{copied ? (ar ? "اتنسخ" : "Copied") : (ar ? "انسخ الكود" : "Copy code")}</button>
+            <button type="button" className="dd-offer-copy" onClick={copyOffer}>{copied ? (ar ? "اتنسخ" : "Copied") : (ar ? "انسخ الكود" : "Copy code")}</button><span aria-live="polite" className="sr-only">{copied ? (ar ? "اتنسخ الكود" : "Code copied") : ""}</span>
           </div>
         </div>
       ) : null}

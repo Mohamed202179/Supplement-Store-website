@@ -17,6 +17,12 @@ module.exports = {
       // متصفحات وأدوات كتيرة بتطلب /favicon.ico افتراضيًا: بيروح للأيقونة
       // المعلنة بدل صفحة 404 كاملة.
       { source: "/favicon.ico", destination: "/brand/dd-favicon.ico", permanent: false },
+      { source: "/apple-touch-icon.png", destination: "/brand/dd-apple-180.png", permanent: false },
+      { source: "/icon.png", destination: "/brand/dd-icon-192.png", permanent: false },
+      // وجهات نهائية مباشرة بدل سلاسل تحويل خطوتين للروابط القديمة.
+      { source: "/products", destination: "/ar/collections/all/", permanent: false },
+      { source: "/collections", destination: "/ar/collections/all/", permanent: false },
+      { source: "/bundles", destination: "/ar/bundles/", permanent: false },
       // مسارات معروفة بلا بادئة لغة (رابط مكتوب أو خارجي قديم) بتروح
       // لنظيرها العربي بدل 404، زي /shop بالظبط. الـquery بيعدي.
       ...["collections", "products", "bundles", "cart", "checkout", "account", "search", "about", "faq", "contact", "reviews", "admin", "privacy", "shipping", "returns", "terms"]
@@ -28,7 +34,14 @@ module.exports = {
     ];
   },
   async headers() {
-    return [{
+    return [
+    // صفحات خاصة/حساسة ما تتكاشش على CDN زي السلة والدفع بالظبط، فأي
+    // تخصيص مستقبلي في SSR ما يتسربش من كاش عام بصمت.
+    ...["account", "search", "admin", "admin/:path*"].map((p) => ({
+      source: `/:lang(ar|en)/${p}`,
+      headers: [{ key: "Cache-Control", value: "private, no-cache, no-store, max-age=0, must-revalidate" }],
+    })),
+    {
       source: "/:path*",
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },

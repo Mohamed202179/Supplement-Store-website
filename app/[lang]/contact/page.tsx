@@ -25,13 +25,16 @@ export default async function Contact({ params }: { params: { lang: string } }) 
   const localBusiness: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
+    ...(SITE_URL ? { "@id": `${SITE_URL}/#localbusiness`, parentOrganization: { "@id": `${SITE_URL}/#organization` } } : {}),
     name: t(site.storeName, lang),
     ...(SITE_URL ? { url: `${SITE_URL}/${lang}/contact/` } : {}),
     ...(site.phone.trim() ? { telephone: site.phone.trim() } : {}),
     ...(site.email.trim() ? { email: site.email.trim() } : {}),
-    ...(t(site.address, lang).trim()
+    // عنوان شارع هو اسم الدولة نفسه («مصر»/«Egypt») مش عنوان: بيتحذف
+    // ويفضل addressCountry لحد ما يبقى فيه عنوان حقيقي في الإعدادات.
+    ...(t(site.address, lang).trim() && !/^(مصر|egypt)$/i.test(t(site.address, lang).trim())
       ? { address: { "@type": "PostalAddress", streetAddress: t(site.address, lang).trim(), addressCountry: "EG" } }
-      : {}),
+      : { address: { "@type": "PostalAddress", addressCountry: "EG" } }),
   };
   return (
     <SitePage lang={lang} slug="contact">

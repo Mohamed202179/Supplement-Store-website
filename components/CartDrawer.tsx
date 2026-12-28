@@ -183,7 +183,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center rounded-lg border">
                         <button className="flex min-h-11 min-w-11 items-center justify-center p-2.5" aria-label={lang === "ar" ? `تقليل كمية ${l.name}` : `Decrease quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
-                        <span key={l.qty} aria-live="polite" aria-label={ar ? `كمية ${l.name}: ${num(l.qty, lang)}` : `Quantity of ${l.name}: ${l.qty}`} className="badge-pop w-6 text-center font-bold">{num(l.qty, lang)}</span>
+                        <span key={l.qty} aria-hidden="true" className="badge-pop w-6 text-center font-bold">{num(l.qty, lang)}</span><span aria-live="polite" className="sr-only">{ar ? `كمية ${l.name}: ${num(l.qty, lang)}` : `Quantity of ${l.name}: ${l.qty}`}</span>
                         <button className="flex min-h-11 min-w-11 items-center justify-center p-2.5 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(l.bundleId ? 10 : 20, l.maxQty ?? (l.bundleId ? 10 : 20))} aria-label={lang === "ar" ? `زيادة كمية ${l.name}` : `Increase quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                       </div>
                       <span key={l.price * l.qty} className="badge-pop font-extrabold">{money(l.price * l.qty, lang)}</span>

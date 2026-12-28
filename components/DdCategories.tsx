@@ -393,7 +393,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
               ) : c.imgs && c.imgs.length > 1 ? (
                 <span className="dd-cat-packs" aria-hidden="true">
                   {c.imgs.slice(0, 3).map((src, i) => (
-                    <VariantImg key={i} src={src} size="card" sizes="320px" className="dd-cat-packimg" />
+                    <VariantImg key={i} src={src} size="card" sizes="(min-width: 768px) 160px, 96px" className="dd-cat-packimg" />
                   ))}
                 </span>
               ) : c.img ? (

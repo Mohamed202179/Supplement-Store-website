@@ -85,12 +85,15 @@ export default function CheckoutClient() {
   useEffect(() => {
     (async () => {
       const s = await validSession();
+      if ((loadCustomer()?.email.toLowerCase() ?? "") !== (s?.email.toLowerCase() ?? "")) return;
       setSignedIn(Boolean(s));
       setCustomerEmail(s?.email ?? "");
       setAuthChecked(true);
       if (!s) return;
       try {
         const p = await loadProfile();
+        // الهوية اتغيرت أثناء تحميل البروفايل: بيانات حساب سابق ما تملاش النموذج.
+        if ((loadCustomer()?.email.toLowerCase() ?? "") !== s.email.toLowerCase()) return;
         if (p) setForm((f) => ({
           name: f.name || p.full_name || "",
           phone: f.phone || cleanPhone(p.phone || ""),

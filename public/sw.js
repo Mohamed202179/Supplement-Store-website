@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261228-7";
+const VERSION = "dd-20261228-8";
 const PAGES = VERSION + "-pages";
 // كاش الصور والملفات ثابت الاسم عبر النسخ: مصغّرات التخزين محتواها مربوط
 // برقم ?v= في الرابط، فمسحها مع كل نشر كان بيخلي أول زيارة بعد النشر
@@ -16,10 +16,15 @@ const FILES = "dd-files-v1";
 // سقوف مدخلات لكل كاش: تقليم FIFO (الأقدم الأول) عند كل كتابة، عشان الكاش
 // ما يكبرش لحد ما المتصفح يطرد أصل الموقع كله.
 const CAPS = { [PAGES]: 60, [FILES]: 300 };
+const putCounts = {};
 
 async function putTrimmed(cacheName, req, res) {
   const c = await caches.open(cacheName);
   await c.put(req, res);
+  // تعداد المفاتيح مع كل كتابة غالي (لحد 300): التقليم كل 25 كتابة يكفي
+  // عشان السقف يفضل محترمًا من غير عدّ كامل في كل صورة.
+  putCounts[cacheName] = (putCounts[cacheName] || 0) + 1;
+  if (putCounts[cacheName] % 25 !== 0) return;
   const keys = await c.keys();
   const cap = CAPS[cacheName] || 300;
   for (let i = 0; i < keys.length - cap; i++) await c.delete(keys[i]);
@@ -61,7 +66,7 @@ self.addEventListener("fetch", (event) => {
   const isVariantImg =
     url.hostname.endsWith(".supabase.co") &&
     url.pathname.indexOf("/storage/v1/object/public/") !== -1 &&
-    /-w(400|600|1200)\.webp$/.test(url.pathname) &&
+    /-w(400|600|1200)\.(webp|jpg)$/.test(url.pathname) &&
     url.searchParams.has("v");
   if (url.origin !== self.location.origin && !isVariantImg) return;
   // طلبات البيانات (RSC / بيانات المتجر) دايمًا من الشبكة.

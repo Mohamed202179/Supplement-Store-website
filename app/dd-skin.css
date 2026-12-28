@@ -859,7 +859,7 @@ a.dd-pc-btn { text-decoration: none; }
 /* صفحة التواصل: أيقونة ولينك واتساب */
 [data-brand="daily_dose"] .dd-wa-ico { color: #25D366; }
 [data-brand="daily_dose"] a.dd-wa-link { color: #0b6e5f; }
-[data-brand="daily_dose"] a.dd-wa-link:hover { color: #1DA851; }
+[data-brand="daily_dose"] a.dd-wa-link:hover { color: #0b6e5f; }
 
 /* تبديل اللغة في أول القائمة الجانبية: بيل هادي (كرة أرضية + اسم اللغة اللي هتروح لها) */
 .dd-menu-top {

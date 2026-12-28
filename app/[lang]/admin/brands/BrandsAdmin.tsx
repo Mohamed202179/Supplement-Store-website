@@ -108,8 +108,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }, [logos, brands, busy]);
 
   async function save(next: string[], nextMap: Record<string, string> = map) {
-    await adminRpc("web_admin_settings_save", { p_values: { ui_brand_logos: JSON.stringify(next), ui_brand_logo_brands: JSON.stringify(nextMap) } }, session.token, ar);
-    setLogos(next); setMap(nextMap);
+    // خريطة الربط بتتنقى على اللوجوهات المحفوظة فعلًا: مدخل يتيم من حذف
+    // قديم ما يحياش لو نفس الرابط رجع.
+    const pruned = Object.fromEntries(Object.entries(nextMap).filter(([u]) => next.includes(u)));
+    await adminRpc("web_admin_settings_save", { p_values: { ui_brand_logos: JSON.stringify(next), ui_brand_logo_brands: JSON.stringify(pruned) } }, session.token, ar);
+    setLogos(next); setMap(pruned);
     setSaved(true);
   }
 
@@ -132,7 +135,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       const url = await adminUploadImage(file, "brands", session.token);
       const cur = stateRef.current.logos ?? logos;
       const next = cur.map((u, k) => (k === i ? url : u));
-      await save(next, stateRef.current.map);
+      // ربط الماركة بيتنقل للرابط الجديد، وإلا اللوجو المستبدل يفقد لينكه بصمت.
+      const nextMap = { ...stateRef.current.map };
+      const old = cur[i];
+      if (old && nextMap[old]) { nextMap[url] = nextMap[old]; delete nextMap[old]; }
+      await save(next, nextMap);
     } catch (e: any) {
       setError(e?.message || "error");
     } finally { setBusy(""); }

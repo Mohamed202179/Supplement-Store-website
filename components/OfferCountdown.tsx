@@ -5,7 +5,7 @@
 // مكان الخانات ما يتهزش وهي بتعدّ.
 // عند الصفر بنطلب من السيرفر يبني الصفحة من جديد: لو فيه عرض تالي في الطابور بيبدأ
 // في نفس اللحظة فالشريحة بتقلب عليه، ولو مفيش عرض شريحة «عرض الأسبوع» بتختفي خالص.
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Lang } from "@/lib/types";
 
@@ -40,7 +40,11 @@ export default function OfferCountdown({ endsAt, lang, className }: { endsAt: st
     return () => { clearInterval(id); retries.current.forEach((t) => clearTimeout(t)); retries.current = []; };
   }, [end, router]);
 
-  if (!Number.isFinite(end) || left === null) return <span className={className} />;
+  const endText = useMemo(() => Number.isFinite(end) ? new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
+    timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit",
+  }).format(new Date(end)) : "", [end, lang]);
+  // مساحة محجوزة بارتفاع العدّاد فالشريحة ما تقفزش بعد الـhydration.
+  if (!Number.isFinite(end) || left === null) return <span className={className} style={{ display: "block", minHeight: 54 }} aria-hidden="true" />;
 
   const units = [
     Math.floor(left / 86400000),
@@ -52,10 +56,6 @@ export default function OfferCountdown({ endsAt, lang, className }: { endsAt: st
   // باقي الصفحة العربية بيفضل بأرقام عربي-هندية زي ما هو.
   const two = (n: number) => String(n).padStart(2, "0");
 
-  // نص ثابت لقارئ الشاشة بوقت النهاية (القاهرة) من غير تحديث حي كل ثانية.
-  const endText = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
-    timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit",
-  }).format(new Date(end));
   return (
     <>
     <span className="sr-only">{lang === "ar" ? `العرض ينتهي ${endText} بتوقيت القاهرة` : `Offer ends ${endText} Cairo time`}</span>

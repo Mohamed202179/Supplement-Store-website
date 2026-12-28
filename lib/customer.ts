@@ -119,7 +119,7 @@ export async function takeHashSession(): Promise<HashSessionResult | null> {
       access_token: at,
       refresh_token: rt,
       email: ownerEmail,
-      expires_at: Date.now() + Math.max(0, Number(p.get("expires_in") ?? 3600) - 60) * 1000,
+      expires_at: Date.now() + Math.max(0, Math.min(Number(p.get("expires_in") ?? 3600) || 3600, 7200) - 60) * 1000,
     });
     return { type, email: ownerEmail };
   } catch { return null; }
@@ -151,7 +151,7 @@ function sessionFromToken(j: any, email: string): CustomerSession {
     access_token: j.access_token,
     refresh_token: j.refresh_token,
     email,
-    expires_at: Date.now() + Math.max(0, Number(j.expires_in ?? 3600) - 60) * 1000,
+    expires_at: Date.now() + Math.max(0, Math.min(Number(j.expires_in ?? 3600) || 3600, 7200) - 60) * 1000,
   };
 }
 
@@ -226,8 +226,12 @@ export async function sendReset(email: string, ar: boolean, lang = "ar"): Promis
 }
 
 export async function setPassword(password: string, ar: boolean): Promise<void> {
+  const expected = loadCustomer()?.email.toLowerCase() ?? "";
   const s = await validSession();
   if (!s) throw new Error(ar ? "الرابط انتهى، اطلب رسالة جديدة" : "Link expired, request a new one");
+  // هوية الجلسة اتغيرت أثناء التجديد (حساب آخر في تبويب تاني): ما نغيّرش
+  // باسورد حساب غير صاحب رابط الاستعادة.
+  if (expected && s.email.toLowerCase() !== expected) throw new Error(ar ? "الجلسة اتغيرت، اطلب رسالة جديدة" : "Session changed, request a new link");
   const r = await timedFetch(`${URL_}/auth/v1/user`, {
     method: "PUT",
     headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}`, "Content-Type": "application/json" },
@@ -273,7 +277,7 @@ function refreshStored(s: CustomerSession): Promise<CustomerSession | null> {
       if (!r.ok || typeof j?.access_token !== "string" || typeof j?.refresh_token !== "string") {
         const current = loadCustomer();
         // جلسة أجدد اتحفظت في النص (تاب تاني مثلًا) بتفضل زي ما هي وبتتستخدم.
-        if (current && current.refresh_token !== refreshToken) return current;
+        if (current && current.refresh_token !== refreshToken) return current.email.toLowerCase() === s.email.toLowerCase() ? current : null;
         if (explicitRefreshRejection(r.status, j)) {
           saveCustomer(null);
         } else {
@@ -283,7 +287,7 @@ function refreshStored(s: CustomerSession): Promise<CustomerSession | null> {
       }
       // حارس: خروج أو دخول حساب آخر أثناء التجديد ما يتكتبش فوقه.
       const current = loadCustomer();
-      if (!current || current.refresh_token !== refreshToken) return current;
+      if (!current || current.refresh_token !== refreshToken) return current && current.email.toLowerCase() === s.email.toLowerCase() ? current : null;
       const next = sessionFromToken(j, s.email);
       saveCustomer(next);
       return next;
@@ -291,7 +295,7 @@ function refreshStored(s: CustomerSession): Promise<CustomerSession | null> {
       // خطأ شبكة/مهلة: الجلسة بتفضل محفوظة لمحاولة جاية.
       console.error("[dd-customer] session refresh request failed; keeping stored session:", e instanceof Error ? e.message : "unknown");
       const current = loadCustomer();
-      return current && current.refresh_token !== refreshToken ? current : null;
+      return current && current.refresh_token !== refreshToken && current.email.toLowerCase() === s.email.toLowerCase() ? current : null;
     }
     finally { refreshing = null; }
   })();
@@ -310,8 +314,8 @@ export async function validSession(): Promise<CustomerSession | null> {
 // لو تاب تاني جدّد في النص بنستخدم جلسته، وإلا بنجدّد بنفس الوعد المشترك.
 async function forceRefresh(s: CustomerSession): Promise<CustomerSession | null> {
   const current = loadCustomer();
-  if (current && current.access_token !== s.access_token && Date.now() < current.expires_at) return current;
-  const base = current ?? s;
+  if (current && current.access_token !== s.access_token && Date.now() < current.expires_at) return current.email.toLowerCase() === s.email.toLowerCase() ? current : null;
+  const base = current && current.email.toLowerCase() === s.email.toLowerCase() ? current : s;
   if (!base.refresh_token) return null;
   return refreshStored(base);
 }
@@ -334,7 +338,7 @@ export async function customerRpc<T>(fn: string, body: unknown, ar = true): Prom
   // وإعادة النداء، بدل رمي «الجلسة انتهت» على طول.
   if (r.status === 401) {
     const renewed = await forceRefresh(s).catch(() => null);
-    if (renewed && renewed.access_token !== s.access_token) {
+    if (renewed && renewed.access_token !== s.access_token && renewed.email.toLowerCase() === s.email.toLowerCase()) {
       r = await call(renewed.access_token);
     }
   }

@@ -413,7 +413,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         <section key="bundles" className="container-x mt-14">
           <div className="mb-5 flex items-end justify-between gap-3">
             <h2 className="h-section rv">{tr("bundlesTitle", lang)}</h2>
-            <Link href={`/${lang}/bundles`} className="rv shrink-0 text-sm font-bold text-brand-600 hover:underline">{tr("viewAll", lang).replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link>
+            <Link href={`/${lang}/bundles`} className="rv inline-flex min-h-10 shrink-0 items-center text-sm font-bold text-brand-600 hover:underline">{tr("viewAll", lang).replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link>
           </div>
           <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b) => <BundleCard key={b.id} b={b} lang={lang} />)}</div>
         </section>
@@ -514,7 +514,7 @@ function ProductCardImage({ p, priority = false }: { p: Product; priority?: bool
 function Rail({ title, viewAll, href, lang, texts, items, dd = false }: { title: string; viewAll: string; href: string; lang: Lang; texts: TextOverrides; items: Product[]; dd?: boolean }) {
   return (
     <section className="container-x mt-14">
-      <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link href={href} className="text-sm font-bold text-brand-600 underline">{viewAll.replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link></div>
+      <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link href={href} className="inline-flex min-h-10 items-center text-sm font-bold text-brand-600 underline">{viewAll.replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link></div>
       {dd ? (
         // ديلي دوز: صف واحد بيسحب أفقيًا زي صفوف القالب (سكرول + سناب، من غير شريط تمرير).
         // نفس الكارت ونفس العنوان ولينك «عرض الكل» — الفرق إن مفيش صف تاني تحت.

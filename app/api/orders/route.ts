@@ -215,7 +215,7 @@ export async function POST(req: NextRequest) {
       const linkText = await linkRes.text().catch(() => "");
       let linkValue: unknown = null;
       try { linkValue = linkText ? JSON.parse(linkText) : null; } catch { /* رد غير مقروء = ربط غير مؤكد */ }
-      linked = linkRes.ok && linkValue !== false;
+      linked = linkRes.ok && linkValue === true;
       if (!linked) console.error("[dd-orders] order attach failed with status", linkRes.status);
     } catch (e) {
       console.error("[dd-orders] order attach request failed:", e instanceof Error ? e.message : "unknown");

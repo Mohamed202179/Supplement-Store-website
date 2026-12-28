@@ -60,7 +60,7 @@ export default function BundleInside({
                   {ar ? "الكمية" : "Qty"}: {num(Number(it.qty), lang)}
                 </p>
                 {saved > 0 && (
-                  <p className="text-[11px] font-bold text-emerald-600">
+                  <p className="text-[11px] font-bold text-emerald-700">
                     {ar ? `وفّرت ${exact(saved)}` : `You save ${exact(saved)}`}
                   </p>
                 )}

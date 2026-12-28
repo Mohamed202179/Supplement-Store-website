@@ -163,7 +163,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             <>
               <div className="flex items-center rounded-lg border">
                 <button className="p-3 disabled:opacity-40" disabled={out || qty <= 1} aria-label={ar ? "تقليل الكمية" : "Decrease quantity"} onClick={() => setQty(Math.max(1, qty - 1))}><Minus size={16} /></button>
-                <span key={qty} aria-live="polite" aria-label={ar ? `الكمية ${num(qty, lang)}` : `Quantity ${qty}`} className="badge-pop w-8 text-center font-bold">{num(qty, lang)}</span>
+                <span key={qty} aria-hidden="true" className="badge-pop w-8 text-center font-bold">{num(qty, lang)}</span><span aria-live="polite" className="sr-only">{ar ? `الكمية ${num(qty, lang)}` : `Quantity ${qty}`}</span>
                 <button className="p-3 disabled:opacity-40" disabled={out || qty >= maxSelectable} aria-label={ar ? "زيادة الكمية" : "Increase quantity"} onClick={() => setQty(Math.min(maxSelectable, qty + 1))}><Plus size={16} /></button>
               </div>
               <button disabled={out || atCap} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓<span className="sr-only">{ar ? "اتضاف للسلة" : "Added to cart"}</span></> : out ? tr("outOfStock", lang) : atCap ? (ar ? "أقصى كمية في السلة" : "Max in cart") : tr("addToCart", lang)}</button>

@@ -5,14 +5,14 @@ import { HomeView } from "@/components/HomeView";
 import { getSiteContent } from "@/lib/site";
 import { isLang } from "@/lib/i18n";
 import { t, arDisplayText } from "@/lib/format";
-import { shareMeta, SITE_URL } from "@/lib/seo";
+import { shareMeta, SITE_URL, clip } from "@/lib/seo";
 import { brand } from "@/lib/brand";
 import type { Lang } from "@/lib/types";
 
 export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
   const site = await getSiteContent();
-  return shareMeta(lang, `${t(site.storeName, lang)} | ${t(site.tagline, lang)}`, arDisplayText(t(site.heroText, lang), lang), "", undefined, "website", t(site.storeName, lang));
+  return shareMeta(lang, `${t(site.storeName, lang)} | ${t(site.tagline, lang)}`, clip(arDisplayText(t(site.heroText, lang), lang)), "", undefined, "website", t(site.storeName, lang));
 }
 
 export default async function Home({ params }: { params: { lang: string } }) {
@@ -22,6 +22,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
   const org: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Organization",
+    ...(SITE_URL ? { "@id": `${SITE_URL}/#organization` } : {}),
     name: t(site.storeName, lang),
     ...(SITE_URL ? { url: `${SITE_URL}/${lang}/` } : {}),
     ...(brand.logo?.lockup && SITE_URL ? { logo: `${SITE_URL}${brand.logo.lockup}` } : {}),
@@ -35,6 +36,7 @@ export default async function Home({ params }: { params: { lang: string } }) {
   const website = {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    ...(SITE_URL ? { "@id": `${SITE_URL}/#website`, publisher: { "@id": `${SITE_URL}/#organization` } } : {}),
     name: t(site.storeName, lang),
     ...(SITE_URL ? { url: `${SITE_URL}/${lang}/` } : {}),
     inLanguage: lang === "ar" ? "ar-EG" : "en",

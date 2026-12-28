@@ -95,6 +95,10 @@ export async function adminSignIn(email: string, password: string, ar: boolean):
     email: email.trim(),
     refresh: (j.refresh_token as string) || undefined,
   };
+  // الملكية بتتأكد قبل حفظ الجلسة: دخول حساب غير مالك ما يكتبش فوق جلسة
+  // المالك المخزنة ويسمّمها. web_admin_categories محمية بالمالك على السيرفر.
+  const probe = await callRpc("web_admin_categories", {}, s.token, ar);
+  if (!probe.ok) throw failure("web_admin_categories", probe.status, probe.text, ar);
   saveSession(s);
   return s;
 }
@@ -127,7 +131,7 @@ async function refreshSession(s: AdminSession): Promise<AdminSession | null> {
     if (!r.ok || !j?.access_token) return null;
     // حارس: لو الجلسة اتغيرت أثناء التجديد (خروج أو دخول حساب آخر) ما نكتبش فوقها.
     const current = loadSession();
-    if (!current || current.refresh !== s.refresh) return current;
+    if (!current || current.refresh !== s.refresh) return current && current.email.toLowerCase() === s.email.toLowerCase() ? current : null;
     const next: AdminSession = { token: j.access_token as string, email: s.email, refresh: (j.refresh_token as string) || s.refresh };
     saveSession(next);
     return next;
@@ -236,18 +240,20 @@ async function callRpc(fn: string, body: unknown, token: string, ar = true) {
 }
 
 export async function adminRpc<T>(fn: string, body: unknown, token: string, ar = true): Promise<T> {
+  const start = loadSession();
+  const expected = start && start.token === token ? start.email.toLowerCase() : null;
   let res = await callRpc(fn, body, token, ar);
   // 401 = التوكن خلص. بنجدده مرة واحدة ونعيد نفس النداء بدل ما نقول له «الجلسة انتهت».
   if (res.status === 401) {
     const cur = loadSession();
-    if (cur && cur.token !== token) {
-      // نداء تاني جدّد الجلسة أصلًا: بنعيد بالتوكن الجديد على طول.
+    if (cur && cur.token !== token && (!expected || cur.email.toLowerCase() === expected)) {
+      // نداء تاني جدّد الجلسة أصلًا لنفس الحساب: بنعيد بالتوكن الجديد.
+      // جلسة حساب آخر ما تكملش عملية بدأت بهوية مختلفة.
       res = await callRpc(fn, body, cur.token, ar);
-    } else if (cur) {
+    } else if (cur && (!expected || cur.email.toLowerCase() === expected)) {
       const next = await refreshSessionShared(cur);
-      // بنقرا الجلسة تاني بعد الانتظار: ممكن تبقى أجدد من اللي رجع.
       const fresh = loadSession();
-      const retryToken = fresh && fresh.token !== token ? fresh.token : next?.token;
+      const retryToken = fresh && fresh.token !== token && (!expected || fresh.email.toLowerCase() === expected) ? fresh.token : next?.token;
       if (retryToken) res = await callRpc(fn, body, retryToken, ar);
     }
   }
@@ -332,11 +338,14 @@ async function putObject(path: string, data: Encoded, token: string): Promise<st
   }
   if (r.status === 401) {
     const cur = loadSession();
-    if (cur && cur.token !== token) r = await put(cur.token);
+    const expected = cur && cur.token === token ? cur.email.toLowerCase() : null;
+    if (cur && cur.token !== token && expected === null) {
+      // التوكن الأصلي مش هو المخزن: ما نعرفش هويته، فما نعيدش بهوية تانية.
+    } else if (cur && cur.token !== token) r = await put(cur.token);
     else if (cur) {
       const next = await refreshSessionShared(cur);
       const fresh = loadSession();
-      const retryToken = fresh && fresh.token !== token ? fresh.token : next?.token;
+      const retryToken = fresh && fresh.token !== token && fresh.email.toLowerCase() === cur.email.toLowerCase() ? fresh.token : next?.token;
       if (retryToken) r = await put(retryToken);
     }
   }
