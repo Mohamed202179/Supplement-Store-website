@@ -165,7 +165,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                     <span
                       key={i}
                       className="dd-orbit-arm"
-                      style={{ ["--arm-d" as string]: `${(-(10.5 / slots) * i).toFixed(3)}s` }}
+                      style={{ ["--arm-d" as string]: `${(-(6 / slots) * i).toFixed(3)}s` }}
                     >
                       <span className="dd-orbit-pos">
                         <span className="dd-orbit-tub">
@@ -178,7 +178,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                               loading="lazy"
                               decoding="async"
                               className="dd-orbit-img"
-                              style={{ ["--swap-d" as string]: k === 0 ? "0s" : `-${(10.5 * k).toFixed(1)}s` }}
+                              style={{ ["--swap-d" as string]: k === 0 ? "0s" : `-${(6 * k).toFixed(1)}s` }}
                             />
                           ))}
                         </span>

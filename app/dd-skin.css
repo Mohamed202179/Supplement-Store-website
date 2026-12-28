@@ -413,7 +413,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
 .dd-cat-packimg:nth-child(2) { top: 4%; inset-inline-end: 2%; }
 .dd-cat-packimg:nth-child(3) { top: 38%; inset-inline-start: 24%; z-index: 2; width: 60%; }
 /* حركة كارت «Bundles offers» (طلب المالك): التلات صور بيلفّوا على مسار دايرة باستمرار
-   (دورة كاملة كل ١٠.٥ ثانية بسرعة ثابتة، من غير أي وقفة في اللف)، واللي في النص بس
+   (دورة كاملة كل ٦ ثواني — كل صورة بتاخد ثانية في المقدمة، من غير أي وقفة في اللف)، واللي في النص بس
    بتكبر ٢٥٪ وتثبت مكبّرة ٣ ثواني وظلها أقوى، والتانيتين بتفضل ٧٥٪ من حجمها. */
 .dd-cat-orbit {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
@@ -442,7 +442,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
 }
 .dd-orbit-arm {
   position: absolute; left: 50%; top: calc(50% - 10px); width: 0; height: 0;
-  animation: dd-orbit-spin 10.5s linear infinite, dd-orbit-z 10.5s linear infinite;
+  animation: dd-orbit-spin 6s linear infinite, dd-orbit-z 6s linear infinite;
   animation-delay: var(--arm-d, 0s);
   will-change: transform;
 }
@@ -450,7 +450,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
   position: absolute; left: 0; top: 0; width: 0; height: 0;
   transform: translateY(var(--orb-r));
   /* لفّة عكسية بنفس السرعة: الصور بتفضل واقفة عمودي وهي بتلف على الدايرة */
-  animation: dd-orbit-counter 10.5s linear infinite;
+  animation: dd-orbit-counter 6s linear infinite;
   animation-delay: var(--arm-d, 0s);
 }
 .dd-orbit-tub {
@@ -463,7 +463,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
      فالصور كانت بتطلع بعرض 0 — لازم نلغيها. */
   max-width: none;
   transform-origin: 0 0;
-  animation: dd-orbit-hold 10.5s linear infinite;
+  animation: dd-orbit-hold 6s linear infinite;
   animation-delay: var(--arm-d, 0s);
   will-change: transform;
 }
@@ -473,7 +473,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: contain; padding: 0; box-sizing: border-box;
   max-width: none; opacity: 0;
-  animation: dd-orbit-swap 21s linear infinite;
+  animation: dd-orbit-swap 12s linear infinite;
   animation-delay: calc(var(--arm-d, 0s) + var(--swap-d, 0s));
 }
 .dd-orbit-img:only-child { opacity: 1; animation: none; }
