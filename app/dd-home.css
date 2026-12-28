@@ -60,10 +60,14 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
      الحد الأقصى بدل ما يكبر أو يصغر عن باقي الشريط. */
   height: 84px;
 }
-[data-brand="daily_dose"] .dd-bl-plate img { height: var(--lh-d, 68px); width: auto; max-width: 180px; object-fit: contain; display: block; }
+[data-brand="daily_dose"] .dd-bl-plate img { height: 68px; width: auto; max-width: 180px; object-fit: contain; display: block; }
+/* المتوازنة: ارتفاع موحد على قد صندوق الشريط، وحد عرض أوسع عشان العريض
+   (Nutriversum) ما يتصغرش عن توازنه. */
+[data-brand="daily_dose"] .dd-bl-plate.is-balanced img { height: 84px; max-width: 320px; }
 @media (max-width: 767px) {
   [data-brand="daily_dose"] .dd-bl-plate { height: 58px; }
   [data-brand="daily_dose"] .dd-bl-plate img { max-width: 128px; }
+  [data-brand="daily_dose"] .dd-bl-plate.is-balanced img { height: 58px; max-width: 220px; }
 }
 [data-brand="daily_dose"] .dd-bl-word { font-size: 17.92px; font-weight: 800; letter-spacing: 1.0752px; color: rgb(20, 18, 58); }
 [data-brand="daily_dose"] .dd-bl small { margin-top: 2px; font-size: 13.12px; font-weight: 700; color: rgb(90, 91, 120); }
@@ -84,7 +88,8 @@ html[dir="ltr"][data-brand="daily_dose"] .dd-bm-track { animation-name: dd-brand
   [data-brand="daily_dose"] .dd-bm { padding: 32px 0 30px; }
   [data-brand="daily_dose"] .dd-bm-set { gap: 18px; padding-inline-end: 18px; }
   [data-brand="daily_dose"] .dd-bl { gap: 8px; }
-  [data-brand="daily_dose"] .dd-bl-plate img { height: var(--lh-m, 44px); }
+  [data-brand="daily_dose"] .dd-bl-plate img { height: 44px; }
+  [data-brand="daily_dose"] .dd-bl-plate.is-balanced img { height: 58px; }
   [data-brand="daily_dose"] .dd-bl-word { font-size: 15.68px; letter-spacing: .94px; }
   [data-brand="daily_dose"] .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   [data-brand="daily_dose"] .dd-stat { padding: 24px 10px; }

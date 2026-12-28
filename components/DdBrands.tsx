@@ -7,7 +7,7 @@
 // لو اللوجو مربوط بماركة من الأدمن، الضغط عليه بيفتح منتجات الماركة دي.
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { BRAND_LOGO_HEIGHTS, DEFAULT_BRAND_LOGOS } from "@/lib/brandLogos";
+import { balancedBrandLogo, DEFAULT_BRAND_LOGOS } from "@/lib/brandLogos";
 
 type Props = { lang: "ar" | "en"; logos?: string[]; brands?: Record<string, string> };
 
@@ -23,12 +23,15 @@ export default function DdBrands({ lang, logos, brands }: Props) {
   const brandOf = (src: string) => (brands?.[src] ?? "").trim();
 
   const plate = (src: string, i: number, dup: boolean) => {
-    const h = BRAND_LOGO_HEIGHTS[src];
     const brand = brandOf(src);
+    // العشرين المتوازنة بتتعرض بملفها المتوازن بارتفاع موحد (التوازن جوه
+    // الملف)، وأي صورة أدمن تانية بتتعرض زي ما هي. الترتيب وربط الضغطة
+    // بالمارة جايين من القايمة المحفوظة وما بيتغيروش.
+    const balanced = balancedBrandLogo(src, brand);
     const art = (
-      <span className="dd-bl-plate" style={h ? ({ "--lh-d": `${h.d}px`, "--lh-m": `${h.m}px` } as React.CSSProperties) : undefined}>
+      <span className={`dd-bl-plate${balanced ? " is-balanced" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={brand || ""} loading="lazy" decoding="async" draggable={false} />
+        <img src={balanced ?? src} alt={brand || ""} loading="lazy" decoding="async" draggable={false} />
       </span>
     );
     return (

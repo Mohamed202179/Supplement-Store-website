@@ -45,28 +45,50 @@ export function parseBrandLogos(raw?: string): string[] {
   }
 }
 
-// ارتفاع كل لوجو عشان الشريط يبان متساوي: اللوجو الطويل والرفيع بيرتفع شوية،
-// والعريض جدًا بياخد عرض أكبر، والناتج إن مساحة كل لوجو تقريبًا واحدة.
-// d = الديسكتوب، m = الموبايل. الأرقام محسوبة من مقاس كل ملف الأصلي.
-export const BRAND_LOGO_HEIGHTS: Record<string, { d: number; m: number }> = {
-  "/brand-logos/now.png": { d: 67, m: 53 },
-  "/brand-logos/nutriversum.png": { d: 37, m: 25 },
-  "/brand-logos/red-rex.png": { d: 84, m: 58 },
-  "/brand-logos/marvelous-nutrition.png": { d: 84, m: 58 },
-  "/brand-logos/william-bonac-signature.png": { d: 84, m: 58 },
-  "/brand-logos/applied-nutrition.png": { d: 84, m: 58 },
-  "/brand-logos/yava-labs.png": { d: 55, m: 42 },
-  "/brand-logos/evolve.png": { d: 48, m: 33 },
-  "/brand-logos/superior-14.png": { d: 84, m: 58 },
-  "/brand-logos/nutrabolics.png": { d: 84, m: 58 },
-  "/brand-logos/dymatize.png": { d: 84, m: 58 },
-  "/brand-logos/pureganic.png": { d: 68, m: 54 },
-  "/brand-logos/nutrex-research.png": { d: 65, m: 52 },
-  "/brand-logos/big-man.png": { d: 62, m: 49 },
-  "/brand-logos/zoomad-labs.png": { d: 84, m: 58 },
-  "/brand-logos/dy-nutrition.png": { d: 81, m: 58 },
-  "/brand-logos/strong-muscles.png": { d: 74, m: 58 },
-  "/brand-logos/allmax-nutrition.png": { d: 49, m: 34 },
-  "/brand-logos/optimum-nutrition.png": { d: 50, m: 34 },
-  "/brand-logos/farah-secrets.png": { d: 70, m: 56 },
+// اللوجوهات المتوازنة (اعتمدها المالك): كل ملف ارتفاعه 480 والتوازن البصري جوه
+// الملف نفسه (العريض حواليه حشو شفاف، والضيق بارتفاع كامل)، فالشريط بيعرض
+// الكل بارتفاع موحد واحد بدل جدول ارتفاعات لكل لوجو، وبألوان كل ماركة الأصلية.
+// الشريط الحي بييجي من قايمة محفوظة في الأدمن (روابط تخزين) بترتيب المالك وربط
+// ضغطة كل لوجو بماركتها؛ طبقة العرض دي بتربط اسم الماركة بالملف المتوازن،
+// فالترتيب والروابط يفضلوا زي ما هما، والصور المحفوظة نفسها ما بتتلمسش.
+// أي ماركة مش في العشرين بتتعرض بصورتها المحفوظة زي ما هي.
+// الملف المتوازن SVG جواه نفس الـPNG المعتمدة بالبكسل (ارتفاع 480، شفافة،
+// ألوان أصلية) لأن أداة النشر بتقبل ملفات نصية بس؛ الشكل المعروض هو نفسه.
+const BALANCED_BY_BRAND: Record<string, string> = {
+  "now": "/brand-logos/now.svg",
+  "nutriversum": "/brand-logos/nutriversum.svg",
+  "red rex": "/brand-logos/red-rex.svg",
+  "marvelous": "/brand-logos/marvelous-nutrition.svg",
+  "marvelous nutrition": "/brand-logos/marvelous-nutrition.svg",
+  "william bonac": "/brand-logos/william-bonac-signature.svg",
+  "william bonac signature": "/brand-logos/william-bonac-signature.svg",
+  "applied nutrition": "/brand-logos/applied-nutrition.svg",
+  "yava": "/brand-logos/yava-labs.svg",
+  "yava labs": "/brand-logos/yava-labs.svg",
+  "evolve": "/brand-logos/evolve.svg",
+  "superior 14": "/brand-logos/superior-14.svg",
+  "nutrabolics": "/brand-logos/nutrabolics.svg",
+  "dymatize": "/brand-logos/dymatize.svg",
+  "pureganic": "/brand-logos/pureganic.svg",
+  "nutrex": "/brand-logos/nutrex-research.svg",
+  "nutrex research": "/brand-logos/nutrex-research.svg",
+  "big man": "/brand-logos/big-man.svg",
+  "zoomad labs": "/brand-logos/zoomad-labs.svg",
+  "dy": "/brand-logos/dy-nutrition.svg",
+  "dy nutrition": "/brand-logos/dy-nutrition.svg",
+  "strong muscle": "/brand-logos/strong-muscles.svg",
+  "strong muscles": "/brand-logos/strong-muscles.svg",
+  "allmax": "/brand-logos/allmax-nutrition.svg",
+  "allmax nutrition": "/brand-logos/allmax-nutrition.svg",
+  "optimum nutrition": "/brand-logos/optimum-nutrition.svg",
+  "on": "/brand-logos/optimum-nutrition.svg",
+  "farah secrets": "/brand-logos/farah-secrets.svg",
 };
+
+// بيرجع الملف المتوازن لو اللوجو من العشرين (بالاسم المربوط أو بمساره
+// الافتراضي)، وnull لو صورة أدمن تانية تتعرض زي ما هي.
+export function balancedBrandLogo(src: string, brand?: string): string | null {
+  if (DEFAULT_BRAND_LOGOS.includes(src)) return src.replace(/\.png$/, ".svg");
+  const key = (brand ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  return BALANCED_BY_BRAND[key] ?? null;
+}
