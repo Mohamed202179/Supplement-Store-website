@@ -14,9 +14,13 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
   const name = lang === "ar" ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
   const images = bundleImages(b);
   const out = available <= 0;
+  // السطر اللي في السلة أصلًا عند السقف: الزرار ما يقولش «اتضاف» والكمية ما زادتش.
+  const inCart = cart.lines.find((l) => l.variantId === `bundle:${b.id}`);
+  const cap = Math.min(20, Number.isFinite(available) ? available : inCart?.maxQty ?? 20);
+  const atCap = !out && !!inCart && inCart.qty >= cap;
 
   function add() {
-    if (out) return;
+    if (out || atCap) return;
     cart.add(
       {
         variantId: `bundle:${b.id}`,
@@ -38,11 +42,13 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
 
   return (
     <div className="space-y-2">
-      <button type="button" onClick={add} disabled={out} className="btn btn-primary w-full !py-3 text-base disabled:opacity-40">
+      <button type="button" onClick={add} disabled={out || atCap} className="btn btn-primary w-full !py-3 text-base disabled:opacity-40">
         {added ? <Check size={18} /> : out ? <ShoppingBag size={18} /> : <Plus size={18} />}
         {out
           ? (lang === "ar" ? "نفد المخزون" : "Sold out")
-          : added
+          : atCap
+            ? (lang === "ar" ? "وصلت لأقصى كمية متاحة — موجود في السلة" : "Maximum available — already in your cart")
+            : added
             ? (lang === "ar" ? "اتضاف للسلة" : "Added to cart")
             : (lang === "ar" ? `ضيف الباندل — ${money(Number(b.price), lang)}` : `Add bundle — ${money(Number(b.price), lang)}`)}
       </button>

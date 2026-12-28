@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
-import { bundleLineStruck, type BundlePart } from "@/lib/pricing";
+import { bundleLineStruck, bundlePartMeta, type BundlePart } from "@/lib/pricing";
 import { moneyExact, num } from "@/lib/format";
 import VariantImg from "./VariantImg";
 
@@ -56,6 +56,7 @@ export default function BundleInside({
                   </Link>
                 </p>
                 <p className="text-xs text-neutral-500">
+                  {bundlePartMeta(it) && <><bdi>{bundlePartMeta(it)}</bdi>{" · "}</>}
                   {ar ? "الكمية" : "Qty"}: {num(Number(it.qty), lang)}
                 </p>
                 {saved > 0 && (

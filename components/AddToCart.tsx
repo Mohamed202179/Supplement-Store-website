@@ -40,6 +40,10 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   const main = useRef<HTMLDivElement>(null);
   const v = p.variants.find((x) => x.id === variantId) ?? chosen ?? null;
   const out = !v || v.stock <= 0;
+  // النوع ده في السلة أصلًا عند سقف مخزونه: زرار الإضافة ما يقولش «اتضاف»
+  // والكمية ما زادتش — بيتعطل وبيقول السبب.
+  const inCartQty = v ? cart.lines.find((l) => l.variantId === v.id)?.qty ?? 0 : 0;
+  const atCap = !out && !!v && inCartQty >= Math.min(20, v.stock);
   // اختيار المقاس الحالي بعد الدمج، وتسميته المطبّعة للعنوان وشريط الشراء.
   const currentSize = sizes.find((o) => o.raws.includes(v?.size ?? "")) ?? null;
   const sizeLabel = currentSize?.label ?? sizes[0]?.label ?? "";
@@ -67,7 +71,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   }, []);
 
   const add = (e?: React.MouseEvent<HTMLElement>) => {
-    if (!v || out) return;
+    if (!v || out || atCap) return;
     const delay = flyToCart((e?.currentTarget as HTMLElement) ?? null);
     cart.add({ variantId: v.id, slug: p.slug, name: t(p.name, lang), variant: [v.flavor ? t(v.flavor, lang) : (p.variants.length > 1 ? neutralLabel(lang) : ""), normalizeSizeLabel(v.size)].filter(Boolean).join(" / "), price: v.price, maxQty: v.stock, categoryId: p.categoryId, brand: p.brand, image: p.variantImages?.[v.id]?.[0] ?? p.image }, qty, delay ? delay - 150 : 0);
     setAdded(true); setTimeout(() => setAdded(false), 1500);
@@ -149,11 +153,11 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
                 <span key={qty} className="badge-pop w-8 text-center font-bold">{num(qty, lang)}</span>
                 <button className="p-3 disabled:opacity-40" disabled={out || qty >= Math.min(20, v?.stock ?? 20)} aria-label={ar ? "زيادة الكمية" : "Increase quantity"} onClick={() => setQty(Math.min(20, v?.stock ?? 20, qty + 1))}><Plus size={16} /></button>
               </div>
-              <button disabled={out} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓<span className="sr-only">{ar ? "اتضاف للسلة" : "Added to cart"}</span></> : out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
+              <button disabled={out || atCap} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓<span className="sr-only">{ar ? "اتضاف للسلة" : "Added to cart"}</span></> : out ? tr("outOfStock", lang) : atCap ? (ar ? "أقصى كمية في السلة" : "Max in cart") : tr("addToCart", lang)}</button>
             </>
           )}
         </div>
-        {!editMode && !out && v && qty >= Math.min(20, v.stock) && (
+        {!editMode && !out && v && (atCap || qty >= Math.min(20, v.stock)) && (
           // زرار الزيادة معطل عند آخر كمية متاحة — سطر بيقول السبب بدل
           // ما العميل يدوس على زرار ساكت (مخزون ١ كان بيبان عطل).
           <p className="text-xs font-bold text-amber-700">
@@ -172,7 +176,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         <div aria-hidden={!stuck} className={`dd-buybar fixed inset-x-0 bottom-0 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "pointer-events-none translate-y-[calc(100%+140px)]"}`}>
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}{sizeLabel && <span className="font-semibold text-neutral-500" dir="ltr"> · {sizeLabel}</span>}</p></div>
-            <button tabIndex={stuck ? 0 : -1} disabled={out} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : tr("addToCart", lang)}</button>
+            <button tabIndex={stuck ? 0 : -1} disabled={out || atCap} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : atCap ? (ar ? "أقصى كمية في السلة" : "Max in cart") : tr("addToCart", lang)}</button>
           </div>
         </div>,
         document.body

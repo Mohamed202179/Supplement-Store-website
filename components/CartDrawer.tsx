@@ -15,6 +15,8 @@ import ProductImage from "./ProductImage";
 import { money, num } from "@/lib/format";
 import { useTr } from "./TextProvider";
 import { checkCoupon } from "@/lib/pricing";
+import { trapTab } from "./useFocusTrap";
+import { localizeStoreError } from "@/lib/errorMessages";
 import type { Lang } from "@/lib/types";
 
 export default function CartDrawer({ lang }: { lang: Lang }) {
@@ -28,6 +30,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   const imageOf = (l: { slug: string; image?: string; bundleId?: string; variant: string }) => cartLineImage(l, products);
   const m = useExit(c.open, 300);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
   const [pct, setPct] = useState(0);
   const ar = lang === "ar";
   // كوبون الدرج: نفس فحص صفحة الدفع (web_coupon_check)، والكود بيتحفظ
@@ -69,7 +72,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     } catch (e: any) {
       setCoupon(null);
       try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
-      setCouponMsg(String(e?.message || (ar ? "الكوبون غير صحيح" : "Invalid coupon")));
+      setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
     } finally { setChecking(false); }
   }
   // الحد والنسبة من نفس الإعدادات اللي صفحة الدفع بتحسب بيها.
@@ -81,7 +84,8 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     closeRef.current?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const f = (e: KeyboardEvent) => { if (e.key === "Escape") c.setOpen(false); };
+    const trap = trapTab(drawerRef);
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") c.setOpen(false); trap(e); };
     window.addEventListener("keydown", f);
     return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); prevFocus?.focus?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,7 +99,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   return (
     <div className="fixed inset-0 z-[70]">
       <div className={`absolute inset-0 bg-black/50 ${m.closing ? "fade-out" : "fade-in"}`} onClick={() => c.setOpen(false)} />
-      <aside role="dialog" aria-modal="true" aria-label={tr("cart", lang)} className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
+      <aside ref={drawerRef} role="dialog" aria-modal="true" aria-label={tr("cart", lang)} className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="text-lg font-extrabold">{tr("cart", lang)} ({num(c.count, lang)})</h2>
           <button ref={closeRef} aria-label={lang === "ar" ? "إغلاق السلة" : "Close cart"} className="p-2" onClick={() => c.setOpen(false)}><X /></button>
@@ -128,10 +132,15 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                       <div className="flex items-center rounded-lg border">
                         <button className="p-2.5" aria-label={lang === "ar" ? "تقليل الكمية" : "Decrease quantity"} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
                         <span key={l.qty} className="badge-pop w-6 text-center font-bold">{num(l.qty, lang)}</span>
-                        <button className="p-2.5" aria-label={lang === "ar" ? "زيادة الكمية" : "Increase quantity"} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
+                        <button className="p-2.5 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(20, l.maxQty ?? 20)} aria-label={lang === "ar" ? "زيادة الكمية" : "Increase quantity"} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                       </div>
                       <span key={l.price * l.qty} className="badge-pop font-extrabold">{money(l.price * l.qty, lang)}</span>
                     </div>
+                    {l.maxQty === 0 ? (
+                      <p role="alert" className="mt-1 text-xs font-bold text-red-700">{ar ? "غير متاح حاليًا — شيله من السلة أو كلّمنا على واتساب" : "Not available right now — remove it from the cart or message us on WhatsApp"}</p>
+                    ) : l.qty >= Math.min(20, l.maxQty ?? 20) && (
+                      <p aria-live="polite" className="mt-1 text-xs font-bold text-amber-700">{ar ? "وصلت لأقصى كمية متاحة" : "That is the maximum available"}</p>
+                    )}
                     <button className="mt-1 text-xs text-neutral-500 underline" onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
                   </div>
                 </li>

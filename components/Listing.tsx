@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import Filters from "./Filters";
 import ProductCard from "./ProductCard";
 import { useCatalog } from "./CatalogProvider";
@@ -24,6 +24,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
   const texts = useTexts();
   const { products, categories } = useCatalog();
   const sp = useSearchParams();
+  const path = usePathname();
   const stock = sp.get("stock");
   const num = (k: string) => { const n = sp.get(k) ? Number(sp.get(k)) : NaN; return Number.isFinite(n) ? n : undefined; };
   const source = flatVariants ? variantCards(products) : products;
@@ -45,7 +46,16 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
       {items.length === 0 ? (
         <div className="py-20 text-center">
           <p className="mb-4 text-neutral-500">{tr("noResults", lang)}</p>
-          <a href={`/${lang}/collections/all`} className="btn btn-primary">{lang === "ar" ? "شوف كل المنتجات" : "Browse all products"}</a>
+          {(() => {
+            // المسح بيحافظ على سياق القسم/البحث: بيشيل باراميترات الفلترة
+            // بس ويرجع لنفس الصفحة، بدل ما يرمي العميل على «كل المنتجات».
+            const hasFilters = ["stock", "brand", "goal", "min", "max"].some((k) => sp.get(k));
+            const keep = new URLSearchParams();
+            if (hasFilters) { const q = sp.get("q"); if (q) keep.set("q", q); const sort = sp.get("sort"); if (sort) keep.set("sort", sort); }
+            const href = hasFilters || sp.get("q") ? `${path}${keep.toString() ? `?${keep.toString()}` : ""}` : `/${lang}/collections/all`;
+            const label = hasFilters ? (lang === "ar" ? "امسح الفلاتر" : "Clear filters") : (lang === "ar" ? "شوف كل المنتجات" : "Browse all products");
+            return <a href={href} className="btn btn-primary">{label}</a>;
+          })()}
         </div>
       ) : (
         <>

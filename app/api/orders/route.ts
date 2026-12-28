@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { brand } from "@/lib/brand";
+import { localizeStoreError } from "@/lib/errorMessages";
+import type { Lang } from "@/lib/types";
 
 // Places a storefront order through <brand schema>.web_place_order (brand.data.schema).
 // The browser never sends prices: the function reads them from products, locks the rows,
@@ -12,11 +14,14 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 type Item = { product_id: string; qty: number };
 
-function fail(message: string, status = 400) {
-  return NextResponse.json({ ok: false, error: message }, { status, headers: { "Cache-Control": "no-store" } });
-}
-
 export async function POST(req: NextRequest) {
+  // رسالة الخطأ بلغة صفحة العميل (body.lang): العربي زي ما هو بالحرف،
+  // والإنجليزي من خريطة الرسائل المعروفة، وغير المعروف رسالة عامة —
+  // نص قاعدة البيانات الخام ما بيعديش للعميل. عرض بس، الحساب زي ما هو.
+  // (محلية جوه الطلب نفسه، مش متغير عام يتلخبط بين طلبين متوازيين.)
+  let reqLang: Lang = "ar";
+  const fail = (message: string, status = 400) =>
+    NextResponse.json({ ok: false, error: localizeStoreError(message, reqLang, "order") }, { status, headers: { "Cache-Control": "no-store" } });
   if (!URL_ || !KEY) return fail("إعدادات المتجر غير مكتملة على السيرفر", 500);
   // طلب الشراء من نفس الموقع بس: Origin غريب = رفض (حماية CSRF للمتصفح).
   const origin = req.headers.get("origin");
@@ -32,6 +37,7 @@ export async function POST(req: NextRequest) {
 
   let body: any;
   try { body = await req.json(); } catch { return fail("طلب غير صالح"); }
+  reqLang = body?.lang === "en" ? "en" : "ar";
 
   const key = typeof body?.idempotency_key === "string" ? body.idempotency_key.trim() : "";
   if (key.length < 8 || key.length > 128) return fail("مفتاح الطلب غير صحيح");

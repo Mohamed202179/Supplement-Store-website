@@ -20,7 +20,7 @@ const CartIco = (
 );
 
 export default function CardAddButton({
-  href, line, addLabel, chooseLabel, outLabel, addedLabel,
+  href, line, addLabel, chooseLabel, outLabel, addedLabel, atCapLabel,
 }: {
   href: string;
   // سطر السلة لو الإضافة الحقيقية ممكنة (نوع واحد متاح)، وnull لو اختيار نوع.
@@ -29,6 +29,7 @@ export default function CardAddButton({
   chooseLabel: string;
   outLabel: string | null;
   addedLabel: string;
+  atCapLabel: string;
 }) {
   const cart = useCart();
   const [added, setAdded] = useState(false);
@@ -49,6 +50,18 @@ export default function CardAddButton({
         {CartIco}
         {chooseLabel}
       </Link>
+    );
+  }
+  // السطر عند السقف أصلًا: ما نقولش «اتضاف» والكمية ما زادتش.
+  const inCart = cart.lines.find((l) => l.variantId === line.variantId);
+  const cap = Math.min(20, line.maxQty ?? inCart?.maxQty ?? 20);
+  const atCap = !!inCart && cap > 0 && inCart.qty >= cap;
+  if (atCap) {
+    return (
+      <span className="dd-pc-btn is-out" aria-disabled="true">
+        {CartIco}
+        {atCapLabel}
+      </span>
     );
   }
   return (

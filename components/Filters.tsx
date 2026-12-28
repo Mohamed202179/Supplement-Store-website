@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { goals as G } from "@/lib/i18n";
 import { useTr } from "./TextProvider";
+import { trapTab } from "./useFocusTrap";
 import { money, num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
 
@@ -16,6 +17,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   const sp = useSearchParams(); const router = useRouter(); const path = usePathname();
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
   // الشريط العايم تحت بيظهر فيه زر الفلتر في الصفحات دي، وبيفتح نفس اللوحة دي
   useEffect(() => {
     document.documentElement.dataset.ddFilter = "1";
@@ -36,7 +38,13 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   // السلايدر بيتحرك محليًا والرابط بيتحدث عند ما العميل يسيبه، مش مع كل خطوة
   const [slider, setSlider] = useState<number | null>(null);
   const shownMax = slider ?? max;
-  const commitSlider = () => { if (slider === null) return; const v = slider; setSlider(null); push((p) => v >= maxPrice ? p.delete("max") : p.set("max", String(v))); };
+  const commitValue = (v: number) => { setSlider(null); push((p) => v >= maxPrice ? p.delete("max") : p.set("max", String(v))); };
+  const sliderTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commitSlider = () => { if (sliderTimer.current) { clearTimeout(sliderTimer.current); sliderTimer.current = null; } if (slider === null) return; commitValue(slider); };
+  // الكيبورد: كل خطوة سهم كانت بتدفع رابط جديد في تاريخ المتصفح. بنستنى
+  // العميل يقف لحظة (أو يسيب السلايدر) وبعدين نلتزم مرة واحدة.
+  const commitSliderSoon = () => { if (slider === null) return; const v = slider; if (sliderTimer.current) clearTimeout(sliderTimer.current); sliderTimer.current = setTimeout(() => { sliderTimer.current = null; commitValue(v); }, 600); };
+  useEffect(() => () => { if (sliderTimer.current) clearTimeout(sliderTimer.current); }, []);
   useEffect(() => {
     if (!open) return;
     // التركيز يدخل الدرج عند الفتح ويرجع لزرار الفلاتر عند القفل،
@@ -45,7 +53,8 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
     closeRef.current?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const f = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const trap = trapTab(drawerRef);
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); trap(e); };
     window.addEventListener("keydown", f);
     return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); prevFocus?.focus?.(); };
   }, [open]);
@@ -55,7 +64,9 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   if (sp.get("stock") === "out") tags.push({ k: "stock", v: "out", label: `${tr("availability", lang)}: ${tr("outOfStock", lang)}` });
   get("brand").forEach((b) => tags.push({ k: "brand", v: b, label: b }));
   get("goal").forEach((g) => tags.push({ k: "goal", v: g, label: G[g]?.[lang] ?? g }));
-  if (sp.get("max")) tags.push({ k: "max", v: sp.get("max")!, label: `${tr("price", lang)} ≤ ${money(Number(sp.get("max")), lang)}` });
+  // العربي بكلمات مش رموز: ≥/≤ بتتميرر بصريًا في RTL فبتتقرأ عكس معناها.
+  if (sp.get("min")) tags.push({ k: "min", v: sp.get("min")!, label: lang === "ar" ? `${tr("price", lang)} من ${money(Number(sp.get("min")), lang)}` : `${tr("price", lang)} ≥ ${money(Number(sp.get("min")), lang)}` });
+  if (sp.get("max")) tags.push({ k: "max", v: sp.get("max")!, label: lang === "ar" ? `${tr("price", lang)} لحد ${money(Number(sp.get("max")), lang)}` : `${tr("price", lang)} ≤ ${money(Number(sp.get("max")), lang)}` });
   const clearAll = () => push((p) => { ["stock", "brand", "goal", "min", "max"].forEach((k) => p.delete(k)); });
   const rm = (t: { k: string; v: string }) => push((p) => { if (t.k === "brand" || t.k === "goal") { const cur = p.getAll(t.k).filter((x) => x !== t.v); p.delete(t.k); cur.forEach((x) => p.append(t.k, x)); } else p.delete(t.k); });
 
@@ -72,8 +83,8 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       </div>
       <div>
         <h4 className="mb-2 font-extrabold">{tr("price", lang)}</h4>
-        <input type="range" dir="ltr" min={0} max={maxPrice} step={50} value={shownMax} aria-label={tr("price", lang)} className="w-full accent-[var(--brand-600)]" onChange={(e) => setSlider(Number(e.target.value))} onPointerUp={commitSlider} onKeyUp={commitSlider} onBlur={commitSlider} />
-        <div dir="ltr" className="flex justify-between gap-2 px-2.5 text-[11px] leading-5 text-neutral-500"><span dir="auto" className="shrink-0 whitespace-nowrap">{money(0, lang)}</span><span dir="auto" className="shrink-0 whitespace-nowrap">{money(shownMax, lang)}</span></div>
+        <input type="range" dir="ltr" min={0} max={maxPrice} step={50} value={shownMax} aria-label={lang === "ar" ? "أقصى سعر" : "Maximum price"} aria-valuetext={money(shownMax, lang)} className="w-full accent-[var(--brand-600)]" onChange={(e) => setSlider(Number(e.target.value))} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSliderSoon} onBlur={commitSlider} />
+        <div dir="ltr" className="flex justify-between gap-2 px-1 text-xs leading-5 text-neutral-500"><bdi dir={lang === "ar" ? "rtl" : "ltr"} className="shrink-0 whitespace-nowrap">{money(0, lang)}</bdi><bdi dir={lang === "ar" ? "rtl" : "ltr"} className="shrink-0 whitespace-nowrap">{money(shownMax, lang)}</bdi></div>
       </div>
       <div>
         <h4 className="mb-2 font-extrabold">{tr("brandL", lang)}</h4>
@@ -92,11 +103,10 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        {total > 0 && <button className="btn btn-outline py-2 lg:hidden" aria-expanded={open} aria-controls="dd-filters-drawer" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>}
+        <button className="btn btn-outline py-2 lg:hidden" aria-expanded={open} aria-controls="dd-filters-drawer" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>
         {/* عدد المنتجات مش بيتعرض للعميل (طلب المالك 2026-12-28). سايبينه لقارئ الشاشة
             بس عشان التنبيه بالنتايج يفضل شغال، ومن غير أي مساحة في الصفحة. */}
         <p aria-live="polite" className="sr-only">{total === all ? `${num(all, lang)} ${tr("products", lang)}` : `${num(total, lang)} ${tr("of", lang)} ${num(all, lang)} ${tr("products", lang)}`}</p>
-        {total > 0 && (
         <label className="ms-auto flex items-center gap-2 text-sm">
           <span className="hidden sm:inline">{tr("sort", lang)}</span>
           <select aria-label={tr("sort", lang)} value={sort} onChange={(e) => push((p) => p.set("sort", e.target.value))} className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold">
@@ -104,7 +114,6 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
             {SORTS.map(([v, k]) => <option key={v} value={v}>{tr(k, lang)}</option>)}
           </select>
         </label>
-        )}
       </div>
       {tags.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -112,14 +121,17 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
           <button onClick={clearAll} className="text-xs font-bold underline">{tr("removeAll", lang)}</button>
         </div>
       )}
-      <div className={total > 0 ? "grid gap-8 lg:grid-cols-[240px_1fr]" : ""}>
-      {total > 0 && <aside className="hidden lg:block">{panel}</aside>}
+      {/* صفر نتائج: لوحة الفلاتر والزرار يفضلوا ظاهرين وقابلين للتعديل،
+          بدل ما العميل يلاقي حالة فراغ بس وما يعرفش يعدّل السعر/الماركة.
+          الماركات وأقصى سعر محسوبين من القائمة قبل الفلترة فمش فاضيين. */}
+      <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
+      <aside className="hidden lg:block">{panel}</aside>
       <div>{children}</div>
       </div>
       {open && (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <div id="dd-filters-drawer" role="dialog" aria-modal="true" aria-label={tr("filter", lang)} className="drawer absolute inset-y-0 start-0 w-80 max-w-[90%] overflow-y-auto bg-white p-5" style={{ ["--from" as string]: lang === "ar" ? "100%" : "-100%" }}>
+          <div ref={drawerRef} id="dd-filters-drawer" role="dialog" aria-modal="true" aria-label={tr("filter", lang)} className="drawer absolute inset-y-0 start-0 w-80 max-w-[90%] overflow-y-auto bg-white p-5" style={{ ["--from" as string]: lang === "ar" ? "100%" : "-100%" }}>
             <div className="mb-4 flex items-center justify-between"><b className="text-lg">{tr("filter", lang)}</b><button ref={closeRef} aria-label={lang === "ar" ? "إغلاق الفلاتر" : "Close filters"} className="p-2" onClick={() => setOpen(false)}><X /></button></div>
             {panel}
             <button className="btn btn-primary mt-6 w-full" onClick={() => setOpen(false)}>{lang === "ar" ? "اعرض النتائج" : "Show results"}</button>

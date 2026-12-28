@@ -17,7 +17,11 @@ export default function ProductGallery({ p, images, variantImages, lang }: { p: 
   // صور المالك للنوع لوحده (variantOwn). النوع اللي ملهوش صور بيفضل على جاليري المنتج.
   const ownPhotos = ((p as Product & { variantOwn?: Record<string, string[]> }).variantOwn ?? {})[id] ?? [];
   // الأولوية: صور النوع المختار، وبعدها جاليري المنتج، وبعدها صورة النوع، وبعدها صورة المنتج.
-  const list = ownPhotos.length ? ownPhotos : images.length ? images : variantImage ? [variantImage] : [];
+  const baseList = ownPhotos.length ? ownPhotos : images.length ? images : variantImage ? [variantImage] : [];
+  // صورة النوع المختار لازم تبقى في شريط المصغّرات ومتعلّمة كمختارة:
+  // قبل كده الكبيرة كانت صورة النوع والشريط صور المنتج، فمفيش مصغّرة
+  // مطابقة والضغط على أي مصغّرة بيبدّل لصورة مش بتاعة النوع.
+  const list = variantImage && !baseList.includes(variantImage) ? [variantImage, ...baseList] : baseList;
   // رقم الصورة اللي العميل داس عليها بنفسه (null = ماشي على صورة النوع).
   const [pick, setPick] = useState<number | null>(null);
   // تغيير النوع بيرجّع الصورة الكبيرة لصورة النوع الجديد.
@@ -37,6 +41,7 @@ export default function ProductGallery({ p, images, variantImages, lang }: { p: 
               onClick={() => setPick(i)}
               aria-label={lang === "ar" ? `صورة ${i + 1}` : `Photo ${i + 1}`}
               aria-current={src === shown ? "true" : undefined}
+              aria-pressed={src === shown}
               className={`block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${src === shown ? "ring-2 ring-brand-600" : "opacity-70 hover:opacity-100"}`}
             >
               <ProductImage p={{ ...p, image: src }} size="card" className="aspect-square w-full rounded-lg [&>span:not(.img-skel)]:hidden" />

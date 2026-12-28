@@ -190,6 +190,8 @@
 [data-brand="daily_dose"] .dd-bc-packs--cart .dd-bc-packph { width: 20px; height: 34px; border-radius: 4px; font-size: 10px; }
 [data-brand="daily_dose"] .dd-bc-itemname { color: rgb(20, 18, 58); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
 [data-brand="daily_dose"] .dd-bc-itemprice { white-space: nowrap; text-align: end; unicode-bidi: isolate; }
+/* حجم/نكهة/حصص مكوّن الباندل جنب اسمه: أخف وأصغر من الاسم، والسعر ما اتلمسش. */
+[data-brand="daily_dose"] .dd-bc-itemmeta { color: rgb(110, 111, 140); font-weight: 600; font-size: 12px; }
 /* قبل/بعد لكل منتج على كارت الباكدج: القديم مشطوب وخفيف، والجديد بعد خصمه bold.
    الاتنين في سطر واحد جوه عمود السعر عشان الكارت يفضل مقروء على ٣٩٠ والاسم يلف لوحده. */
 [data-brand="daily_dose"] .dd-bc-itemold { color: rgb(140, 141, 165); font-weight: 500; font-size: 12.8px; text-decoration: line-through; }

@@ -75,6 +75,7 @@ export default function DdProductCard({ p, lang, texts, priority = false }: { p:
           chooseLabel={tr("chooseOpts", lang, texts)}
           outLabel={out ? tr("outOfStock", lang, texts) : null}
           addedLabel={tr("addedToCart", lang, texts)}
+          atCapLabel={lang === "ar" ? "أقصى كمية في السلة" : "Max in cart"}
         />
       </div>
     </article>

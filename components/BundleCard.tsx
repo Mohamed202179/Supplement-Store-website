@@ -5,7 +5,7 @@ import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { money, moneyExact, num } from "@/lib/format";
 import type { Lang } from "@/lib/types";
-import { bundleAvailable, bundleImages, bundleLineStruck, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
+import { bundleAvailable, bundleImages, bundleLineStruck, bundlePartMeta, bundlePartsValue, bundleSaving, type SiteBundle } from "@/lib/pricing";
 import BundleArt from "@/components/BundleArt";
 import VariantImg from "@/components/VariantImg";
 
@@ -29,11 +29,14 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
   // صورة واحدة للباكدج (اللي المالك علّمها أساسية أو أول صورة). لو مفيش، بنعرض المنتجات.
   const art = images[0] ?? "";
   const [added, setAdded] = useState(false);
+  const inCart = cart.lines.find((l) => l.variantId === `bundle:${b.id}`);
+  const cap = Math.min(20, Number.isFinite(left) ? left : inCart?.maxQty ?? 20);
+  const atCap = !out && !!inCart && inCart.qty >= cap;
 
   const href = `/${lang}/bundles/${b.id}`;
 
   function add() {
-    if (out) return;
+    if (out || atCap) return;
     cart.add(
       {
         variantId: `bundle:${b.id}`,
@@ -80,7 +83,7 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
             const struck = bundleLineStruck(it);
             return (
               <li key={it.product_id}>
-                <span className="dd-bc-itemname">{it.name}</span>
+                <span className="dd-bc-itemname">{it.name}{bundlePartMeta(it) && <small className="dd-bc-itemmeta" dir="auto"> · {bundlePartMeta(it)}</small>}</span>
                 <span className="dd-bc-itemprice">
                   {line > 0 ? (
                     struck > net ? (
@@ -104,8 +107,9 @@ export default function BundleCard({ b, lang }: { b: SiteBundle; lang: Lang }) {
             type="button"
             className="dd-bc-cart"
             onClick={add}
-            disabled={out}
-            aria-label={ar ? "ضيف الباكدج للسلة" : "Add bundle to cart"}
+            disabled={out || atCap}
+            aria-label={atCap ? (ar ? "وصلت لأقصى كمية متاحة — موجود في السلة" : "Maximum available — already in your cart") : ar ? "ضيف الباكدج للسلة" : "Add bundle to cart"}
+            title={atCap ? (ar ? "وصلت لأقصى كمية متاحة — موجود في السلة" : "Maximum available — already in your cart") : undefined}
           >
             {added ? <Check size={21} /> : <ShoppingBag size={21} />}
           </button>

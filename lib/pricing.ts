@@ -3,6 +3,8 @@
 // مفيش حساب سعر هنا: الخصم النهائي بيتحسب في قاعدة البيانات وقت الطلب.
 import { brand } from "./brand";
 import { BUNDLE_ORDER_KEY, parseBundleOrder, sortBundlesByOrder } from "./bundles";
+import { displaySize } from "./displayOverrides";
+import { normalizeSizeLabel } from "./variantPick";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -21,6 +23,24 @@ export interface BundlePart {
   // slug صفحة المنتج (group_id ?? variant_id) بيتحسب وقت العرض من نفس
   // استعلام withCompareAt، عشان مكوّن الباندل يربط لصفحة منتجه مباشرة.
   slug?: string;
+  // حجم/نكهة/حصص النوع المختار جوه الباندل، بيتحسبوا وقت العرض من نفس
+  // استعلام الكتالوج (storefront_catalog + حقائق النوع) من غير SQL جديد،
+  // عشان العميل يعرف سعر المكوّن ده بتاع أنهي حجم. غايبين = ما يتعرضش حاجة.
+  size?: string;
+  flavor?: string;
+  servings?: string;
+}
+
+// سطر تعريف مكوّن الباندل: نكهة · حجم · حصص (اللي موجود بس، من غير تخمين).
+export function bundlePartMeta(it: BundlePart): string {
+  const parts: string[] = [];
+  const flavor = (it.flavor ?? "").trim();
+  if (flavor && !it.name.toLowerCase().includes(flavor.toLowerCase())) parts.push(flavor);
+  const size = normalizeSizeLabel((it.size ?? "").trim());
+  if (size) parts.push(size);
+  const servings = (it.servings ?? "").trim();
+  if (servings && !size.toLowerCase().includes(servings.toLowerCase())) parts.push(servings);
+  return parts.join(" · ");
 }
 export interface BundleImage { image_url: string; is_main: boolean }
 export interface SiteBundle {
@@ -101,11 +121,22 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
   const get = (q: string) => fetch(`${URL_}/rest/v1/${q}`, { headers, ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }) });
   try {
     const [cr, pr] = await Promise.all([
-      get("storefront_catalog?select=group_id,variant_id,price&limit=2000"),
+      get("storefront_catalog?select=group_id,variant_id,price,size,flavor&limit=2000"),
       get("storefront_prices?select=product_id,base_price,site_price,on_offer&limit=5000"),
     ]);
     if (!cr.ok || !pr.ok) return bundles;
-    const cat = (await cr.json()) as { group_id?: string; variant_id: string; price?: number | string }[];
+    const cat = (await cr.json()) as { group_id?: string; variant_id: string; price?: number | string; size?: string | null; flavor?: string | null }[];
+    const variantOf = new Map(cat.map((r) => [r.variant_id, r]));
+    // حصص كل نوع مكوّن من نفس view حقائق النوع اللي صفحة المنتج بتقرأ منه،
+    // قراءة فقط. لو الـview مش موجودة على البراند بنكمل من غير حصص.
+    const servingsOf = new Map<string, string>();
+    try {
+      const fr = await get(`storefront_product_variant_facts?select=variant_id,servings&variant_id=in.(${[...ids].map(encodeURIComponent).join(",")})`);
+      if (fr.ok) {
+        const facts = (await fr.json()) as { variant_id: string; servings?: string | null }[];
+        for (const f of facts) if (f.servings?.trim()) servingsOf.set(f.variant_id, f.servings.trim());
+      }
+    } catch { /* من غير حصص */ }
     const prc = (await pr.json()) as { product_id: string; base_price?: number | string; site_price?: number | string; on_offer?: boolean }[];
     const priceOf = new Map(prc.map((r) => [r.product_id, r]));
     const cheapest = new Map<string, { site: number; base: number | null }>();
@@ -130,7 +161,11 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
         // قبل كده منتجات مجمّعة كتير ما كانش بيلاقيها البحث فالمشطوب
         // كان بيبقى سعر السطر نفسه بدل السعر الأصلي للمنتج.
         const base = cheapest.get(slug ?? i.product_id)?.base ?? null;
-        return { ...i, ...(slug ? { slug } : {}), ...(base && base > 0 ? { compare_at: base } : {}) };
+        const variant = variantOf.get(i.product_id);
+        const size = variant ? displaySize(slug ?? i.product_id, (variant.size ?? "").trim()) : "";
+        const flavor = (variant?.flavor ?? "").trim();
+        const servings = servingsOf.get(i.product_id) ?? "";
+        return { ...i, ...(slug ? { slug } : {}), ...(base && base > 0 ? { compare_at: base } : {}), ...(size ? { size } : {}), ...(flavor ? { flavor } : {}), ...(servings ? { servings } : {}) };
       }),
     }));
   } catch { return bundles; }

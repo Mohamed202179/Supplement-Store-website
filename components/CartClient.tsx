@@ -6,6 +6,7 @@ import { useCart } from "@/components/CartProvider";
 import { useStoreSettings } from "@/components/SettingsProvider";
 import { freeShippingProgress, leftForFreeShipping, shippingFor } from "@/lib/shipping";
 import { checkCoupon } from "@/lib/pricing";
+import { localizeStoreError } from "@/lib/errorMessages";
 import { useEffect, useRef, useState } from "react";
 import ProductImage from "@/components/ProductImage";
 import BundleArt from "@/components/BundleArt";
@@ -64,7 +65,7 @@ export default function CartClient() {
     } catch (e: any) {
       setCoupon(null);
       try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
-      setCouponMsg(String(e?.message || (ar ? "الكوبون غير صحيح" : "Invalid coupon")));
+      setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
     } finally { setChecking(false); }
   }
   const left = settings.shipping ? leftForFreeShipping(c.subtotal, settings.shipping) : null;
@@ -90,11 +91,16 @@ export default function CartClient() {
                   <div className="flex items-center rounded-lg border">
                     <button className="p-2" aria-label={lang === "ar" ? "تقليل الكمية" : "Decrease quantity"} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
                     <span className="w-8 text-center font-bold">{num(l.qty, lang)}</span>
-                    <button className="p-2" aria-label={lang === "ar" ? "زيادة الكمية" : "Increase quantity"} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
+                    <button className="p-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(20, l.maxQty ?? 20)} aria-label={lang === "ar" ? "زيادة الكمية" : "Increase quantity"} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                   </div>
                   <button className="text-xs underline" onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
                   <b>{money(l.qty * l.price, lang)}</b>
                 </div>
+                {l.maxQty === 0 ? (
+                  <p role="alert" className="mt-1 text-xs font-bold text-red-700">{ar ? "غير متاح حاليًا — شيله من السلة أو كلّمنا على واتساب" : "Not available right now — remove it from the cart or message us on WhatsApp"}</p>
+                ) : l.qty >= Math.min(20, l.maxQty ?? 20) && (
+                  <p aria-live="polite" className="mt-1 text-xs font-bold text-amber-700">{ar ? "وصلت لأقصى كمية متاحة" : "That is the maximum available"}</p>
+                )}
               </div>
             </li>
           ))}

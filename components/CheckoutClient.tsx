@@ -13,6 +13,7 @@ import { enabledMethods, payOptions } from "@/lib/payments";
 import { useStoreSettings } from "@/components/SettingsProvider";
 import { shippingFor } from "@/lib/shipping";
 import { checkCoupon } from "@/lib/pricing";
+import { localizeStoreError } from "@/lib/errorMessages";
 import { validSession, loadProfile } from "@/lib/customer";
 import { useAdminMode } from "@/components/AdminModeProvider";
 import { waLink } from "@/lib/whatsapp";
@@ -28,6 +29,11 @@ export default function CheckoutClient() {
   // الحقول ما تتعلّمش غلط قبل ما العميل يحاول يكمل أصلًا.
   const [tried, setTried] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", governorate: "", city: "", address: "", notes: "" });
+  // صلاحية الحقول الفعلية (نفس قيود النموذج): aria-invalid بعد المحاولة
+  // بيتحقق منها مش من الفراغ بس — اسم حرفين أو موبايل ناقص غلط فعليًا.
+  const phoneOk = /^(\+?20)?0?1[0125][0-9]{8}$/.test(form.phone);
+  const nameOk = form.name.trim().length >= 3;
+  const addressOk = form.address.trim().length >= 6;
   const [method, setMethod] = useState<PaymentMethod | "">("");
   const [reference, setReference] = useState("");
   const [sending, setSending] = useState(false);
@@ -95,7 +101,7 @@ export default function CheckoutClient() {
     setCouponInput(code);
     checkCoupon(code, c.subtotal)
       .then((r) => { setCoupon(r); setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`); })
-      .catch(() => { try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } });
+      .catch((e: any) => { try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCoupon(null); setCouponMsg(localizeStoreError(e?.message, lang, "coupon")); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c.subtotal]);
 
@@ -121,7 +127,7 @@ export default function CheckoutClient() {
     } catch (e: any) {
       setCoupon(null);
       try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
-      setCouponMsg(String(e?.message || (ar ? "الكوبون غير صحيح" : "Invalid coupon")));
+      setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
     } finally { setChecking(false); }
   }
 
@@ -210,10 +216,11 @@ export default function CheckoutClient() {
           payment_method: method,
           payment_reference: reference,
           coupon: coupon?.code || undefined,
+          lang,
         }),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j?.ok) { setError(j?.error || (ar ? "حصلت مشكلة، جرّب تاني" : "Something went wrong, try again")); return; }
+      if (!r.ok || !j?.ok) { setError(localizeStoreError(j?.error, lang, "order")); return; }
       setPlaced(j.order as PlacedOrder);
       c.clear();
     } catch {
@@ -246,24 +253,24 @@ export default function CheckoutClient() {
               if (!f.checkValidity()) { setTried(true); f.reportValidity(); return; }
               setStep(2); window.scrollTo({ top: 0 });
             }}>
-              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "الاسم بالكامل" : "Full name"}</span><input required name="name" aria-invalid={tried && !form.name ? true : undefined} autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></label>
-              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "رقم الموبايل" : "Mobile number"}</span><input required name="phone" aria-invalid={tried && !form.phone ? true : undefined} autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => { const raw = e.target.value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[^0-9+]/g, ""); setForm({ ...form, phone: raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "") }); }} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></label>
+              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "الاسم بالكامل" : "Full name"}</span><input required name="name" aria-invalid={tried && !nameOk ? true : undefined} autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></label>
+              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "رقم الموبايل" : "Mobile number"}</span><input required name="phone" aria-invalid={tried && !phoneOk ? true : undefined} autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => { const raw = e.target.value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[^0-9+]/g, ""); setForm({ ...form, phone: raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "") }); }} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></label>
               <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "المحافظة" : "Governorate"}</span><select required name="governorate" aria-invalid={tried && !form.governorate ? true : undefined} autoComplete="address-level1" aria-label={ar ? "المحافظة" : "Governorate"} className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
                 <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
                 {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}
               </select></label>
               <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "المدينة / المنطقة" : "City / area"}</span><input name="city" autoComplete="address-level2" aria-label={ar ? "المدينة / المنطقة" : "City / area"} className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} /></label>
-              <label className="block sm:col-span-2"><span className="mb-1 block text-sm font-bold">{ar ? "العنوان بالتفصيل" : "Street address"}</span><input required name="address" aria-invalid={tried && !form.address ? true : undefined} autoComplete="street-address" aria-label={ar ? "العنوان بالتفصيل" : "Street address"} minLength={6} className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} /></label>
+              <label className="block sm:col-span-2"><span className="mb-1 block text-sm font-bold">{ar ? "العنوان بالتفصيل" : "Street address"}</span><input required name="address" aria-invalid={tried && !addressOk ? true : undefined} autoComplete="street-address" aria-label={ar ? "العنوان بالتفصيل" : "Street address"} minLength={6} className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} /></label>
               <label className="block sm:col-span-2"><span className="mb-1 block text-sm font-bold">{ar ? "ملاحظات (اختياري)" : "Notes (optional)"}</span><textarea name="notes" aria-label={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} className="input" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={ar ? "ملاحظات (اختياري)" : "Notes (optional)"} /></label>
               {(() => {
                 // الزرار باهت لحد ما الأساسيات تكتمل، وسطر تحته بيقول إيه
                 // الناقص بالظبط بدل ما العميل يخمّن. الزرار لسه قابل للضغط
                 // قصدًا عشان رسائل التحقق تظهر عند المحاولة.
                 const missing = [
-                  ...(form.name.trim().length >= 3 ? [] : [ar ? "الاسم بالكامل" : "full name"]),
-                  ...(form.phone ? [] : [ar ? "رقم الموبايل" : "mobile number"]),
+                  ...(nameOk ? [] : [ar ? "الاسم بالكامل" : "full name"]),
+                  ...(phoneOk ? [] : [ar ? "رقم الموبايل" : "mobile number"]),
                   ...(form.governorate ? [] : [ar ? "المحافظة" : "governorate"]),
-                  ...(form.address.trim().length >= 6 ? [] : [ar ? "العنوان بالتفصيل" : "street address"]),
+                  ...(addressOk ? [] : [ar ? "العنوان بالتفصيل" : "street address"]),
                 ];
                 return (
                   <div className="sm:col-span-2">
@@ -285,7 +292,7 @@ export default function CheckoutClient() {
                   <button type="button" className="text-brand-600 underline" onClick={() => setStep(1)}>{ar ? "تعديل" : "Edit"}</button>
                 </div>
                 <p>{form.name} · <span dir="ltr">{form.phone}</span></p>
-                <p className="text-neutral-600">{[form.governorate, form.city, form.address].filter(Boolean).join(" — ")}</p>
+                <p className="text-neutral-600">{[GOVERNORATES.find((g) => g.ar === form.governorate)?.[lang] ?? form.governorate, form.city, form.address].filter(Boolean).join(" — ")}</p>
               </div>
 
               <div className="space-y-3">
