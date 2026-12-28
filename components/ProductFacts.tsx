@@ -3,9 +3,8 @@ import type { Lang, Product } from "@/lib/types";
 import { useVariantPick } from "./VariantPick";
 import { localizeSizeLabel, sizeOptions } from "@/lib/variantPick";
 
-// صندوق المعلومات بيظهر دايمًا: سطر القسم موجود حتى لو المنتج بلا ماركة
-// أو بلا قسم («بدون قسم» من الصفحة)، والماركة بتظهر بس لو مكتوبة فعلًا —
-// مفيش ماركة مخترعة. كده منتج زي Shdad 8 أو EZE ما بيبقاش بلا صندوق.
+// صندوق المعلومات بيظهر دايمًا باللي موجود فعلًا: القسم والماركة بيظهروا
+// بس لو مكتوبين — «بدون قسم» ما بتتقالش للعميل، ومفيش ماركة مخترعة.
 export default function ProductFacts({ p, category, labels, lang = "en" }: { p: Product; category: string; lang?: Lang; labels: Record<"title" | "size" | "servings" | "serving" | "protein" | "brand" | "category", string> }) {
   const { id } = useVariantPick();
   const variant = p.variants.find(v => v.id === id);

@@ -80,6 +80,7 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
           </span>
         </button>
       )}
+      {waLink(whatsapp) && (
       <a className="dd-dock-item" href={waLink(whatsapp)} target="_blank" rel="noopener noreferrer" aria-label={ar ? "استشارة واتساب" : "WhatsApp consultation"} title={ar ? "استشارة واتساب" : "WhatsApp consultation"}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -88,6 +89,7 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
           </svg>
         </span>
       </a>
+      )}
       <button type="button" className="dd-dock-item" aria-label={cartLabel} title={cartLabel} onClick={() => cart.setOpen(true)}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

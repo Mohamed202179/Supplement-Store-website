@@ -17,6 +17,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [list, setList] = useState<SiteReview[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useAdminPreviewValues(list ? { [REVIEWS_KEY]: serializeReviews(list) } : null);
   const [busy, setBusy] = useState(false);
@@ -26,11 +28,15 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   useEffect(() => {
     let live = true;
+    setList(null); setLoadFailed(false); setError("");
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setList(parseReviews(v?.[REVIEWS_KEY] ?? v?.reviews)); })
-      .catch((e: any) => { if (live) { setList([]); setError(e?.message || "error"); } });
+      // فشل التحميل مش معناه «مفيش آراء»: لو فتحنا الشاشة فاضية، إضافة رأي
+      // واحد هتحفظ القائمة كلها وتمسح المحفوظ الحقيقي. بنقفل الحفظ لحد ما
+      // التحميل ينجح.
+      .catch((e: any) => { if (live) { setLoadFailed(true); setError(e?.message || "error"); } });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, reload]);
 
   async function save(next: SiteReview[]) {
     await adminRpc("web_admin_settings_save", { p_values: { [REVIEWS_KEY]: serializeReviews(next) } }, session.token, ar);
@@ -65,6 +71,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     finally { setBusy(false); }
   }
 
+  if (loadFailed) return (
+    <Card title={ar ? "مش قادرين نحمّل الآراء" : "Could not load reviews"}>
+      <p className="text-sm text-neutral-600">{ar ? "الحفظ مقفول دلوقتي عشان ما نمسحش الآراء المحفوظة. جرّب التحميل تاني." : "Saving is locked so the saved reviews are not overwritten. Try loading again."}</p>
+      {error && <ErrorLine>{error}</ErrorLine>}
+      <button type="button" className="btn btn-primary mt-3" onClick={() => setReload((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>
+    </Card>
+  );
   if (list === null) return <Loading />;
 
   return (

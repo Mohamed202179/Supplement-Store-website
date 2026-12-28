@@ -49,7 +49,7 @@ export default function BundleInside({
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold">
+                <p className="truncate text-sm font-bold" title={it.name}>
                   {/* صفحة المنتج مباشرة لو slug معروف، والبحث احتياط بس. */}
                   <Link href={it.slug ? `/${lang}/products/${it.slug}` : `/${lang}/search?q=${encodeURIComponent(it.name)}`} className="hover:text-brand-600 hover:underline">
                     {it.name}
@@ -68,9 +68,9 @@ export default function BundleInside({
               {line > 0 && (
                 <div className="shrink-0 text-end">
                   {struck > net && (
-                    <div className="text-xs text-neutral-400 line-through">{exact(struck)}</div>
+                    <div className="text-xs text-neutral-500 line-through">{exact(struck)}</div>
                   )}
-                  <div className={`text-sm font-bold ${struck > net ? "text-brand-700" : "text-neutral-400 line-through"}`}>
+                  <div className={`text-sm font-bold ${struck > net ? "text-brand-700" : "text-neutral-500 line-through"}`}>
                     {exact(net)}
                   </div>
                 </div>

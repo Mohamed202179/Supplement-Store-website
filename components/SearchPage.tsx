@@ -13,12 +13,16 @@ export default function SearchPage({ lang }: { lang: Lang }) {
   // العنوان بيعدّ اللي ظاهر فعلًا بعد الفلاتر (ماركة/سعر/توفر/هدف)،
   // مش كل نتائج البحث قبل الفلترة، والأرقام بأرقام اللغة زي باقي الموقع.
   const stock = sp.get("stock");
+  const priceParam = (k: string) => {
+    const n = sp.get(k) ? Number(sp.get(k)) : NaN;
+    return Number.isFinite(n) && n >= 0 ? n : undefined;
+  };
   const n = list({
     q,
     inStock: stock === "in",
     outOfStock: stock === "out",
-    min: sp.get("min") ? Number(sp.get("min")) : undefined,
-    max: sp.get("max") ? Number(sp.get("max")) : undefined,
+    min: priceParam("min"),
+    max: priceParam("max"),
     brands: sp.getAll("brand"),
     goals: sp.getAll("goal"),
   }).total;

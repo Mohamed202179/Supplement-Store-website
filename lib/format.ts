@@ -32,6 +32,23 @@ export function arDigitsText(s: string, lang: Lang): string {
     tok.includes("@") || /\d{7,}/.test(tok) ? tok : arDigits(tok, lang),
   ).join("");
 }
+// كلمات وحدات إنجليزية باقية جوه محتوى عربي حر (وصف منتج مثلًا: «٦٠
+// servings») بتتعرض بالعربي. عرض فقط، المحفوظ ما بيتلمسش.
+export function arContentUnits(s: string, lang: Lang): string {
+  if (lang !== "ar" || !s) return s;
+  return s
+    .replace(/([٠-٩0-9]+)\s*servings?\b/gi, "$1 حصة")
+    .replace(/\bservings\b/gi, "حصص")
+    .replace(/\bserving\b/gi, "حصة")
+    .replace(/([٠-٩0-9]+)\s*capsules?\b/gi, "$1 كبسولة")
+    .replace(/\bcapsules\b/gi, "كبسولات")
+    .replace(/\bcapsule\b/gi, "كبسولة")
+    .replace(/([٠-٩0-9]+)\s*tablets?\b/gi, "$1 قرص")
+    .replace(/\btablets\b/gi, "أقراص")
+    .replace(/\btablet\b/gi, "قرص")
+    .replace(/([٠-٩0-9]+)\s*scoops?\b/gi, "$1 سكوب")
+    .replace(/\bscoops\b/gi, "سكوب");
+}
 export function productCount(n: number, lang: Lang) {
   const c = Math.round(safe(n));
   if (lang !== "ar") return `${num(c, lang)} ${c === 1 ? "product" : "products"}`;

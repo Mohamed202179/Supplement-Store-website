@@ -104,7 +104,10 @@ export default async function SitePage({
 export async function sitePageMetadata(lang: Lang, slug: PageSlug): Promise<Metadata> {
   const [page, site] = await Promise.all([getSitePage(slug), getSiteContent()]);
   const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
-  const first = parseBody(page?.body[lang] ?? "").find((b) => b.kind === "p")?.text ?? "";
-  const desc = clip(first.replace(/\{[^}]+\}/g, "").trim() || t(site.tagline, lang));
+  // الميتا من نفس نص الجسم بعد نفس التحويلات (أرقام الشحن والصياغات
+  // والأرقام العربية)، بدل حذف {free}/{flat} وترك جملة بلا أرقام.
+  const body = arDigitsText(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(fillShippingNumbers(page?.body[lang] ?? "", site, lang), lang), lang), lang), lang);
+  const first = parseBody(body).find((b) => b.kind === "p")?.text ?? "";
+  const desc = clip(first.trim() || t(site.tagline, lang));
   return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, slug);
 }

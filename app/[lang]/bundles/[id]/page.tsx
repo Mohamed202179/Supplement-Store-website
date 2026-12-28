@@ -19,10 +19,14 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: { lang: string; id: string } }) {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
   const [b, site] = await Promise.all([loadBundle(params.id), getSiteContent()]);
-  if (!b) return {};
+  if (!b) return { title: lang === "ar" ? "الباندل مش موجود | ديلي دوز" : "Bundle not found | Daily Dose", robots: { index: false, follow: false } };
   const name = lang === "ar" ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
-  const desc = clip((lang === "ar" ? (b.description_ar || b.description_en) : (b.description_en || b.description_ar)) || t(site.tagline, lang));
-  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `bundles/${b.id}`, bundleImages(b)[0]);
+  const ownDesc = lang === "ar" ? (b.description_ar || b.description_en) : (b.description_en || b.description_ar);
+  const desc = clip(ownDesc || (lang === "ar"
+    ? `باندل فيه ${b.items.map((i) => i.name).join(" و")} بسعر واحد من ${t(site.storeName, lang)}.`
+    : `A bundle with ${b.items.map((i) => i.name).join(" and ")} at one price from ${t(site.storeName, lang)}.`));
+  const image = bundleImages(b)[0] || b.items.find((i) => i.image_url)?.image_url || undefined;
+  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `bundles/${b.id}`, image, "product");
 }
 
 export default async function BundlePage({ params }: { params: { lang: string; id: string } }) {
@@ -45,23 +49,28 @@ export default async function BundlePage({ params }: { params: { lang: string; i
   const available = bundleAvailable(b);
   // JSON-LD زي صفحات المنتج (كانت ناقصة في الباندلز): نفس السعر والتوفر
   // المعروضين، من غير تقييم مخترع.
+  const jsonImages = images.length ? images : b.items.map((i) => i.image_url).filter(Boolean);
+  const jsonDesc = description || (ar
+    ? `باندل فيه ${b.items.map((i) => i.name).join(" و")} بسعر واحد.`
+    : `A bundle with ${b.items.map((i) => i.name).join(" and ")} at one price.`);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name,
-    ...(description ? { description: clip(description, 500) } : {}),
-    ...(images.length ? { image: images } : {}),
-    offers: {
+    description: clip(jsonDesc, 500),
+    ...(jsonImages.length ? { image: jsonImages } : {}),
+    ...(Number.isFinite(price) && price > 0 ? { offers: {
       "@type": "Offer",
       priceCurrency: "EGP",
       price,
       availability: available > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       url: `${SITE_URL}/${lang}/bundles/${b.id}/`,
-    },
+    } } : {}),
   };
 
   return (
     <div className="container-x py-6">
+      <meta property="og:type" content="product" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <p className="mb-4 text-xs text-neutral-500">
         <Link href={`/${lang}`}>{tr("home", lang)}</Link> /{" "}
@@ -95,7 +104,7 @@ export default async function BundlePage({ params }: { params: { lang: string; i
           <div className="rounded-2xl border-2 border-brand-100 bg-brand-50/40 p-4">
             <div className="flex flex-wrap items-end gap-3">
               <b className="text-3xl font-black text-brand-700">{money(price, lang)}</b>
-              {parts > price && <span className="text-lg text-neutral-400 line-through">{money(parts, lang)}</span>}
+              {parts > price && <span className="text-lg text-neutral-500 line-through">{money(parts, lang)}</span>}
               {saving > 0 && (
                 <span className="rounded-full bg-white px-2.5 py-1 text-xs font-black text-brand-700">
                   {ar ? `بتوفر ${money(saving, lang)}` : `You save ${money(saving, lang)}`}

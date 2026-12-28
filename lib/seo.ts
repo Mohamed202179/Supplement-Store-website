@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { brand } from "./brand";
 import type { Lang } from "./types";
+import { shareImage } from "./images";
 
 // Canonical origin for SEO/share links. NEXT_PUBLIC_SITE_URL wins when set in
 // Vercel; Daily Dose falls back to its live domain. Other brands without a
@@ -15,15 +16,17 @@ export function pageAlternates(lang: Lang, path = ""): Metadata["alternates"] {
   };
 }
 
-export function shareMeta(lang: Lang, title: string, description: string, path = "", image?: string): Metadata {
+export function shareMeta(lang: Lang, title: string, description: string, path = "", image?: string, type: "website" | "product" = "website"): Metadata {
   const clean = path ? `/${path.replace(/^\/+|\/+$/g, "")}` : "";
-  const img = image || brand.logo?.lockup;
+  const img = shareImage(image) || brand.logo?.lockup;
   return {
     title,
     description,
     alternates: pageAlternates(lang, path),
     openGraph: {
-      type: "website",
+      // Next 14 بيرفض og:type=product في الميتاداتا، فصفحة المنتج/الباندل
+      // بتحطها بنفسها كـ<meta> والميتاداتا هنا من غير type.
+      ...(type === "website" ? { type } : {}),
       locale: lang === "ar" ? "ar_EG" : "en_US",
       alternateLocale: lang === "ar" ? ["en_US"] : ["ar_EG"],
       siteName: brand.name[lang],
@@ -40,5 +43,6 @@ export const NOINDEX: Metadata = { robots: { index: false, follow: false } };
 
 export function clip(text: string, max = 160): string {
   const clean = (text || "").replace(/\s+/g, " ").trim();
-  return clean.length <= max ? clean : `${clean.slice(0, max - 1).trim()}…`;
+  const chars = Array.from(clean);
+  return chars.length <= max ? clean : `${chars.slice(0, max - 1).join("").trim()}…`;
 }

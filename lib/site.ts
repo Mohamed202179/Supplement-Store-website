@@ -258,14 +258,16 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     freeFrom: num(m.free_shipping_from, 0),
     instapay: (m.instapay_handle ?? "").trim(),
     vodafoneCash: (m.vodafone_cash ?? "").trim(),
-    whatsapp: (m.whatsapp ?? "").trim() || brand.whatsapp,
+    // بيانات التواصل الفاضية بتفضل فاضية وتتخفى روابطها، بدل ما ترجع
+    // لقيم شكلية في brands/ (رقم أصفار وإيميل .example) العميل يكلّمها.
+    whatsapp: (m.whatsapp ?? "").trim(),
     storeName: { ar: pick("store_name_ar", brand.name.ar), en: pick("store_name_en", brand.name.en) },
     tagline: { ar: pick("tagline_ar", brand.tagline.ar), en: pick("tagline_en", brand.tagline.en) },
     // لو المالك حافظ رقم واتساب بس، رقم التليفون ياخده بدل رقم الشكل الافتراضي —
     // عشان الصفحة ما تعرضش رقم قديم أو وهمي جنب رقم واتساب الصح.
-    phone: (m.phone ?? "").trim() || (m.whatsapp ?? "").trim() || brand.phone,
-    email: (m.email ?? "").trim() || brand.email,
-    instagram: (m.instagram ?? "").trim() || brand.instagram,
+    phone: (m.phone ?? "").trim() || (m.whatsapp ?? "").trim(),
+    email: (m.email ?? "").trim(),
+    instagram: (m.instagram ?? "").trim(),
     address: { ar: pick("address_ar", brand.address.ar), en: pick("address_en", brand.address.en) },
     hours: { ar: pick("hours_ar", brand.hours.ar), en: pick("hours_en", brand.hours.en) },
     footerNote: { ar: (m.footer_note_ar ?? "").trim(), en: (m.footer_note_en ?? "").trim() },
@@ -292,8 +294,12 @@ export async function getSitePage(slug: PageSlug, draft?: Record<string, string>
   const r = drafted ? { slug, ...drafted } : rows[0];
   const fallback = PAGE_DEFAULTS[slug] ?? null;
   if (!r) return fallback;
-  const body = { ar: r.body_ar ?? "", en: r.body_en ?? "" };
-  if (!body.ar.trim() && !body.en.trim()) return fallback;
+  // الرجوع للافتراضي لكل لغة لوحدها: صفحة مكتوبة بلغة واحدة ما تظهرش
+  // فاضية في اللغة التانية رغم وجود نص افتراضي لها.
+  const body = {
+    ar: (r.body_ar ?? "").trim() ? r.body_ar : fallback?.body.ar ?? "",
+    en: (r.body_en ?? "").trim() ? r.body_en : fallback?.body.en ?? "",
+  };
   return {
     title: { ar: r.title_ar?.trim() || fallback?.title.ar || "", en: r.title_en?.trim() || fallback?.title.en || "" },
     body,

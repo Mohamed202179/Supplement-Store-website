@@ -125,12 +125,15 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [cats, setCats] = useState<Cat[]>([]);
   const [ready, setReady] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     let live = true;
+    setReady(false); setLoadFailed(false); setError("");
     adminRpc<{ header?: SiteLink[]; footer?: SiteLink[]; categories?: Cat[] }>("web_admin_links", {}, session.token, ar)
       .then((v) => {
         if (!live) return;
@@ -146,14 +149,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         // لسه ملف الـ SQL ما اتشغّلش: بنعرض اللينكات الحالية الافتراضية، والحفظ بيقوله يشغّل الملف.
         // أي سبب تاني بيتعرض زي ما هو.
         setMissing(isMissingFn(e));
-        if (!isMissingFn(e)) setError(e?.message || "error");
+        // فشل تحميل عادي: الشاشة بتعرض الافتراضي للعرض بس، والحفظ مقفول
+        // عشان ما يستبدلش لينكات المالك المحفوظة بالافتراضية.
+        if (!isMissingFn(e)) { setLoadFailed(true); setError(e?.message || "error"); }
         setHeader(defaultLinks("header"));
         setShop(defaultLinks("footer").filter((r) => r.grp !== "pages"));
         setPages(defaultLinks("footer").filter((r) => r.grp === "pages"));
         setReady(true);
       });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, reload]);
 
   // معاينة: نفس اللينكات اللي في الشاشة قبل الحفظ، بالشكل اللي الموقع بيرسمه.
   useAdminPreviewValues(
@@ -170,6 +175,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   );
 
   async function save() {
+    if (loadFailed) return;
     setBusy(true); setError(""); setSaved(false);
     try {
       const strip = (r: SiteLink) => ({ label_ar: r.label_ar, label_en: r.label_en, target_type: r.target_type, target: r.target, category_limit: r.category_limit, visible: r.visible });
@@ -188,6 +194,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   return (
     <div className="max-w-4xl space-y-4">
+      {loadFailed && (
+        <Banner>
+          {ar ? "مش قادرين نحمّل اللينكات المحفوظة، فاللي شايفه افتراضي والحفظ مقفول عشان ما نمسحش المحفوظ. " : "Could not load the saved links, so these are defaults and saving is locked. "}
+          <button type="button" className="font-bold underline" onClick={() => setReload((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>
+        </Banner>
+      )}
       {missing && (
         <Banner>
           {ar
@@ -205,7 +217,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       <LinkList ar={ar} title={ar ? "الفوتر — عمود الصفحات" : "Footer — Pages column"} hint={ar ? "عمود الصفحات تحت اسم المتجر." : "The pages column under the store name."} rows={pages} setRows={setPages} cats={cats} kind="footer" grp="pages" />
       {error && <ErrorLine>{error}</ErrorLine>}
       <div className="flex items-center gap-3">
-        <button className="btn btn-primary" onClick={save} disabled={busy || missing}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+        <button className="btn btn-primary" onClick={save} disabled={busy || missing || loadFailed}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
         {saved && <SavedLine ar={ar} />}
       </div>
     </div>

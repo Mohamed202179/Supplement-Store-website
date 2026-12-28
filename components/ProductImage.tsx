@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { Product } from "@/lib/types";
 import { categories } from "@/lib/data/mock";
@@ -18,7 +18,7 @@ export default function ProductImage({ p, className = "", size, priority = false
 }) {
   // النص البديل بلغة الصفحة: الإنجليزي كان بيقرأ اسم المنتج بالعربي.
   const pathname = usePathname();
-  const alt = pathname?.startsWith("/en") ? (p.name.en || p.name.ar) : p.name.ar;
+  const alt = pathname?.startsWith("/en") ? (p.name.en || p.name.ar) : (p.name.ar || p.name.en);
   const tint = categories.find((c) => c.id === p.categoryId)?.tint ?? "#334155";
   const full = p.image;
   // webp، وبعدين jpg، وبعدين الأصل. الكارت بيفضل 600 وصفحة المنتج 1200 في
@@ -33,11 +33,17 @@ export default function ProductImage({ p, className = "", size, priority = false
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
-  useEffect(() => {
+  const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  // تبديل المصدر بيصفّر الحالة أثناء الرندر، فأول رندر بالصورة الجديدة
+  // ما يستخدمش محاولة/حالة الصورة القديمة.
+  const [prevKey, setPrevKey] = useState(`${full ?? ""}|${size ?? ""}`);
+  const key = `${full ?? ""}|${size ?? ""}`;
+  if (key !== prevKey) {
+    setPrevKey(key);
     setAttempt(0);
     setLoaded(false);
     setFailed(false);
-  }, [full, size]);
+  }
   const src = candidates[Math.min(attempt, candidates.length - 1)] ?? "";
   // الصورة الافتراضية بتتحمّل مع أول HTML، يعني ممكن تكون فشلت (النسخة مش
   // موجودة) قبل ما React يركّب onError — والحدث وقتها بيضيع والصورة تفضل
@@ -74,7 +80,7 @@ export default function ProductImage({ p, className = "", size, priority = false
           <>
             <rect x="45" y="22" width="110" height="26" rx="8" fill="#111" />
             <rect x="38" y="44" width="124" height="176" rx="16" fill={tint} />
-            <rect x="38" y="44" width="124" height="176" rx="16" fill="url(#g)" />
+            <rect x="38" y="44" width="124" height="176" rx="16" fill={`url(#${gradientId})`} />
             <rect x="52" y="86" width="96" height="84" rx="8" fill="#fff" opacity=".95" />
             <rect x="60" y="96" width="50" height="7" rx="3" fill="#111" />
             <rect x="60" y="110" width="76" height="5" rx="2" fill="#999" />
@@ -83,10 +89,10 @@ export default function ProductImage({ p, className = "", size, priority = false
           </>
         )}
         <defs>
-          <linearGradient id="g" x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity=".25" /><stop offset=".35" stopColor="#fff" stopOpacity=".12" /><stop offset="1" stopColor="#000" stopOpacity=".3" /></linearGradient>
+          <linearGradient id={gradientId} x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity=".25" /><stop offset=".35" stopColor="#fff" stopOpacity=".12" /><stop offset="1" stopColor="#000" stopOpacity=".3" /></linearGradient>
         </defs>
       </svg>}
-      <span className="absolute bottom-2 start-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{p.brand}</span>
+      {p.brand?.trim() && <span className="absolute bottom-2 start-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{p.brand}</span>}
     </div>
   );
 }

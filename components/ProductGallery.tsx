@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import ProductImage from "./ProductImage";
 import { useVariantPick } from "./VariantPick";
 import type { Lang, Product } from "@/lib/types";
+import { num } from "@/lib/format";
 
 export default function ProductGallery({ p, images, variantImages, lang }: { p: Product; images: string[]; variantImages?: Record<string, string[]>; lang: Lang }) {
   const { id } = useVariantPick();
@@ -31,6 +32,7 @@ export default function ProductGallery({ p, images, variantImages, lang }: { p: 
   useEffect(() => { setPick(null); }, [id]);
   const picked = pick !== null && list[pick] ? list[pick] : "";
   const shown = picked || variantImage || list[0] || p.image || "";
+  const shownIndex = pick !== null && list[pick] ? pick : list.indexOf(shown);
   return (
     <div className="rv grid gap-3">
       {/* مربع ثابت الارتفاع (aspect-square) عشان الصورة ما تعملش أي قفزة في الصفحة */}
@@ -42,10 +44,10 @@ export default function ProductGallery({ p, images, variantImages, lang }: { p: 
               key={`${src}-${i}`}
               type="button"
               onClick={() => setPick(i)}
-              aria-label={lang === "ar" ? `صورة ${i + 1}` : `Photo ${i + 1}`}
-              aria-current={src === shown ? "true" : undefined}
-              aria-pressed={src === shown}
-              className={`block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${src === shown ? "ring-2 ring-brand-600" : "opacity-70 hover:opacity-100"}`}
+              aria-label={lang === "ar" ? `صورة ${num(i + 1, lang)}` : `Photo ${i + 1}`}
+              aria-current={i === shownIndex ? "true" : undefined}
+              aria-pressed={i === shownIndex}
+              className={`block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${i === shownIndex ? "ring-2 ring-brand-600" : "opacity-70 hover:opacity-100"}`}
             >
               <ProductImage p={{ ...p, image: src }} size="card" className="aspect-square w-full rounded-lg [&>span:not(.img-skel)]:hidden" />
             </button>

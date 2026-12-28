@@ -35,12 +35,20 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   const toggle = (k: string, v: string) => push((p) => { const cur = p.getAll(k); p.delete(k); (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]).forEach((x) => p.append(k, x)); });
   const VALID_SORTS = ["featured", "relevance", "best-selling", "created-descending", "price-ascending", "price-descending", "title-ascending"];
   const sortParam = sp.get("sort") || "";
-  const sort = VALID_SORTS.includes(sortParam) ? sortParam : (sp.get("q") ? "relevance" : "featured");
-  const max = Number(sp.get("max") || maxPrice);
+  const sort = VALID_SORTS.includes(sortParam) && (sortParam !== "relevance" || sp.get("q")) ? sortParam : (sp.get("q") ? "relevance" : "featured");
+  const rawMax = Number(sp.get("max"));
+  const max = sp.get("max") && Number.isFinite(rawMax) ? Math.min(maxPrice, Math.max(0, rawMax)) : maxPrice;
   // السلايدر بيتحرك محليًا والرابط بيتحدث عند ما العميل يسيبه، مش مع كل خطوة
   const [slider, setSlider] = useState<number | null>(null);
   const shownMax = slider ?? max;
-  const commitValue = (v: number) => { setSlider(null); push((p) => v >= maxPrice ? p.delete("max") : p.set("max", String(v))); };
+  const lastCommit = useRef<{ v: number; at: number } | null>(null);
+  const commitValue = (v: number) => {
+    setSlider(null);
+    const now = Date.now();
+    if (lastCommit.current?.v === v && now - lastCommit.current.at < 1000) return;
+    lastCommit.current = { v, at: now };
+    push((p) => v >= maxPrice ? p.delete("max") : p.set("max", String(v)));
+  };
   const sliderTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const commitSlider = () => { if (sliderTimer.current) { clearTimeout(sliderTimer.current); sliderTimer.current = null; } if (slider === null) return; commitValue(slider); };
   // الكيبورد: كل خطوة سهم كانت بتدفع رابط جديد في تاريخ المتصفح. بنستنى
@@ -64,11 +72,12 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   const tags: { k: string; v: string; label: string }[] = [];
   if (sp.get("stock") === "in") tags.push({ k: "stock", v: "in", label: `${tr("availability", lang)}: ${tr("inStock", lang)}` });
   if (sp.get("stock") === "out") tags.push({ k: "stock", v: "out", label: `${tr("availability", lang)}: ${tr("outOfStock", lang)}` });
-  get("brand").forEach((b) => tags.push({ k: "brand", v: b, label: b }));
-  get("goal").forEach((g) => tags.push({ k: "goal", v: g, label: G[g]?.[lang] ?? g }));
+  Array.from(new Set(get("brand"))).forEach((b) => tags.push({ k: "brand", v: b, label: b }));
+  Array.from(new Set(get("goal"))).forEach((g) => tags.push({ k: "goal", v: g, label: G[g]?.[lang] ?? g }));
   // العربي بكلمات مش رموز: ≥/≤ بتتميرر بصريًا في RTL فبتتقرأ عكس معناها.
-  if (sp.get("min")) tags.push({ k: "min", v: sp.get("min")!, label: lang === "ar" ? `${tr("price", lang)} من ${money(Number(sp.get("min")), lang)}` : `${tr("price", lang)} ≥ ${money(Number(sp.get("min")), lang)}` });
-  if (sp.get("max")) tags.push({ k: "max", v: sp.get("max")!, label: lang === "ar" ? `${tr("price", lang)} لحد ${money(Number(sp.get("max")), lang)}` : `${tr("price", lang)} ≤ ${money(Number(sp.get("max")), lang)}` });
+  const rawMin = Number(sp.get("min"));
+  if (sp.get("min") && Number.isFinite(rawMin) && rawMin >= 0) tags.push({ k: "min", v: sp.get("min")!, label: lang === "ar" ? `${tr("price", lang)} من ${money(rawMin, lang)}` : `${tr("price", lang)} ≥ ${money(rawMin, lang)}` });
+  if (sp.get("max") && Number.isFinite(rawMax) && rawMax >= 0) tags.push({ k: "max", v: sp.get("max")!, label: lang === "ar" ? `${tr("price", lang)} لحد ${money(rawMax, lang)}` : `${tr("price", lang)} ≤ ${money(rawMax, lang)}` });
   const clearAll = () => push((p) => { ["stock", "brand", "goal", "min", "max"].forEach((k) => p.delete(k)); });
   const rm = (t: { k: string; v: string }) => push((p) => { if (t.k === "brand" || t.k === "goal") { const cur = p.getAll(t.k).filter((x) => x !== t.v); p.delete(t.k); cur.forEach((x) => p.append(t.k, x)); } else p.delete(t.k); });
 

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Filters from "./Filters";
 import ProductCard from "./ProductCard";
@@ -26,7 +26,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
   const sp = useSearchParams();
   const path = usePathname();
   const stock = sp.get("stock");
-  const num = (k: string) => { const n = sp.get(k) ? Number(sp.get(k)) : NaN; return Number.isFinite(n) ? n : undefined; };
+  const num = (k: string) => { const n = sp.get(k) ? Number(sp.get(k)) : NaN; return Number.isFinite(n) && n >= 0 ? n : undefined; };
   const source = flatVariants ? variantCards(products) : products;
   const r = listFrom(source, categories, { category, q: sp.get("q") || undefined, sort: sp.get("sort") || undefined, inStock: stock === "in", outOfStock: stock === "out", min: num("min"), max: num("max"), brands: sp.getAll("brand"), goals: sp.getAll("goal") });
   // «وصل حديثًا» (كل المنتجات مرتّبة بالأحدث) بيقف عند ٤٥ كارت — كل كارت منتج
@@ -41,6 +41,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
   useEffect(() => { setVisible(PAGE_SIZE); }, [filterKey]);
   const shown = items.slice(0, visible);
   const hasMore = visible < items.length;
+  const statusRef = useRef<HTMLParagraphElement>(null);
   return (
     <Filters lang={lang} brands={r.brands} maxPrice={r.maxPrice} total={total} all={all} availableGoals={Array.from(new Set(products.flatMap((p) => p.goals)))}>
       {items.length === 0 ? (
@@ -61,13 +62,18 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
         <>
           <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{shown.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i < 2 /* أول صف موبايل بأولوية عالية، والباقي lazy */} prefetch={i < 4} />)}</div>
           <div className="mt-8 grid justify-items-center gap-2">
-            <p className="text-sm text-neutral-500" aria-live="polite">
+            <p ref={statusRef} tabIndex={-1} className="text-sm text-neutral-500 outline-none" aria-live="polite">
               {lang === "ar"
                 ? `عرض ${fmtNum(shown.length, lang)} من ${fmtNum(items.length, lang)} منتج`
                 : `Showing ${fmtNum(shown.length, lang)} of ${fmtNum(items.length, lang)} products`}
             </p>
             {hasMore && (
-              <button type="button" className="btn btn-primary min-w-52" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
+              <button type="button" className="btn btn-primary min-w-52" onClick={() => {
+                const next = visible + PAGE_SIZE;
+                setVisible(next);
+                // آخر دفعة: الزرار بيختفي، فالتركيز بيروح لسطر العدد بدل body.
+                if (next >= items.length) setTimeout(() => statusRef.current?.focus(), 0);
+              }}>
                 {tr("loadMore", lang)}
               </button>
             )}

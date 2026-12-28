@@ -40,8 +40,38 @@ export default function CartClient() {
   // تغيير السلة بعد تطبيق كوبون هنا بيلغيه برسالة واضحة. من غير كوبون محلي
   // ما بنلمسش كود الجلسة: فتح صفحة السلة بعد الدرج كان بيمسحه عند التركيب
   // فالكوبون يضيع قبل الدفع.
+
+  // كوبون اتطبق في شاشة تانية (درج/سلة/دفع) بيتلقط هنا ويتفحص على مجموع
+  // السلة الحالي، فالخصم ما يختفيش من العرض لما العميل يتنقل بين الشاشات.
+  const pickedCoupon = useRef(false);
+  const couponSeq = useRef(0);
+  useEffect(() => {
+    if (pickedCoupon.current || couponRef.current || c.subtotal <= 0) return;
+    let code = "";
+    try { code = sessionStorage.getItem("dd-coupon") || ""; } catch { /* ignore */ }
+    if (!code) return;
+    pickedCoupon.current = true;
+    setCouponInput(code);
+    const seq = ++couponSeq.current;
+    const subtotalAtStart = c.subtotal;
+    checkCoupon(code, subtotalAtStart)
+      .then((r) => {
+        if (couponSeq.current !== seq) return;
+        if (subtotalRef.current !== subtotalAtStart) { pickedCoupon.current = false; return; }
+        setCoupon(r);
+        setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
+      })
+      .catch((e: any) => {
+        if (couponSeq.current !== seq) return;
+        try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+        setCoupon(null);
+        setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.subtotal]);
   useEffect(() => {
     if (!couponRef.current) return;
+    couponSeq.current++;
     setCoupon(null);
     setCouponMsg(ar ? "السلة اتغيرت، طبّق الكوبون تاني" : "Cart changed — apply the coupon again");
     try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
@@ -50,23 +80,26 @@ export default function CartClient() {
   async function applyCoupon() {
     const code = couponInput.trim();
     setCouponMsg("");
-    if (!code) { setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
+    if (!code) { couponSeq.current++; setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
     setChecking(true);
+    const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
     try {
       const r = await Promise.race([
         checkCoupon(code, c.subtotal),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error(ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
       ]);
+      if (couponSeq.current !== seq) return; // فحص أحدث بدأ: نتيجته هي اللي تثبت
       if (subtotalRef.current !== subtotalAtStart) return; // السلة اتغيرت أثناء الفحص: نتيجة قديمة ما تثبّتش
       setCoupon(r);
       try { sessionStorage.setItem("dd-coupon", r.code); } catch { /* ignore */ }
       setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
     } catch (e: any) {
+      if (couponSeq.current !== seq) return;
       setCoupon(null);
       try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
-    } finally { setChecking(false); }
+    } finally { if (couponSeq.current === seq) setChecking(false); }
   }
   const left = settings.shipping ? leftForFreeShipping(c.subtotal, settings.shipping) : null;
   const pct = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
@@ -89,11 +122,11 @@ export default function CartClient() {
                 <div><Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} className="font-bold hover:underline">{l.name}</Link><p className="text-sm text-neutral-500"><bdi>{l.variant}</bdi></p></div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center rounded-lg border">
-                    <button className="p-2" aria-label={lang === "ar" ? "تقليل الكمية" : "Decrease quantity"} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
-                    <span className="w-8 text-center font-bold">{num(l.qty, lang)}</span>
-                    <button className="p-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(20, l.maxQty ?? 20)} aria-label={lang === "ar" ? "زيادة الكمية" : "Increase quantity"} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
+                    <button className="p-2" aria-label={lang === "ar" ? `تقليل كمية ${l.name}` : `Decrease quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
+                    <span aria-live="polite" aria-label={ar ? `كمية ${l.name}: ${num(l.qty, lang)}` : `Quantity of ${l.name}: ${l.qty}`} className="w-8 text-center font-bold">{num(l.qty, lang)}</span>
+                    <button className="p-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(20, l.maxQty ?? 20)} aria-label={lang === "ar" ? `زيادة كمية ${l.name}` : `Increase quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                   </div>
-                  <button className="text-xs underline" onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
+                  <button className="text-xs underline" aria-label={lang === "ar" ? `إزالة ${l.name} من السلة` : `Remove ${l.name} from cart`} onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
                   <b>{money(l.qty * l.price, lang)}</b>
                 </div>
                 {l.maxQty === 0 ? (
@@ -109,13 +142,13 @@ export default function CartClient() {
           {left !== null && (
             <div className="rounded-lg bg-brand-50 p-3 text-sm">
               <p className="font-semibold">{left > 0 ? `${tr("freeShipLeft", lang)} ${money(left, lang)} ${tr("freeShipTail", lang)}` : tr("free", lang) + " " + tr("shippingL", lang)}</p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded bg-white"><div className="h-full rounded bg-brand-600 transition-all" style={{ width: `${pct}%` }} /></div>
+              <div role="progressbar" aria-label={ar ? "التقدم نحو الشحن المجاني" : "Progress to free shipping"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="mt-2 h-1.5 overflow-hidden rounded bg-white"><div className="h-full rounded bg-brand-600 transition-all" style={{ width: `${pct}%` }} /></div>
             </div>
           )}
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           {coupon && <div className="flex justify-between text-green-700"><span>{ar ? "خصم الكوبون" : "Coupon discount"} ({coupon.code})</span><span>−{money(coupon.discount, lang)}</span></div>}
           <div className="flex gap-2">
-            <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" onClick={() => void applyCoupon()} disabled={checking} className="btn btn-outline shrink-0 !py-2 text-sm">{checking ? "…" : ar ? "تطبيق" : "Apply"}</button>
           </div>
           {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}

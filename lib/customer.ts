@@ -164,23 +164,38 @@ export async function setPassword(password: string, ar: boolean): Promise<void> 
 }
 
 // بيجدد التوكن لو قرب يخلص، ويرجع null لو مفيش جلسة صالحة.
+// التجديد وعد واحد مشترك: نداءات متوازية (الدفع والحساب بيندهوا كذا مرة)
+// كانت كل واحدة تبعت refresh لوحدها، ومع تدوير التوكن واحدة تنجح وتحفظ
+// جلسة جديدة والتانية تفشل بالقديم وتمسحها — العميل يلاقي نفسه بره.
+let refreshing: Promise<CustomerSession | null> | null = null;
 export async function validSession(): Promise<CustomerSession | null> {
   const s = loadCustomer();
   if (!s) return null;
   if (Date.now() < s.expires_at) return s;
   if (!s.refresh_token) { saveCustomer(null); return null; }
-  try {
-    const r = await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`, {
-      method: "POST",
-      headers: { apikey: KEY!, "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: s.refresh_token }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j?.access_token) { saveCustomer(null); return null; }
-    const next = sessionFromToken(j, s.email);
-    saveCustomer(next);
-    return next;
-  } catch { return null; }
+  if (refreshing) return refreshing;
+  const refreshToken = s.refresh_token;
+  refreshing = (async (): Promise<CustomerSession | null> => {
+    try {
+      const r = await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`, {
+        method: "POST",
+        headers: { apikey: KEY!, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j?.access_token) {
+        // ما نمسحش إلا لو المحفوظ هو نفسه اللي فشل: لو جلسة أجدد اتحفظت
+        // في النص (تاب تاني مثلًا) بتفضل زي ما هي.
+        if (loadCustomer()?.refresh_token === refreshToken) saveCustomer(null);
+        return loadCustomer();
+      }
+      const next = sessionFromToken(j, s.email);
+      saveCustomer(next);
+      return next;
+    } catch { return null; }
+    finally { refreshing = null; }
+  })();
+  return refreshing;
 }
 
 export async function customerRpc<T>(fn: string, body: unknown, ar = true): Promise<T> {

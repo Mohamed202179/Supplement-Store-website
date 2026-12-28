@@ -97,6 +97,16 @@ export function heroSrcSet(url: string): string | undefined {
   return `${m[1]}-w600.webp?v=${WEBP_VERSION} 600w, ${m[1]}-w1200.webp?v=${WEBP_VERSION} 1200w`;
 }
 
+// صورة المشاركة (OG/JSON-LD): نسخة w1200 بدل الأصل الخام الثقيل (وسيط
+// 648KB وأقصى 2.43MB حيًا، والنسخة موجودة لكل صورة). الأصل WebP أو
+// الخارجي أو اللي هو نسخة أصلًا بيفضل زي ما هو.
+export function shareImage(url: string | undefined): string | undefined {
+  if (!url || !url.includes(STORAGE)) return url;
+  if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url) || /\.webp$/i.test(url)) return url;
+  const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
+  return m ? `${m[1]}-w1200.webp?v=${WEBP_VERSION}` : url;
+}
+
 export function variantSrc(url: string, size: ImgSize, format: VariantFormat = "jpg"): string {
   const candidates = variantCandidates(url, size);
   const wanted = candidates.find((c) => c.includes(`-w${WIDTH[size]}.${format}`));

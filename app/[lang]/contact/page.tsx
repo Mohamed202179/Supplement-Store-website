@@ -14,12 +14,12 @@ export default async function Contact({ params }: { params: { lang: string } }) 
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
   const site = await getSiteContent();
-  const rows = [
+  const rows = ([
     [MessageCircle, "WhatsApp", waLink(site.whatsapp), true],
     [Phone, site.phone, telLink(site.phone)],
-    [Mail, site.email, `mailto:${site.email}`],
+    [Mail, site.email, site.email.trim() ? `mailto:${site.email.trim()}` : ""],
     [Clock, arDigits(t(site.hours, lang), lang), ""],
-  ] as const;
+  ] as const).filter(([, label, href]) => Boolean(String(label).trim()) && (href || label !== "WhatsApp"));
   return (
     <SitePage lang={lang} slug="contact">
       <div className="mt-8 grid gap-10 md:grid-cols-2">

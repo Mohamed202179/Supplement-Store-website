@@ -8,6 +8,7 @@ import { DD_SLIDE_IMAGES, type DdSlideText } from "@/lib/ddSlides";
 import { heroSrcSet } from "@/lib/images";
 import OfferCountdown from "./OfferCountdown";
 import VariantImg from "./VariantImg";
+import { safeHref } from "@/lib/links";
 
 // صور الهيرو الافتراضية: نفس صور القالب. أي شريحة المالك رفع لها صورة بتاخد صورته.
 const [HERO_IMG, DEAL_IMG] = DD_SLIDE_IMAGES;
@@ -243,6 +244,14 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // كل شريحة: اللي المالك كتبه، وإلا النص الافتراضي زي ما كان بالحرف.
   const [s0, s1, s2] = slidesText ?? [];
   const fill = (v: string | undefined, d: string) => (v ?? "").trim() || d;
+  // رابط شريحة محفوظ في الأدمن بيعدي على نفس تنقية روابط الهيدر/الفوتر،
+  // والمرفوض بيرجع للافتراضي بدل ما يطلع للعميل زي ما هو.
+  const safeOr = (v: string | undefined, d: string) => {
+    const raw = (v ?? "").trim();
+    if (!raw) return d;
+    const s = safeHref(raw);
+    return s === "/" && raw !== "/" ? d : s;
+  };
 
   // ١) الهيرو
   const img0 = fill(s0?.img, HERO_IMG);
@@ -251,7 +260,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const title0 = fill(ar ? s0?.title_ar : s0?.title_en, title);
   const text0 = fill(ar ? s0?.text_ar : s0?.text_en, text);
   const btn0 = fill(ar ? s0?.btn_ar : s0?.btn_en, tr("shop", lang));
-  const href0 = fill(s0?.href, shopHref);
+  const href0 = safeOr(s0?.href, shopHref);
 
   // ٢) عرض الأسبوع — نسبة الخصم والعدّاد بيتحسبوا من الكتالوج لو المالك ما كتبش نص.
   const img1 = fill(s1?.img, DEAL_IMG);
@@ -270,7 +279,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   // العدّاد بيفضل ظاهر طول ما النص الافتراضي هو اللي بيتعرض.
   const showCountdown = dealMaxDiscount !== null && !ownText1.trim();
   const btn1 = fill(ar ? s1?.btn_ar : s1?.btn_en, dealMaxDiscount !== null ? (ar ? "تسوق العرض" : "Shop the deal") : (ar ? "شوف المنتج" : "See the product"));
-  const href1 = fill(s1?.href, dealMaxDiscount !== null ? dealHref : (spotlight ? spotlight.href : dealHref));
+  const href1 = safeOr(s1?.href, dealMaxDiscount !== null ? dealHref : (spotlight ? spotlight.href : dealHref));
 
   // ٣) استشارة واتساب — اتجاه «اختر هدفك» (اختيار المالك 2026-12-26):
   // العرض نفسه اختيار، العميل يدوس على هدفه وكل اختيار يفتح واتساب
@@ -280,7 +289,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const title2 = fill(ar ? s2?.title_ar : s2?.title_en, ar ? "هدفك إيه؟ دوس عليه وكلمنا" : "What's your goal? Tap it");
   const text2 = fill(ar ? s2?.text_ar : s2?.text_en, ar ? "اختار أقرب هدف ليك، وهنبدأ معاك من هناك على واتساب." : "Pick the goal closest to you, and we start from there on WhatsApp.");
   const btn2 = fill(ar ? s2?.btn_ar : s2?.btn_en, ar ? "أو كلمنا واتساب على طول" : "Or chat on WhatsApp");
-  const href2 = fill(s2?.href, waHref);
+  const href2 = safeOr(s2?.href, waHref);
   const wa2 = /wa\.me|whatsapp/i.test(href2);
   // لينك الهدف: نفس رقم/لينك واتساب الشريحة، والرسالة الجاهزة بتتضاف عليه.
   // لو لينك الأدمن مش واتساب أصلًا، الأهداف بتروح لرقم واتساب الإعدادات.

@@ -43,7 +43,16 @@ export default function VariantImg({
   // أيقونة الصورة المكسورة، بدل shimmer بيتحرك للأبد. onFinalError زي ما هو.
   const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
-  useEffect(() => { setAttempt(0); setLoaded(false); setFailed(false); }, [full, size]);
+  const finalErrorRef = useRef(onFinalError);
+  finalErrorRef.current = onFinalError;
+  const [prevKey, setPrevKey] = useState(`${full}|${size}`);
+  const key = `${full}|${size}`;
+  if (key !== prevKey) {
+    setPrevKey(key);
+    setAttempt(0);
+    setLoaded(false);
+    setFailed(false);
+  }
   const src = candidates[Math.min(attempt, candidates.length - 1)] ?? full;
   const srcSet = attempt === 0 ? (size === "card" ? cardSrcSet(full) : heroSrcSet(full)) : undefined;
   // النسخة ممكن تفشل قبل ما React يركّب onError (تحميل مع أول HTML)،
@@ -54,8 +63,8 @@ export default function VariantImg({
     if (!el || !el.complete) return;
     if (el.naturalWidth > 0) { setLoaded(true); return; }
     if (attempt < candidates.length - 1) setAttempt(attempt + 1);
-    else { setFailed(true); onFinalError?.(); }
-  }, [src, attempt, candidates.length, onFinalError]);
+    else { setFailed(true); finalErrorRef.current?.(); }
+  }, [src, attempt, candidates.length]);
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -76,7 +85,7 @@ export default function VariantImg({
       onError={() => {
         setLoaded(false);
         if (attempt < candidates.length - 1) setAttempt(attempt + 1);
-        else { setFailed(true); onFinalError?.(); }
+        else { setFailed(true); finalErrorRef.current?.(); }
       }}
     />
   );

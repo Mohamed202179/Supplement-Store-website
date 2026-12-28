@@ -29,6 +29,8 @@ import type { Lang } from "@/lib/types";
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [logos, setLogos] = useState<string[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
 
   // اللوجو ← الماركة اللي بيفتحها. فاضي = اللوجو مش مربوط، وبيبان زي ما هو.
   const [map, setMap] = useState<Record<string, string>>({});
@@ -40,6 +42,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   useEffect(() => {
     let live = true;
+    setLogos(null); setLoadFailed(false); setError("");
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => {
         if (!live) return;
@@ -55,9 +58,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         } catch { saved = {}; }
         setMap(saved);
       })
-      .catch((e) => { if (live) { setLogos(DEFAULT_BRAND_LOGOS); setError(e?.message || "error"); } });
+      // فشل التحميل مش معناه «الافتراضية»: أي حفظ بعدها هيكتب الافتراضية
+      // فوق ترتيب وربط المالك المحفوظ. بنقفل الشاشة لحد ما التحميل ينجح.
+      .catch((e) => { if (live) { setLoadFailed(true); setError(e?.message || "error"); } });
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, reload]);
 
   // قايمة الماركات اللي في الكتالوج: بنقراها من نفس العرض العام اللي الموقع بيقرا منه.
   useEffect(() => {
@@ -145,6 +150,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     } finally { setBusy(""); }
   }
 
+  if (loadFailed) return (
+    <Card title={ar ? "مش قادرين نحمّل اللوجوهات" : "Could not load the logos"}>
+      <p className="text-sm text-neutral-600">{ar ? "الحفظ مقفول دلوقتي عشان ما نكتبش اللوجوهات الافتراضية فوق ترتيبك المحفوظ. جرّب التحميل تاني." : "Saving is locked so the defaults do not overwrite your saved order. Try loading again."}</p>
+      {error && <ErrorLine>{error}</ErrorLine>}
+      <button type="button" className="btn btn-primary mt-3" onClick={() => setReload((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>
+    </Card>
+  );
   if (logos === null) return <Loading />;
 
   return (

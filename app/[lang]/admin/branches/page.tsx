@@ -29,6 +29,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [rows, setRows] = useState<SiteBranch[] | null>(null);
   const [missing, setMissing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -37,25 +39,28 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   useEffect(() => {
     let live = true;
+    setRows(null); setLoadFailed(false); setError("");
     adminRpc<SiteBranch[]>("web_admin_branches", {}, session.token, ar)
       .then((v) => { if (live) setRows(Array.isArray(v) ? v : []); })
       .catch((e) => {
         if (!live) return;
         setMissing(isMissingFn(e));
-        if (!isMissingFn(e)) setError(e?.message || "error");
+        // فشل تحميل عادي: الافتراضي للعرض بس والحفظ مقفول، عشان حفظ واحد
+        // ما يستبدلش فروع المالك المحفوظة بالافتراضية.
+        if (!isMissingFn(e)) { setLoadFailed(true); setError(e?.message || "error"); }
         setRows(DEFAULT_BRANCHES);
       });
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((v) => { if (live) setStoreHours({ ar: v?.hours_ar ?? "", en: v?.hours_en ?? "" }); })
       .catch(() => {});
     return () => { live = false; };
-  }, [session.token, ar]);
+  }, [session.token, ar, reload]);
 
   const patch = (i: number, p: Partial<SiteBranch>) =>
     setRows((rs) => (rs ?? []).map((r, j) => (j === i ? { ...r, ...p } : r)));
 
   async function save() {
-    if (!rows) return;
+    if (!rows || loadFailed) return;
     setBusy(true); setError(""); setSaved(false);
     try {
       await adminRpc("web_admin_branches_save", { p_branches: rows }, session.token, ar);
@@ -71,6 +76,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   return (
     <div className="max-w-4xl space-y-4">
+      {loadFailed && (
+        <Banner>
+          {ar ? "مش قادرين نحمّل الفروع المحفوظة، فاللي شايفه افتراضي والحفظ مقفول عشان ما نمسحش المحفوظ. " : "Could not load the saved branches, so these are defaults and saving is locked. "}
+          <button type="button" className="font-bold underline" onClick={() => setReload((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>
+        </Banner>
+      )}
       {missing && (
         <Banner>
           {ar
@@ -129,7 +140,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       </Card>
       {error && <ErrorLine>{error}</ErrorLine>}
       <div className="flex items-center gap-3">
-        <button className="btn btn-primary" onClick={save} disabled={busy || missing}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
+        <button className="btn btn-primary" onClick={save} disabled={busy || missing || loadFailed}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
         {saved && <SavedLine ar={ar} />}
       </div>
     </div>

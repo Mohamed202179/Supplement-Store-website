@@ -44,6 +44,8 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   // والكمية ما زادتش — بيتعطل وبيقول السبب.
   const inCartQty = v ? cart.lines.find((l) => l.variantId === v.id)?.qty ?? 0 : 0;
   const atCap = !out && !!v && inCartQty >= Math.min(20, v.stock);
+  // سقف المختار = المتاح ناقص اللي في السلة أصلًا، فالإضافة ما تتقصش بصمت.
+  const maxSelectable = v ? Math.max(0, Math.min(20, v.stock) - inCartQty) : 0;
   // اختيار المقاس الحالي بعد الدمج، وتسميته المطبّعة للعنوان وشريط الشراء.
   const currentSize = sizes.find((o) => o.raws.includes(v?.size ?? "")) ?? null;
   const sizeLabel = localizeSizeLabel(currentSize?.label ?? sizes[0]?.label ?? "", lang);
@@ -64,7 +66,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   useEffect(() => { setVariantPick(v?.id ?? ""); }, [v?.id, setVariantPick]);
   // تبديل النوع لنوع مخزونه أقل بيقصّ الكمية المختارة على المتاح، بدل ما
   // تفضل فوق الحد وقابلة للإضافة وترفض عند تأكيد الطلب.
-  useEffect(() => { if (v && v.stock > 0) setQty((q) => Math.min(q, v.stock)); }, [v?.id, v?.stock]);
+  useEffect(() => { if (maxSelectable > 0) setQty((q) => Math.min(q, maxSelectable)); }, [v?.id, maxSelectable]);
 
   useEffect(() => {
     const f = () => { const el = main.current; if (el) setStuck(el.getBoundingClientRect().bottom < 0); };
@@ -105,7 +107,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   return (
     <>
       <div className="space-y-5">
-        <div className="flex items-baseline gap-3">
+        <div className="flex items-baseline gap-3" aria-live="polite">
           <span className="dd-price text-3xl font-black">{money(v?.price ?? p.price, lang)}</span>
           {(() => {
             // السعر المشطوب والشارة من النوع اللي العميل واقف عليه، مش من سعر المنتج
@@ -117,7 +119,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             if (!was || was <= now) return null;
             return (
               <>
-                <span className="dd-price-old text-lg text-neutral-400 line-through">{money(was, lang)}</span>
+                <span className="dd-price-old text-lg text-neutral-500 line-through">{money(was, lang)}</span>
                 <span className="dd-save-chip">−{num(Math.round((1 - now / was) * 100), lang)}{lang === "ar" ? "٪" : "%"}</span>
               </>
             );
@@ -127,7 +129,10 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
           <div>
             <p className="mb-2 text-sm font-bold">{tr("flavor", lang)}: <span className="font-normal text-neutral-600">{flavorLabelOf(flavorKey(v))}</span></p>
             <div className="flex flex-wrap gap-2">
-              {flavorKeys.map((k) => <button key={k || "__none"} aria-pressed={flavorKey(v) === k} onClick={() => pickFlavor(k)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${!stockOf(k, v?.size ?? "") ? "text-neutral-400 line-through" : ""}`}>{flavorLabelOf(k)}</button>)}
+              {flavorKeys.map((k) => {
+                const flavorOut = !stockOf(k, v?.size ?? "");
+                return <button key={k || "__none"} aria-pressed={flavorKey(v) === k} aria-label={flavorOut ? `${flavorLabelOf(k)} — ${ar ? "نفدت" : "out of stock"}` : undefined} onClick={() => pickFlavor(k)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${flavorOut ? "text-neutral-500 line-through" : ""}`}>{flavorLabelOf(k)}</button>;
+              })}
             </div>
           </div>
         )}
@@ -138,11 +143,14 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
                 والـchip كان تكرار لنفس النص من غير اختيار. مع أكتر من
                 حجم الـchips اختيار فعلي وبتفضل زي ما هي. */}
             {sizes.length > 1 && (
-              <div className="flex flex-wrap gap-2">{sizes.map((s) => <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"}`}>{localizeSizeLabel(s.label, lang)}</button>)}</div>
+              <div className="flex flex-wrap gap-2">{sizes.map((s) => {
+                const sizeOut = !p.variants.some((x) => s.raws.includes(x.size) && flavorKey(x) === flavorKey(v) && x.stock > 0);
+                return <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} aria-label={sizeOut ? `${localizeSizeLabel(s.label, lang)} — ${ar ? "نفد" : "out of stock"}` : undefined} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${sizeOut ? "text-neutral-500 line-through" : ""}`}>{localizeSizeLabel(s.label, lang)}</button>;
+              })}</div>
             )}
           </div>
         )}
-        <p className={`text-sm font-bold ${out ? "text-red-600" : v && v.stock <= 2 ? "text-amber-700" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : v && v.stock <= 2 ? tr("lowStock", lang) : tr("inStock", lang)}</p>
+        <p aria-live="polite" className={`text-sm font-bold ${out ? "text-red-600" : v && v.stock <= 2 ? "text-amber-700" : "text-green-700"}`}>{out ? tr("outOfStock", lang) : v && v.stock <= 2 ? tr("lowStock", lang) : tr("inStock", lang)}</p>
         <div ref={main} className="flex gap-3">
           {editMode ? (
             <Link href={`/${lang}/admin/products?variant=${v?.id ?? ""}`} className="btn btn-primary flex-1">
@@ -152,14 +160,14 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             <>
               <div className="flex items-center rounded-lg border">
                 <button className="p-3 disabled:opacity-40" disabled={out || qty <= 1} aria-label={ar ? "تقليل الكمية" : "Decrease quantity"} onClick={() => setQty(Math.max(1, qty - 1))}><Minus size={16} /></button>
-                <span key={qty} className="badge-pop w-8 text-center font-bold">{num(qty, lang)}</span>
-                <button className="p-3 disabled:opacity-40" disabled={out || qty >= Math.min(20, v?.stock ?? 20)} aria-label={ar ? "زيادة الكمية" : "Increase quantity"} onClick={() => setQty(Math.min(20, v?.stock ?? 20, qty + 1))}><Plus size={16} /></button>
+                <span key={qty} aria-live="polite" aria-label={ar ? `الكمية ${num(qty, lang)}` : `Quantity ${qty}`} className="badge-pop w-8 text-center font-bold">{num(qty, lang)}</span>
+                <button className="p-3 disabled:opacity-40" disabled={out || qty >= maxSelectable} aria-label={ar ? "زيادة الكمية" : "Increase quantity"} onClick={() => setQty(Math.min(maxSelectable, qty + 1))}><Plus size={16} /></button>
               </div>
               <button disabled={out || atCap} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓<span className="sr-only">{ar ? "اتضاف للسلة" : "Added to cart"}</span></> : out ? tr("outOfStock", lang) : atCap ? (ar ? "أقصى كمية في السلة" : "Max in cart") : tr("addToCart", lang)}</button>
             </>
           )}
         </div>
-        {!editMode && !out && v && (atCap || qty >= Math.min(20, v.stock)) && (
+        {!editMode && !out && v && (atCap || qty >= maxSelectable) && (
           // زرار الزيادة معطل عند آخر كمية متاحة — سطر بيقول السبب بدل
           // ما العميل يدوس على زرار ساكت (مخزون ١ كان بيبان عطل).
           <p className="text-xs font-bold text-amber-700">

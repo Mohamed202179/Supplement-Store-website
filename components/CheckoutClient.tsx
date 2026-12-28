@@ -18,6 +18,16 @@ import { validSession, loadProfile } from "@/lib/customer";
 import { useAdminMode } from "@/components/AdminModeProvider";
 import { waLink } from "@/lib/whatsapp";
 
+// تنضيف رقم الموبايل: أرقام عربية/مسافات/شرطات من البروفايل أو الكتابة
+// بتتحول لصيغة خانة الدفع، فالرقم الصح ما يترفضش عشان شكله.
+const cleanPhone = (v: string) => {
+  const raw = String(v ?? "")
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[^0-9+]/g, "");
+  return raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "");
+};
+
 export default function CheckoutClient() {
   const lang = (useParams().lang as Lang) || "ar";
   const tr = useTr();
@@ -34,6 +44,7 @@ export default function CheckoutClient() {
   const phoneOk = /^(\+?20)?0?1[0125][0-9]{8}$/.test(form.phone);
   const nameOk = form.name.trim().length >= 3;
   const addressOk = form.address.trim().length >= 6;
+  const governorateOk = GOVERNORATES.some((g) => g.ar === form.governorate);
   const [method, setMethod] = useState<PaymentMethod | "">("");
   const [reference, setReference] = useState("");
   const [sending, setSending] = useState(false);
@@ -49,6 +60,16 @@ export default function CheckoutClient() {
   const [checking, setChecking] = useState(false);
   // نفس الإعدادات اللي صفحة السلة ودرج السلة بيقروا منها (SettingsProvider).
   const settings = useStoreSettings();
+  const step2Ref = useRef<HTMLDivElement>(null);
+  const placedRef = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
+  // انتقال الخطوة/نجاح الطلب بينقل التركيز للعنوان الجديد، بدل ما يسقط
+  // على body ويبدأ مستخدم الكيبورد/قارئ الشاشة من أول الصفحة بصمت.
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    if (step === 2) step2Ref.current?.focus();
+  }, [step]);
+  useEffect(() => { if (placed) placedRef.current?.focus(); }, [placed]);
 
   // الشراء بحساب: من غير جلسة مفيش طلب. السلة محفوظة على الجهاز فمش بتضيع.
   useEffect(() => {
@@ -62,8 +83,10 @@ export default function CheckoutClient() {
         const p = await loadProfile();
         if (p) setForm((f) => ({
           name: f.name || p.full_name || "",
-          phone: f.phone || p.phone || "",
-          governorate: f.governorate || p.governorate || "",
+          phone: f.phone || cleanPhone(p.phone || ""),
+          // محافظة محفوظة بالإنجليزية بتتحول لقيمة الـselect العربية،
+          // بدل ما الخانة تبان فاضية وهي مليانة في البيانات.
+          governorate: f.governorate || GOVERNORATES.find((g) => g.ar === p.governorate || g.en.toLowerCase() === String(p.governorate ?? "").trim().toLowerCase())?.ar || "",
           city: f.city || p.city || "",
           address: f.address || p.address || "",
           notes: f.notes,
@@ -82,8 +105,10 @@ export default function CheckoutClient() {
   // تغيير المجموع بعد تطبيق كوبون: بنلغيه برسالة واضحة ونسمح بإعادة التقاط
   // كود الجلسة وفحصه على المجموع الجديد، بدل ما الخصم يختفي بصمت والكود
   // لسه مكتوب في الخانة. من غير كوبون مطبق ما بنعملش حاجة (التركيب الأول).
+  const couponSeq = useRef(0);
   useEffect(() => {
     if (!couponRef.current) return;
+    couponSeq.current++;
     setCoupon(null);
     setCouponMsg(ar ? "السلة اتغيرت، بنعيد فحص الكوبون" : "Cart changed — rechecking the coupon");
     pickedCoupon.current = false;
@@ -99,9 +124,23 @@ export default function CheckoutClient() {
     if (!code) return;
     pickedCoupon.current = true;
     setCouponInput(code);
-    checkCoupon(code, c.subtotal)
-      .then((r) => { setCoupon(r); setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`); })
-      .catch((e: any) => { try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCoupon(null); setCouponMsg(localizeStoreError(e?.message, lang, "coupon")); });
+    const seq = ++couponSeq.current;
+    const subtotalAtStart = c.subtotal;
+    checkCoupon(code, subtotalAtStart)
+      .then((r) => {
+        if (couponSeq.current !== seq) return;
+        // إعادة تسعير السلة غيّرت المجموع أثناء الفحص: الخصم القديم ما
+        // يثبتش، وبنسمح بالتقاط الكود وفحصه على المجموع الجديد.
+        if (subtotalRef.current !== subtotalAtStart) { pickedCoupon.current = false; return; }
+        setCoupon(r);
+        setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
+      })
+      .catch((e: any) => {
+        if (couponSeq.current !== seq) return;
+        try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+        setCoupon(null);
+        setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c.subtotal]);
 
@@ -112,23 +151,26 @@ export default function CheckoutClient() {
   async function applyCoupon() {
     const code = couponInput.trim();
     setCouponMsg("");
-    if (!code) { setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
+    if (!code) { couponSeq.current++; setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
     setChecking(true);
+    const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
     try {
       const r = await Promise.race([
         checkCoupon(code, c.subtotal),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error(ar ? "التحقق من الكوبون أخد وقت طويل، جرّب تاني" : "Coupon check timed out, try again")), 8000)),
       ]);
+      if (couponSeq.current !== seq) return;
       if (subtotalRef.current !== subtotalAtStart) return; // نتيجة فحص على مجموع قديم ما تثبّتش
       setCoupon(r);
       try { sessionStorage.setItem("dd-coupon", r.code); } catch { /* ignore */ }
       setCouponMsg(ar ? `الكوبون اتطبق: خصم ${money(r.discount, lang)}` : `Coupon applied: ${money(r.discount, lang)} off`);
     } catch (e: any) {
+      if (couponSeq.current !== seq) return;
       setCoupon(null);
       try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
-    } finally { setChecking(false); }
+    } finally { if (couponSeq.current === seq) setChecking(false); }
   }
 
   if (editMode) {
@@ -154,7 +196,7 @@ export default function CheckoutClient() {
       <div className="container-x py-16">
         <div className="mx-auto max-w-xl rounded-xl border-2 border-green-600 bg-green-50 p-8 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-green-600 text-white"><Check size={28} /></div>
-          <h1 className="mb-2 text-2xl font-black">{ar ? "تم تسجيل طلبك" : "Order placed"}</h1>
+          <h1 ref={placedRef} tabIndex={-1} className="mb-2 text-2xl font-black outline-none">{ar ? "تم تسجيل طلبك" : "Order placed"}</h1>
           <p className="mb-1 text-lg font-bold">{ar ? "رقم الطلب" : "Order number"}: #{placed.invoice_number}</p>
           <p className="mb-4">{ar ? "الإجمالي" : "Total"}: <b>{money(placed.total, lang)}</b></p>
           <p className="mb-4 text-sm text-neutral-700">{STATE_LABEL[placed.state]?.[lang] ?? placed.state}</p>
@@ -222,6 +264,8 @@ export default function CheckoutClient() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j?.ok) { setError(localizeStoreError(j?.error, lang, "order")); return; }
       setPlaced(j.order as PlacedOrder);
+      // كوبون الطلب ده ما يتلقطش لوحده في طلب جديد في نفس الجلسة.
+      try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       c.clear();
     } catch {
       setError(ar ? "مش قادرين نوصل للسيرفر، جرّب تاني" : "Cannot reach the server, try again");
@@ -238,7 +282,7 @@ export default function CheckoutClient() {
       <h1 className="mb-6 text-3xl font-black">{tr("checkout", lang)}</h1>
       <ol className="mb-8 flex items-center gap-3 text-sm font-bold">
         {steps.map((s, i) => (
-          <li key={s} className="flex items-center gap-2">
+          <li key={s} aria-current={step === i + 1 ? "step" : undefined} className="flex items-center gap-2">
             <span className={`flex h-7 w-7 items-center justify-center rounded-full ${step > i + 1 ? "bg-green-600 text-white" : step === i + 1 ? "bg-brand-600 text-white" : "bg-neutral-200"}`}>{step > i + 1 ? <Check size={14} /> : i + 1}</span>{s}
             {i === 0 && <span className="mx-2 h-px w-10 bg-neutral-300" />}
           </li>
@@ -250,12 +294,20 @@ export default function CheckoutClient() {
             <form noValidate className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => {
               e.preventDefault();
               const f = e.currentTarget;
-              if (!f.checkValidity()) { setTried(true); f.reportValidity(); return; }
+              // الصلاحية الفعلية بعد القص: اسم/عنوان مسافات ما يعدّيش
+              // رغم إن minLength بيعد المسافات.
+              if (!nameOk || !phoneOk || !governorateOk || !addressOk) {
+                setTried(true);
+                if (!f.checkValidity()) { f.reportValidity(); return; }
+                const bad = !nameOk ? "name" : !phoneOk ? "phone" : !governorateOk ? "governorate" : "address";
+                f.querySelector<HTMLElement>(`[name="${bad}"]`)?.focus();
+                return;
+              }
               setStep(2); window.scrollTo({ top: 0 });
             }}>
               <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "الاسم بالكامل" : "Full name"}</span><input required name="name" aria-invalid={tried && !nameOk ? true : undefined} autoComplete="name" aria-label={ar ? "الاسم بالكامل" : "Full name"} minLength={3} className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></label>
-              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "رقم الموبايل" : "Mobile number"}</span><input required name="phone" aria-invalid={tried && !phoneOk ? true : undefined} autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => { const raw = e.target.value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[^0-9+]/g, ""); setForm({ ...form, phone: raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "") }); }} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></label>
-              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "المحافظة" : "Governorate"}</span><select required name="governorate" aria-invalid={tried && !form.governorate ? true : undefined} autoComplete="address-level1" aria-label={ar ? "المحافظة" : "Governorate"} className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
+              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "رقم الموبايل" : "Mobile number"}</span><input required name="phone" aria-invalid={tried && !phoneOk ? true : undefined} autoComplete="tel" inputMode="tel" aria-label={ar ? "رقم الموبايل" : "Mobile number"} className="input" type="tel" dir="ltr" pattern="(\+?20)?0?1[0125][0-9]{8}" title={ar ? "رقم موبايل مصري صحيح، مثال 01000000000" : "A valid Egyptian mobile, e.g. 01000000000"} value={form.phone} onChange={(e) => setForm({ ...form, phone: cleanPhone(e.target.value) })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></label>
+              <label className="block"><span className="mb-1 block text-sm font-bold">{ar ? "المحافظة" : "Governorate"}</span><select required name="governorate" aria-invalid={tried && !governorateOk ? true : undefined} autoComplete="address-level1" aria-label={ar ? "المحافظة" : "Governorate"} className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
                 <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
                 {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}
               </select></label>
@@ -269,7 +321,7 @@ export default function CheckoutClient() {
                 const missing = [
                   ...(nameOk ? [] : [ar ? "الاسم بالكامل" : "full name"]),
                   ...(phoneOk ? [] : [ar ? "رقم الموبايل" : "mobile number"]),
-                  ...(form.governorate ? [] : [ar ? "المحافظة" : "governorate"]),
+                  ...(governorateOk ? [] : [ar ? "المحافظة" : "governorate"]),
                   ...(addressOk ? [] : [ar ? "العنوان بالتفصيل" : "street address"]),
                 ];
                 return (
@@ -285,7 +337,7 @@ export default function CheckoutClient() {
               })()}
             </form>
           ) : (
-            <div className="space-y-5">
+            <div ref={step2Ref} tabIndex={-1} className="space-y-5 outline-none" aria-label={ar ? "خطوة الدفع" : "Payment step"}>
               <div className="rounded-xl border bg-white p-5 text-sm">
                 <div className="mb-2 flex items-center justify-between font-bold">
                   <span>{ar ? "التوصيل إلى" : "Deliver to"}</span>
@@ -295,8 +347,8 @@ export default function CheckoutClient() {
                 <p className="text-neutral-600">{[GOVERNORATES.find((g) => g.ar === form.governorate)?.[lang] ?? form.governorate, form.city, form.address].filter(Boolean).join(" — ")}</p>
               </div>
 
-              <div className="space-y-3">
-                <p className="font-bold">{ar ? "طريقة الدفع" : "Payment method"}</p>
+              <fieldset className="space-y-3">
+                <legend className="mb-3 font-bold">{ar ? "طريقة الدفع" : "Payment method"}</legend>
                 {options.filter((o) => !o.available).map((o) => (
                   <div key={o.method} className="rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-50 p-4 text-sm text-neutral-600">
                     <span className="font-bold">{PAYMENT_LABEL[o.method][lang]}</span>
@@ -330,13 +382,15 @@ export default function CheckoutClient() {
                       </span>
                       {m !== "cod" && method === m && (
                         <span className="mt-1 block text-sm font-bold text-brand-700">
-                          {ar ? `المبلغ المطلوب تحويله: ${money(total, lang)}` : `Amount to transfer: ${money(total, lang)}`}
+                          {!settings.shipping
+                            ? (ar ? `المبلغ قبل الشحن: ${money(total, lang)} — الشحن بيتحسب عند تأكيد الطلب` : `Amount before shipping: ${money(total, lang)} — shipping is calculated when the order is confirmed`)
+                            : (ar ? `المبلغ المطلوب تحويله: ${money(total, lang)}` : `Amount to transfer: ${money(total, lang)}`)}
                         </span>
                       )}
                     </span>
                   </label>
                 ))}
-              </div>
+              </fieldset>
 
               {method && method !== "cod" && (
                 <div className="space-y-2 rounded-xl border-2 border-brand-100 bg-brand-50/40 p-4">
@@ -366,13 +420,14 @@ export default function CheckoutClient() {
           <ul className="divide-y">{c.lines.map((l) => <li key={l.variantId} className="flex justify-between gap-3 py-2"><span>{l.name} <span className="text-neutral-500">× {num(l.qty, lang)}</span><br /><span className="text-xs text-neutral-500"><bdi>{l.variant}</bdi></span></span><b>{money(l.price * l.qty, lang)}</b></li>)}</ul>
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           <div className="flex gap-2">
-            <input name="coupon" autoComplete="off" aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 text-sm" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" className="btn btn-outline !px-3 !py-2 text-xs" onClick={applyCoupon} disabled={checking}>{checking ? "…" : (ar ? "تطبيق" : "Apply")}</button>
           </div>
           {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
           {discount > 0 && <div className="flex justify-between text-green-700"><span>{ar ? "الخصم" : "Discount"}</span><b>-{money(discount, lang)}</b></div>}
           <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{!settings.shipping ? tr("shipAtCheckout", lang) : shipping === 0 ? tr("free", lang) : money(shipping, lang)}</b></div>
           <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(total, lang)}</b></div>
+          {!settings.shipping && <p className="text-xs text-neutral-500">{ar ? "الإجمالي ده قبل الشحن." : "This total is before shipping."}</p>}
         </aside>
       </div>
     </div>

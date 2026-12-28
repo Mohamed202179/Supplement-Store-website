@@ -13,7 +13,9 @@ type Props = { lang: "ar" | "en"; logos?: string[]; brands?: Record<string, stri
 
 export default function DdBrands({ lang, logos, brands }: Props) {
   const ar = lang === "ar";
-  const list = (logos && logos.length ? logos : DEFAULT_BRAND_LOGOS).filter(Boolean);
+  // قايمة محفوظة فاضية = مفيش شريط (المالك حذف الكل)؛ الافتراضية بس
+  // لما مفيش قايمة أصلًا.
+  const list = (logos === undefined ? DEFAULT_BRAND_LOGOS : logos).filter(Boolean);
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const start = useRef({ x: 0, base: 0, moved: false });

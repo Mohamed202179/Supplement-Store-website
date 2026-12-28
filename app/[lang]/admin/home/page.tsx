@@ -190,20 +190,29 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       }
       if (failure) throw failure;
 
-      // مزامنة كوبون العرض مع النسبة المكتوبة
+      // مزامنة كوبون العرض مع النسبة المكتوبة — النسبة بس. لو الكوبون موجود
+      // أصلًا، قيوده (حد أدنى/استخدام/تواريخ) وحالة تفعيله بتفضل زي ما هي:
+      // حفظ محتوى الرئيسية ما يمسحش قيود اتظبطت من شاشة الكوبونات ولا
+      // يعيد تفعيل كوبون موقوف. ولو قراءة الكوبونات فشلت، ما بنزامنش خالص
+      // بدل ما نمسح قيود مش شايفينها.
       if (offerCode && offerPercent > 0 && offerPercent < 100) {
-        const args = {
-          p_code: offerCode, p_kind: "percent", p_value: offerPercent,
-          p_min_total: 0, p_max_uses: null, p_starts_at: null, p_ends_at: null,
-          p_is_active: true,
-        };
-        try {
-          await adminRpc("web_admin_coupon_save", { ...args, p_original_code: offerCode }, session.token, ar);
-        } catch {
-          // الكوبون لسه مش موجود: بنعمله بنفس الكود والنسبة
-          await adminRpc("web_admin_coupon_save", { ...args, p_original_code: null }, session.token, ar);
+        type CouponRow = { code: string; min_total: number; max_uses: number | null; starts_at: string | null; ends_at: string | null; is_active: boolean };
+        const rows = await adminRpc<CouponRow[]>("web_admin_coupons", {}, session.token, ar).catch(() => null);
+        if (!Array.isArray(rows)) {
+          setCouponSynced(false);
+        } else {
+          const existing = rows.find((c) => (c.code ?? "").toUpperCase() === offerCode);
+          await adminRpc("web_admin_coupon_save", {
+            p_code: offerCode, p_kind: "percent", p_value: offerPercent,
+            p_min_total: existing ? Number(existing.min_total) || 0 : 0,
+            p_max_uses: existing ? existing.max_uses : null,
+            p_starts_at: existing ? existing.starts_at : null,
+            p_ends_at: existing ? existing.ends_at : null,
+            p_is_active: existing ? existing.is_active : true,
+            p_original_code: existing ? offerCode : null,
+          }, session.token, ar);
+          setCouponSynced(true);
         }
-        setCouponSynced(true);
       } else {
         setCouponSynced(false);
       }

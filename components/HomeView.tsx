@@ -24,7 +24,7 @@ import { categoryNameAr } from "@/lib/displayOverrides";
 import DdOffer from "@/components/DdOffer";
 import { fixPaymentWording } from "@/lib/paymentWording";
 import { fixExpiryClaimWording } from "@/lib/claimWording";
-import { fixFreeShippingWording } from "@/lib/shipping";
+import { fillShippingNumbers, fixFreeShippingWording } from "@/lib/shipping";
 import { getSitePage } from "@/lib/site";
 import { parseQa } from "@/lib/qa";
 import { checkCoupon } from "@/lib/pricing";
@@ -124,7 +124,11 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   const brands = all.brands;
   // أسئلة الصفحة الشائعة نفسها: القسم بيقرا منها، مفيش سؤال بيتألف.
   const faqPage = await getSitePage("faq");
-  const faqItems = parseQa(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(faqPage ? t(faqPage.body, lang) : "", lang), lang), lang)).slice(0, 4);
+  // FAQ الرئيسية من نفس صفحة الأسئلة: {free}/{flat} بيتحولوا لأرقام الإعدادات
+  // زي صفحة FAQ نفسها (SitePage)، بدل ما يظهروا حرفيًا في الأكورديون.
+  const faqItems = parseQa(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(
+    fillShippingNumbers(faqPage ? t(faqPage.body, lang) : "", { shippingFlat: site.shippingFlat, freeFrom: site.freeFrom }, lang),
+    lang), lang), lang)).slice(0, 4);
 
   // نافذة عرض الترحيب: بتفتح بس لو فيه كود خصم شغال فعلاً في الكوبونات.
   // النسبة اللي تظهر هي اللي هتتطبق عند الدفع.
@@ -412,7 +416,9 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     ) : null,
     // ديلي دوز: شريط الماركات وكروت الأرقام بنسخة القالب (الباقي زي ما هو).
     brands: brand.slug === "daily_dose" ? (
-      <DdBrands key="brands" lang={lang} logos={site.brandLogos} brands={site.brandLogoBrands} />
+      <DdBrands key="brands" lang={lang}
+        logos={site.brandLogos.filter((src) => { const b = (site.brandLogoBrands[src] ?? "").trim(); return !b || brands.some((x) => x.toLowerCase() === b.toLowerCase()); })}
+        brands={site.brandLogoBrands} />
     ) : (
       <section key="brands" className="mt-14 bg-brand-darker py-10 text-white">
         <div>
@@ -478,7 +484,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       <section key="cta" className="container-x mt-14">
         <div className="rv grid items-center gap-6 rounded-2xl bg-brand-600 p-8 text-white md:grid-cols-[1fr_auto]">
           <div><h2 className="text-2xl font-black">{t(site.ctaTitle, lang) || (lang === "ar" ? "مش عارف تبدأ منين؟" : "Not sure where to start?")}</h2><p className="mt-1 text-white/80">{t(site.ctaText, lang) || (lang === "ar" ? "كلمنا على واتساب ونرشحلك المنتج المناسب لهدفك." : "Message us on WhatsApp and we'll recommend what fits your goal.")}</p><div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل البلوك ده" : "Edit this block"} /></div></div>
-          <a href={waLink(site.whatsapp)} className="btn btn-accent dd-wa-btn">{tr("whatsappCta", lang)}</a>
+          {waLink(site.whatsapp) && <a href={waLink(site.whatsapp)} className="btn btn-accent dd-wa-btn">{tr("whatsappCta", lang)}</a>}
         </div>
       </section>
     ),
@@ -492,7 +498,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   // ديلي دوز) بيترندر فاضي ومش بيزحزح اللي بعده.
   const ordered = visible;
   // نافذة عرض الترحيب بتتغطى في المعاينة: المالك بيشوف الصفحة، مش البوب-أب.
-  return <>{ordered.map((s) => sections[s.id])}{brand.slug === "daily_dose" && offer.code && !preview ? <DdOffer lang={lang} code={offer.code} percent={offer.percent} image={site.offer.image || undefined} /> : null}</>;
+  return <>{ordered.map((s) => sections[s.id])}{brand.slug === "daily_dose" && offer.code && !preview ? <DdOffer lang={lang} percent={offer.percent} image={site.offer.image || undefined} /> : null}</>;
 }
 
 import ProductImage from "@/components/ProductImage";

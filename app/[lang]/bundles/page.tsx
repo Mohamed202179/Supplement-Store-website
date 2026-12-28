@@ -20,7 +20,8 @@ export async function generateMetadata({ params }: { params: { lang: string } })
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
   const site = await getSiteContent();
   const title = lang === "ar" ? "الباكدجات" : "Bundles";
-  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, t(site.tagline, lang), "bundles");
+  const desc = lang === "ar" ? "باكدجات مكملات جاهزة لهدفك: منتجات مع بعض بسعر واحد، وبتوصل زي أي طلب." : "Ready-made supplement bundles for your goal: products together at one price, delivered like any order.";
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, "bundles");
 }
 
 export default async function BundlesPage({ params }: { params: { lang: string } }) {

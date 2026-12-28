@@ -35,7 +35,7 @@ export default function ProductCard({ p, lang, texts, priority = false, prefetch
         <div className="mt-auto flex items-baseline gap-2 pt-1">
           {multi && <span className="text-xs text-neutral-500">{tr("fromPrice", lang, texts)}</span>}
           <span className="text-base font-extrabold">{money(shownPrice, lang)}</span>
-          {was && was > shownPrice && <span className="text-xs text-neutral-400 line-through">{money(was, lang)}</span>}
+          {was && was > shownPrice && <span className="text-xs text-neutral-500 line-through">{money(was, lang)}</span>}
         </div>
         <span className={`btn mt-2 w-full py-2 text-xs ${out ? "bg-neutral-200 text-neutral-500" : "btn-primary"}`}>{out ? tr("outOfStock", lang, texts) : multi ? tr("chooseOpts", lang, texts) : tr("addToCart", lang, texts)}</span>
       </div>

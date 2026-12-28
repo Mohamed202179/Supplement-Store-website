@@ -13,7 +13,18 @@ export default function ContactForm({ lang, whatsapp, email }: { lang: Lang; wha
   const tr = useTr();
   const ar = lang === "ar";
   const [opened, setOpened] = useState(false);
+  const [blockedHref, setBlockedHref] = useState("");
+  const [error, setError] = useState("");
   const wa = waLink(whatsapp);
+  const mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email ?? "").trim()) ? String(email).trim() : "";
+
+  if (!wa && !mail) {
+    return (
+      <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 font-bold text-amber-900">
+        {ar ? "بيانات التواصل لسه مش متسجلة على الموقع دلوقتي." : "Contact details are not set up on the site yet."}
+      </p>
+    );
+  }
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -21,27 +32,59 @@ export default function ContactForm({ lang, whatsapp, email }: { lang: Lang; wha
     const name = String(f.get("name") ?? "").trim();
     const contact = String(f.get("contact") ?? "").trim();
     const message = String(f.get("message") ?? "").trim();
+    if (!name || !contact || !message) {
+      setOpened(false);
+      setBlockedHref("");
+      setError(ar ? "كمّل الاسم ووسيلة التواصل والرسالة." : "Fill in your name, contact details, and message.");
+      return;
+    }
+    setError("");
     const text = ar
       ? `أهلاً، أنا ${name}.\nوسيلة التواصل: ${contact}\nرسالتي: ${message}`
       : `Hi, I'm ${name}.\nContact: ${contact}\nMessage: ${message}`;
-    const href = wa ? waLink(whatsapp, text) : email ? `mailto:${email}?subject=${encodeURIComponent(ar ? "رسالة من الموقع" : "Website message")}&body=${encodeURIComponent(text)}` : "";
-    if (!href) return;
-    window.open(href, "_blank", "noopener,noreferrer");
+    const href = wa ? waLink(whatsapp, text) : `mailto:${mail}?subject=${encodeURIComponent(ar ? "رسالة من الموقع" : "Website message")}&body=${encodeURIComponent(text)}`;
+    const win = window.open(href, "_blank", "noopener,noreferrer");
+    if (!win) {
+      // حاجب النوافذ منع الفتح: ما نقولش «شكرًا» على حاجة ما اتفتحتش،
+      // وبندي العميل رابط مباشر يدوسه بنفسه.
+      setOpened(false);
+      setBlockedHref(href);
+      return;
+    }
+    setBlockedHref("");
     setOpened(true);
   };
 
   return (
-    <form className="grid gap-3" onSubmit={submit}>
-      <input required name="name" autoComplete="name" aria-label={tr("contactFormName", lang)} className="input" placeholder={tr("contactFormName", lang)} />
+    <form className="grid gap-3" onSubmit={submit} onChange={() => { setOpened(false); setBlockedHref(""); setError(""); }}>
+      <label className="block">
+        <span className="mb-1 block text-sm font-bold">{tr("contactFormName", lang)}</span>
+        <input required name="name" autoComplete="name" className="input" placeholder={tr("contactFormName", lang)} />
+      </label>
       {/* إيميل أو موبايل: نص حر مش type=email عشان رقم الموبايل يعدي. */}
-      <input required name="contact" autoComplete="email" aria-label={tr("contactFormEmail", lang)} className="input" dir="ltr" placeholder={tr("contactFormEmail", lang)} />
-      <textarea required name="message" aria-label={tr("contactFormMessage", lang)} rows={5} className="input" placeholder={tr("contactFormMessage", lang)} />
+      <label className="block">
+        <span className="mb-1 block text-sm font-bold">{tr("contactFormEmail", lang)}</span>
+        <input required name="contact" className="input" dir="ltr" placeholder={tr("contactFormEmail", lang)} />
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-sm font-bold">{tr("contactFormMessage", lang)}</span>
+        <textarea required name="message" maxLength={1000} rows={5} className="input" placeholder={tr("contactFormMessage", lang)} />
+      </label>
       <button className="btn btn-primary">{wa ? tr("contactFormSend", lang) : (ar ? "إرسال بالإيميل" : "Send by email")}</button>
       <p className="text-xs text-neutral-500">
         {wa
           ? (ar ? "هيفتح واتساب على رقم المتجر ورسالتك جاهزة — دوس إرسال هناك." : "Opens WhatsApp to the store number with your message ready — press send there.")
           : (ar ? "هيفتح الإيميل ورسالتك جاهزة — دوس إرسال هناك." : "Opens your email with the message ready — press send there.")}
       </p>
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-4 font-bold text-red-700">{error}</p>}
+      {blockedHref && (
+        <p role="alert" className="rounded-xl bg-amber-50 p-4 font-bold text-amber-900">
+          {ar ? "المتصفح منع فتح النافذة. " : "Your browser blocked the new window. "}
+          <a href={blockedHref} target="_blank" rel="noopener noreferrer" className="underline">
+            {wa ? (ar ? "افتح واتساب من هنا" : "Open WhatsApp here") : (ar ? "افتح الإيميل من هنا" : "Open your email here")}
+          </a>
+        </p>
+      )}
       {opened && <p role="status" className="rounded-xl bg-brand-50 p-4 font-bold text-brand-700">{tr("contactFormThanks", lang)}</p>}
     </form>
   );

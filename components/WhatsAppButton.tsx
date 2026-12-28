@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import { waLink } from "@/lib/whatsapp";
 export default function WhatsAppButton({ number, lang = "ar" }: { number: string; lang?: string }) {
+  if (!waLink(number)) return null;
   return (
     // على الديسكتوب الزرار في جهة البداية (عكس سهم «عرض الكل» اللي في جهة
     // النهاية) وبمسافة آمنة من الحافة والأسفل، فما يغطيش السهم ولا ركن

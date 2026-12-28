@@ -221,7 +221,13 @@ export async function checkCoupon(code: string, subtotal: number): Promise<{ cod
   });
   const j: any = await r.json().catch(() => null);
   if (!r.ok || !j) throw new Error(j?.message || "الكوبون غير صحيح");
-  return { code: String(j.code ?? code), discount: Number(j.discount ?? 0) };
+  // رد شاذ (خصم سالب/NaN/أكبر من المجموع) ما يتعرضش خصمًا غريبًا على
+  // العميل؛ بيترفض كخطأ كوبون عادي والسيرفر بيحسب النهائي عند الطلب.
+  const discount = Number(j.discount ?? 0);
+  if (!Number.isFinite(discount) || discount < 0 || discount > Math.max(0, subtotal)) {
+    throw new Error("الكوبون غير صحيح");
+  }
+  return { code: String(j.code ?? code), discount };
 }
 
 // هل فيه باكدجات منشورة؟ بيتسأل عنه الهيدر عشان لينك «الباكدجات» مايظهرش لصفحة فاضية.

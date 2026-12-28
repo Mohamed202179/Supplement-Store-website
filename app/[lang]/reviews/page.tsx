@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getSiteContent } from "@/lib/site";
 import { isLang } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
-import { t } from "@/lib/format";
+import { num, t } from "@/lib/format";
 import { shareMeta } from "@/lib/seo";
 
 // صفحة «كل الآراء»: نفس كروت قسم «آراء حقيقية» بس كلها.
@@ -14,7 +14,8 @@ export async function generateMetadata({ params }: { params: { lang: string } })
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
   const site = await getSiteContent();
   const title = lang === "ar" ? "آراء العملاء" : "Customer reviews";
-  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, t(site.tagline, lang), "reviews");
+  const desc = lang === "ar" ? "آراء حقيقية من عملاء ديلي دوز اللي اشتروا من المتجر." : "Real reviews from Daily Dose customers who bought from the store.";
+  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, "reviews");
 }
 
 export default async function ReviewsPage({ params }: { params: { lang: string } }) {
@@ -42,7 +43,7 @@ export default async function ReviewsPage({ params }: { params: { lang: string }
           <div className="dd-rev-grid">
             {reviews.map((r) => (
               <article key={r.id} className="dd-rev-card">
-                <span className="dd-rev-stars" aria-label={ar ? `${r.rating} من 5` : `${r.rating} out of 5`}>{"★".repeat(r.rating)}</span>
+                <span className="dd-rev-stars" role="img" aria-label={ar ? `${num(r.rating, lang)} من ${num(5, lang)}` : `${r.rating} out of 5`}><span aria-hidden="true">{"★".repeat(r.rating)}</span></span>
                 <p>{r.text}</p>
                 <footer>
                   <strong>{r.name}</strong>{r.city ? <> · {r.city}</> : null}

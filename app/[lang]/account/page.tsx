@@ -3,18 +3,25 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { LogOut, Package, User, AlertCircle, Check } from "lucide-react";
-import { money } from "@/lib/format";
+import { money, num } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
 import { GOVERNORATES, PAYMENT_LABEL, STATE_LABEL, type PaymentMethod } from "@/lib/orders";
-import { useStoreSettings } from "@/components/SettingsProvider";
 import {
   signIn, signUp, signOut, sendReset, resendConfirmation, loadProfile, saveProfile, loadMyOrders,
-  validSession, setPassword as saveNewPassword, takeHashSession, loadAuthUser, type CustomerProfile, type CustomerOrder,
+  validSession, setPassword as saveNewPassword, takeHashSession, loadAuthUser, loadCustomer, type CustomerProfile, type CustomerOrder,
 } from "@/lib/customer";
 
 
 // حقل بعنوان ظاهر فوقه زي صفحة الدفع، مش placeholder بس بيختفي أول ما العميل يكتب.
+const cleanPhone = (v: string) => {
+  const raw = String(v ?? "")
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[^0-9+]/g, "");
+  return raw.startsWith("+") ? "+" + raw.slice(1).replace(/\+/g, "") : raw.replace(/\+/g, "");
+};
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
@@ -44,7 +51,9 @@ export default function AccountPage() {
   // الإيميل اتأكد؟ كود عرض الترحيب ما يظهرش غير بعد التأكيد.
   const [confirmed, setConfirmed] = useState(false);
   const [copied, setCopied] = useState(false);
-  const { offer } = useStoreSettings();
+  // الكود نفسه ما بيجيش في payload الصفحة: بييجي من /api/offer بعد تأكيد
+  // الإيميل بس، وبيفضل فاضي لأي زائر أو حساب غير مؤكد.
+  const [offerCode, setOfferCode] = useState("");
   const [profileReady, setProfileReady] = useState(true);
   const [ordersUnavailable, setOrdersUnavailable] = useState(false);
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
@@ -80,26 +89,39 @@ export default function AccountPage() {
   }, []);
 
   async function refresh() {
-    try {
-      // بيانات الحساب من Supabase Auth بتشتغل دايمًا، وجدول بيانات العملاء لو موجود بيغلبها.
-      const p = await loadProfile();
-      const u = await loadAuthUser();
-      setEmailShown(p?.email || u?.email || "");
-      setConfirmed(Boolean(u?.confirmed));
-      setForm({
-        full_name: p?.full_name || u?.full_name || "",
-        phone: p?.phone || u?.phone || "",
-        governorate: p?.governorate || "",
-        city: p?.city || "",
-        address: p?.address || "",
-      });
-      setProfileReady(Boolean(p));
-      const r = await loadMyOrders();
-      setOrders(r.orders);
-      setOrdersUnavailable(r.unavailable);
-    } catch (e: any) {
-      setError(String(e?.message || ""));
+    // كل مصدر لوحده: فشل البروفايل ما يوقفش بيانات الحساب ولا الطلبات.
+    const [pRes, uRes, oRes] = await Promise.allSettled([loadProfile(), loadAuthUser(), loadMyOrders()]);
+    const p = pRes.status === "fulfilled" ? pRes.value : null;
+    const u = uRes.status === "fulfilled" ? uRes.value : null;
+    setEmailShown(p?.email || u?.email || "");
+    setConfirmed(Boolean(u?.confirmed));
+    if (u?.confirmed) {
+      const s = loadCustomer();
+      if (s?.access_token) {
+        try {
+          const r = await fetch("/api/offer/", { method: "POST", headers: { Authorization: `Bearer ${s.access_token}` } });
+          const j = await r.json().catch(() => null);
+          if (j?.ok && typeof j.code === "string") setOfferCode(j.code);
+        } catch { /* الكود ما يظهرش لو الطلب فشل، وباقي الحساب شغال */ }
+      }
+    } else setOfferCode("");
+    setForm({
+      full_name: p?.full_name || u?.full_name || "",
+      phone: cleanPhone(p?.phone || u?.phone || ""),
+      governorate: GOVERNORATES.find((g) => g.ar === p?.governorate || g.en.toLowerCase() === String(p?.governorate ?? "").trim().toLowerCase())?.ar || "",
+      city: p?.city || "",
+      address: p?.address || "",
+    });
+    setProfileReady(Boolean(p));
+    if (oRes.status === "fulfilled") {
+      setOrders(oRes.value.orders);
+      setOrdersUnavailable(oRes.value.unavailable);
+    } else {
+      setOrders([]);
+      setOrdersUnavailable(true);
     }
+    const failed = [pRes, uRes, oRes].find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
+    if (failed) setError(String(failed.reason?.message || ""));
   }
 
   async function doLogin(e: React.FormEvent) {
@@ -115,9 +137,12 @@ export default function AccountPage() {
 
   async function doSignup(e: React.FormEvent) {
     e.preventDefault();
-    setError(""); setNote(""); setBusy(true);
+    setError(""); setNote("");
+    if (fullName.trim().length < 3) { setError(ar ? "اكتب الاسم بالكامل." : "Enter your full name."); return; }
+    if (!/^(\+?20)?0?1[0125][0-9]{8}$/.test(cleanPhone(phone))) { setError(ar ? "اكتب رقم موبايل مصري صحيح." : "Enter a valid Egyptian mobile number."); return; }
+    setBusy(true);
     try {
-      const r = await signUp(email, password, fullName, phone, ar, lang);
+      const r = await signUp(email, password, fullName.trim(), cleanPhone(phone), ar, lang);
       if (r.needsConfirm) {
         setConfirmEmail(email.trim());
         setTab("login");
@@ -130,7 +155,10 @@ export default function AccountPage() {
   }
 
   async function doForgot() {
-    setError(""); setNote(""); setBusy(true);
+    if (busy) return;
+    setError(""); setNote("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError(ar ? "اكتب إيميلك الأول عشان نبعت رابط إعادة التعيين." : "Enter your email first so we can send the reset link."); return; }
+    setBusy(true);
     try {
       await sendReset(email, ar, lang);
       setNote(ar ? "لو الإيميل ده متسجل، هيوصلك رابط لإعادة تعيين الباسورد." : "If that email is registered, a reset link is on its way.");
@@ -154,7 +182,14 @@ export default function AccountPage() {
 
   // نسخ كود عرض الترحيب (نفس زرار النسخ اللي في النافذة).
   async function copyOffer() {
-    try { await navigator.clipboard.writeText(offer.code); setCopied(true); } catch { setCopied(false); }
+    try {
+      await navigator.clipboard.writeText(offerCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+      setError(ar ? "مش قادرين ننسخ الكود، انسخه بإيدك من فوق." : "Could not copy the code — copy it manually above.");
+    }
   }
 
   async function doLogout() {
@@ -162,7 +197,7 @@ export default function AccountPage() {
     setSignedIn(false); setOrders(null); setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" }); setEmailShown("");
     // الخروج ما يسيبش بيانات الدخول في النموذج (جهاز مشترك): الباسورد
     // والإيميل والحالات المؤقتة بتتصفّر مع الخروج.
-    setEmail(""); setPassword(""); setConfirmed(false); setCopied(false); setNote(""); setError(""); setSaved(false);
+    setEmail(""); setPassword(""); setConfirmed(false); setOfferCode(""); setCopied(false); setNote(""); setError(""); setSaved(false);
   }
 
   async function doSave(e: React.FormEvent) {
@@ -173,7 +208,7 @@ export default function AccountPage() {
       if (r.unavailable) {
         // الحفظ محتاج ملف 11، فبنقول للعميل بوضوح بدل ما نعمل ولا حاجة.
         setProfileReady(false);
-        setNote(ar ? "الحفظ هيتفعّل بعد تحديث قاعدة البيانات. البيانات اللي كتبتها محفوظة على الجهاز لحد ساعتها." : "Saving turns on after the database update. What you typed stays on this device until then.");
+        setNote(ar ? "الحفظ هيتفعّل بعد تحديث قاعدة البيانات. البيانات اللي كتبتها مش هتتحفظ لحد ساعتها، فخليك فاكرها أو اكتبها عند الطلب." : "Saving turns on after the database update. What you typed will not be saved until then, so keep it handy or enter it at checkout.");
       } else {
         setProfileReady(true);
         setSaved(true);
@@ -190,7 +225,7 @@ export default function AccountPage() {
     finally { setBusy(false); }
   }
 
-  if (!ready) return <div className="container-x py-24 text-center text-neutral-500">…</div>;
+  if (!ready) return <div role="status" aria-busy="true" className="container-x py-24 text-center text-neutral-500">{ar ? "جاري التحميل…" : "Loading…"}</div>;
 
   if (recovery) {
     return (
@@ -215,8 +250,8 @@ export default function AccountPage() {
         <div className="mx-auto max-w-md">
           <h1 className="mb-6 text-3xl font-black">{ar ? "حسابي" : "My account"}</h1>
           <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-neutral-100 p-1 text-sm font-bold">
-            <button type="button" className={`rounded-lg py-2 ${tab === "login" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("login"); setError(""); }}>{ar ? "دخول" : "Sign in"}</button>
-            <button type="button" className={`rounded-lg py-2 ${tab === "signup" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("signup"); setError(""); }}>{ar ? "حساب جديد" : "Create account"}</button>
+            <button type="button" aria-pressed={tab === "login"} className={`rounded-lg py-2 ${tab === "login" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("login"); setError(""); }}>{ar ? "دخول" : "Sign in"}</button>
+            <button type="button" aria-pressed={tab === "signup"} className={`rounded-lg py-2 ${tab === "signup" ? "bg-white shadow" : "text-neutral-500"}`} onClick={() => { setTab("signup"); setError(""); }}>{ar ? "حساب جديد" : "Create account"}</button>
           </div>
 
           {confirmEmail ? (
@@ -243,12 +278,12 @@ export default function AccountPage() {
               {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
               {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
               <button className="btn btn-primary w-full" disabled={busy}>{busy ? "…" : (ar ? "دخول" : "Sign in")}</button>
-              <button type="button" className="w-full text-sm text-brand-600 underline" onClick={doForgot}>{ar ? "نسيت الباسورد؟" : "Forgot password?"}</button>
+              <button type="button" disabled={busy} className="w-full text-sm text-brand-600 underline disabled:opacity-50" onClick={doForgot}>{ar ? "نسيت الباسورد؟" : "Forgot password?"}</button>
             </form>
           ) : (
             <form className="space-y-3" onSubmit={doSignup}>
               <Field label={ar ? "الاسم بالكامل" : "Full name"}><input required minLength={3} name="name" autoComplete="name" className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></Field>
-              <Field label={ar ? "رقم الموبايل" : "Mobile number"}><input required name="phone" autoComplete="tel" inputMode="tel" className="input" type="tel" dir="ltr" minLength={10} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></Field>
+              <Field label={ar ? "رقم الموبايل" : "Mobile number"}><input required name="phone" autoComplete="tel" inputMode="tel" className="input" type="tel" dir="ltr" minLength={10} value={phone} onChange={(e) => setPhone(cleanPhone(e.target.value))} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></Field>
               <Field label={ar ? "الإيميل" : "Email"}><input required name="email" autoComplete="email" className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} /></Field>
               <Field label={ar ? "الباسورد" : "Password"}><input required minLength={6} name="password" autoComplete="new-password" className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} /></Field>
               {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
@@ -272,19 +307,19 @@ export default function AccountPage() {
       </div>
 
       {/* كود عرض الترحيب: بيظهر بعد ما الإيميل يتأكد بس، ويفضل هنا في الحساب بعد كده. */}
-      {confirmed && offer.code ? (
+      {confirmed && offerCode ? (
         <div className="mb-6 rounded-xl border border-neutral-200 bg-white p-4 text-center">
           <p className="font-bold text-brand-700">{ar ? "خصم الترحيب بتاعك" : "Your welcome discount"}</p>
           <p className="mt-1 text-sm text-neutral-600">{ar ? "استخدم الكود في أول طلب." : "Use the code on your first order."}</p>
           <div className="dd-offer-coupon">
-            <bdi dir="ltr">{offer.code}</bdi>
-            <button type="button" className="dd-offer-copy" onClick={copyOffer}>{copied ? (ar ? "اتنسخ" : "Copied") : (ar ? "انسخ الكود" : "Copy code")}</button>
+            <bdi dir="ltr">{offerCode}</bdi>
+            <button type="button" aria-live="polite" className="dd-offer-copy" onClick={copyOffer}>{copied ? (ar ? "اتنسخ" : "Copied") : (ar ? "انسخ الكود" : "Copy code")}</button>
           </div>
         </div>
       ) : null}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-        <form className="space-y-3 rounded-xl border bg-white p-5" onSubmit={doSave}>
+        <form className="space-y-3 rounded-xl border bg-white p-5" onSubmit={doSave} onChange={() => setSaved(false)}>
           <p className="flex items-center gap-2 font-bold"><User size={16} />{ar ? "بياناتي" : "My details"}</p>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "الإيميل" : "Email"}</span>
@@ -292,39 +327,39 @@ export default function AccountPage() {
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "الاسم بالكامل" : "Full name"}</span>
-            <input required minLength={3} className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
+            <input required minLength={3} name="name" autoComplete="name" className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "رقم الموبايل" : "Mobile number"}</span>
-            <input required minLength={10} className="input" type="tel" dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
+            <input required minLength={10} name="phone" autoComplete="tel" inputMode="tel" className="input" type="tel" dir="ltr" value={form.phone} onChange={(e) => setForm({ ...form, phone: cleanPhone(e.target.value) })} placeholder={ar ? "رقم الموبايل" : "Mobile number"} />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "المحافظة" : "Governorate"}</span>
-            <select className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
+            <select name="governorate" autoComplete="address-level1" className="input" value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value })}>
               <option value="">{ar ? "اختار المحافظة" : "Governorate"}</option>
               {GOVERNORATES.map((g) => <option key={g.en} value={g.ar}>{ar ? g.ar : g.en}</option>)}
             </select>
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "المدينة / المنطقة" : "City / area"}</span>
-            <input className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
+            <input name="city" autoComplete="address-level2" className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "العنوان بالتفصيل" : "Street address"}</span>
-            <input className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
+            <input name="address" autoComplete="street-address" className="input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
           </label>
-          {!profileReady && <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{ar ? "حفظ البيانات هيتفعّل بعد تحديث قاعدة البيانات. لحد ساعتها بياناتك بتفضل على الجهاز، وتقدر تطلب عادي." : "Saving turns on after the database update. Until then your details stay on this device, and you can still order."}</div>}
+          {!profileReady && <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{ar ? "حفظ البيانات هيتفعّل بعد تحديث قاعدة البيانات. لحد ساعتها اللي تكتبه هنا مش هيتحفظ، وتقدر تطلب عادي." : "Saving turns on after the database update. Until then what you type here will not be saved, and you can still order."}</div>}
           {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
           {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
           <div className="flex items-center gap-3">
             <button className="btn btn-primary" disabled={busy}>{busy ? "…" : (ar ? "حفظ" : "Save")}</button>
-            {saved && <span className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
+            {saved && <span role="status" className="flex items-center gap-1 text-sm font-bold text-green-700"><Check size={16} />{ar ? "اتحفظ" : "Saved"}</span>}
           </div>
         </form>
 
         <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5 text-sm">
           <p className="flex items-center gap-2 font-bold"><Package size={16} />{ar ? "طلباتي" : "My orders"}</p>
-          {orders === null ? <p className="text-neutral-500">…</p> : orders.length === 0 ? (
+          {orders === null ? <p role="status" aria-busy="true" className="text-neutral-500">{ar ? "جاري تحميل طلباتك…" : "Loading your orders…"}</p> : orders.length === 0 ? (
             <p className="text-neutral-500">{ordersUnavailable ? (ar ? "طلباتك هتظهر هنا بعد تحديث قاعدة البيانات." : "Your orders appear here after the database update.") : (ar ? "لسه مفيش طلبات." : "No orders yet.")}</p>
           ) : (
             <ul className="divide-y">
@@ -334,9 +369,9 @@ export default function AccountPage() {
                     <b>#{o.invoice_number ?? "—"}</b>
                     <b>{money(o.total, lang)}</b>
                   </div>
-                  <p className="text-xs text-neutral-500">{new Date(o.created_at).toLocaleDateString(ar ? "ar-EG" : "en-GB")} · {STATE_LABEL[o.state as keyof typeof STATE_LABEL]?.[lang] ?? o.state}</p>
+                  <p className="text-xs text-neutral-500">{Number.isNaN(Date.parse(o.created_at)) ? "" : `${new Date(o.created_at).toLocaleDateString(ar ? "ar-EG" : "en-GB")} · `}{STATE_LABEL[o.state as keyof typeof STATE_LABEL]?.[lang] ?? o.state}</p>
                   <p className="text-xs text-neutral-500">{PAYMENT_LABEL[o.payment_method as PaymentMethod]?.[lang] ?? o.payment_method}</p>
-                  {o.items?.length ? <p className="mt-1 text-xs text-neutral-600">{o.items.map((i) => `${i.name} × ${i.qty}`).join(" · ")}</p> : null}
+                  {o.items?.length ? <p className="mt-1 text-xs text-neutral-600">{o.items.map((i) => `${i.name} × ${num(i.qty, lang)}`).join(" · ")}</p> : null}
                 </li>
               ))}
             </ul>

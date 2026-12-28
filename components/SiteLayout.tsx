@@ -59,10 +59,11 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
   }));
   // الشريط المتحرك: النص اللي المالك كتبه، وأرقامه ({free} / {flat}) بتتحسب من الإعدادات
   // وقت العرض، فمش ممكن النص يفضل على رقم قديم. لو مفيش نص مكتوب، الافتراضي من lib/i18n.
-  const announceSet = Boolean(site.announce.ar.trim() || site.announce.en.trim());
+  // شريط الإعلان لكل لغة لوحدها: لغة مكتوبة ولغة فاضية ما تسيبش الشريط
+  // فراغًا متحركًا في اللغة الفاضية.
   const announce = {
-    ar: fixFreeShippingWording(fixPaymentWording(fillShippingNumbers(announceSet ? site.announce.ar : tr("announce", "ar"), site, "ar"), "ar"), "ar"),
-    en: fixFreeShippingWording(fixPaymentWording(fillShippingNumbers(announceSet ? site.announce.en : tr("announce", "en"), site, "en"), "en"), "en"),
+    ar: fixFreeShippingWording(fixPaymentWording(fillShippingNumbers(site.announce.ar.trim() ? site.announce.ar : tr("announce", "ar"), site, "ar"), "ar"), "ar"),
+    en: fixFreeShippingWording(fixPaymentWording(fillShippingNumbers(site.announce.en.trim() ? site.announce.en : tr("announce", "en"), site, "en"), "en"), "en"),
   };
   // What the owner set in the admin overrides the build-time brand; anything he left empty keeps the default.
   const brandView: StoreBrand = {
@@ -105,7 +106,7 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
         <CatalogProvider products={items} categories={cats}>
         <TextProvider texts={site.texts}>
         <AdminModeProvider forceCustomer={preview}>
-        <SettingsProvider value={{ shipping: site.freeFrom > 0 ? { shippingFlat: site.shippingFlat, freeFrom: site.freeFrom } : null, instapay: site.instapay, vodafoneCash: site.vodafoneCash, whatsapp: site.whatsapp, pay: site.pay, guestCheckout: site.guestCheckout, offer: { code: site.offer.code, percent: site.offer.percent } }}>
+        <SettingsProvider value={{ shipping: site.freeFrom > 0 ? { shippingFlat: site.shippingFlat, freeFrom: site.freeFrom } : null, instapay: site.instapay, vodafoneCash: site.vodafoneCash, whatsapp: site.whatsapp, pay: site.pay, guestCheckout: site.guestCheckout, offer: { code: "", percent: site.offer.percent } }}>
         <Shell
           lang={lang}
           brand={brandView}

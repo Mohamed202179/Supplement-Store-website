@@ -36,6 +36,7 @@ const ok = (v: unknown) => typeof v === "string" && (/^https?:\/\/\S+$/i.test(v.
 // يحفظ أول تعديل من الأدمن. الصور القديمة نفسها ما اتلمستش في التخزين.
 export function parseBrandLogos(raw?: string): string[] {
   if (raw === undefined || raw === null) return DEFAULT_BRAND_LOGOS;
+  if (!raw.trim()) return []; // محفوظة فاضية = المالك شال الشريط قصدًا
   try {
     const v = JSON.parse(raw);
     if (Array.isArray(v)) return v.filter(ok).map((s: string) => s.trim());

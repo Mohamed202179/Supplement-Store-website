@@ -10,9 +10,10 @@ import ProductCard from "@/components/ProductCard";
 import { store } from "@/lib/data";
 import { isLang, makeTr, goals as G } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
-import { t, num, arDigitsText } from "@/lib/format";
+import { t, num, arDigitsText, arContentUnits } from "@/lib/format";
 import type { Metadata } from "next";
 import { clip, shareMeta, SITE_URL } from "@/lib/seo";
+import { shareImage } from "@/lib/images";
 import type { Lang } from "@/lib/types";
 import { nameStartsWithBrand, pickVariant } from "@/lib/variantPick";
 
@@ -27,11 +28,11 @@ export const revalidate = 5;
 export async function generateMetadata({ params }: { params: { lang: string; slug: string } }): Promise<Metadata> {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
   const p = await store.getProduct(params.slug);
-  if (!p) return {};
+  if (!p) return { title: lang === "ar" ? "المنتج مش موجود | ديلي دوز" : "Product not found | Daily Dose", robots: { index: false, follow: false } };
   const site = await getSiteContent();
   const name = t(p.name, lang);
-  const desc = clip(t(p.description, lang) || `${name}${p.brand ? ` — ${p.brand}` : ""} | ${t(site.storeName, lang)}`);
-  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `products/${p.slug}`, p.image || p.images?.[0]);
+  const desc = clip(arDigitsText(arContentUnits(t(p.description, lang), lang), lang) || `${name}${p.brand ? ` — ${p.brand}` : ""} | ${t(site.storeName, lang)}`);
+  return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `products/${p.slug}`, p.image || p.images?.[0], "product");
 }
 
 export default async function ProductPage({ params }: { params: { lang: string; slug: string } }) {
@@ -78,9 +79,9 @@ export default async function ProductPage({ params }: { params: { lang: string; 
     "@type": "Product",
     name: t(p.name, lang),
     ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
-    ...(t(p.description, lang) ? { description: clip(t(p.description, lang), 500) } : {}),
-    ...(p.image || p.images?.length ? { image: p.images?.length ? p.images : [p.image] } : {}),
-    offers: inStock && highPrice > lowPrice
+    ...(t(p.description, lang) ? { description: clip(arDigitsText(arContentUnits(t(p.description, lang), lang), lang), 500) } : {}),
+    ...(p.image || p.images?.length ? { image: (p.images?.length ? p.images : [p.image]).map((u) => shareImage(u)) } : {}),
+    ...(Number.isFinite(lowPrice) && lowPrice > 0 ? { offers: inStock && highPrice > lowPrice
       ? {
           "@type": "AggregateOffer",
           priceCurrency: "EGP",
@@ -96,12 +97,13 @@ export default async function ProductPage({ params }: { params: { lang: string; 
           price: lowPrice,
           availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
           url: productUrl,
-        },
+        } } : {}),
     // No aggregateRating until real recorded reviews exist for the product.
     ...(p.reviews > 0 && p.rating > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviews } } : {}),
   };
   return (
     <div className="container-x py-6">
+      <meta property="og:type" content="product" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <p className="dd-crumb mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
       <VariantPick p={p}>
@@ -117,7 +119,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
             <h1 className="dd-ptitle mt-1 text-3xl font-black">{t(p.name, lang)}</h1>
             {p.reviews > 0 && p.rating > 0 && <div className="mt-2 flex items-center gap-2 text-sm text-neutral-600"><Star size={16} className="fill-amber-400 text-amber-400" /><b>{num(p.rating, lang)}</b> ({num(p.reviews, lang)} {tr("reviews", lang)})</div>}
           </div>
-          {t(p.description, lang) && <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(t(p.description, lang), lang)}</p>}
+          {t(p.description, lang) && <p className="whitespace-pre-line leading-7 text-neutral-700">{arDigitsText(arContentUnits(t(p.description, lang), lang), lang)}</p>}
           <AddToCart p={p} lang={lang} />
           <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
             <div className="rounded-lg bg-neutral-50 p-3"><ShieldCheck className="mx-auto mb-1 text-brand-600" />{tr("trust1", lang)}</div>
@@ -132,7 +134,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
           <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("benefits", lang)}</h2>
             <ul className="space-y-2">{benefits.map((b, i) => <li key={i} className="flex items-start gap-2"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-600" />{b}</li>)}</ul></section>
         )}
-        <ProductFacts p={p} lang={lang} category={cat ? t(cat.name, lang) : tr("uncategorized", lang)} labels={{ title: tr("facts", lang), size: tr("size", lang), servings: tr("factServings", lang),
+        <ProductFacts p={p} lang={lang} category={cat ? t(cat.name, lang) : ""} labels={{ title: tr("facts", lang), size: tr("size", lang), servings: tr("factServings", lang),
           serving: tr("factServing", lang), protein: tr("factProtein", lang), brand: tr("factBrand", lang),
           category: tr("factCategory", lang) }} />
       </div>
@@ -161,10 +163,12 @@ export default async function ProductPage({ params }: { params: { lang: string; 
           <p className="whitespace-pre-line leading-7 text-neutral-800">{arDigitsText(t(p.warnings, lang), lang)}</p>
         </section>
       )}
-      <section className="mt-12">
-        <h2 className="h-section mb-5">{tr("related", lang)}</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{rel.map((r) => <ProductCard key={r.id} p={r} lang={lang} texts={site.texts} />)}</div>
-      </section>
+      {rel.length > 0 && (
+        <section className="mt-12">
+          <h2 className="h-section mb-5">{tr("related", lang)}</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{rel.map((r) => <ProductCard key={r.id} p={r} lang={lang} texts={site.texts} />)}</div>
+        </section>
+      )}
     </div>
   );
 }

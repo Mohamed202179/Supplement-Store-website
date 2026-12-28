@@ -12,14 +12,15 @@ import VariantImg from "./VariantImg";
 
 const SEEN = "dd-offer-seen";
 
-export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "en"; code: string; percent: number; image?: string }) {
+// الكود نفسه ما بيتبعتش للمتصفح خالص: النافذة بتعرف بس إن فيه عرض شغال
+// ونسبته، والكود بيظهر في الحساب بعد تأكيد الإيميل من /api/offer.
+export default function DdOffer({ lang, percent, image }: { lang: "ar" | "en"; percent: number; image?: string }) {
   const ar = lang === "ar";
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!code) return;
     if (typeof window === "undefined") return;
     const p = window.location.pathname;
     if (/\/(cart|checkout|admin|account)(\/|$)/.test(p)) return;
@@ -28,7 +29,7 @@ export default function DdOffer({ lang, code, percent, image }: { lang: "ar" | "
     if (seen) return;
     const t = window.setTimeout(() => setOpen(true), 4000);
     return () => window.clearTimeout(t);
-  }, [code]);
+  }, []);
 
   // إغلاق بـ Escape، قفل سكرول الصفحة، تركيز أولي، وحبس Tab جوه الكارت
   useEffect(() => {

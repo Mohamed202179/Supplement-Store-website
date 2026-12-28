@@ -47,6 +47,7 @@ export type ResolvedLink = { key: string; href: string; label: string };
 // أي سكيمة تانية (javascript: مثلًا) بتترفض ويرجع الرابط للرئيسية.
 export function safeHref(raw: string): string {
   const href = String(raw ?? "").trim();
+  if (href.includes("\\")) return "/";
   if (href.startsWith("/") && !href.startsWith("//")) return href;
   if (/^(https?:\/\/|mailto:|tel:)/i.test(href)) return href;
   return "/";
@@ -57,7 +58,7 @@ export function resolveLinks(links: SiteLink[], lang: Lang, cats: Category[], te
   const out: ResolvedLink[] = [];
   for (const l of links) {
     const own = { ar: l.label_ar ?? "", en: l.label_en ?? "" };
-    const label = (own[lang] || "").trim();
+    const label = (own[lang] || own[lang === "ar" ? "en" : "ar"] || "").trim();
     const key = l.id || `${l.kind}-${l.sort}`;
     if (l.target_type === "all") {
       out.push({ key, href: `/${lang}/collections/all`, label: label || tr("all", lang, texts) });
@@ -67,7 +68,8 @@ export function resolveLinks(links: SiteLink[], lang: Lang, cats: Category[], te
     } else if (l.target_type === "category") {
       if (!/^[a-z0-9-]{1,64}$/i.test(l.target)) continue;
       const c = cats.find((x) => x.slug === l.target);
-      out.push({ key, href: `/${lang}/collections/${l.target}`, label: label || (c ? t(c.name, lang) : l.target) });
+      if (!c) continue; // قسم اتحذف: اللينك ما يفضلش معروض لصفحة ميتة
+      out.push({ key, href: `/${lang}/collections/${l.target}`, label: label || t(c.name, lang) });
     } else if (l.target_type === "page") {
       if (!LINKABLE_PAGES.some((p) => p.slug === l.target)) continue;
       const href = l.target ? `/${lang}/${l.target}` : `/${lang}`;

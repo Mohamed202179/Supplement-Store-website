@@ -14,6 +14,16 @@ module.exports = {
       { source: "/:lang(ar|en)/shop", destination: "/:lang/collections/all/", permanent: false },
       { source: "/:lang(ar|en)/collections", destination: "/:lang/collections/all/", permanent: false },
       { source: "/:lang(ar|en)/products", destination: "/:lang/collections/all/", permanent: false },
+      // متصفحات وأدوات كتيرة بتطلب /favicon.ico افتراضيًا: بيروح للأيقونة
+      // المعلنة بدل صفحة 404 كاملة.
+      { source: "/favicon.ico", destination: "/brand/dd-favicon.ico", permanent: false },
+      // مسارات معروفة بلا بادئة لغة (رابط مكتوب أو خارجي قديم) بتروح
+      // لنظيرها العربي بدل 404، زي /shop بالظبط. الـquery بيعدي.
+      ...["collections", "products", "bundles", "cart", "checkout", "account", "search", "about", "faq", "contact", "reviews", "admin"]
+        .map((p) => ({ source: `/${p}`, destination: `/ar/${p}/`, permanent: false })),
+      { source: "/collections/:slug", destination: "/ar/collections/:slug/", permanent: false },
+      { source: "/products/:slug", destination: "/ar/products/:slug/", permanent: false },
+      { source: "/bundles/:id", destination: "/ar/bundles/:id/", permanent: false },
     ];
   },
   async headers() {
