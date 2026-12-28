@@ -1,12 +1,21 @@
 // هيكل تحميل صفحة الباكدجات (force-dynamic): مؤشر فوري بدل سكون الصفحة
 // القديمة، بنفس روح هيكل القوائم — عنوان وكروت — فمفيش قفزة تخطيط.
-export default function Loading() {
+export default function Loading({ params }: { params?: { lang: string } }) {
+  // Next 14 ما بيمررش params لهيكل التحميل وقت prerender: وقتها النسختين
+  // موجودين وCSS بيخفي اللي مش بلغة الصفحة (display:none بره شجرة الإتاحة).
+  const ar = params?.lang !== "en";
   return (
     <div className="container-x py-6" aria-busy="true" aria-live="polite">
       {/* رسالة بلغة الصفحة بس: html lang بيحسم أي نسخة تظهر/تتقرا. */}
-      <style>{"html[lang='en'] .dd-load-ar{display:none}html[lang='ar'] .dd-load-en{display:none}"}</style>
-      <span className="sr-only dd-load-ar">جاري التحميل…</span>
-      <span className="sr-only dd-load-en" lang="en">Loading…</span>
+      {params ? (
+        <span className="sr-only">{ar ? "جاري التحميل…" : "Loading…"}</span>
+      ) : (
+        <>
+          <style>{"html[lang='en'] .dd-load-ar{display:none}html[lang='ar'] .dd-load-en{display:none}"}</style>
+          <span className="sr-only dd-load-ar">جاري التحميل…</span>
+          <span className="sr-only dd-load-en" lang="en">Loading…</span>
+        </>
+      )}
       <div aria-hidden="true">
         <div className="mb-6 h-9 w-52 animate-pulse rounded bg-neutral-100" />
         {/* كاروسيل هيكلي: كارت واحد 84vw/380px بارتفاع الكارت الفعلي الأدنى */}

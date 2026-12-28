@@ -1,11 +1,20 @@
 // هيكل تحميل صفحة الآراء (force-dynamic): مؤشر فوري بدل سكون الصفحة
 // القديمة، عنوان وكروت آراء بنفس تقسيمة الصفحة فمفيش قفزة تخطيط.
-export default function Loading() {
+export default function Loading({ params }: { params?: { lang: string } }) {
+  // Next 14 ما بيمررش params لهيكل التحميل وقت prerender: وقتها النسختين
+  // موجودين وCSS بيخفي اللي مش بلغة الصفحة (display:none بره شجرة الإتاحة).
+  const ar = params?.lang !== "en";
   return (
     <section className="dd-rev" aria-busy="true" aria-live="polite"><div className="dd-rev-in">
-      <style>{"html[lang='en'] .dd-load-ar{display:none}html[lang='ar'] .dd-load-en{display:none}"}</style>
-      <span className="sr-only dd-load-ar">جاري التحميل…</span>
-      <span className="sr-only dd-load-en" lang="en">Loading…</span>
+      {params ? (
+        <span className="sr-only">{ar ? "جاري التحميل…" : "Loading…"}</span>
+      ) : (
+        <>
+          <style>{"html[lang='en'] .dd-load-ar{display:none}html[lang='ar'] .dd-load-en{display:none}"}</style>
+          <span className="sr-only dd-load-ar">جاري التحميل…</span>
+          <span className="sr-only dd-load-en" lang="en">Loading…</span>
+        </>
+      )}
       <div aria-hidden="true">
         <div className="mb-3 h-9 w-64 animate-pulse rounded bg-neutral-100" />
         <div className="mb-8 h-4 w-80 max-w-full animate-pulse rounded bg-neutral-100" />

@@ -54,7 +54,9 @@
   /* واتساب بيختفي بس لما الدوك مرئي فعلًا جوه الشاشة (قياس في DdDock):
      قبل كده كان بيختفي لمجرد وجود الدوك في DOM، فلو الدوك وقع بره المرئي
      في standalone اختفى الاتنين معًا. */
-  html[data-dd-dock-visible="1"] body:has(.dd-dock) .wa-pulse { display: none; }
+  /* مخفي افتراضيًا طول ما الدوك موجود، وبيظهر بس لو القياس قال الدوك
+     بره المرئي فعلًا ("0") — من غير ومضة قبل أول قياس. */
+  html:not([data-dd-dock-visible="0"]) body:has(.dd-dock) .wa-pulse { display: none; }
   body:has(.dd-dock) footer { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
 }
 

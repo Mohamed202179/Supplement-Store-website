@@ -45,7 +45,6 @@ export default function ProductGallery({ p, images, variantImages, lang }: { p: 
               type="button"
               onClick={() => setPick(i)}
               aria-label={lang === "ar" ? `صورة ${num(i + 1, lang)}` : `Photo ${i + 1}`}
-              aria-current={i === shownIndex ? "true" : undefined}
               aria-pressed={i === shownIndex}
               className={`block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${i === shownIndex ? "ring-2 ring-brand-600" : "opacity-70 hover:opacity-100"}`}
             >

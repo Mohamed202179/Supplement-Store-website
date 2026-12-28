@@ -1,7 +1,7 @@
 import type { Lang, L10n } from "./types";
 // أي نص أو رقم جاي من كتالوج البراند ممكن يكون null (منتج من غير ماركة أو سعر في قاعدة البراند)،
 // فالعرض هنا بيتحمّل القيمة الناقصة بدل ما الصفحة تقع.
-export const t = (v: L10n | string | null | undefined, lang: Lang) => (typeof v === "string" ? v : (v?.[lang] ?? ""));
+export const t = (v: L10n | string | null | undefined, lang: Lang) => (typeof v === "string" ? v : (v?.[lang] || v?.[lang === "ar" ? "en" : "ar"] || ""));
 const safe = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? n : 0);
 export function money(n: number, lang: Lang) {
   const s = Math.round(safe(n)).toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
@@ -56,6 +56,8 @@ export function arContentUnits(s: string, lang: Lang): string {
     .replace(/([٠-٩0-9]+)\s*tablets?\b/gi, "$1 قرص")
     .replace(/\btablets\b/gi, "أقراص")
     .replace(/\btablet\b/gi, "قرص")
+    .replace(/([٠-٩0-9]+)\s*heaped scoops?\b/gi, "$1 سكوب ممتلئ")
+    .replace(/\bheaped scoops?\b/gi, "سكوب ممتلئ")
     .replace(/([٠-٩0-9]+)\s*scoops?\b/gi, "$1 سكوب")
     .replace(/\bscoops\b/gi, "سكوب")
     // وحدات وزن/حجم لاتينية بعد رقم في النص الحر («٤٩ g»/«٢٠٠ ml»):
@@ -70,7 +72,6 @@ export function arContentUnits(s: string, lang: Lang): string {
     .replace(/([٠-٩0-9]+)\s*softgels?\b/gi, "$1 كبسولة جيلاتينية")
     .replace(/\bsoftgels\b/gi, "كبسولات جيلاتينية")
     .replace(/\bsoftgel\b/gi, "كبسولة جيلاتينية")
-    .replace(/\bheaped scoops?\b/gi, "سكوب ممتلئ")
     .replace(/½\s*سكوب/g, "نص سكوب");
 }
 // طبقة توحيد عرض للنصوص القصيرة الجاية من إعدادات/محتوى محفوظ (شريط ثقة،

@@ -84,10 +84,13 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   const clearAll = () => push((p) => { ["stock", "brand", "goal", "min", "max"].forEach((k) => p.delete(k)); });
   const rm = (t: { k: string; v: string }) => push((p) => { if (t.k === "brand" || t.k === "goal") { const cur = p.getAll(t.k).filter((x) => x !== t.v); p.delete(t.k); cur.forEach((x) => p.append(t.k, x)); } else p.delete(t.k); });
 
+  // بحث صفر نتائج من الأصل (all=0): الفلاتر منحلّة (سعر ٠–٠ وماركة فاضية)
+  // فبتتخفى هي والترتيب؛ صفر بعد فلترة (all>0) اللوحة تفضل قابلة للتعديل.
+  const degenerate = all === 0;
   const panel = (
     <div className="space-y-6 text-sm">
       <div>
-        <h4 className="mb-2 font-extrabold">{tr("availability", lang)}</h4>
+        <h2 className="mb-2 text-sm font-extrabold">{tr("availability", lang)}</h2>
         {(["in", "out"] as const).map((v) => (
           <label key={v} className="flex cursor-pointer items-center gap-2 py-2">
             <input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={sp.get("stock") === v} onChange={() => push((p) => p.get("stock") === v ? p.delete("stock") : p.set("stock", v))} />
@@ -96,18 +99,18 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
         ))}
       </div>
       <div>
-        <h4 className="mb-2 font-extrabold">{tr("price", lang)}</h4>
+        <h2 className="mb-2 text-sm font-extrabold">{tr("price", lang)}</h2>
         <input type="range" dir="ltr" min={0} max={maxPrice} step={50} value={shownMax} aria-label={lang === "ar" ? "أقصى سعر" : "Maximum price"} aria-valuetext={money(shownMax, lang)} className="w-full accent-[var(--brand-600)]" onChange={(e) => setSlider(Number(e.target.value))} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSliderSoon} onBlur={commitSlider} />
         <div dir="ltr" className="flex justify-between gap-2 px-1 text-xs leading-5 text-neutral-500"><bdi dir={lang === "ar" ? "rtl" : "ltr"} className="shrink-0 whitespace-nowrap">{money(0, lang)}</bdi><bdi dir={lang === "ar" ? "rtl" : "ltr"} className="shrink-0 whitespace-nowrap">{money(shownMax, lang)}</bdi></div>
       </div>
       <div>
-        <h4 className="mb-2 font-extrabold">{tr("brandL", lang)}</h4>
+        <h2 className="mb-2 text-sm font-extrabold">{tr("brandL", lang)}</h2>
         {brands.map((b) => <label key={b} className="flex cursor-pointer items-center gap-2 py-2"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("brand").includes(b)} onChange={() => toggle("brand", b)} />{b}</label>)}
       </div>
       {/* قسم الهدف بيظهر بس لو فيه منتجات مربوطة بأهداف فعلًا، وإلا أي اختيار = صفر نتائج */}
       {(!availableGoals || availableGoals.length > 0) && (
       <div>
-        <h4 className="mb-2 font-extrabold">{tr("goal", lang)}</h4>
+        <h2 className="mb-2 text-sm font-extrabold">{tr("goal", lang)}</h2>
         {Object.entries(G).filter(([k]) => !availableGoals || availableGoals.includes(k)).map(([k, v]) => <label key={k} className="flex cursor-pointer items-center gap-2 py-2"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("goal").includes(k)} onChange={() => toggle("goal", k)} />{v[lang]}</label>)}
       </div>
       )}
@@ -117,17 +120,17 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <button className="btn btn-outline py-2 lg:hidden" aria-expanded={open} aria-controls="dd-filters-drawer" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>
+        {!degenerate && <button className="btn btn-outline py-2 lg:hidden" aria-expanded={open} aria-controls="dd-filters-drawer" onClick={() => setOpen(true)}><SlidersHorizontal size={16} />{tr("filter", lang)}</button>}
         {/* عدد المنتجات مش بيتعرض للعميل (طلب المالك 2026-12-28). سايبينه لقارئ الشاشة
             بس عشان التنبيه بالنتايج يفضل شغال، ومن غير أي مساحة في الصفحة. */}
         <p aria-live="polite" className="sr-only">{total === all ? `${num(all, lang)} ${tr("products", lang)}` : `${num(total, lang)} ${tr("of", lang)} ${num(all, lang)} ${tr("products", lang)}`}</p>
-        <label className="ms-auto flex items-center gap-2 text-sm">
+        {!degenerate && <label className="ms-auto flex items-center gap-2 text-sm">
           <span className="hidden sm:inline">{tr("sort", lang)}</span>
           <select aria-label={tr("sort", lang)} value={sort} onChange={(e) => push((p) => p.set("sort", e.target.value))} className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base font-semibold">
             {sp.get("q") && <option value="relevance">{lang === "ar" ? "الأكثر صلة" : "Relevance"}</option>}
             {SORTS.map(([v, k]) => <option key={v} value={v}>{tr(k, lang)}</option>)}
           </select>
-        </label>
+        </label>}
       </div>
       {tags.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -138,11 +141,11 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       {/* صفر نتائج: لوحة الفلاتر والزرار يفضلوا ظاهرين وقابلين للتعديل،
           بدل ما العميل يلاقي حالة فراغ بس وما يعرفش يعدّل السعر/الماركة.
           الماركات وأقصى سعر محسوبين من القائمة قبل الفلترة فمش فاضيين. */}
-      <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-      <aside className="hidden lg:block">{panel}</aside>
+      <div className={degenerate ? "" : "grid gap-8 lg:grid-cols-[240px_1fr]"}>
+      {!degenerate && <aside className="hidden lg:block">{panel}</aside>}
       <div>{children}</div>
       </div>
-      {open && (
+      {open && !degenerate && (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
           <div ref={drawerRef} id="dd-filters-drawer" role="dialog" aria-modal="true" aria-label={tr("filter", lang)} className="drawer absolute inset-y-0 start-0 w-80 max-w-[90%] overflow-y-auto bg-white p-5" style={{ ["--from" as string]: lang === "ar" ? "100%" : "-100%" }}>

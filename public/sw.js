@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261228-10";
+const VERSION = "dd-20261228-11";
 const PAGES = VERSION + "-pages";
 // كاش الصور والملفات ثابت الاسم عبر النسخ: مصغّرات التخزين محتواها مربوط
 // برقم ?v= في الرابط، فمسحها مع كل نشر كان بيخلي أول زيارة بعد النشر
@@ -13,9 +13,13 @@ const PAGES = VERSION + "-pages";
 // والملفات ذات البصمة بتتقلم بسقفها بدل الحذف الكامل (صفحة قديمة مفتوحة
 // ما تلاقيش الـchunks بتاعتها اتمسحت من تحتها).
 const FILES = "dd-files-v1";
+// كاش منفصل لملفات البناء/الخطوط: كاش واحد بسقف 300 كان بيخلط chunks
+// بصور منتجات، فتصفح ~130 منتج يطرد كود النسخة الحالية ويخلي صفحة
+// مكاشة أوفلاين واجهة ميتة بلا JS.
+const BUILD = "dd-build-v1";
 // سقوف مدخلات لكل كاش: تقليم FIFO (الأقدم الأول) عند كل كتابة، عشان الكاش
 // ما يكبرش لحد ما المتصفح يطرد أصل الموقع كله.
-const CAPS = { [PAGES]: 60, [FILES]: 300 };
+const CAPS = { [PAGES]: 60, [FILES]: 300, [BUILD]: 160 };
 const putCounts = {};
 
 async function putTrimmed(cacheName, req, res) {
@@ -49,7 +53,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     // نشيل كاش صفحات النسخ القديمة بس؛ كاش الملفات/الصور الثابت يفضل.
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== PAGES && k !== FILES).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k !== PAGES && k !== FILES && k !== BUILD).map((k) => caches.delete(k)));
     // ناخد السيطرة على الصفحات المفتوحة من غير ما المستخدم يعمل ريفريش.
     await self.clients.claim();
   })());
@@ -113,6 +117,7 @@ self.addEventListener("fetch", (event) => {
   // ملفات ثابتة (بصمة في الاسم) وصور: كاش الأول، وبعدين الشبكة.
   const cacheable = isVariantImg || url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/brand/") || url.pathname.startsWith("/brand-logos/") || /\.(png|jpg|jpeg|webp|avif|svg|ico|woff2?)$/i.test(url.pathname);
   if (!cacheable) return;
+  const cacheName = url.pathname.startsWith("/_next/static/") ? BUILD : FILES;
   event.respondWith((async () => {
     const cached = await caches.match(req);
     if (cached) {
@@ -128,14 +133,14 @@ self.addEventListener("fetch", (event) => {
       const stale = !Number.isFinite(cachedDate) || Date.now() - cachedDate > 24 * 60 * 60 * 1000;
       if (localImg && stale) {
         event.waitUntil(fetch(req).then((fresh) => {
-          if (fresh && fresh.ok) return putTrimmed(FILES, req, fresh.clone());
+          if (fresh && fresh.ok) return putTrimmed(cacheName, req, fresh.clone());
         }).catch(() => {}));
       }
       return cached;
     }
     const fresh = await fetch(req);
     if (fresh && fresh.ok) {
-      event.waitUntil(putTrimmed(FILES, req, fresh.clone()).catch(() => {}));
+      event.waitUntil(putTrimmed(cacheName, req, fresh.clone()).catch(() => {}));
     }
     return fresh;
   })());

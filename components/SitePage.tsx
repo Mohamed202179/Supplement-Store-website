@@ -68,7 +68,7 @@ function Accordion({ blocks }: { blocks: Block[] }) {
     <div className="space-y-3">
       {items.map((it, i) => it.q ? (
         <details key={i} className="group rounded-xl border p-4 open:border-brand-600">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-bold [&::-webkit-details-marker]:hidden">{it.q}<span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180">▾</span></summary>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-bold [&::-webkit-details-marker]:hidden"><h2 className="text-base font-bold">{it.q}</h2><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180">▾</span></summary>
           <div className="mt-2 space-y-2 text-sm text-neutral-600"><Blocks blocks={it.a} /></div>
         </details>
       ) : <div key={i} className="space-y-2"><Blocks blocks={it.a} /></div>)}

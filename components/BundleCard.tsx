@@ -37,12 +37,14 @@ export default function BundleCard({ b, lang, priority = false }: { b: SiteBundl
 
   function add() {
     if (out || atCap) return;
-    cart.add(
+    const ok = cart.add(
       {
         variantId: `bundle:${b.id}`,
         bundleId: b.id,
         slug: "bundle",
         name,
+        nameAr: b.name_ar || b.name_en,
+        nameEn: b.name_en || b.name_ar,
         variant: b.items.map((i) => `${i.name} × ${i.qty}`).join(" + "),
         price,
         categoryId: "",
@@ -52,8 +54,8 @@ export default function BundleCard({ b, lang, priority = false }: { b: SiteBundl
       },
       1,
     );
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1400);
+    // «اتضاف» بس لو السلة قبلت فعلًا (سقف أصناف/باكدجات بيرفض بصمت هنا).
+    if (ok) { setAdded(true); setTimeout(() => setAdded(false), 1400); }
   }
 
   return (

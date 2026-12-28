@@ -14,7 +14,8 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
   const ar = lang === "ar";
   const openMenu = () => window.dispatchEvent(new Event("dd:menu"));
   // عنصر الفلتر بيظهر بس في الصفحات اللي فيها لوحة الفلتر (نفس زر «الفلتر والترتيب»)
-  const [hasFilter, setHasFilter] = useState(false);
+  // الحالة الأولية من المسار: زر الفلتر ما يظهرش بعد hydration فيزحزح الأيقونات.
+  const [hasFilter, setHasFilter] = useState(() => /\/(collections|search)(\/|$)/.test(path));
   useEffect(() => {
     const on = () => setHasFilter(true);
     const off = () => setHasFilter(false);

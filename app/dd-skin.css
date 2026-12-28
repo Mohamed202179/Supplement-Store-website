@@ -209,15 +209,21 @@
 [dir="rtl"] .dd-slide-banner::after {
   background: linear-gradient(90deg, rgba(9, 8, 32, .35) 0%, rgba(9, 8, 32, .72) 55%, rgba(9, 8, 32, .9) 100%);
 }
-.dd-dots { display: flex; justify-content: center; gap: 8px; padding: 2px 0 6px; }
+.dd-dots { display: flex; justify-content: center; gap: 0; padding: 0 0 2px; }
+/* زرار لمس 36×44 زي نقاط الباكدجات، والنقطة مرسومة بـ::before بنفس
+   الشكل — الهدف القديم كان 16px عرضًا وتباينه 1.73:1. */
 .dd-dot {
   position: relative;
-  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px;
-  background: rgba(20, 18, 58, .25); transition: width .3s ease, background .3s ease;
+  width: 36px; height: 44px; padding: 0; border: 0; background: none;
 }
-/* منطقة لمس ٤٠px حوالين النقطة من غير ما الشكل يكبر */
-.dd-dot::after { content: ""; position: absolute; inset: -16px -4px; }
-.dd-dot.on { width: 26px; background: var(--brand-600); }
+.dd-dot::before {
+  content: ""; position: absolute; top: 50%; left: 50%;
+  width: 8px; height: 8px; border-radius: 999px;
+  background: rgba(20, 18, 58, .55);
+  transform: translate(-50%, -50%);
+  transition: width .3s ease, background .3s ease;
+}
+.dd-dot.on::before { width: 26px; background: var(--brand-600); }
 
 /* الشريحة التالتة — اتجاه «اختر هدفك» (اختيار المالك 2026-12-26):
    لوحة فاتحة بهوية ديلي دوز، الاختيار نفسه هو العرض، وكل هدف لينك واتساب

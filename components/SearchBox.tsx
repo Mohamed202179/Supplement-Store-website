@@ -43,7 +43,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
     <div ref={box} className="relative w-full" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <form onSubmit={go} role="search" className="relative">
         <input ref={inputRef} value={q} maxLength={60} onChange={(e) => setQ(e.target.value.slice(0, 60))} onFocus={() => res && setOpen(true)} onKeyDown={(e) => {
-            if (e.key === "Escape") { setOpen(false); setActive(-1); return; }
+            if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); setActive(-1); return; }
             const items = open && res && resFor === q ? res.products : [];
             if (e.key === "ArrowDown" && items.length) { e.preventDefault(); setActive((a) => Math.min(a + 1, items.length - 1)); }
             else if (e.key === "ArrowUp" && items.length) { e.preventDefault(); setActive((a) => Math.max(a - 1, -1)); }
@@ -55,7 +55,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
       </form>
       <p aria-live="polite" className="sr-only">{open && res && resFor === q ? (lang === "ar" ? `${num(res.products.length, lang)} نتيجة بحث` : `${num(res.products.length, lang)} search results`) : ""}</p>
       {open && res && resFor === q && (
-        <div id={panelId} role="listbox" className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border bg-white p-4 text-neutral-900 shadow-2xl md:min-w-[640px] md:end-0 md:start-auto">
+        <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-xl border bg-white p-4 text-neutral-900 shadow-2xl md:min-w-[640px] md:end-0 md:start-auto">
           <button onClick={go} className="mb-3 flex min-h-11 w-full items-center text-start text-sm font-bold text-brand-600">{tr("searchFor", lang)} &quot;{q}&quot;</button>
           <div className={`grid gap-4 ${res.terms.length && res.categories.length ? "md:grid-cols-[1fr_2fr_1fr]" : res.terms.length || res.categories.length ? "md:grid-cols-[1fr_2fr]" : ""}`}>
             {res.terms.length > 0 && (
@@ -66,7 +66,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
             )}
             <div>
               <p className="mb-2 text-xs font-extrabold uppercase text-neutral-500">{tr("products", lang)}</p>
-              <ul className="space-y-2">
+              <ul id={panelId} role="listbox" aria-label={tr("products", lang)} className="space-y-2">
                 {res.products.map((p, pi) => (
                   <li key={p.id} id={`${panelId}-p${pi}`} role="option" aria-selected={active === pi}><Link onClick={() => setOpen(false)} onMouseEnter={() => setActive(pi)} href={`/${lang}/products/${p.slug}/`} className={`flex min-h-11 items-center gap-3 rounded-lg p-1.5 hover:bg-neutral-50 ${active === pi ? "bg-neutral-100" : ""}`}>
                     <ProductImage p={p} size="card" sizes="48px" className="h-12 w-12 shrink-0 rounded [&>span:not(.img-skel)]:hidden" />

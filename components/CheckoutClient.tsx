@@ -18,7 +18,7 @@ import { validSession, loadProfile, loadCustomer } from "@/lib/customer";
 import { useAdminMode } from "@/components/AdminModeProvider";
 import { waLink } from "@/lib/whatsapp";
 import { useCatalog } from "@/components/CatalogProvider";
-import { cartVariantLabel } from "@/lib/cartVariant";
+import { cartLineName, cartVariantLabel } from "@/lib/cartVariant";
 
 // تنضيف رقم الموبايل: أرقام عربية/مسافات/شرطات من البروفايل أو الكتابة
 // بتتحول لصيغة خانة الدفع، فالرقم الصح ما يترفضش عشان شكله.
@@ -87,8 +87,20 @@ export default function CheckoutClient() {
   // الشراء بحساب: من غير جلسة مفيش طلب. السلة محفوظة على الجهاز فمش بتضيع.
   useEffect(() => {
     (async () => {
-      const s = await validSession();
-      if ((loadCustomer()?.email.toLowerCase() ?? "") !== (s?.email.toLowerCase() ?? "")) return;
+      // تبديل حساب في تبويب تاني أثناء الفحص: بنعيد الفحص من أحدث تخزين
+      // بدل الخروج بصمت وترك authChecked=false (بوابة الحساب ما تظهرش
+      // والواجهة تقول زائر بينما الطلب يرتبط بالحساب الجديد).
+      let s = await validSession();
+      for (let i = 0; i < 3 && (loadCustomer()?.email.toLowerCase() ?? "") !== (s?.email.toLowerCase() ?? ""); i++) {
+        s = await validSession();
+      }
+      if ((loadCustomer()?.email.toLowerCase() ?? "") !== (s?.email.toLowerCase() ?? "")) {
+        const stored = loadCustomer();
+        setSignedIn(Boolean(stored));
+        setCustomerEmail(stored?.email ?? "");
+        setAuthChecked(true);
+        return;
+      }
       setSignedIn(Boolean(s));
       setCustomerEmail(s?.email ?? "");
       setAuthChecked(true);
@@ -544,7 +556,7 @@ export default function CheckoutClient() {
         <aside className="h-fit space-y-3 rounded-xl border bg-neutral-50 p-5 text-sm">
           <ul className="divide-y">{c.lines.map((l) => (
             <li key={l.variantId} className="flex justify-between gap-3 py-2">
-              <span>{l.name} <span className="text-neutral-500">× {num(l.qty, lang)}</span><br /><span className="text-xs text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></span>
+              <span>{cartLineName(l, lang)} <span className="text-neutral-500">× {num(l.qty, lang)}</span><br /><span className="text-xs text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></span>
                 {l.maxQty === 0 && (
                   <span className="mt-1 flex items-center gap-2">
                     <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-700">{ar ? "غير متاح حاليًا" : "Currently unavailable"}</span>

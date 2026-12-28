@@ -27,6 +27,8 @@ export default function BundleBuy({ b, lang, available }: { b: SiteBundle; lang:
         bundleId: b.id,
         slug: "bundle",
         name,
+        nameAr: b.name_ar || b.name_en,
+        nameEn: b.name_en || b.name_ar,
         variant: b.items.map((i) => `${i.name} × ${i.qty}`).join(" + "),
         price: Number(b.price),
         categoryId: "",

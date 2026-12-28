@@ -58,11 +58,14 @@ export default async function BundlesPage({ params }: { params: { lang: string }
           {ar ? "مفيش باكدجات متاحة دلوقتي." : "No bundles available right now."}
         </p>
       ) : (
-        <BundleCarousel count={bundles.length} lang={lang}>
+        <>
+          <h2 className="sr-only">{ar ? "كل الباكدجات" : "All bundles"}</h2>
+          <BundleCarousel count={bundles.length} lang={lang}>
           {bundles.map((b, idx) => (
             <BundleCard key={b.id} b={b} lang={lang} priority={idx < 2} />
           ))}
-        </BundleCarousel>
+          </BundleCarousel>
+        </>
       )}
     </div>
   );

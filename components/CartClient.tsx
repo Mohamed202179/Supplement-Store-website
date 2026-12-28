@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import ProductImage from "@/components/ProductImage";
 import BundleArt from "@/components/BundleArt";
 import { cartLineImage, useBundleCollage } from "@/lib/cartImage";
-import { cartVariantLabel } from "@/lib/cartVariant";
+import { cartLineName, cartVariantLabel } from "@/lib/cartVariant";
 
 import { useCatalog } from "@/components/CatalogProvider";
 import { money, num } from "@/lib/format";
@@ -102,6 +102,9 @@ export default function CartClient() {
   }, [c.subtotal]);
   async function applyCoupon() {
     const code = couponInput.trim();
+    // التطبيق اليدوي (حتى الفارغ/المرفوض) يلغي إعادة فحص قديمة معلّقة:
+    // نتيجتها ما تحييش كودًا العميل مسحه أو بدّله.
+    recheckCode.current = "";
     setCouponMsg("");
     if (!code) { couponSeq.current++; setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
     setChecking(true);
@@ -139,17 +142,17 @@ export default function CartClient() {
               {useBundleCollage(l, products) ? (
                 <span className="dd-cart-art h-24 w-24 shrink-0"><BundleArt items={useBundleCollage(l, products)!} size="cart" /></span>
               ) : (
-                <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.name, en: l.name }, brand: l.brand, image: cartLineImage(l, products) }} size="card" sizes="96px" priority={i === 0} className="h-24 w-24 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
+                <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.nameAr || l.name, en: l.nameEn || l.name }, brand: l.brand, image: cartLineImage(l, products) }} size="card" sizes="96px" priority={i === 0} className="h-24 w-24 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
               )}
               <div className="flex flex-1 flex-col justify-between">
-                <div><Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} className="font-bold hover:underline">{l.name}</Link><p className="text-sm text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></p></div>
+                <div><Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} className="font-bold hover:underline">{cartLineName(l, lang)}</Link><p className="text-sm text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></p></div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center rounded-lg border">
-                    <button className="flex min-h-11 min-w-11 items-center justify-center p-2" aria-label={lang === "ar" ? `تقليل كمية ${l.name}` : `Decrease quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
-                    <span aria-live="polite" aria-label={ar ? `كمية ${l.name}: ${num(l.qty, lang)}` : `Quantity of ${l.name}: ${l.qty}`} className="w-8 text-center font-bold">{num(l.qty, lang)}</span>
-                    <button className="flex min-h-11 min-w-11 items-center justify-center p-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(l.bundleId ? 10 : 20, l.maxQty ?? (l.bundleId ? 10 : 20))} aria-label={lang === "ar" ? `زيادة كمية ${l.name}` : `Increase quantity of ${l.name}`} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
+                    <button className="flex min-h-11 min-w-11 items-center justify-center p-2" aria-label={lang === "ar" ? `تقليل كمية ${cartLineName(l, lang)}` : `Decrease quantity of ${cartLineName(l, lang)}`} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
+                    <span aria-live="polite" aria-label={ar ? `كمية ${cartLineName(l, lang)}: ${num(l.qty, lang)}` : `Quantity of ${cartLineName(l, lang)}: ${l.qty}`} className="w-8 text-center font-bold">{num(l.qty, lang)}</span>
+                    <button className="flex min-h-11 min-w-11 items-center justify-center p-2 disabled:cursor-not-allowed disabled:opacity-40" disabled={l.maxQty === 0 || l.qty >= Math.min(l.bundleId ? 10 : 20, l.maxQty ?? (l.bundleId ? 10 : 20))} aria-label={lang === "ar" ? `زيادة كمية ${cartLineName(l, lang)}` : `Increase quantity of ${cartLineName(l, lang)}`} onClick={() => c.setQty(l.variantId, l.qty + 1)}><Plus size={14} /></button>
                   </div>
-                  <button className="inline-flex min-h-11 items-center px-1 text-xs underline" aria-label={lang === "ar" ? `إزالة ${l.name} من السلة` : `Remove ${l.name} from cart`} onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
+                  <button className="inline-flex min-h-11 items-center px-1 text-xs underline" aria-label={lang === "ar" ? `إزالة ${cartLineName(l, lang)} من السلة` : `Remove ${cartLineName(l, lang)} from cart`} onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
                   <b>{money(l.qty * l.price, lang)}</b>
                 </div>
                 {l.maxQty === 0 ? (
@@ -171,7 +174,7 @@ export default function CartClient() {
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           {coupon && <div className="flex justify-between text-green-700"><span>{ar ? "خصم الكوبون" : "Coupon discount"} ({coupon.code})</span><span>−{money(coupon.discount, lang)}</span></div>}
           <div className="flex gap-2">
-            <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if (coupon && v.trim() !== coupon.code) { couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if ((coupon && v.trim() !== coupon.code) || (recheckCode.current && v.trim() !== recheckCode.current)) { recheckCode.current = ""; couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" onClick={() => void applyCoupon()} disabled={checking} className="btn btn-outline shrink-0 !py-2 text-sm">{checking ? "…" : ar ? "تطبيق" : "Apply"}</button>
           </div>
           {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}

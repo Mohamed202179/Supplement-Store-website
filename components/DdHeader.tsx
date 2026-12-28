@@ -71,7 +71,9 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
     const f = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (menu) closeMenu(true);
-        if (s) { setS(false); searchBtnRef.current?.focus({ preventScroll: true }); }
+        // أول Escape بيقفل اقتراحات البحث بس (SearchBox)، والتاني اللوحة.
+        const ae = document.activeElement as HTMLElement | null;
+        if (s && ae?.getAttribute("aria-expanded") !== "true") { setS(false); searchBtnRef.current?.focus({ preventScroll: true }); }
       }
       // القائمة مفتوحة وسكرول الصفحة مقفول: Tab يفضل جوه الهيدر
       // (زرار القفل + روابط القائمة) بدل ما يهرب للصفحة اللي وراها.

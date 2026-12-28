@@ -83,7 +83,8 @@ const lines = (ar: string | null | undefined, en: string | null | undefined): L1
   const a = clean(ar).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   const e = clean(en).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   const left = a.length ? a : e, right = e.length ? e : a;
-  return Array.from({ length: Math.max(left.length, right.length) }, (_, i) => ({ ar: left[i] ?? "", en: right[i] ?? "" }));
+  // سطر ناقص في لغة يرجع لسطر اللغة التانية في نفس الموضع بدل فراغ.
+  return Array.from({ length: Math.max(left.length, right.length) }, (_, i) => ({ ar: left[i] || right[i] || "", en: right[i] || left[i] || "" }));
 };
 
 async function load(ttl = 60, contentId?: string) {

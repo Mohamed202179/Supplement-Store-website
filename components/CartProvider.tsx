@@ -2,7 +2,7 @@
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 
-export interface CartLine { variantId: string; bundleId?: string; slug: string; name: string; variant: string; price: number; qty: number; categoryId: string; brand: string; image?: string;
+export interface CartLine { variantId: string; bundleId?: string; slug: string; name: string; nameAr?: string; nameEn?: string; variant: string; price: number; qty: number; categoryId: string; brand: string; image?: string;
   // أقصى كمية من المخزون (الباندلز فاضل منها ١–٢): السلة ما تعدّيهاش بدل ما
   // العميل يكتشف عند الدفع إن الطلب مرفوض. السيرفر لسه الحماية الحقيقية.
   maxQty?: number }
@@ -33,6 +33,8 @@ function parseCart(rawText: string | null): CartLine[] {
         variantId: l.variantId,
         ...(isBundle ? { bundleId: l.bundleId.slice(0, 64) } : {}),
         slug: String(l.slug ?? "").slice(0, 64), name: String(l.name ?? "").slice(0, 200),
+        ...(typeof l.nameAr === "string" && l.nameAr ? { nameAr: l.nameAr.slice(0, 200) } : {}),
+        ...(typeof l.nameEn === "string" && l.nameEn ? { nameEn: l.nameEn.slice(0, 200) } : {}),
         variant: String(l.variant ?? "").slice(0, 200), price: l.price,
         qty: Number.isInteger(l.maxQty) && l.maxQty === 0 ? Math.min(l.qty, qtyCap) : Math.min(l.qty, qtyCap, Number.isInteger(l.maxQty) && l.maxQty > 0 ? l.maxQty : qtyCap),
         ...(Number.isInteger(l.maxQty) && l.maxQty >= 0 ? { maxQty: Math.min(l.maxQty, qtyCap) } : {}), categoryId: String(l.categoryId ?? "").slice(0, 64),
@@ -206,7 +208,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         applyLines(prev.map((x) => x.variantId === l.variantId ? {
           ...x,
           ...(l.bundleId ? { bundleId: l.bundleId } : {}),
-          slug: l.slug, name: l.name, variant: l.variant, price: l.price,
+          slug: l.slug, name: l.name, nameAr: l.nameAr, nameEn: l.nameEn, variant: l.variant, price: l.price,
           categoryId: l.categoryId, brand: l.brand,
           ...(l.image ? { image: l.image } : {}),
           maxQty: keep, qty: keep > 0 ? Math.min(keep, x.qty + want) : x.qty,
