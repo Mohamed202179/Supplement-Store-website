@@ -429,7 +429,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
 /* كارت الباكدجات بعد ما بقى فيه أكتر من ٣ صور: بنرفع مساحة اللف فوق شريط الاسم
    وتدرّجه، عشان مفيش منتج يتقطع تحت الشريط في أي لفة. */
 .dd-cat-orbit--many { bottom: 34px; }
-.dd-cat-orbit--many .dd-orbit-tub { border-radius: 9px; }
+
 /* ٦ كروت على الحلقة: نفس الشكل، بس الصور أصغر شوية والدايرة أوسع عشان مفيش
    كارتين يتلامسوا في أي نقطة من اللفة. */
 
@@ -455,24 +455,23 @@ a.dd-pick-tile:active { transform: scale(.98); }
 }
 .dd-orbit-tub {
   position: absolute; left: 0; top: 0; width: var(--orb-w);
-  /* صور منتجات الباكدجات بتيجي بخلفيات مختلفة (بعضها شفاف وبعضها أبيض)، فكل صورة
-     بتقعد على بطاقة بيضا صغيرة مدوّرة — الشكل يبقى واحد مهما كانت الصورة. */
-  background: #fff; border-radius: 10px; box-sizing: border-box;
-  aspect-ratio: 1 / 1; overflow: hidden;
-  box-shadow: 0 4px 12px rgba(8, 6, 40, .18);
+  /* طلب المالك: مفيش مربع أبيض ولا ظل ورا المنتجات — المنتج نفسه بيقف على لون
+     الكارت على طول. الخلفية البيضا اللي جوّه بعض الصور بتتشال في المكوّن. */
+  background: none; box-sizing: border-box;
+  aspect-ratio: 1 / 1;
   /* Tailwind بيرفع max-width:100% على كل الصور، والأب هنا عرضه صفر،
      فالصور كانت بتطلع بعرض 0 — لازم نلغيها. */
   max-width: none;
   transform-origin: 0 0;
   animation: dd-orbit-hold 10.5s linear infinite;
   animation-delay: var(--arm-d, 0s);
-  will-change: transform, filter;
+  will-change: transform;
 }
 /* كل كارت بيحمل صورتين (أو أكتر) فوق بعض، وبيدوّب من واحدة للتانية وهي في ضهر
    الحلقة (نص اللفة) — من غير ما الحلقة تفضل نصها فاضي في أي لحظة. */
 .dd-orbit-img {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: contain; padding: 3px; box-sizing: border-box;
+  object-fit: contain; padding: 0; box-sizing: border-box;
   max-width: none; opacity: 0;
   animation: dd-orbit-swap 21s linear infinite;
   animation-delay: calc(var(--arm-d, 0s) + var(--swap-d, 0s));
@@ -501,11 +500,11 @@ a.dd-pick-tile:active { transform: scale(.98); }
   /* تسليم البطولة: الكارت الكبير بيفضل كبير لحد ما يعدّي النص، وبعدين يصغر
      بسرعة ويخلص صغير قبل ما اللي بعده يبدأ يكبر. مفيش لحظة في اللفة فيها كارتين
      بنفس الحجم جنب بعض. */
-  0%      { transform: scale(var(--orb-front, 1.25)) translate(-50%, -50%); filter: drop-shadow(0 16px 21px rgba(20, 18, 58, .46)); }
-  9.524%  { transform: scale(var(--orb-front, 1.25)) translate(-50%, -50%); filter: drop-shadow(0 16px 21px rgba(20, 18, 58, .46)); }
-  12.857% { transform: scale(var(--orb-back, .75)) translate(-50%, -50%); filter: drop-shadow(0 6px 8px rgba(20, 18, 58, .16)); }
-  96.667% { transform: scale(var(--orb-back, .75)) translate(-50%, -50%); filter: drop-shadow(0 6px 8px rgba(20, 18, 58, .16)); }
-  100%    { transform: scale(var(--orb-front, 1.25)) translate(-50%, -50%); filter: drop-shadow(0 16px 21px rgba(20, 18, 58, .46)); }
+  0%      { transform: scale(var(--orb-front, 1.25)) translate(-50%, -50%); }
+  9.524%  { transform: scale(var(--orb-front, 1.25)) translate(-50%, -50%); }
+  12.857% { transform: scale(var(--orb-back, .75)) translate(-50%, -50%); }
+  96.667% { transform: scale(var(--orb-back, .75)) translate(-50%, -50%); }
+  100%    { transform: scale(var(--orb-front, 1.25)) translate(-50%, -50%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dd-orbit-arm { animation: none; }

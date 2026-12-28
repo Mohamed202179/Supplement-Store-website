@@ -195,13 +195,34 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   // صور حركة كارت «Bundles offers»: بتتجاب من منتجات الباكدجات الشغالة نفسها
   // (كل صور المنتجات المختلفة)، فالكارت بيتغيّر لوحده لما المالك يغيّر منتجات أي باكدج.
   // مفيش باكدجات أو صور = بنرجع لصور الكارت الأصلية.
+  // صور حركة كارت «Bundles offers»: بتتجاب من منتجات الباكدجات الشغالة نفسها.
+  // الكارت مابقاش وراه مربع أبيض، فأي صورة مالهاش شفافية (JPEG مثلاً) هتبان مستطيل
+  // على لون الكارت. عشان كده بنختار لكل منتج صورة تقدر تكون شفافة (PNG/WebP) —
+  // نفس المنتج، مش منتج تاني — ولو مفيش، المنتج بيتشال من الحلقة بدل ما يبان مربع.
   const DD_BUNDLES_ORBIT = (() => {
-    const seen = new Set<string>();
+    const CAN_ALPHA = /\.(png|webp|avif|gif|svg)(\?|$)/i;
+    const byId = new Map<string, string[]>();
+    const byName = new Map<string, string[]>();
+    for (const p of all.items) {
+      if (!p.image) continue;
+      const add = (m: Map<string, string[]>, k?: string) => {
+        if (!k) return;
+        const arr = m.get(k) ?? [];
+        if (!arr.includes(p.image as string)) arr.push(p.image as string);
+        m.set(k, arr);
+      };
+      add(byId, p.id);
+      add(byName, p.name?.ar);
+      add(byName, p.name?.en);
+    }
     const out: string[] = [];
     for (const b of bundles) {
       for (const it of b.items ?? []) {
-        const u = it.image_url;
-        if (u && !seen.has(u)) { seen.add(u); out.push(u); }
+        const cands = [it.image_url, ...(byId.get(it.product_id) ?? []), ...(byName.get(it.name) ?? [])].filter(
+          (u): u is string => !!u,
+        );
+        const pick = cands.find((u) => CAN_ALPHA.test(u));
+        if (pick && !out.includes(pick)) out.push(pick);
         if (out.length >= 12) break;
       }
       if (out.length >= 12) break;

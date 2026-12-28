@@ -137,7 +137,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                 // مقاس الكارت ونصف قطر الحلقة على حسب عدد الكروت: ٦ كروت محتاجة
                 // كروت أصغر ودايرة أوسع عشان مفيش كارتين يتلامسوا في أي نقطة من اللفة.
                 const geo = slots >= 6
-                  ? { wPx: 40, wCqw: 18.8, rPx: 82, rCqw: 41.3, front: 2.7, back: 0.75 }
+                  ? { wPx: 42, wCqw: 21.7, rPx: 78, rCqw: 37.7, front: 2.7, back: 0.6 }
                   : slots === 5
                     ? { wPx: 58, wCqw: 27, rPx: 64, rCqw: 32, front: 1.25, back: 0.75 }
                     : slots === 4
@@ -171,6 +171,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                               src={pool[(i + slots * k) % pool.length]}
                               alt=""
                               loading="lazy"
+                              decoding="async"
                               className="dd-orbit-img"
                               style={{ ["--swap-d" as string]: k === 0 ? "0s" : `-${(10.5 * k).toFixed(1)}s` }}
                             />
