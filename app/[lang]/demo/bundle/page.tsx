@@ -12,6 +12,9 @@ import { isLang } from "@/lib/i18n";
 // على المنتجات عشان يبان شكل «قبل/بعد» قبل ما يتنفذ أي تغيير على البيانات.
 // صفحة معاينة بس — مش جزء من الموقع ومش بتتنشر.
 export const dynamic = "force-dynamic";
+// معاينة داخلية بخصومات تجريبية: ممنوع فهرستها أو وصول عميل لها كصفحة
+// متجر. noindex هنا + استثناء في robots.
+export const metadata = { robots: { index: false, follow: false } };
 
 const PREVIEW_ID = process.env.PREVIEW_BUNDLE_ID || "794bd4dc-17eb-4c19-a1a2-4263d7305bee";
 const SAMPLE_DISCOUNTS = [200, 75, 300];

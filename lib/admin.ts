@@ -86,7 +86,7 @@ export function adminSignOut() {
   const s = loadSession();
   clearSession();
   try {
-    void fetch("/api/preview", { method: "DELETE", signal: timeoutSignal(5000) }).catch(() => { /* الكوكي بيخلص لوحده */ });
+    void fetch("/api/preview/", { method: "DELETE", signal: timeoutSignal(5000) }).catch(() => { /* الكوكي بيخلص لوحده */ });
   } catch { /* ignore */ }
   if (s && URL_ && KEY) {
     try {

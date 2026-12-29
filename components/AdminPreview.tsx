@@ -8,6 +8,12 @@ import { Eye, Loader2, X } from "lucide-react";
 import type { Lang } from "@/lib/types";
 import { draftPath } from "@/lib/previewDraft";
 
+function timeoutSignal(ms: number): AbortSignal {
+  const ctrl = new AbortController();
+  setTimeout(() => ctrl.abort(), ms);
+  return ctrl.signal;
+}
+
 type Ctx = {
   register: (v: Record<string, string> | null) => void;
   open: () => void;
@@ -54,7 +60,7 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
       const timer = setTimeout(() => ctrl.abort(), 10000);
       let r: Response;
       try {
-        r = await fetch("/api/preview", {
+        r = await fetch("/api/preview/", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ values: sent }),
@@ -79,7 +85,7 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
         // اتقفلت المعاينة أثناء الفتح: بنمسح المسودة اللي لسه محطوطة، بس
         // لو فتح أحدث بدأ بعده ما نمسحش مسودته هو.
         if (opSeq.current === seq + 1) {
-          try { await fetch("/api/preview", { method: "DELETE", signal: AbortSignal.timeout(5000) }); } catch { /* الكوكي بيخلص لوحده */ }
+          try { await fetch("/api/preview/", { method: "DELETE", signal: timeoutSignal(5000) }); } catch { /* الكوكي بيخلص لوحده */ }
         }
         return;
       }
@@ -96,7 +102,7 @@ export function AdminPreviewProvider({ lang, ar, children }: { lang: Lang; ar: b
   const closePreview = useCallback(async () => {
     opSeq.current++;
     setOpen(false); setSrc("");
-    try { await fetch("/api/preview", { method: "DELETE", signal: AbortSignal.timeout(5000) }); } catch { /* الكوكي بيخلص لوحده */ }
+    try { await fetch("/api/preview/", { method: "DELETE", signal: timeoutSignal(5000) }); } catch { /* الكوكي بيخلص لوحده */ }
   }, []);
 
   useEffect(() => {

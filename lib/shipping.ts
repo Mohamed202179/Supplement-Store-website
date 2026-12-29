@@ -72,12 +72,18 @@ export function fillShippingNumbers(text: string, s: ShippingNumbers, lang: Lang
 export function fixFreeShippingWording(text: string, lang: Lang): string {
   if (!text) return text;
   if (lang === "ar") {
-    return text
+    const fixed = text
       .replace(/للطلبات فوق (?=[\d٠-٩{])/g, "للطلبات من ")
       .replace(/شحن مجاني فوق (?=[\d٠-٩{])/g, "شحن مجاني من ");
+    // الحساب على الصافي بعد الخصومات (قرار المالك): الصياغة المحفوظة من
+    // غير «بعد الخصومات» بتتكمّل وقت العرض بس، والمخزّن ما بيتلمسش.
+    return fixed.includes("بعد الخصومات") ? fixed
+      : fixed.replace(/(شحن مجاني للطلبات من [\d٠-٩,٬]+ ج\.م)/g, "$1 بعد الخصومات");
   }
   const keepCase = (m: string) => (m[0] === m[0].toUpperCase() ? "Free shipping from " : "free shipping from ");
-  return text
+  const fixedEn = text
     .replace(/free shipping over (?=(?:LE\s*)?[\d{])/gi, keepCase)
     .replace(/free over (?=(?:LE\s*)?[\d{])/gi, (m) => (m[0] === m[0].toUpperCase() ? "Free from " : "free from "));
+  return /after discounts/i.test(fixedEn) ? fixedEn
+    : fixedEn.replace(/(free shipping from LE [\d,]+)/gi, "$1 after discounts");
 }

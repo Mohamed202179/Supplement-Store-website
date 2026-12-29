@@ -396,7 +396,7 @@ export default function CheckoutClient() {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 25000);
     try {
-      const r = await fetch("/api/orders", {
+      const r = await fetch("/api/orders/", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         body: JSON.stringify({

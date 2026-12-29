@@ -24,6 +24,7 @@ export default function DdBrands({ lang, logos, brands }: Props) {
   // الشريط يفضل واقف لحظة بعد رفع الصباع لحد ما الضغطة تعدي، فالضغطة
   // ما تهبطش على لوجو تاني اتحرك تحتها.
   const [hold, setHold] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
   const releaseHold = () => {
@@ -79,6 +80,8 @@ export default function DdBrands({ lang, logos, brands }: Props) {
           ref={dragEl}
           className={`dd-bm-drag${dragging ? " is-dragging" : ""}`}
           onDragStart={(e) => e.preventDefault()}
+          onFocus={() => setFocusWithin(true)}
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocusWithin(false); }}
           onPointerDown={(e) => {
             // صباع تاني أثناء سحبة شغالة ما يحرّكش الشريط من مكانه.
             if (draggingRef.current) return;
@@ -110,7 +113,7 @@ export default function DdBrands({ lang, logos, brands }: Props) {
           {/* مدة اللف بتزيد مع عدد الصور: 3.2 ثانية لكل لوجو — أسرع من الأول بشكل
               ملحوظ (كانت 5.5) ولسه مقروء. */}
           <div className="dd-bm-track"
-            style={{ animationDuration: `${Math.round(list.length * 3.2)}s`, animationPlayState: dragging || hold ? "paused" : undefined }}>
+            style={{ animationDuration: `${Math.round(list.length * 3.2)}s`, animationPlayState: dragging || hold || focusWithin ? "paused" : undefined }}>
             {set(false)}
             {set(true)}
           </div>

@@ -4,7 +4,7 @@ import type { Lang } from "./types";
 // بيوصل من قاعدة البيانات ويغلب القيمة اللي هنا. فاضي = القيمة اللي تحت.
 const D = {
   // الرقم مش مكتوب هنا: {free} بيتحول لرقم free_shipping_from وقت العرض (lib/shipping.ts).
-  announce: { ar: "شحن مجاني للطلبات من {free} ج.م • الدفع عند الاستلام قريبًا", en: "Free shipping from LE {free} • Cash on delivery coming soon" },
+  announce: { ar: "شحن مجاني للطلبات من {free} ج.م بعد الخصومات • الدفع عند الاستلام قريبًا", en: "Free shipping from LE {free} after discounts • Cash on delivery coming soon" },
   home: { ar: "الرئيسية", en: "Home" }, shop: { ar: "تسوّق", en: "Shop" }, all: { ar: "كل المنتجات", en: "All products" },
   about: { ar: "من نحن", en: "About us" }, contact: { ar: "تواصل معنا", en: "Contact" }, stores: { ar: "فروعنا", en: "Our stores" },
   faq: { ar: "الأسئلة الشائعة", en: "FAQ" }, shipping: { ar: "الشحن والتوصيل", en: "Shipping & delivery" },

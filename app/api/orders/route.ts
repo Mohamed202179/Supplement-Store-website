@@ -4,6 +4,7 @@ import { localizeStoreError } from "@/lib/errorMessages";
 import { GOVERNORATES } from "@/lib/orders";
 import { readJsonLimitedResult } from "@/lib/limitedBody";
 import type { Lang } from "@/lib/types";
+import { getSiteContent } from "@/lib/site";
 
 // Places a storefront order through <brand schema>.web_place_order (brand.data.schema).
 // The browser never sends prices: the function reads them from products, locks the rows,
@@ -17,6 +18,14 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 // حد حجم جسم الطلب: طلب شرعي (٥٠ سطرًا كحد أقصى + بيانات توصيل) أصغر من
 // كده بكتير؛ الأكبر بيترفض قبل الـparse بدل ما يتحمّل كله في الذاكرة.
 const MAX_BODY_BYTES = 64 * 1024;
+
+// حد محاولات الطلب لكل IP (نفس نمط حد الكوبون): طلبات وهمية متكررة من
+// نفس الجهاز بتتوقف قبل قاعدة البيانات. العدّاد في ذاكرة نسخة السيرفر،
+// طبقة أولى ضد الإغراق السريع ومش بديل عن حماية قاعدة البيانات.
+const ORDER_WINDOW_MS = 15 * 60 * 1000;
+const ORDER_MAX_ATTEMPTS = 10;
+const orderAttempts: Map<string, number[]> =
+  (globalThis as any).__ddOrderRateLimit ?? ((globalThis as any).__ddOrderRateLimit = new Map());
 
 // مهلة نداءات Supabase الخادمية: تعليق قاعدة البيانات ما يعلّقش طلب العميل
 // لحد مهلة المنصة. مهلة تسجيل الطلب أقل من مهلة الواجهة (٢٥ ثانية) عشان
@@ -118,6 +127,36 @@ export async function POST(req: NextRequest) {
 
   const method = typeof body?.payment_method === "string" ? body.payment_method : "";
   if (!["instapay", "vodafone_cash", "cod"].includes(method)) return fail("اختار طريقة الدفع");
+
+  // حد المحاولات قبل أي نداء لقاعدة البيانات.
+  const ip = req.headers.get("x-real-ip")?.trim()
+    || (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  const now = Date.now();
+  const attempts = (orderAttempts.get(ip) ?? []).filter((ts) => now - ts < ORDER_WINDOW_MS);
+  if (attempts.length >= ORDER_MAX_ATTEMPTS) {
+    return fail("محاولات كتير، استنى شوية وجرّب تاني", 429);
+  }
+  attempts.push(now);
+  orderAttempts.set(ip, attempts);
+  if (orderAttempts.size > 5000) {
+    for (const [k, v] of orderAttempts) {
+      if (v.every((ts) => now - ts >= ORDER_WINDOW_MS)) orderAttempts.delete(k);
+      if (orderAttempts.size <= 5000) break;
+    }
+  }
+
+  // إعدادات المالك بتتفرض هنا كمان، مش في الواجهة بس: زائر والشراء
+  // للزوار مقفول، أو طريقة دفع مش مفعّلة، بيترفض قبل قاعدة البيانات
+  // (اللي فيها نفس الفحص بتريجر). فشل قراءة الإعدادات ما بيفتحش باب:
+  // الطلب بيكمل لفحص قاعدة البيانات نفسه.
+  try {
+    const site = await getSiteContent();
+    if (!signedIn && !site.guestCheckout) return fail("سجّل دخولك عشان تكمل الطلب", 401);
+    const payOn = method === "cod" ? site.pay.cod
+      : method === "instapay" ? site.pay.instapay && Boolean(site.instapay.trim())
+      : site.pay.vodafoneCash && Boolean(site.vodafoneCash.trim());
+    if (!payOn) return fail("طريقة الدفع دي مش متاحة دلوقتي");
+  } catch { /* فحص قاعدة البيانات هو الحَكَم الأخير */ }
 
   const rawCustomer = body?.customer;
   if (!rawCustomer || typeof rawCustomer !== "object" || Array.isArray(rawCustomer)) return fail("طلب غير صالح");
