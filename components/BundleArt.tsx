@@ -25,7 +25,7 @@ export default function BundleArt({
   return (
     <span className={`dd-bc-packs${cls}`} data-count={count} data-more={more > 0 ? "1" : undefined}>
       {shown.map((it, idx) => (
-        <span key={it.product_id} className="dd-bc-pack">
+        <span key={`${it.product_id}-${idx}`} className="dd-bc-pack">
           {it.image_url ? (
             // eager (مش lazy): كروت الكاروسيل اللي برّه الشاشة أفقيًا على
             // الموبايل صورها الـlazy ما بتتحمّلش، فالقلبة تلاقي فراغ

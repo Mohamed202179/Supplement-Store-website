@@ -19,13 +19,19 @@ export async function switchLang(
 ) {
   const hash = typeof window !== "undefined" ? window.location.hash : "";
   const href = langPath(path, target, search) + hash;
+  // سباق قصير بس: الصفحات موجودة باللغتين بنيويًا، فانتظار HEAD كامل
+  // كان بيعلّق ضغطة اللغة على شبكة بطيئة ويرندر الهدف مرتين. 404 سريع
+  // بس بيحوّل للرئيسية؛ غير كده بنتنقل على طول للمسار المكافئ.
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
-    const r = await fetch(langPath(path, target, search), { method: "HEAD", signal: ctrl.signal });
-    clearTimeout(timer);
-    if (r.ok) { push(href); return; }
-    if (r.status === 404) { push(`/${target}`); return; }
-    push(href);
+    const head = fetch(langPath(path, target, search), { method: "HEAD", signal: ctrl.signal })
+      .then((r) => r.status)
+      .catch(() => 0);
+    const status = await Promise.race([
+      head,
+      new Promise<number>((resolve) => setTimeout(() => resolve(0), 300)),
+    ]);
+    ctrl.abort();
+    push(status === 404 ? `/${target}` : href);
   } catch { push(href); }
 }

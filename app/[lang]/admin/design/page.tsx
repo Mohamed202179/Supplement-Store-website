@@ -1,7 +1,7 @@
 "use client";
 // الخط: ليستة قصيرة من خطوط عربية بتتحمّل مع الموقع نفسه (مفيش طلب لجوجل من متصفح الزائر).
 // الاختيار بيتحفظ في الإعدادات وبيتطبّق على الموقع كله.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
 import { useAdminPreviewValues } from "@/components/AdminPreview";
@@ -22,6 +22,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [saved, setSaved] = useState(false);
+  const fontRef = useRef<SiteFont | null>(null);
+  fontRef.current = font;
 
   useEffect(() => {
     let live = true;
@@ -43,10 +45,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (!font || loadFailed) return;
+    const snapAtSave = font;
     setBusy(true); setError(""); setSaved(false);
     try {
-      await adminRpc("web_admin_settings_save", { p_values: { font_family: font } }, session.token, ar);
-      setSaved(true);
+      await adminRpc("web_admin_settings_save", { p_values: { font_family: snapAtSave } }, session.token, ar);
+      if (fontRef.current !== snapAtSave) { setSaved(false); setError(ar ? "اتحفظ الخط اللي كان مختار وقت ما دوست حفظ، بس اختيارك اتغير أثناء الحفظ ولسه ما اتحفظش — دوس حفظ تاني." : "The font selected when you pressed Save was saved, but your choice changed during saving and is not saved yet — press Save again."); }
+      else setSaved(true);
     } catch (e: any) {
       setError(e?.message || "error");
     } finally { setBusy(false); }

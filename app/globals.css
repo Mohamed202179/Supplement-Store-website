@@ -159,3 +159,6 @@ html { overflow-x: clip; }
 }
 /* شريط متحرك بره الشاشة: animation واقفة لحد ما يرجع في العرض (MotionGuards). */
 .dd-offscreen-paused { animation-play-state: paused !important; }
+
+/* placeholder أوضح: الافتراضي الفاتح تباينه ~2.5:1 بس. */
+input::placeholder, textarea::placeholder { color: #595959; opacity: 1; }

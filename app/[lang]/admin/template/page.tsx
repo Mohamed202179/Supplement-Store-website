@@ -83,6 +83,8 @@ const ALL_KEYS = GROUPS.flatMap((g) => g.fields.map((f) => f.key));
 function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const ar = lang === "ar";
   const [values, setValues] = useState<Values | null>(null);
+  const valuesRef = useRef<Values | null>(null);
+  valuesRef.current = values;
 
   useAdminPreviewValues(values as Record<string, string> | null);
   const [busy, setBusy] = useState(false);
@@ -136,6 +138,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       const ig = (values.instagram ?? "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/$/, "");
       if (ig && !/^[A-Za-z0-9._]+$/.test(ig)) return bad("اسم إنستجرام فيه حروف مش مسموحة — اكتبه من غير @ ومن غير مسافات.", "The Instagram name has invalid characters — write it without @ or spaces.");
     }
+    const snapAtSave = JSON.stringify(values);
     const payload: Values = {};
     for (const k of ALL_KEYS) if (changed(k)) payload[k] = values[k] ?? "";
     if ("whatsapp" in payload) {
@@ -159,7 +162,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         loadedRef.current = { ...loaded, ...rest };
         setNeedsSql16(true);
       }
-      setSaved(true);
+      if (JSON.stringify(valuesRef.current) !== snapAtSave) { setSaved(false); setError(ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again."); }
+      else setSaved(true);
     } catch (e: any) {
       const msg = String(e?.message || "error");
       setError(msg.indexOf("مفتاح غير معروف") >= 0

@@ -39,7 +39,7 @@
 .dd-menu-btn { display: inline-flex; }
 @media (min-width: 1024px) { .dd-menu-btn { display: none; } }
 
-.dd-logo { display: inline-flex; align-items: center; gap: 9px; font-weight: 900; color: #fff; white-space: nowrap; }
+.dd-logo { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 900; color: #fff; white-space: nowrap; }
 .dd-logo-mark { height: 26px; width: auto; display: block; }
 .dd-logo-name { font-size: 17px; font-weight: 900; letter-spacing: -.01em; }
 .dd-logo-letter {
@@ -51,7 +51,7 @@
 .dd-nav { display: none; }
 @media (min-width: 1024px) { .dd-nav { display: flex; align-items: center; gap: 18px; font-size: 13.5px; font-weight: 700; } }
 .dd-nav a {
-  position: relative; padding: 6px 2px; white-space: nowrap;
+  position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 6px 2px; white-space: nowrap;
   color: rgba(255, 255, 255, .8); transition: color .2s ease;
 }
 .dd-nav a::after {
@@ -70,10 +70,12 @@
   color: #fff; transition: background .2s ease, border-color .2s ease, transform .15s ease;
 }
 .dd-icon:hover { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); }
+/* مساحة لمس 44 من غير تكبير الشكل المرئي أو تزاحم الهيدر. */
+.dd-icon::after { content: ""; position: absolute; inset: -3px; }
 .dd-icon:active { transform: scale(.94); }
 .dd-lang {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 30px; padding: 0 9px; border-radius: 8px;
+  min-height: 44px; padding: 0 9px; border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, .3); color: #fff;
   font-size: 11px; font-weight: 800; line-height: 1;
 }
@@ -214,12 +216,12 @@
    الشكل — الهدف القديم كان 16px عرضًا وتباينه 1.73:1. */
 .dd-dot {
   position: relative;
-  width: 36px; height: 44px; padding: 0; border: 0; background: none;
+  width: 44px; height: 44px; padding: 0; border: 0; background: none;
 }
 .dd-dot::before {
   content: ""; position: absolute; top: 50%; left: 50%;
   width: 8px; height: 8px; border-radius: 999px;
-  background: rgba(20, 18, 58, .55);
+  background: rgba(20, 18, 58, .65);
   transform: translate(-50%, -50%);
   transition: width .3s ease, background .3s ease;
 }
@@ -279,6 +281,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
   .dd-header-in { gap: 8px; padding: 7px 10px; border-radius: 12px; }
   .dd-logo-name { font-size: 15px; }
   .dd-icon { width: 34px; height: 34px; border-radius: 9px; }
+  .dd-icon::after { inset: -5px; }
   /* فراغ الهيدر ← البانر: ١٨px → ١٢px (طلب المالك). */
   .dd-hero { padding: 4px 8px 0; }
   .dd-hero-viewport { border-radius: 18px; }
@@ -548,7 +551,6 @@ a.dd-pick-tile:active { transform: scale(.98); }
   border: 1px dashed rgba(42, 40, 160, .42);
   transition: border-color .38s, opacity .38s;
   animation: dd-ring-spin 24s linear infinite;
-  will-change: transform;
 }
 @media (prefers-reduced-motion: reduce) {
   .dd-cat-ring { animation: none; }
@@ -562,7 +564,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
    وz-index أعلى من الدايرة. الصور كلها PNG شفاف دلوقتي، فمش محتاجين الدمج. */
 .dd-cat-img {
   position: relative; z-index: 1; width: 248px; height: 258px; object-fit: contain;
-  transform-origin: 50% 88%; will-change: transform;
+  transform-origin: 50% 88%;
   transition: transform .48s cubic-bezier(.22, .61, .36, 1);
 }
 .dd-cat-card:hover .dd-cat-img,
@@ -576,7 +578,7 @@ a.dd-pick-tile:active { transform: scale(.98); }
   position: relative; z-index: 1; display: grid; place-items: center;
   width: 248px; height: 258px; border-radius: 0; background: none;
   color: #19175e; font-size: 104px; font-weight: 900; line-height: 1;
-  transform-origin: 50% 88%; will-change: transform;
+  transform-origin: 50% 88%;
   transition: transform .48s cubic-bezier(.22, .61, .36, 1);
   text-shadow: 0 10px 24px rgba(20, 18, 58, .18);
 }
@@ -939,7 +941,7 @@ a.dd-pc-btn { text-decoration: none; }
 [data-brand="daily_dose"] .page-in .dd-hb-link,
 [data-brand="daily_dose"] .page-in .dd-rev-link,
 [data-brand="daily_dose"] .page-in .rv.mb-5 a {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px;
   font-size: 16px; line-height: 20.8px; font-weight: 800;
   color: rgb(25, 23, 94); text-decoration: none; white-space: nowrap;
 }

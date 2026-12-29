@@ -44,7 +44,6 @@ const AR_ALIASES: Record<string, string> = {
   اوميجا: "omega",
   زنك: "zinc",
   مالتيفيتامين: "multivitamin",
-  كرياتين_مونوهيدرات: "creatine monohydrate",
 };
 // صلة البحث (فحص 2026-12-27: «Muscle Add Whey» رجّع ١٩ واي عام من غير
 // منتج Muscle Add في القائمة): الكلمة بتتوزن بمكانها — العلامة والاسم

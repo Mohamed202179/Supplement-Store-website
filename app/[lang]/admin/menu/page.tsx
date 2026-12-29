@@ -1,7 +1,7 @@
 "use client";
 // القوائم واللينكات: هيدر الموقع والفوتر. كل لينك له اسم عربي وإنجليزي وهدف
 // (كل المنتجات / الأقسام كلها / قسم واحد / صفحة / لينك خارجي)، والترتيب بالسهمين.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -130,6 +130,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const linksRef = useRef({ header, shop, pages });
+  linksRef.current = { header, shop, pages };
 
   useEffect(() => {
     let live = true;
@@ -176,6 +178,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (loadFailed) return;
+    const snapAtSave = JSON.stringify({ header, shop, pages });
     setBusy(true); setError(""); setSaved(false);
     // الحفظ خطوتين (هيدر ثم فوتر) ومش ذرّي: لو التانية وقعت بنقول إيه اتحفظ.
     let headerSaved = false;
@@ -192,7 +195,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_kind: "footer",
         p_links: [...shop.map((r) => ({ ...strip(r), grp: "shop" })), ...pages.map((r) => ({ ...strip(r), grp: "pages" }))],
       }, session.token, ar);
-      setSaved(true);
+      if (JSON.stringify(linksRef.current) !== snapAtSave) { setSaved(false); setError(ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again."); }
+      else setSaved(true);
     } catch (e: any) {
       const msg = e?.message || "error";
       setError(headerSaved

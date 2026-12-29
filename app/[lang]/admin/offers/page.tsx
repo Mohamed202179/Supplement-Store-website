@@ -1,7 +1,7 @@
 "use client";
 // Offers: a reduction on one product, live between two dates.
 // The site price becomes base price minus the best live offer; the POS catalog is untouched.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2, Plus, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -28,6 +28,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [ok, setOk] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [form, setForm] = useState({ product_id: "", kind: "percent" as "percent" | "amount", value: "10", starts_at: "", ends_at: "" });
+  const formRef = useRef(form);
+  formRef.current = form;
 
   const flat = useMemo(() => products.flatMap((p) => p.variants.map((v) => ({ id: v.id, price: v.price, label: p.name + (v.label ? ` — ${v.label}` : "") }))), [products]);
 
@@ -58,13 +60,15 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     if (form.kind === "percent" && value > 100) { setErr(ar ? "النسبة لازم تكون 100 أو أقل." : "The percentage must be 100 or less."); return; }
     if (form.kind === "amount" && Number.isFinite(basePrice) && value > basePrice) { setErr(ar ? "مبلغ الخصم أكبر من سعر المنتج." : "The discount amount is more than the product price."); return; }
     if (form.starts_at && form.ends_at && form.ends_at < form.starts_at) { setErr(ar ? "تاريخ النهاية قبل تاريخ البداية — راجع التواريخ." : "The end date is before the start date — check the dates."); return; }
+    const snapAtSave = JSON.stringify(form);
     setBusy(true); setErr(""); setOk(false);
     try {
       await adminRpc("web_admin_offer_save", {
         p_id: null, p_product_id: form.product_id, p_kind: form.kind, p_value: value,
         p_starts_at: cairoDayStart(form.starts_at), p_ends_at: cairoDayEnd(form.ends_at), p_is_active: true,
       }, session.token, ar);
-      setOk(true); setForm({ ...form, product_id: "", value: "10" });
+      if (JSON.stringify(formRef.current) === snapAtSave) { setOk(true); setForm({ ...form, product_id: "", value: "10" }); }
+      else { setOk(false); setErr(ar ? "العرض اتضاف، وكتابتك الجديدة أثناء الحفظ فضلت زي ما هي وما اتمسحتش." : "The offer was added, and what you typed during saving was kept."); }
       if (!(await load())) setErr(ar ? "العرض اتضاف، بس إعادة تحميل القايمة فشلت — ما تضيفهوش تاني، حدّث الصفحة." : "The offer was added, but reloading the list failed — do not add it again, refresh the page.");
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
   }

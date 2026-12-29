@@ -1,6 +1,6 @@
 "use client";
 // Coupon codes: percent or fixed amount, optional minimum order and usage cap.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, Check, Loader2, Plus, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -26,6 +26,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const formRef = useRef(form);
+  formRef.current = form;
 
   async function load(): Promise<boolean> {
     try {
@@ -58,6 +60,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     if (!Number.isFinite(minTotal) || minTotal < 0) return bad("أقل مبلغ للطلب لازم يكون صفر أو أكتر.", "The minimum order must be zero or more.");
     if (maxUses !== null && (!Number.isInteger(maxUses) || maxUses <= 0)) return bad("أقصى عدد استخدامات لازم يكون رقم صحيح أكبر من صفر، أو سيبه فاضي من غير حد.", "Max uses must be a whole number above zero, or leave it empty for unlimited.");
     if (form.starts_at && form.ends_at && form.ends_at < form.starts_at) return bad("تاريخ النهاية قبل تاريخ البداية — راجع التواريخ.", "The end date is before the start date — check the dates.");
+    const snapAtSave = JSON.stringify(form);
     setBusy(true); setErr(""); setOk(false);
     try {
       await adminRpc("web_admin_coupon_save", {
@@ -67,7 +70,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_starts_at: cairoDayStart(form.starts_at), p_ends_at: cairoDayEnd(form.ends_at),
         p_is_active: true, p_original_code: null,
       }, session.token, ar);
-      setOk(true); setForm(EMPTY);
+      if (JSON.stringify(formRef.current) === snapAtSave) { setOk(true); setForm(EMPTY); }
+      else { setOk(false); setErr(ar ? "الكوبون اتضاف، وكتابتك الجديدة أثناء الحفظ فضلت زي ما هي وما اتمسحتش." : "The coupon was added, and what you typed during saving was kept."); }
       if (!(await load())) setErr(ar ? "الكوبون اتضاف، بس إعادة تحميل القايمة فشلت — ما تضيفهوش تاني، حدّث الصفحة." : "The coupon was added, but reloading the list failed — do not add it again, refresh the page.");
     } catch (e: any) { setErr(e?.message || "error"); } finally { setBusy(false); }
   }

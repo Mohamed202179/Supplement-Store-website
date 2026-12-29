@@ -64,6 +64,8 @@ export default function AccountPage() {
   const [ordersUnavailable, setOrdersUnavailable] = useState(false);
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
   const [saved, setSaved] = useState(false);
+  const formRef = useRef(form);
+  formRef.current = form;
   const [confirmEmail, setConfirmEmail] = useState("");
   const [recovery, setRecovery] = useState(false);
   const [newPass, setNewPass] = useState("");
@@ -153,6 +155,29 @@ export default function AccountPage() {
     if (failed) setError(String(failed.reason?.message || ""));
   }
 
+  // مزامنة جلسة بين التبويبات: خروج أو تبديل حساب في تبويب تاني ما
+  // يسيبش بيانات الحساب السابق معروضة هنا لحد تحديث الصفحة.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "dd_customer_session" && e.key !== null) return;
+      const s = loadCustomer();
+      refreshGen.current++;
+      if (!s) {
+        setSignedIn(false); setOrders(null); setOrdersUnavailable(false);
+        formDirty.current.clear();
+        setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" });
+        setEmailShown(""); setConfirmed(false); setOfferCode(""); setSaved(false);
+        return;
+      }
+      setSignedIn(true);
+      setOrders(null);
+      void refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function doLogin(e: React.FormEvent) {
     e.preventDefault();
     setError(""); setNote(""); setBusy(true);
@@ -232,6 +257,7 @@ export default function AccountPage() {
 
   async function doSave(e: React.FormEvent) {
     e.preventDefault();
+    const snapAtSave = JSON.stringify(form);
     setError(""); setSaved(false); setBusy(true);
     try {
       const r = await saveProfile(form);
@@ -241,15 +267,21 @@ export default function AccountPage() {
         setNote(ar ? "الحفظ هيتفعّل بعد تحديث قاعدة البيانات. البيانات اللي كتبتها مش هتتحفظ لحد ساعتها، فخليك فاكرها أو اكتبها عند الطلب." : "Saving turns on after the database update. What you typed will not be saved until then, so keep it handy or enter it at checkout.");
       } else {
         setProfileReady(true);
-        setSaved(true);
-        setNote("");
-        if (r.profile) setForm({
-          full_name: r.profile.full_name || form.full_name,
-          phone: r.profile.phone || form.phone,
-          governorate: r.profile.governorate || form.governorate,
-          city: r.profile.city || form.city,
-          address: r.profile.address || form.address,
-        });
+        if (JSON.stringify(formRef.current) !== snapAtSave) {
+          setSaved(false);
+          setNote(ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس تعديلاتك أثناء الحفظ لسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again.");
+        } else {
+          setSaved(true);
+          setNote("");
+          formDirty.current.clear();
+          if (r.profile) setForm({
+            full_name: r.profile.full_name || form.full_name,
+            phone: r.profile.phone || form.phone,
+            governorate: r.profile.governorate || form.governorate,
+            city: r.profile.city || form.city,
+            address: r.profile.address || form.address,
+          });
+        }
       }
     } catch (err: any) { setError(String(err?.message || "")); }
     finally { setBusy(false); }

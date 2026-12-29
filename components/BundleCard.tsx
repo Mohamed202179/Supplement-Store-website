@@ -76,7 +76,7 @@ export default function BundleCard({ b, lang, priority = false }: { b: SiteBundl
         <h3 className="dd-bc-title"><Link href={href} prefetch={false}>{name}</Link></h3>
         {(out || (saving > 0 && pct > 0)) && <span className="sr-only">{out ? (ar ? "نفد المخزون" : "Sold out") : ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>}
         <ul className="dd-bc-items">
-          {b.items.map((it) => {
+          {b.items.map((it, idx) => {
             // نفس حساب صفحة الباكدج بالحرف: سعر السطر = سعر المنتج × الكمية،
             // والنوع بعد خصمه = سعر السطر − خصم المنتج اللي في web_bundle_items.
             const line = Number(it.price ?? 0) * Number(it.qty);
@@ -85,7 +85,7 @@ export default function BundleCard({ b, lang, priority = false }: { b: SiteBundl
             // اللي بيتشطب هو سعر المنتج الأصلي لو أعلى من سعر السطر، مش سعر السطر.
             const struck = bundleLineStruck(it);
             return (
-              <li key={it.product_id}>
+              <li key={`${it.product_id}-${idx}`}>
                 <span className="dd-bc-itemname">{it.name}{bundlePartMeta(it, lang) && <small className="dd-bc-itemmeta" dir="auto"> · {bundlePartMeta(it, lang)}</small>}</span>
                 <span className="dd-bc-itemprice">
                   {line > 0 ? (

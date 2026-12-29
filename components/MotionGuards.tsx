@@ -16,7 +16,7 @@ export default function MotionGuards() {
       : null;
     const scan = () => {
       if (!io) return;
-      document.querySelectorAll(".dd-announce-track,.marquee-track,.dd-bm-track").forEach((el) => {
+      document.querySelectorAll(".dd-announce-track,.marquee-track,.dd-bm-track,.dd-cat-ring").forEach((el) => {
         if (!seen.has(el)) { seen.add(el); io.observe(el); }
       });
     };

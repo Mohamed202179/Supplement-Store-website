@@ -155,9 +155,10 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
   const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema };
   const get = (q: string) => fetch(`${URL_}/rest/v1/${q}`, { headers, ...(ttl > 0 ? { next: { revalidate: ttl } } : { cache: "no-store" as const }), signal: timeoutSignal(8000) });
   try {
+    const idList = [...ids].map(encodeURIComponent).join(",");
     const [cr, pr] = await Promise.all([
-      get("storefront_catalog?select=group_id,variant_id,price,size,flavor&limit=2000"),
-      get("storefront_prices?select=product_id,base_price,site_price,on_offer&limit=5000"),
+      get(`storefront_catalog?select=group_id,variant_id,price,size,flavor&variant_id=in.(${idList})`),
+      get(`storefront_prices?select=product_id,base_price,site_price,on_offer&product_id=in.(${idList})`),
     ]);
     if (!cr.ok || !pr.ok) {
       logPricing("bundle compare-at read failed with status", `${cr.status}/${pr.status}`);

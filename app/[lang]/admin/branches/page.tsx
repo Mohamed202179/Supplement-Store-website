@@ -1,7 +1,7 @@
 "use client";
 // الفروع: ليستة المالك بيضيف ويمسح ويرتّب فيها. كل فرع: الاسم، المدينة، العنوان،
 // التليفون، المواعيد، ولينك خريطة (لو سايبه فاضي بنعمل بحث جوجل مابس من العنوان).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
@@ -36,6 +36,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [saved, setSaved] = useState(false);
   // مواعيد المتجر المكتوبة: سطر الفوتر وصفحة التواصل بياخدها، فبنقارنها بمواعيد الفروع.
   const [storeHours, setStoreHours] = useState<{ ar: string; en: string }>({ ar: "", en: "" });
+  const rowsRef = useRef<SiteBranch[] | null>(null);
+  rowsRef.current = rows;
 
   useEffect(() => {
     let live = true;
@@ -61,10 +63,12 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (!rows || loadFailed) return;
+    const snapAtSave = JSON.stringify(rows);
     setBusy(true); setError(""); setSaved(false);
     try {
       await adminRpc("web_admin_branches_save", { p_branches: rows }, session.token, ar);
-      setSaved(true);
+      if (JSON.stringify(rowsRef.current) !== snapAtSave) { setSaved(false); setError(ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again."); }
+      else setSaved(true);
     } catch (e: any) {
       setError(e?.message || "error");
     } finally { setBusy(false); }

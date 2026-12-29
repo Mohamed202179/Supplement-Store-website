@@ -298,7 +298,13 @@ export default function CheckoutClient() {
       setError(ar ? "في منتج في سلتك بقى غير متاح. شيله من ملخص الطلب الأول وبعدين أكّد الطلب." : "An item in your cart became unavailable. Remove it from the order summary first, then place the order.");
       return;
     }
-    const sentLines = c.lines.map((l) => ({ variantId: l.variantId, qty: l.qty }));
+    // لقطة واحدة لحظة الضغط: البصمة وجسم الطلب ومسح السلة كلهم من نفس
+    // المحتوى، فتغيير سلة/كوبون في تبويب تاني أثناء انتظار الجلسة ما
+    // يبعتش طلب مختلف عن اللي العميل شافه ودوّس عليه.
+    const sentLines = c.lines.map((l) => ({ variantId: l.variantId, bundleId: l.bundleId, qty: l.qty }));
+    const sentForm = { ...form };
+    const sentCoupon = coupon?.code || undefined;
+    const sentReference = reference;
     const sentMethod = method;
     const sentAccount = method === "instapay" ? settings.instapay : method === "vodafone_cash" ? settings.vodafoneCash : "";
     setSending(true);
@@ -320,10 +326,10 @@ export default function CheckoutClient() {
       return d;
     };
     const fingerprint = JSON.stringify([
-      c.lines.map((l) => [l.variantId, l.bundleId ?? "", l.qty]).sort((a, b) => String(a[0]).localeCompare(String(b[0])) || String(a[1]).localeCompare(String(b[1]))),
-      [normText(form.name), normPhone(form.phone), normText(form.governorate), normText(form.city), normText(form.address)],
-      method,
-      (coupon?.code ?? "").trim().toUpperCase(),
+      sentLines.map((l) => [l.variantId, l.bundleId ?? "", l.qty]).sort((a, b) => String(a[0]).localeCompare(String(b[0])) || String(a[1]).localeCompare(String(b[1]))),
+      [normText(sentForm.name), normPhone(sentForm.phone), normText(sentForm.governorate), normText(sentForm.city), normText(sentForm.address)],
+      sentMethod,
+      (sentCoupon ?? "").trim().toUpperCase(),
     ]);
     let key = "";
     try {
@@ -363,13 +369,13 @@ export default function CheckoutClient() {
         headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         body: JSON.stringify({
           idempotency_key: key,
-          customer: form,
-          items: c.lines.filter((l) => !l.bundleId).map((l) => ({ product_id: l.variantId, qty: l.qty })),
-          bundles: c.lines.filter((l) => l.bundleId).map((l) => ({ bundle_id: l.bundleId, qty: l.qty })),
-          payment_method: method,
+          customer: sentForm,
+          items: sentLines.filter((l) => !l.bundleId).map((l) => ({ product_id: l.variantId, qty: l.qty })),
+          bundles: sentLines.filter((l) => l.bundleId).map((l) => ({ bundle_id: l.bundleId, qty: l.qty })),
+          payment_method: sentMethod,
           // مرجع التحويل لطرق التحويل بس، ومتقصّ من المسافات.
-          payment_reference: method === "cod" ? undefined : reference.trim() || undefined,
-          coupon: coupon?.code || undefined,
+          payment_reference: sentMethod === "cod" ? undefined : sentReference.trim() || undefined,
+          coupon: sentCoupon,
           lang,
         }),
         signal: ctrl.signal,

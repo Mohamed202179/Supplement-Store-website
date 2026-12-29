@@ -22,6 +22,9 @@ export default function OfferCountdown({ endsAt, lang, className }: { endsAt: st
   const retries = useRef<number[]>([]);
 
   useEffect(() => {
+    // عرض جديد بوقت نهاية مختلف بعد تحديث الصفحة: علم «خلص» بتاع العرض
+    // السابق ما يمنعش تحديث نهاية العرض الجديد.
+    done.current = false;
     if (!Number.isFinite(end)) return;
     const tick = () => {
       const ms = end - Date.now();

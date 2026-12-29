@@ -44,7 +44,12 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
   // الرجوع من منتج ما يضيّعش مكان العميل: عدد المعروض بيتحفظ في الجلسة
   // بمفتاح المسار+الفلاتر وبيسترجع قبل الرسم، فاستعادة سكرول المتصفح
   // تلاقي نفس ارتفاع الصفحة. تغيير فلتر جديد مفتاحه جديد فيبدأ من ٨.
-  const visibleKey = `dd-visible:${path ?? ""}|${filterKey}`;
+  // مفتاح الجلسة بصمة قصيرة مش نص البحث الخام: بحث العميل ما يفضلش
+  // مكتوبًا في sessionStorage، ونفس الفلاتر ترجع لنفس العدد.
+  let hash = 5381;
+  const keySource = `${path ?? ""}|${filterKey}`;
+  for (let i = 0; i < keySource.length; i++) hash = ((hash << 5) + hash + keySource.charCodeAt(i)) >>> 0;
+  const visibleKey = `dd-visible:${hash.toString(36)}`;
   useLayoutEffect(() => {
     let stored = 0;
     try { stored = Number(sessionStorage.getItem(visibleKey)) || 0; } catch { /* ignore */ }

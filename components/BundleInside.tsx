@@ -29,7 +29,7 @@ export default function BundleInside({
   return (
     <>
       <ul className="divide-y rounded-2xl border">
-        {items.map((it) => {
+        {items.map((it, idx) => {
           const line = lineOf(it);
           const disc = discOf(it);
           const net = Math.max(0, line - disc);
@@ -38,7 +38,7 @@ export default function BundleInside({
           // التوفير في السطر = المشطوب ناقص الصافي، مش خصم المنتج المخزّن.
           const saved = Math.max(0, struck - net);
           return (
-            <li key={it.product_id} className="flex items-center gap-3 p-3">
+            <li key={`${it.product_id}-${idx}`} className="flex items-center gap-3 p-3">
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-white">
                 {it.image_url ? (
                   <VariantImg src={it.image_url} size="card" sizes="128px" alt={it.name} className="h-full w-full object-contain" />

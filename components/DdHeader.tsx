@@ -61,10 +61,10 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
     return () => window.removeEventListener("dd:menu", f);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menu]);
-  // فتح القائمة: التركيز لأول عنصر فيها (رابط اللغة) من غير سكرول مفاجئ.
+  // فتح القائمة: التركيز لأول رابط تنقل، مش رابط اللغة، من غير سكرول مفاجئ.
   useEffect(() => {
     if (!menu) return;
-    menuRef.current?.querySelector<HTMLElement>("a[href], button")?.focus({ preventScroll: true });
+    menuRef.current?.querySelector<HTMLElement>(":scope > a[href]")?.focus({ preventScroll: true });
   }, [menu]);
   useEffect(() => {
     if (!menu && !s) return;
@@ -154,7 +154,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
         </div>
         {s && <div className="dd-search-panel" id="dd-search"><SearchBox lang={lang} autoFocus /></div>}
         {menu && (
-          <nav ref={menuRef} className="dd-menu" id="dd-menu" aria-label={lang === "ar" ? "قائمة الموقع" : "Site menu"}>
+          <nav ref={menuRef} className="dd-menu" id="dd-menu" role="dialog" aria-modal="true" aria-label={lang === "ar" ? "قائمة الموقع" : "Site menu"}>
             {/* تبديل اللغة: أيقونة في أول القائمة، بنفس مقاس وشكل أيقونات الهيدر */}
             <div className="dd-menu-top">
               {/* تبديل اللغة: بيل هادي — كرة أرضية + اسم اللغة اللي هتروح لها */}

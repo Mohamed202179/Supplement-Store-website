@@ -79,8 +79,12 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   Array.from(new Set(get("goal"))).forEach((g) => tags.push({ k: "goal", v: g, label: G[g]?.[lang] ?? g }));
   // العربي بكلمات مش رموز: ≥/≤ بتتميرر بصريًا في RTL فبتتقرأ عكس معناها.
   const rawMin = Number(sp.get("min"));
-  if (sp.get("min") && Number.isFinite(rawMin) && rawMin >= 0) tags.push({ k: "min", v: sp.get("min")!, label: lang === "ar" ? `${tr("price", lang)} من ${money(rawMin, lang)}` : `${tr("price", lang)} ≥ ${money(rawMin, lang)}` });
-  if (sp.get("max") && Number.isFinite(rawMax) && rawMax >= 0) tags.push({ k: "max", v: sp.get("max")!, label: lang === "ar" ? `${tr("price", lang)} لحد ${money(rawMax, lang)}` : `${tr("price", lang)} ≤ ${money(rawMax, lang)}` });
+  const minOk = Boolean(sp.get("min")) && Number.isFinite(rawMin) && rawMin > 0 && rawMin <= maxPrice;
+  const maxOk = Boolean(sp.get("max")) && Number.isFinite(rawMax) && rawMax >= 0 && rawMax < maxPrice;
+  // رابط يدوي متناقض (min أكبر من max أو max فوق أعلى سعر) ما يعرضش
+  // شريحة فلتر مضللة؛ السلايدر نفسه أصلًا بيقصّ القيم على المدى الحقيقي.
+  if (minOk && (!maxOk || rawMin <= rawMax)) tags.push({ k: "min", v: sp.get("min")!, label: lang === "ar" ? `${tr("price", lang)} من ${money(rawMin, lang)}` : `${tr("price", lang)} ≥ ${money(rawMin, lang)}` });
+  if (maxOk && (!minOk || rawMin <= rawMax)) tags.push({ k: "max", v: sp.get("max")!, label: lang === "ar" ? `${tr("price", lang)} لحد ${money(rawMax, lang)}` : `${tr("price", lang)} ≤ ${money(rawMax, lang)}` });
   const clearAll = () => push((p) => { ["stock", "brand", "goal", "min", "max"].forEach((k) => p.delete(k)); });
   const rm = (t: { k: string; v: string }) => push((p) => { if (t.k === "brand" || t.k === "goal") { const cur = p.getAll(t.k).filter((x) => x !== t.v); p.delete(t.k); cur.forEach((x) => p.append(t.k, x)); } else p.delete(t.k); });
 

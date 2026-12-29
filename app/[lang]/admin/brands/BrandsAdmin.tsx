@@ -83,10 +83,16 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
     (async () => {
       const all: { brand?: string }[] = [];
       for (let from = 0; ; from += 1000) {
-        const r = await fetch(`${url}/rest/v1/storefront_catalog?select=brand&order=brand.asc&limit=1000&offset=${from}`, {
-          headers: { apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": brand.data.schema },
-        });
-        if (!r.ok) break;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
+        let r: Response;
+        try {
+          r = await fetch(`${url}/rest/v1/storefront_catalog?select=brand&order=brand.asc,variant_id.asc&limit=1000&offset=${from}`, {
+            headers: { apikey: key, Authorization: `Bearer ${key}`, "Accept-Profile": brand.data.schema },
+            signal: ctrl.signal,
+          });
+        } finally { clearTimeout(timer); }
+        if (!r.ok) throw new Error(`catalog brands ${r.status}`);
         const page = await r.json().catch(() => []);
         if (!Array.isArray(page) || !page.length) break;
         all.push(...page);
@@ -99,9 +105,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         const uniq = [...new Set(rows.map((r) => (r.brand ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
         setBrands(uniq);
       })
-      .catch(() => { /* الشريط شغال عادي، بس المالك مش هيلاقي ماركات يختارها */ });
+      .catch(() => {
+        // فشل قائمة الماركات ما يعديش بصمت: الشريط شغال، بس اختيار ربط
+        // لوجو بماركة ناقص ولازم المالك يعرف السبب بدل قائمة فاضية.
+        if (live) setError(ar ? "مش قادرين نحمّل قائمة ماركات الكتالوج دلوقتي، فاختيار ربط اللوجوهات ممكن يكون ناقص. حدّث الصفحة وحاول تاني." : "Could not load the catalog brand list, so logo brand choices may be incomplete. Refresh and try again.");
+      });
     return () => { live = false; };
-  }, []);
+  }, [ar]);
 
   // المطابقة التلقائية: بتتطبق على اللوجوهات اللي لسه ملهاش اختيار، وبتتحفظ مع أول حفظ.
   useEffect(() => {

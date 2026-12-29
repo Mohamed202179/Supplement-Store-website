@@ -25,6 +25,8 @@ const WEBP_VERSION = "1";
 
 // أي لينك على تخزين Supabase العام. اللينكات الخارجية بتفضل زي ما هي.
 const STORAGE = "/storage/v1/object/public/";
+// srcset بيتفصل بمسافات وفواصل: اسم ملف فيه أي منهما بيكسر المرشح كله.
+const srcsetUrl = (u: string) => u.replace(/ /g, "%20").replace(/,/g, "%2C");
 
 export type VariantFormat = "webp" | "jpg";
 
@@ -90,7 +92,7 @@ export function cardSrcSet(url: string): string | undefined {
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return undefined;
-  return `${m[1]}-w400.webp?v=${WEBP_VERSION} 400w, ${m[1]}-w600.webp?v=${WEBP_VERSION} 600w`;
+  return `${srcsetUrl(m[1])}-w400.webp?v=${WEBP_VERSION} 400w, ${srcsetUrl(m[1])}-w600.webp?v=${WEBP_VERSION} 600w`;
 }
 
 // الهيرو بيغطي عرض الشاشة كله: الموبايل بياخد w600 والديسكتوب/الريتينا w1200
@@ -101,7 +103,7 @@ export function heroSrcSet(url: string): string | undefined {
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return undefined;
-  return `${m[1]}-w600.webp?v=${WEBP_VERSION} 600w, ${m[1]}-w1200.webp?v=${WEBP_VERSION} 1200w`;
+  return `${srcsetUrl(m[1])}-w600.webp?v=${WEBP_VERSION} 600w, ${srcsetUrl(m[1])}-w1200.webp?v=${WEBP_VERSION} 1200w`;
 }
 
 // صورة المشاركة (OG/JSON-LD): نسخة w1200 بدل الأصل الخام الثقيل (وسيط

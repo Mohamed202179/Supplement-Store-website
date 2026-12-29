@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261229-3";
+const VERSION = "dd-20261229-4";
 const PAGES = VERSION + "-pages";
 // كاش الصور والملفات ثابت الاسم عبر النسخ: مصغّرات التخزين محتواها مربوط
 // برقم ?v= في الرابط، فمسحها مع كل نشر كان بيخلي أول زيارة بعد النشر
@@ -22,6 +22,9 @@ const BUILD = "dd-build-v1";
 const CAPS = { [PAGES]: 60, [FILES]: 300, [BUILD]: 160 };
 async function putTrimmed(cacheName, req, res) {
   const c = await caches.open(cacheName);
+  // حذف قبل الإدخال بيجدّد موضع المفتاح: إعادة كتابة صورة مستخدمة يوميًا
+  // ما تفضلش «الأقدم» وتتطرد أول ما الكاش يتملي.
+  await c.delete(req).catch(() => {});
   await c.put(req, res);
   // التقليم مع كل كتابة: عدّاد في الذاكرة كان بيتصفّر لما المتصفح يقتل
   // الـSW بعد خمول قصير، فتصفح بطيء (صفحة كل دقيقة) عمره ما وصل لعتبة
@@ -95,12 +98,12 @@ self.addEventListener("fetch", (event) => {
         }
         // رد 5xx وقت عطل سيرفر: النسخة المكاشة لو موجودة، وإلا الرد نفسه.
         if (fresh && fresh.status >= 500) {
-          const cached = await caches.match(pageKey);
+          const cached = await (await caches.open(PAGES)).match(pageKey);
           if (cached) return cached;
         }
         return fresh;
       } catch {
-        const cached = await caches.match(pageKey);
+        const cached = await (await caches.open(PAGES)).match(pageKey);
         if (cached) return cached;
         // أوفلاين وصفحة مش مكاشة: صفحة صغيرة ثابتة بلغة المسار بدل
         // بياض 503 فارغ — اختصار الهوم سكرين هو سيناريو الـSW نفسه.
@@ -122,7 +125,7 @@ self.addEventListener("fetch", (event) => {
   if (!cacheable) return;
   const cacheName = url.pathname.startsWith("/_next/static/") ? BUILD : FILES;
   event.respondWith((async () => {
-    const cached = await caches.match(req);
+    const cached = await (await caches.open(cacheName)).match(req);
     if (cached) {
       // الصور المحلية بلا رقم نسخة في الرابط: استبدال ملف بنفس الاسم لازم
       // يبان للزائر السابق، فبنحدّثها في الخلفية (stale-while-revalidate).

@@ -17,7 +17,7 @@ export default function Footer({
   const tr = makeTr(texts);
   const igHandle = String(brand.instagram ?? "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/$/, "");
   const wa = waLink(brand.whatsapp);
-  const col = "space-y-2 text-sm text-white/70";
+  const col = "text-sm text-white/70 [&_a]:flex [&_a]:min-h-11 [&_a]:items-center";
   return (
     <footer className="mt-20 bg-brand-darker text-white md:pb-24">
       {/* شريط المزايا الأربعة اللي كان فوق الفوتر: اتشال على ديلي دوز بطلب المالك.
@@ -40,8 +40,8 @@ export default function Footer({
           <p className="text-sm text-white/70">{t(brand.tagline, lang)}</p>
           <div className="mt-2"><EditChip to="template" label={lang === "ar" ? "تعديل بيانات المتجر" : "Edit store details"} /></div>
           <div className="mt-4 flex gap-3">
-            {igHandle && <a aria-label={lang === "ar" ? "إنستجرام ديلي دوز" : "Daily Dose on Instagram"} href={`https://instagram.com/${igHandle}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white/10 p-2.5 hover:bg-white/20"><Instagram size={18} /></a>}
-            {wa && <a aria-label={lang === "ar" ? "كلمنا واتساب" : "Chat on WhatsApp"} href={wa} target="_blank" rel="noopener noreferrer" className="dd-wa-social rounded-full bg-white/10 p-2.5 hover:bg-white/20"><MessageCircle size={18} /></a>}
+            {igHandle && <a aria-label={lang === "ar" ? "إنستجرام ديلي دوز" : "Daily Dose on Instagram"} href={`https://instagram.com/${igHandle}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white/10 p-[13px] hover:bg-white/20"><Instagram size={18} /></a>}
+            {wa && <a aria-label={lang === "ar" ? "كلمنا واتساب" : "Chat on WhatsApp"} href={wa} target="_blank" rel="noopener noreferrer" className="dd-wa-social rounded-full bg-white/10 p-[13px] hover:bg-white/20"><MessageCircle size={18} /></a>}
           </div>
         </div>
         <div><h2 className="mb-3 font-extrabold">{tr("shop", lang)}</h2><ul className={col}>
@@ -51,8 +51,8 @@ export default function Footer({
           {pages.map((l) => <li key={l.key}><Link href={l.href}>{l.label}</Link></li>)}
         </ul></div>
         <div><h2 className="mb-3 font-extrabold">{tr("contact", lang)}</h2><ul className={col}>
-          {brand.phone?.trim() && <li className="flex items-center gap-2"><Phone size={14} /><a href={`tel:${String(brand.phone).replace(/[^+0-9]/g, "")}`} dir="ltr" className="hover:underline">{brand.phone}</a></li>}
-          {brand.email?.trim() && <li className="flex items-center gap-2"><Mail size={14} /><a href={`mailto:${brand.email.trim()}`} className="hover:underline">{brand.email}</a></li>}
+          {brand.phone?.trim() && <li className="flex min-h-11 items-center gap-2"><Phone size={14} /><a href={`tel:${String(brand.phone).replace(/[^+0-9]/g, "")}`} dir="ltr" className="hover:underline">{brand.phone}</a></li>}
+          {brand.email?.trim() && <li className="flex min-h-11 items-center gap-2"><Mail size={14} /><a href={`mailto:${brand.email.trim()}`} className="hover:underline">{brand.email}</a></li>}
           {t(brand.hours, lang).trim() && <li>{arDigits(t(brand.hours, lang), lang)}</li>}
         </ul>
         <h2 className="mb-2 mt-5 font-extrabold">{tr("region", lang)}</h2>
