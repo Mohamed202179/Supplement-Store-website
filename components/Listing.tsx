@@ -92,12 +92,14 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
                 // تركيز الكيبورد يروح لأول كارت جديد بدل ما يفضل تحت
                 // الكروت الجديدة وTab يتجاوزها (continue20).
                 requestAnimationFrame(() => {
-                  const cards = gridRef.current?.querySelectorAll("a[href]");
-                  (cards?.[firstNew] as HTMLElement | undefined)?.focus({ preventScroll: false });
+                  // روابط العناوين بس: الكارت فيه ٢-٣ روابط، فعدّ كل
+                  // الروابط كان بيوقع التركيز على كارت قديم (continue21).
+                  const titles = gridRef.current?.querySelectorAll(".dd-pc-title a");
+                  const target = titles?.[firstNew] as HTMLElement | undefined;
+                  if (target) target.focus({ preventScroll: false });
+                  else statusRef.current?.focus();
                 });
                 try { sessionStorage.setItem(visibleKey, String(next)); } catch { /* ignore */ }
-                // آخر دفعة: الزرار بيختفي، فالتركيز بيروح لسطر العدد بدل body.
-                if (next >= items.length) setTimeout(() => statusRef.current?.focus(), 0);
               }}>
                 {tr("loadMore", lang)}
               </button>

@@ -160,5 +160,9 @@ html { overflow-x: clip; }
 /* شريط متحرك بره الشاشة: animation واقفة لحد ما يرجع في العرض (MotionGuards). */
 .dd-offscreen-paused { animation-play-state: paused !important; }
 
+/* روابط مسار التنقل: مساحة لمس 44 من غير ما الصف يطول (حشو عمودي
+   بهامش سالب بنفس القيمة، فالشكل والتخطيط زي ما هما). */
+.dd-crumb a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+
 /* placeholder أوضح: الافتراضي الفاتح تباينه ~2.5:1 بس. */
 input::placeholder, textarea::placeholder { color: #595959; opacity: 1; }

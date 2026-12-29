@@ -13,6 +13,7 @@ import { resolveHeroCta } from "@/lib/heroCta";
 import { waLink } from "@/lib/whatsapp";
 import { loadBundles } from "@/lib/pricing";
 import { discountPercent } from "@/lib/deal";
+import { pickVariant } from "@/lib/variantPick";
 import BundleCard from "@/components/BundleCard";
 import BundleCarousel from "@/components/BundleCarousel";
 import DdBrands from "@/components/DdBrands";
@@ -97,14 +98,15 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     }
     if (!(p.variants ?? []).some((v) => v.stock > 0)) return [];
     const basePrice = p.compareAt ?? 0;
-    const percent = discountPercent(basePrice, p.price);
+    const shown = pickVariant(p)?.price ?? p.price;
+    const percent = discountPercent(basePrice, shown);
     if (percent <= 0) return [];
     return [{
       name: p.name,
       slug: p.slug,
       image: p.image ?? p.images?.[0] ?? "",
       basePrice,
-      salePrice: p.price,
+      salePrice: shown,
       percent,
       endsAt: deal.endsAt,
     }];
@@ -114,14 +116,14 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   // أكبر خصم حقيقي في الكتالوج لشريحة «عرض الأسبوع»: مفيش خصم = الشريحة ما تظهرش.
   const ddDealMax = (() => {
     const ds = all.items
-      .map((p) => (p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0))
+      .map((p) => { const shown = pickVariant(p)?.price ?? p.price; return p.compareAt && p.compareAt > shown ? Math.round((1 - shown / p.compareAt) * 100) : 0; })
       .filter((d) => d > 0);
     return ds.length ? Math.max(...ds) : null;
   })();
   // منتج حقيقي لشريحة وسط الهيرو لو الكتالوج مفيهوش أي خصم (الأكثر مبيعًا والمتوفّر).
-  const ddSpotlightItem = best.items.find((p) => p.price > 0) ?? all.items.find((p) => p.price > 0) ?? null;
+  const ddSpotlightItem = best.items.find((p) => (pickVariant(p)?.price ?? 0) > 0) ?? all.items.find((p) => (pickVariant(p)?.price ?? 0) > 0) ?? null;
   const ddSpotlight = ddSpotlightItem
-    ? { name: t(ddSpotlightItem.name, lang), price: money(ddSpotlightItem.price, lang), href: `/${lang}/products/${ddSpotlightItem.slug}` }
+    ? { name: t(ddSpotlightItem.name, lang), price: money(pickVariant(ddSpotlightItem)?.price ?? ddSpotlightItem.price, lang), href: `/${lang}/products/${ddSpotlightItem.slug}` }
     : null;
   const brands = all.brands;
   // أسئلة الصفحة الشائعة نفسها: القسم بيقرا منها، مفيش سؤال بيتألف.
@@ -413,7 +415,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         <section key="bundles" className="container-x mt-14">
           <div className="mb-5 flex items-end justify-between gap-3">
             <h2 className="h-section rv">{tr("bundlesTitle", lang)}</h2>
-            <Link href={`/${lang}/bundles`} className="rv inline-flex min-h-10 shrink-0 items-center text-sm font-bold text-brand-600 hover:underline">{tr("viewAll", lang).replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link>
+            <Link href={`/${lang}/bundles`} className="rv inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-brand-600 hover:underline">{tr("viewAll", lang).replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link>
           </div>
           <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b, i) => <BundleCard key={b.id} b={b} lang={lang} prefetch={i < 3 ? undefined : false} />)}</div>
         </section>
@@ -514,7 +516,7 @@ function ProductCardImage({ p, priority = false }: { p: Product; priority?: bool
 function Rail({ title, viewAll, href, lang, texts, items, dd = false }: { title: string; viewAll: string; href: string; lang: Lang; texts: TextOverrides; items: Product[]; dd?: boolean }) {
   return (
     <section className="container-x mt-14">
-      <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link href={href} className="inline-flex min-h-10 items-center text-sm font-bold text-brand-600 underline">{viewAll.replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link></div>
+      <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link href={href} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-600 underline">{viewAll.replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link></div>
       {dd ? (
         // ديلي دوز: صف واحد بيسحب أفقيًا زي صفوف القالب (سكرول + سناب، من غير شريط تمرير).
         // نفس الكارت ونفس العنوان ولينك «عرض الكل» — الفرق إن مفيش صف تاني تحت.

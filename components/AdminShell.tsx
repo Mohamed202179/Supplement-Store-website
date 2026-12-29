@@ -1,10 +1,10 @@
 "use client";
 // Frame for every owner screen: sign in with the POS account, then the tabs.
 // The token lives in localStorage (lib/admin), so edit mode carries across tabs.
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ExternalLink, LogOut, Loader2 } from "lucide-react";
-import { adminSignIn, clearSession, loadSession, type AdminSession } from "@/lib/admin";
+import { adminSignIn, adminSignOut, loadSession, TOKEN_KEY, type AdminSession } from "@/lib/admin";
 import AdminNav from "@/components/AdminNav";
 import { AdminPreviewProvider, PreviewButton } from "@/components/AdminPreview";
 import type { Lang } from "@/lib/types";
@@ -25,6 +25,27 @@ export default function AdminShell({
   const [error, setError] = useState("");
 
   useEffect(() => { setSession(loadSession()); setReady(true); }, []);
+  // مزامنة الجلسة بين التبويبات (زي شاشة حساب العميل ووضع التعديل):
+  // خروج أو تبديل حساب في تبويب تاني ما يسيبش الشاشة دي شغالة بتوكن
+  // الحساب السابق لحد تحديث الصفحة. تجديد توكن لنفس الحساب ما بيغيّرش
+  // الجلسة المعروضة، عشان الشاشات ما تعيدش التحميل وتمسح تعديلات
+  // غير محفوظة — adminRpc بيستخدم التوكن المخزّن الجديد عند 401.
+  const sessionRef = useRef<AdminSession | null>(null);
+  sessionRef.current = session;
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== TOKEN_KEY && e.key !== null) return;
+      const stored = loadSession();
+      const cur = sessionRef.current;
+      if (!stored) {
+        setSession(null); setEmail(""); setPassword(""); setError("");
+        return;
+      }
+      if (!cur || stored.email.toLowerCase() !== cur.email.toLowerCase()) setSession(stored);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -68,13 +89,15 @@ export default function AdminShell({
             <ExternalLink size={14} />{ar ? "افتح الموقع في وضع التعديل" : "Open the site in edit mode"}
           </a>
           <PreviewButton ar={ar} />
-          <button className="btn border" onClick={() => { clearSession(); setSession(null); }}>
+          <button className="btn border" onClick={() => { adminSignOut(); setSession(null); setEmail(""); setPassword(""); setError(""); }}>
             <LogOut size={14} />{ar ? "خروج" : "Sign out"}
           </button>
         </div>
       </div>
       <AdminNav lang={lang} />
-      {children(session)}
+      {/* تبديل الحساب (من تبويب تاني مثلًا) بيركّب الشاشة من الصفر:
+          تعديلات الحساب السابق ما تتحفظش بتوكن الحساب الجديد. */}
+      <Fragment key={session.email.toLowerCase()}>{children(session)}</Fragment>
     </div>
     </AdminPreviewProvider>
   );

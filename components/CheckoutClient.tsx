@@ -348,6 +348,8 @@ export default function CheckoutClient() {
       [normText(sentForm.name), normPhone(sentForm.phone), normText(sentForm.governorate), normText(sentForm.city), normText(sentForm.address)],
       sentMethod,
       (sentCoupon ?? "").trim().toUpperCase(),
+      // الهوية جزء من البصمة: مفتاح طلب حساب ما يتعادش لحساب تاني/زائر.
+      asGuest ? "guest" : (customerEmail || "guest").trim().toLowerCase(),
     ]);
     let key = "";
     try {
@@ -374,6 +376,16 @@ export default function CheckoutClient() {
         : (ar
           ? "جلستك انتهت أو مش قادرين نتأكد منها، فوقفنا إرسال الطلب. سجّل دخول تاني عشان تكمّل، وسلتك زي ما هي."
           : "Your session expired or could not be verified, so we paused the order. Sign in again to continue — your cart is unchanged."));
+      return;
+    }
+    // الشاشة عارضة «الطلب هيتسجل على حساب X» من وقت الفتح: لو الجلسة
+    // اتبدلت في تبويب تاني، ما نربطش الطلب بحساب تاني صامتًا.
+    if (!asGuest && session && (session.email || "").toLowerCase() !== (customerEmail || "").toLowerCase()) {
+      setSending(false);
+      setSessionChoice(true);
+      setError(ar
+        ? "الحساب اتغيّر في تبويب تاني، فوقفنا إرسال الطلب عشان ما يتسجلش على حساب غير اللي ظاهر قدامك. حدّث الصفحة، أو كمّل كزائر لو عايز."
+        : "The account changed in another tab, so we paused the order instead of recording it under a different account than the one shown. Refresh the page, or continue as a guest if you prefer.");
       return;
     }
     // مهلة ٢٥ ثانية: الزر ما يفضلش معلّق للأبد، وانقطاع الرد ما يعنيش
@@ -573,6 +585,11 @@ export default function CheckoutClient() {
                 </div>
               )}
 
+              {c.lines.some((l) => l.maxQty === 0) && (
+                <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs font-bold text-red-700">
+                  {ar ? "تأكيد الطلب مقفول عشان في منتج غير متاح في ملخص الطلب — شيله الأول." : "Placing the order is paused because an unavailable item is in the order summary — remove it first."}
+                </p>
+              )}
               <div className="flex gap-3">
                 <button className="btn btn-outline" onClick={() => setStep(1)} disabled={sending}>{ar ? "رجوع" : "Back"}</button>
                 <button className="btn btn-primary flex-1 shadow-lg shadow-brand-600/25" onClick={() => { void submit(); }} disabled={sending || checking || methods.length === 0 || c.lines.some((l) => l.maxQty === 0)}>{sending ? (ar ? "جاري تسجيل الطلب…" : "Placing order…") : (ar ? "تأكيد الطلب" : "Place order")}</button>

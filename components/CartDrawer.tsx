@@ -181,7 +181,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
       <aside ref={(el) => { drawerRef.current = el; if (el) (el as HTMLElement & { inert: boolean }).inert = m.closing; }} role="dialog" aria-modal="true" aria-hidden={m.closing || undefined} aria-label={tr("cart", lang)} className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="text-lg font-extrabold">{tr("cart", lang)} ({num(c.count, lang)})</h2>
-          <button ref={closeRef} aria-label={lang === "ar" ? "إغلاق السلة" : "Close cart"} className="p-2" onClick={() => c.setOpen(false)}><X /></button>
+          <button ref={closeRef} aria-label={lang === "ar" ? "إغلاق السلة" : "Close cart"} className="flex min-h-11 min-w-11 items-center justify-center p-2" onClick={() => c.setOpen(false)}><X /></button>
         </div>
         {c.lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-neutral-500">
@@ -220,7 +220,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                     ) : l.qty >= Math.min(l.bundleId ? 10 : 20, l.maxQty ?? (l.bundleId ? 10 : 20)) && (
                       <p aria-live="polite" className="mt-1 text-xs font-bold text-amber-700">{ar ? "وصلت لأقصى كمية متاحة" : "That is the maximum available"}</p>
                     )}
-                    <button className="mt-1 inline-flex min-h-11 items-center px-1 text-xs text-neutral-500 underline" aria-label={lang === "ar" ? `إزالة ${cartLineName(l, lang)} من السلة` : `Remove ${cartLineName(l, lang)} from cart`} onClick={() => c.remove(l.variantId)}>{tr("remove", lang)}</button>
+                    <button className="mt-1 inline-flex min-h-11 items-center px-1 text-xs text-neutral-500 underline" aria-label={lang === "ar" ? `إزالة ${cartLineName(l, lang)} من السلة` : `Remove ${cartLineName(l, lang)} from cart`} data-cart-remove onClick={() => { c.remove(l.variantId); requestAnimationFrame(() => { const btns = drawerRef.current?.querySelectorAll<HTMLElement>("[data-cart-remove]"); (btns?.[Math.min(i, (btns?.length ?? 1) - 1)] ?? closeRef.current)?.focus(); }); }}>{tr("remove", lang)}</button>
                   </div>
                 </li>
               ))}
@@ -230,7 +230,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
               <div className="flex justify-between text-sm text-neutral-500"><span>{tr("shippingL", lang)}</span><span>{ship === null ? tr("shipAtCheckout", lang) : ship === 0 ? tr("free", lang) : money(ship, lang)}</span></div>
               {coupon && <div className="flex justify-between text-sm text-green-700"><span>{ar ? "خصم الكوبون" : "Coupon discount"} ({coupon.code})</span><span>−{money(coupon.discount, lang)}</span></div>}
               <div className="flex gap-2">
-                <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if ((coupon && v.trim() !== coupon.code) || (recheckCode.current && v.trim() !== recheckCode.current) || (pendingCoupon.current && v.trim() !== pendingCoupon.current)) { recheckCode.current = ""; pendingCoupon.current = ""; couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+                <input name="coupon" maxLength={40} autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if ((coupon && v.trim() !== coupon.code) || (recheckCode.current && v.trim() !== recheckCode.current) || (pendingCoupon.current && v.trim() !== pendingCoupon.current)) { recheckCode.current = ""; pendingCoupon.current = ""; couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
                 <button type="button" onClick={() => void applyCoupon()} disabled={checking} className="btn btn-outline shrink-0 !py-2 text-sm">{checking ? "…" : ar ? "تطبيق" : "Apply"}</button>
               </div>
               {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
@@ -239,6 +239,13 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                 <p className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
                   {rtl ? "أنت في وضع التعديل، الشراء مقفول. من الشريط اللي تحت اضغط عرض كالعميل لو عايز تجرب الشراء." : "You are in edit mode, buying is off. Use Preview as customer in the bar below to try a purchase."}
                 </p>
+              ) : c.lines.some((l) => l.maxQty === 0) ? (
+                <>
+                  <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs font-bold text-red-700">
+                    {ar ? "في منتج غير متاح في سلتك — شيله الأول عشان تقدر تكمل للدفع." : "An unavailable item is in your cart — remove it first to continue to checkout."}
+                  </p>
+                  <button type="button" disabled className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40">{tr("checkout", lang)}</button>
+                </>
               ) : (
                 <Link href={`/${lang}/checkout`} onClick={() => c.setOpen(false)} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
               )}

@@ -107,7 +107,10 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
   // اختيار مقاس: بنحافظ على النكهة المختارة. المقاس المدموج من صيغتين
   // («3kg»/«3 kg») بيروح لأرخص نوع متاح منهم بنفس النكهة.
   const pickSize = (s: SizeOption) => {
-    const cands = p.variants.filter((x) => s.raws.includes(x.size) && flavorKey(x) === flavorKey(v));
+    // المقاس مش موجود بالنكهة الحالية: بنروح لأرخص نوع متاح بالمقاس ده
+    // (العميل اختار المقاس صراحة) بدل ضغطة ساكتة ما بتعملش حاجة.
+    const sameFlavor = p.variants.filter((x) => s.raws.includes(x.size) && flavorKey(x) === flavorKey(v));
+    const cands = sameFlavor.length ? sameFlavor : p.variants.filter((x) => s.raws.includes(x.size));
     if (!cands.length) return;
     const pool = cands.filter((x) => x.stock > 0);
     const use = pool.length ? pool : cands;
@@ -118,7 +121,10 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
     const f = p.variants.find((x) => flavorKey(x) === k)?.flavor;
     return f ? localizeFlavor(t(f, lang), lang) : neutralLabel(lang);
   };
-  const stockOf = (k: string, s: string) => (p.variants.find((x) => flavorKey(x) === k && x.size === s)?.stock ?? 0) > 0;
+  // «نفدت» على زرار نكهة/مقاس معناها مفيش أي نوع منها متاح خالص:
+  // نكهة متاحة بمقاس تاني كانت بتتعلّم مشطوبة «نفدت» وهي قابلة للشراء
+  // والضغط عليها بيختار النوع المتاح فعلًا.
+  const flavorAvailable = (k: string) => p.variants.some((x) => flavorKey(x) === k && x.stock > 0);
 
   return (
     <>
@@ -148,7 +154,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             <p className="mb-2 text-sm font-bold">{tr("flavor", lang).trim()}: <span className="font-normal text-neutral-600">{flavorLabelOf(flavorKey(v))}</span></p>
             <div className="flex flex-wrap gap-2">
               {flavorKeys.map((k) => {
-                const flavorOut = !stockOf(k, v?.size ?? "");
+                const flavorOut = !flavorAvailable(k);
                 return <button key={k || "__none"} aria-pressed={flavorKey(v) === k} aria-label={flavorOut ? `${flavorLabelOf(k)} — ${ar ? "نفدت" : "out of stock"}` : undefined} onClick={() => pickFlavor(k)} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${flavorOut ? "text-neutral-500 line-through" : ""}`}>{flavorLabelOf(k)}</button>;
               })}
             </div>
@@ -162,7 +168,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
                 حجم الـchips اختيار فعلي وبتفضل زي ما هي. */}
             {sizes.length > 1 && (
               <div className="flex flex-wrap gap-2">{sizes.map((s) => {
-                const sizeOut = !p.variants.some((x) => s.raws.includes(x.size) && flavorKey(x) === flavorKey(v) && x.stock > 0);
+                const sizeOut = !p.variants.some((x) => s.raws.includes(x.size) && x.stock > 0);
                 return <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} aria-label={sizeOut ? `${localizeSizeLabel(s.label, lang)} — ${ar ? "نفد" : "out of stock"}` : undefined} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${sizeOut ? "text-neutral-500 line-through" : ""}`}>{localizeSizeLabel(s.label, lang)}</button>;
               })}</div>
             )}

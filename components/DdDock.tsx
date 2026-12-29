@@ -56,14 +56,14 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
     : (ar ? "فتح السلة" : "Open cart");
   return (
     <nav ref={dockRef} className={`dd-dock${hasFilter ? " has-filter" : ""}`} dir="ltr" aria-label={ar ? "التنقل السفلي" : "Bottom navigation"}>
-      <button type="button" className="dd-dock-item" aria-label={ar ? "فتح القائمة" : "Open menu"} title={ar ? "فتح القائمة" : "Open menu"} onClick={openMenu}>
+      <button type="button" className="dd-dock-item" aria-haspopup="dialog" aria-label={ar ? "فتح القائمة" : "Open menu"} title={ar ? "فتح القائمة" : "Open menu"} onClick={openMenu}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 6.5h16M4 12h16M4 17.5h16" />
           </svg>
         </span>
       </button>
-      <Link className={`dd-dock-item${inStore ? " active" : ""}`} href={`/${lang}/collections/all`} aria-label={ar ? "المتجر والأقسام" : "Shop and categories"} title={ar ? "المتجر والأقسام" : "Shop and categories"}>
+      <Link className={`dd-dock-item${inStore ? " active" : ""}`} href={`/${lang}/collections/all`} aria-current={inStore ? "page" : undefined} aria-label={ar ? "المتجر والأقسام" : "Shop and categories"} title={ar ? "المتجر والأقسام" : "Shop and categories"}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6.7 4.6h10.6a1.8 1.8 0 0 1 1.7 1.3l1.1 4.1H3.9L5 5.9a1.8 1.8 0 0 1 1.7-1.3Z" />
@@ -73,7 +73,7 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
         </span>
       </Link>
       {hasFilter && (
-        <button type="button" className="dd-dock-item" aria-label={ar ? "فتح الفلاتر" : "Open filters"} title={ar ? "فتح الفلاتر" : "Open filters"} onClick={() => window.dispatchEvent(new Event("dd:filter"))}>
+        <button type="button" className="dd-dock-item" aria-haspopup="dialog" aria-label={ar ? "فتح الفلاتر" : "Open filters"} title={ar ? "فتح الفلاتر" : "Open filters"} onClick={() => window.dispatchEvent(new Event("dd:filter"))}>
           <span className="dd-dock-icon">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4.5 5h15l-5.8 6.8v5.4l-3.4 1.9v-7.3L4.5 5Z" />

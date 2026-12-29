@@ -40,6 +40,8 @@ export default async function Home({ params }: { params: { lang: string } }) {
     name: t(site.storeName, lang),
     ...(SITE_URL ? { url: `${SITE_URL}/${lang}/` } : {}),
     inLanguage: lang === "ar" ? "ar-EG" : "en",
+    // بحث الموقع نفسه (/search/?q=) معلن لجوجل — نفس صفحة البحث الحقيقية.
+    ...(SITE_URL ? { potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/${lang}/search/?q={search_term_string}` }, "query-input": "required name=search_term_string" } } : {}),
   };
   return (
     <>

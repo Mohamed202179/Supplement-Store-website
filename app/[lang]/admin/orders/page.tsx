@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { LogOut, RefreshCw, Phone, MapPin, Package, AlertCircle } from "lucide-react";
-import { adminRpc, adminSignIn, clearSession, loadSession, type AdminSession } from "@/lib/admin";
+import { adminRpc, adminSignIn, adminSignOut, clearSession, loadSession, TOKEN_KEY, type AdminSession } from "@/lib/admin";
 import { money } from "@/lib/format";
 import AdminNav from "@/components/AdminNav";
 import type { Lang } from "@/lib/types";
@@ -32,6 +32,40 @@ export default function AdminOrders() {
   filterRef.current = filter;
 
   useEffect(() => { setSession(loadSession()); }, []);
+  // خروج/تبديل حساب في تبويب تاني: الطلبات المعروضة بتتمسح فورًا.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "dd_admin_token" && e.key !== null) return;
+      loadSeq.current++; setOrders([]); setQ(""); setFilter(""); setError("");
+      setSession(loadSession());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  // مزامنة الجلسة بين التبويبات: خروج أو تبديل حساب في تبويب تاني ما
+  // يسيبش طلبات الحساب السابق معروضة هنا ولا أزرار حالتها شغالة بتوكنه.
+  // تجديد توكن لنفس الحساب ما بيغيّرش حاجة (adminRpc بيجدّد عند 401).
+  const sessionRef = useRef<Session | null>(null);
+  sessionRef.current = session;
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== TOKEN_KEY && e.key !== null) return;
+      const stored = loadSession();
+      const cur = sessionRef.current;
+      if (!stored) {
+        loadSeq.current++; setOrders([]); setQ(""); setFilter(""); setError("");
+        setEmail(""); setPassword(""); setSession(null);
+        return;
+      }
+      if (!cur || stored.email.toLowerCase() !== cur.email.toLowerCase()) {
+        loadSeq.current++; setOrders([]); setQ(""); setFilter(""); setError("");
+        setSession(stored);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const rpc = useCallback(async (fn: string, body: unknown, token: string) => adminRpc(fn, body, token, ar), [ar]);
 
@@ -113,7 +147,7 @@ export default function AdminOrders() {
         <div className="flex items-center gap-2 text-sm">
           <span className="text-neutral-500">{session.email}</span>
           <button className="btn btn-outline" onClick={() => load(session, filter)} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : ""} /></button>
-          <button className="btn btn-outline" onClick={() => { clearSession(); loadSeq.current++; setOrders([]); setQ(""); setFilter(""); setError(""); setSession(null); }}><LogOut size={14} /></button>
+          <button className="btn btn-outline" onClick={() => { adminSignOut(); loadSeq.current++; setOrders([]); setQ(""); setFilter(""); setError(""); setEmail(""); setPassword(""); setSession(null); }}><LogOut size={14} /></button>
         </div>
       </div>
 

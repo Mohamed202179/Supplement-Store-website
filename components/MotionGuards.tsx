@@ -16,7 +16,7 @@ export default function MotionGuards() {
       : null;
     const scan = () => {
       if (!io) return;
-      document.querySelectorAll(".dd-announce-track,.marquee-track,.dd-bm-track,.dd-cat-ring").forEach((el) => {
+      document.querySelectorAll(".dd-announce-track,.marquee-track,.dd-bm-track,.dd-cat-ring,.dd-deal-dot").forEach((el) => {
         if (!seen.has(el)) { seen.add(el); io.observe(el); }
       });
     };
@@ -26,9 +26,13 @@ export default function MotionGuards() {
     const onFocusIn = (e: FocusEvent) => {
       const t = e.target as HTMLElement | null;
       if (!t?.closest) return;
-      if (!t.closest(".dd-cat-rail,.dd-pc-row,.dd-car-track")) return;
+      const rail = t.closest(".dd-cat-rail,.dd-pc-row,.dd-car-track,.dd-chip-rail");
+      if (!rail) return;
       requestAnimationFrame(() => {
-        try { t.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" }); } catch { /* متصفح قديم */ }
+        // تمرير الكارت الحاوي نفسه مش رابط العنوان الـinline: snap كان
+        // بيرجع السكة ويخلي الكارت مقصوص (continue21).
+        const card = (t.closest(".dd-pc") as HTMLElement | null) ?? t;
+        try { card.scrollIntoView({ block: "nearest", inline: rail.classList.contains("dd-chip-rail") ? "center" : "nearest", behavior: "auto" }); } catch { /* متصفح قديم */ }
       });
     };
     document.addEventListener("focusin", onFocusIn);

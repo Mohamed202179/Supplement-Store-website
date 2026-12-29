@@ -3,7 +3,6 @@
 // new paragraph, a line starting with "## " is a heading, and lines starting with "- " become a list.
 import PageHero from "./PageHero";
 import { getSiteContent, getSitePage, type PageSlug } from "@/lib/site";
-import { readPreviewDraft } from "@/lib/preview";
 import { fixPaymentWording } from "@/lib/paymentWording";
 import { fixExpiryClaimWording } from "@/lib/claimWording";
 import { arDigitsText, t } from "@/lib/format";
@@ -81,8 +80,10 @@ export default async function SitePage({
 }: {
   lang: Lang; slug: PageSlug; accordion?: boolean; children?: React.ReactNode;
 }) {
-  // المسودة بتيجي من كوكي المعاينة، والكوكي ده مش بيتبعت لصفحة عادية أصلاً.
-  const [page, site] = await Promise.all([getSitePage(slug, readPreviewDraft()), getSiteContent(readPreviewDraft())]);
+  // من غير قراءة كوكيز: كوكي المعاينة scoped على /preview ومش بيتبعت
+  // لصفحة عادية، وقراءته هنا كانت بتجبر رندر ديناميكي no-store كل زيارة
+  // (continue21). الصفحات الثابتة بترجع ISR زي الرئيسية.
+  const [page, site] = await Promise.all([getSitePage(slug), getSiteContent()]);
   const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
   // نفس فكرة الشريط المتحرك: {free} و{flat} بيتحولوا لأرقام إعدادات المتجر قبل الرسم.
   // ترجمة ناقصة بلغة والمحتوى موجود بالتانية: نعرض المتاح مع تنبيه

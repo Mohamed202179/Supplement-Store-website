@@ -328,14 +328,16 @@ export async function getSitePage(slug: PageSlug, draft?: Record<string, string>
 
 // لينكات الهيدر والفوتر من الجدول، ولو لسه مفيش صفوف بترجع نفس اللينكات الحالية.
 export async function getSiteLinks(draft?: Record<string, string> | null): Promise<{ header: SiteLink[]; footer: SiteLink[] }> {
+  // كل الصفوف من غير فلتر visible: إخفاء كل روابط قسم لازم يبقى إخفاء
+  // فعلي، مش صفر نتائج يرجّع الافتراضي كأن المالك ما خبّاش حاجة.
   const { rows } = await view<SiteLink>(
-    "storefront_links?select=id,kind,grp,label_ar,label_en,target_type,target,category_limit,sort,visible&visible=is.true&order=sort.asc",
+    "storefront_links?select=id,kind,grp,label_ar,label_en,target_type,target,category_limit,sort,visible&order=sort.asc",
   );
   const header = rows.filter((r) => r.kind === "header");
   const footer = rows.filter((r) => r.kind === "footer");
   // صفحة الفروع اتشالت (المالك: مفيش فروع دلوقتي)، فأي لينك محفوظ بيشاور عليها
   // بيتشال وقت العرض — كده مفيش لينك ميت حتى لو الصف لسه في قاعدة البيانات.
-  const alive = (r: SiteLink) => !(r.target_type === "page" && r.target === "stores");
+  const alive = (r: SiteLink) => r.visible !== false && !(r.target_type === "page" && r.target === "stores");
   const base = {
     header: (header.length > 0 ? header : defaultLinks("header")).filter(alive),
     footer: (footer.length > 0 ? footer : defaultLinks("footer")).filter(alive),
@@ -344,8 +346,8 @@ export async function getSiteLinks(draft?: Record<string, string> | null): Promi
   const drafted = parseDraftLinks(draft);
   if (!drafted) return base;
   return {
-    header: drafted.header ? (drafted.header as SiteLink[]) : base.header,
-    footer: drafted.footer ? (drafted.footer as SiteLink[]) : base.footer,
+    header: drafted.header ? (drafted.header as SiteLink[]).filter(alive) : base.header,
+    footer: drafted.footer ? (drafted.footer as SiteLink[]).filter(alive) : base.footer,
   };
 }
 

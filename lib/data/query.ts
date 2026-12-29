@@ -1,4 +1,12 @@
 import type { Category, ListQuery, Product } from "../types";
+import { pickVariant } from "../variantPick";
+
+// السعر اللي العميل شايفه على الكارت: أرخص نوع متاح (pickVariant، نفس
+// اختيار الكارت)، ولو كله نافد أرخص نوع عمومًا — مش p.price اللي هو أرخص
+// نوع عمومًا حتى لو نافد. فلتر/فرز/سلايدر السعر واقتراح البحث لازم
+// يشتغلوا على المعروض، وإلا كارت بـ٥٥٠٠ يعدّي فلتر «لحد ٣٠٠٠» عشان نوع
+// نافد منه بـ٢٤٠٠، ويترتب كأنه بـ٢٤٠٠ في فرز السعر.
+export const displayPrice = (p: Product) => pickVariant(p)?.price ?? p.price;
 
 // تطبيع البحث: أرقام عربية مشرقية/فارسية لأرقام لاتينية (الموقع بيعرض
 // أرقامًا عربية في العربي، فبحث «٥ lb» لازم يلاقي مقاس 5)، حذف التطويل
@@ -10,13 +18,6 @@ export const norm = (s: string) => s.toLowerCase().normalize("NFKD")
   .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
   .replace(/ؤ/g, "و").replace(/ئ/g, "ي");
 const inStock = (p: Product) => p.variants.some((v) => v.stock > 0);
-// سعر العرض اللي العميل شايفه على الكارت: أرخص نوع متوفر، ولو كله نافد
-// أرخص نوع عمومًا. فلتر/فرز السعر واقتراح البحث كانوا بيستخدموا p.price
-// (أرخص نوع حتى لو نافد) فالعميل يحدد حد أقصى ويلاقي كارت أغلى (continue20).
-export const displayPrice = (p: Product) => {
-  const avail = p.variants.filter((v) => v.stock > 0);
-  return avail.length ? Math.min(...avail.map((v) => v.price)) : p.price;
-};
 // قرار محمد 2026-12-29: أي منتج نافد يبقى آخر حاجة في أي قائمة أو فلتر،
 // والمخزون العادي يبدأ الأول — مهما كان الفرز المختار (سعر/اسم/أحدث/أكثر
 // مبيعًا/صلة بحث). الفرز المختار بيشتغل جوه كل مجموعة زي ما هو. كارت النوع
@@ -86,7 +87,13 @@ const fields = (p: Product, categoryText = "") => ({
   desc: norm(p.description.ar === p.description.en ? p.description.en : `${p.description.ar} ${p.description.en}`),
 });
 // تكرار كلمة البحث ما يضخمش الدرجة («whey whey»).
-const wordsOf = (q: string) => Array.from(new Set(norm(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean)));
+// مرادفات عبارات متعددة الكلمات («بي سي ايه») بتتبدل قبل التقسيم، وإلا
+// مفتاح العبارة الكاملة عمره ما بيطابق كلمة واحدة.
+const wordsOf = (q: string) => {
+  let s = norm(q);
+  for (const [k, v] of Object.entries(AR_ALIASES)) if (k.includes(" ")) s = s.split(norm(k)).join(` ${v} `);
+  return Array.from(new Set(s.split(/[^\p{L}\p{N}]+/u).filter(Boolean)));
+};
 const aliasOf = (w: string) => AR_ALIASES[w] ?? Object.entries(AR_ALIASES).find(([k]) => norm(k) === w)?.[1];
 // وزن كلمة واحدة في منتج: صفر = مش موجودة. العلامة أعلى وزن لأن بحث
 // «علامة + نوع» هو اللي كان بيضيع وسط النتائج العامة.

@@ -10,27 +10,27 @@ module.exports = {
     // بتروح لكل المنتجات بنفس اللغة، والـquery بيعدي زي ما هو (سلوك Next).
     return [
       { source: "/", destination: "/ar/", permanent: false },
-      { source: "/shop", destination: "/ar/collections/all/", permanent: true },
-      { source: "/:lang(ar|en)/shop", destination: "/:lang/collections/all/", permanent: true },
-      { source: "/:lang(ar|en)/collections", destination: "/:lang/collections/all/", permanent: true },
-      { source: "/:lang(ar|en)/products", destination: "/:lang/collections/all/", permanent: true },
+      { source: "/shop", destination: "/ar/collections/all/", permanent: false },
+      { source: "/:lang(ar|en)/shop", destination: "/:lang/collections/all/", permanent: false },
+      { source: "/:lang(ar|en)/collections", destination: "/:lang/collections/all/", permanent: false },
+      { source: "/:lang(ar|en)/products", destination: "/:lang/collections/all/", permanent: false },
       // متصفحات وأدوات كتيرة بتطلب /favicon.ico افتراضيًا: بيروح للأيقونة
       // المعلنة بدل صفحة 404 كاملة.
       { source: "/favicon.ico", destination: "/brand/dd-favicon.ico", permanent: false },
       { source: "/apple-touch-icon.png", destination: "/brand/dd-apple-180.png", permanent: false },
       { source: "/icon.png", destination: "/brand/dd-icon-192.png", permanent: false },
       // وجهات نهائية مباشرة بدل سلاسل تحويل خطوتين للروابط القديمة.
-      { source: "/products", destination: "/ar/collections/all/", permanent: true },
-      { source: "/collections", destination: "/ar/collections/all/", permanent: true },
-      { source: "/bundles", destination: "/ar/bundles/", permanent: true },
+      { source: "/products", destination: "/ar/collections/all/", permanent: false },
+      { source: "/collections", destination: "/ar/collections/all/", permanent: false },
+      { source: "/bundles", destination: "/ar/bundles/", permanent: false },
       // مسارات معروفة بلا بادئة لغة (رابط مكتوب أو خارجي قديم) بتروح
       // لنظيرها العربي بدل 404، زي /shop بالظبط. الـquery بيعدي.
       ...["collections", "products", "bundles", "cart", "checkout", "account", "search", "about", "faq", "contact", "reviews", "admin", "privacy", "shipping", "returns", "terms"]
-        .map((p) => ({ source: `/${p}`, destination: `/ar/${p}/`, permanent: true })),
-      { source: "/admin/:path+", destination: "/ar/admin/:path+/", permanent: true },
-      { source: "/collections/:slug", destination: "/ar/collections/:slug/", permanent: true },
-      { source: "/products/:slug", destination: "/ar/products/:slug/", permanent: true },
-      { source: "/bundles/:id", destination: "/ar/bundles/:id/", permanent: true },
+        .map((p) => ({ source: `/${p}`, destination: `/ar/${p}/`, permanent: false })),
+      { source: "/admin/:path+", destination: "/ar/admin/:path+/", permanent: false },
+      { source: "/collections/:slug", destination: "/ar/collections/:slug/", permanent: false },
+      { source: "/products/:slug", destination: "/ar/products/:slug/", permanent: false },
+      { source: "/bundles/:id", destination: "/ar/bundles/:id/", permanent: false },
     ];
   },
   async headers() {
@@ -44,10 +44,14 @@ module.exports = {
     // أصول ثابتة محلية (لوجو/كروت أقسام/لوجوهات ماركات): كاش يوم مع
     // إعادة تحقق في الخلفية بدل max-age=0 وإعادة طلب كل زيارة برّه الـSW.
     // مش immutable عشان استبدال ملف بنفس الاسم يبان بعد يوم بالكتير.
-    ...["brand", "dd-cards", "brand-logos"].map((d) => ({
+    ...["brand", "dd-cards", "brand-logos", "brands"].map((d) => ({
       source: `/${d}/:path*`,
       headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
     })),
+    // المانيفست بيتطلب مع كل فتح هوم سكرين: كاش يوم بدل إعادة تحقق كل مرة.
+    // وsw.js صراحة no-cache عشان فحص التحديث ما يستناش كاش HTTP وسيط.
+    { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+    { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }] },
     {
       source: "/:path*",
       headers: [

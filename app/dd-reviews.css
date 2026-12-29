@@ -17,7 +17,7 @@
 }
 .dd-rev-link {
   display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
-  min-height: 40px; padding: 6px 0; font-size: 16px; line-height: 20.8px; font-weight: 800;
+  min-height: 44px; padding: 6px 0; font-size: 16px; line-height: 20.8px; font-weight: 800;
   color: rgb(25, 23, 94); text-decoration: none; white-space: nowrap;
 }
 .dd-rev-link:hover { color: rgb(53, 50, 199); }

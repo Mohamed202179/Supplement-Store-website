@@ -81,6 +81,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   // صور بلاطات «تسوّق حسب القسم»: القسم ← لينك الصورة.
   const [imgs, setImgs] = useState<Record<string, string> | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draftsRef = useRef<Record<string, string>>({});
+  draftsRef.current = drafts;
   const [imgBusy, setImgBusy] = useState<ReadonlySet<string>>(new Set());
   const [imgError, setImgError] = useState("");
   const [imgSaved, setImgSaved] = useState("");
@@ -326,12 +328,22 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   // صورة قسم واحدة: بنحفظ اللينك، ولينك فاضي بيرجّع البلاطة للتدرّج اللوني.
   async function saveImage(categoryId: string, url: string) {
+    // نفس قاعدة لينكات صور المنتجات: https أو مسار محلي بس، فـhttp
+    // وprotocol-relative وسكيمات تانية ما تتسجلش صورة قسم بصمت.
+    if (url && !/^(https:\/\/|\/(?!\/))/i.test(url)) {
+      setImgError(ar ? "لينك الصورة لازم يبدأ بـ https:// أو / (مش http ومش //)" : "The image link must start with https:// or / (not http, not //)");
+      return;
+    }
+    const draftAtSave = draftsRef.current[categoryId] ?? "";
     setImgBusy((s) => new Set(s).add(categoryId)); setImgError(""); setImgSaved("");
     try {
       const r = await adminRpc<{ image_url?: string }>("web_admin_category_image_save",
         { p_category_id: categoryId, p_image_url: url }, session.token, ar);
       setImgs((m) => ({ ...(m || {}), [categoryId]: r?.image_url ?? url }));
-      setDrafts((d) => ({ ...d, [categoryId]: "" }));
+      // لينك جديد اتكتب أثناء الحفظ ما يتمسحش بتصفير الخانة.
+      if ((draftsRef.current[categoryId] ?? "") === draftAtSave) {
+        setDrafts((d) => ({ ...d, [categoryId]: "" }));
+      }
       setImgSaved(categoryId);
     } catch (e: any) {
       setImgError(e?.message || "error");

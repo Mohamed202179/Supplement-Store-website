@@ -38,6 +38,9 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [saved, setSaved] = useState(false);
   const [offline, setOffline] = useState(false);
   const [retry, setRetry] = useState(0);
+  // إعادة محاولة أرقام الشحن لوحدها: إعادة تحميل الصفحات معاها كانت
+  // بتمسح تعديلات نص غير محفوظة اتكتبت أثناء ما الحفظ مقفول.
+  const [shipRetry, setShipRetry] = useState(0);
   const [missing, setMissing] = useState(false);
   // أرقام الشحن من الإعدادات، عشان نص الصفحة يتخزن برموزه مش برقم متجمّد.
   const [ship, setShip] = useState<ShippingNumbers>({ shippingFlat: 0, freeFrom: 0 });
@@ -64,6 +67,11 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         setMissing(isMissingFn(e));
         if (!isMissingFn(e)) setError(e?.message || "error");
       });
+    return () => { live = false; };
+  }, [session.token, ar, retry]);
+
+  useEffect(() => {
+    let live = true;
     setShipState("loading");
     adminRpc<Record<string, string>>("web_admin_settings", {}, session.token, ar)
       .then((m) => {
@@ -78,7 +86,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       })
       .catch(() => { if (live) setShipState("failed"); });
     return () => { live = false; };
-  }, [session.token, ar, retry]);
+  }, [session.token, ar, shipRetry]);
 
   // صفحة ملهاش صف محفوظ: الحقول بتتفتح بالنص الافتراضي والحفظ بينشئ الصف،
   // بدل رسالة «أول ما تحفظها هتظهر» من غير أي حقل أو زرار.
@@ -126,7 +134,13 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         p_body_ar: retokenizeShipping(current.body_ar, ship),
         p_body_en: retokenizeShipping(current.body_en, ship),
       }, session.token, ar);
-      const nowRow = (rowsRef.current || []).find((r) => r.slug === current.slug) ?? null;
+      // أول حفظ لصفحة بلا صف محفوظ: غياب الصف محليًا مش تعديل أثناء
+      // الحفظ — بنضيف لقطة الحفظ محليًا ونقارن بيها.
+      let nowRow = (rowsRef.current || []).find((r) => r.slug === current.slug) ?? null;
+      if (!nowRow) {
+        nowRow = current;
+        setRows((rs) => [...(rs || []), current]);
+      }
       if (JSON.stringify(nowRow) !== snapAtSave) { setSaved(false); setError(ar ? "اتحفظ اللي كان مكتوب وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس حفظ تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save again."); }
       else setSaved(true);
     } catch (e: any) { setError(e?.message || "error"); } finally { setBusy(false); }
@@ -188,7 +202,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               {shipState === "loading"
                 ? (ar ? "بنقرا أرقام الشحن من الإعدادات، الحفظ هيتفتح أول ما توصل عشان الرقم ما يتجمّدش في النص." : "Reading shipping numbers from settings — saving unlocks once they arrive so numbers are not frozen into the text.")
                 : (ar ? "أرقام الشحن ما اتقرتش، الحفظ مقفول عشان الرقم ما يتجمّدش في النص." : "Shipping numbers could not be read — saving is locked so numbers are not frozen into the text.")}
-              {shipState === "failed" && <button type="button" className="ms-2 font-bold underline" onClick={() => setRetry((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>}
+              {shipState === "failed" && <button type="button" className="ms-2 font-bold underline" onClick={() => setShipRetry((n) => n + 1)}>{ar ? "حاول تاني" : "Try again"}</button>}
             </p>
           )}
           <div className="flex items-center gap-3">

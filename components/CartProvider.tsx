@@ -189,7 +189,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const freshCap = l.maxQty !== undefined && l.maxQty !== null && Number.isFinite(l.maxQty) ? Math.min(lineCap, Math.max(0, Math.floor(l.maxQty))) : undefined;
       const cap = freshCap ?? lineCap;
       const want = Math.max(1, Math.floor(Number.isFinite(qty) ? qty : 1));
-      const prev = linesRef.current;
+      // إضافة متزامنة في تبويب تاني قبل حدث المزامنة: بنبني على أحدث
+      // سلة محفوظة بدل نسخة الذاكرة، فإضافة التبويب التاني ما تضيعش.
+      let prev = linesRef.current;
+      try {
+        const stored = parseCart(localStorage.getItem(KEY));
+        if (JSON.stringify(stored) !== JSON.stringify(prev) && localStorage.getItem(KEY) !== lastWritten.current) prev = stored;
+      } catch { /* تخزين غير متاح: نسخة الذاكرة */ }
       const existing = prev.find((x) => x.variantId === l.variantId);
       // سقف صفر = نفد: الإضافة بتترفض برسالة بدل سطر بكمية صفر يفشل عند
       // الدفع. سطر قائم بيفضل زي ما هو وبيتعلم غير متاح (maxQty صفر) —

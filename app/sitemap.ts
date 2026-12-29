@@ -11,13 +11,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!SITE_URL) return [];
   const base = SITE_URL;
   const langs = ["ar", "en"] as const;
-  const entry = (path: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]): MetadataRoute.Sitemap =>
-    langs.map((lang) => ({
-      url: `${base}/${lang}${path}/`,
+  const entry = (path: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]): MetadataRoute.Sitemap => {
+    const [pBase, pQuery] = path.split("?", 2);
+    const suffix = `${pBase}/${pQuery ? `?${pQuery}` : ""}`;
+    return langs.map((lang) => ({
+      url: `${base}/${lang}${suffix}`,
       changeFrequency,
       priority,
-      alternates: { languages: { ar: `${base}/ar${path}/`, en: `${base}/en${path}/`, "x-default": `${base}/ar${path}/` } },
+      alternates: { languages: { ar: `${base}/ar${suffix}`, en: `${base}/en${suffix}`, "x-default": `${base}/ar${suffix}` } },
     }));
+  };
   const [cats, { items }, bundles, site] = await Promise.all([store.getCategories(), store.listProducts({}), loadBundles(3600), getSiteContent()]);
   // قسم بلا منتجات صفحته «لا نتائج»: برّه الـsitemap لحد ما يتملي
   // (شرائح الواجهة زي ما هي، إخفاؤها قرار مالك). والآراء الفاضية كمان.

@@ -107,7 +107,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       <div>
         <h2 className="mb-2 text-sm font-extrabold">{tr("availability", lang)}</h2>
         {(["in", "out"] as const).map((v) => (
-          <label key={v} className="flex cursor-pointer items-center gap-2 py-2">
+          <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 py-2">
             <input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={sp.get("stock") === v} onChange={() => push((p) => p.get("stock") === v ? p.delete("stock") : p.set("stock", v))} />
             {tr(v === "in" ? "inStock" : "outOfStock", lang)}
           </label>
@@ -120,13 +120,13 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       </div>
       <div>
         <h2 className="mb-2 text-sm font-extrabold">{tr("brandL", lang)}</h2>
-        {brands.map((b) => <label key={b} className="flex cursor-pointer items-center gap-2 py-2"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("brand").includes(b)} onChange={() => toggle("brand", b)} />{b}</label>)}
+        {brands.map((b) => <label key={b} className="flex min-h-11 cursor-pointer items-center gap-2 py-2"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("brand").includes(b)} onChange={() => toggle("brand", b)} />{b}</label>)}
       </div>
       {/* قسم الهدف بيظهر بس لو فيه منتجات مربوطة بأهداف فعلًا، وإلا أي اختيار = صفر نتائج */}
       {(!availableGoals || availableGoals.length > 0) && (
       <div>
         <h2 className="mb-2 text-sm font-extrabold">{tr("goal", lang)}</h2>
-        {Object.entries(G).filter(([k]) => !availableGoals || availableGoals.includes(k)).map(([k, v]) => <label key={k} className="flex cursor-pointer items-center gap-2 py-2"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("goal").includes(k)} onChange={() => toggle("goal", k)} />{v[lang]}</label>)}
+        {Object.entries(G).filter(([k]) => !availableGoals || availableGoals.includes(k)).map(([k, v]) => <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2 py-2"><input type="checkbox" className="h-4 w-4 accent-[var(--brand-600)]" checked={get("goal").includes(k)} onChange={() => toggle("goal", k)} />{v[lang]}</label>)}
       </div>
       )}
     </div>
@@ -149,8 +149,8 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       </div>
       {tags.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          {tags.map((t) => <button key={t.k + t.v} aria-label={`${lang === "ar" ? "إزالة فلتر" : "Remove filter"}: ${t.label}`} onClick={() => rm(t)} className="flex min-h-10 items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold hover:bg-neutral-200">{t.label}<X size={12} /></button>)}
-          <button onClick={clearAll} className="flex min-h-10 items-center px-1 text-xs font-bold underline">{tr("removeAll", lang)}</button>
+          {tags.map((t, ti) => <button key={t.k + t.v} data-filter-chip aria-label={`${lang === "ar" ? "إزالة فلتر" : "Remove filter"}: ${t.label}`} onClick={() => { rm(t); requestAnimationFrame(() => { const chips = document.querySelectorAll<HTMLElement>("[data-filter-chip]"); (chips[Math.min(ti, chips.length - 1)] ?? document.querySelector<HTMLElement>("[data-clear-filters]"))?.focus(); }); }} className="flex min-h-11 items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold hover:bg-neutral-200">{t.label}<X size={12} /></button>)}
+          <button data-clear-filters onClick={clearAll} className="flex min-h-11 items-center px-1 text-xs font-bold underline">{tr("removeAll", lang)}</button>
         </div>
       )}
       {/* صفر نتائج: لوحة الفلاتر والزرار يفضلوا ظاهرين وقابلين للتعديل،
@@ -164,7 +164,7 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
           <div ref={drawerRef} id="dd-filters-drawer" role="dialog" aria-modal="true" aria-label={tr("filter", lang)} className="drawer absolute inset-y-0 start-0 w-80 max-w-[90%] overflow-y-auto bg-white p-5" style={{ ["--from" as string]: lang === "ar" ? "100%" : "-100%" }}>
-            <div className="mb-4 flex items-center justify-between"><b className="text-lg">{tr("filter", lang)}</b><button ref={closeRef} aria-label={lang === "ar" ? "إغلاق الفلاتر" : "Close filters"} className="p-2" onClick={() => setOpen(false)}><X /></button></div>
+            <div className="mb-4 flex items-center justify-between"><b className="text-lg">{tr("filter", lang)}</b><button ref={closeRef} aria-label={lang === "ar" ? "إغلاق الفلاتر" : "Close filters"} className="flex min-h-11 min-w-11 items-center justify-center p-2" onClick={() => setOpen(false)}><X /></button></div>
             {panel}
             <button className="btn btn-primary mt-6 w-full" onClick={() => setOpen(false)}>{lang === "ar" ? "اعرض النتائج" : "Show results"}</button>
           </div>

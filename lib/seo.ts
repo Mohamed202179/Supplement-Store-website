@@ -8,16 +8,22 @@ import { shareImage } from "./images";
 // configured origin keep relative URLs (Next resolves them per deployment).
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (brand.slug === "daily_dose" ? "https://www.dailydosegroup.com" : "")).replace(/\/$/, "");
 
+// الشرطة الأخيرة قبل علامة الاستفهام مش بعدها: canonical صفحة ماركة
+// (?brand=X) كان بيطلع ?brand=X/ فالقيمة نفسها بتتغير (continue20).
+const withSlash = (path: string) => {
+  const [base, query] = path.split("?", 2);
+  const clean = base ? `/${base.replace(/^\/+|\/+$/g, "")}` : "";
+  return `${clean}/${query ? `?${query}` : ""}`;
+};
+
 export function pageAlternates(lang: Lang, path = ""): Metadata["alternates"] {
-  const clean = path ? `/${path.replace(/^\/+|\/+$/g, "")}` : "";
   return {
-    canonical: `/${lang}${clean}/`,
-    languages: { ar: `/ar${clean}/`, en: `/en${clean}/`, "x-default": `/ar${clean}/` },
+    canonical: `/${lang}${withSlash(path)}`,
+    languages: { ar: `/ar${withSlash(path)}`, en: `/en${withSlash(path)}`, "x-default": `/ar${withSlash(path)}` },
   };
 }
 
 export function shareMeta(lang: Lang, title: string, description: string, path = "", image?: string, type: "website" | "product" = "website", siteName?: string): Metadata {
-  const clean = path ? `/${path.replace(/^\/+|\/+$/g, "")}` : "";
   const img = shareImage(image) || brand.logo?.lockup;
   return {
     title,
@@ -32,7 +38,7 @@ export function shareMeta(lang: Lang, title: string, description: string, path =
       siteName: siteName || brand.name[lang],
       title,
       description,
-      url: `/${lang}${clean}/`,
+      url: `/${lang}${withSlash(path)}`,
       // نوع الصورة بس: أبعادها الفعلية مش معروفة هنا (نسخة w1200 أقصى
       // عرضها 1200 وارتفاعها على نسبة الأصل)، فما بنعلنش رقم ممكن يطلع غلط.
       ...(img ? { images: [{ url: img, alt: title.replace(/\s*\|[^|]*$/, ""), ...(/\.webp(\?|$)/i.test(img) ? { type: "image/webp" } : /\.png(\?|$)/i.test(img) ? { type: "image/png" } : /\.jpe?g(\?|$)/i.test(img) ? { type: "image/jpeg" } : {}) }] } : {}),

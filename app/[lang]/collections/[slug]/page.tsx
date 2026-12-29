@@ -7,9 +7,9 @@ import ActiveChipScroll from "@/components/ActiveChipScroll";
 import { store } from "@/lib/data";
 import { isLang, makeTr } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
-import { t } from "@/lib/format";
+import { productCount, t } from "@/lib/format";
 import type { Metadata } from "next";
-import { breadcrumbLd, shareMeta } from "@/lib/seo";
+import { breadcrumbLd, shareMeta, SITE_URL } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
 
 // ديناميكية عشان أول ٨ كروت يترندروا على السيرفر (فحص continue18):
@@ -40,15 +40,15 @@ export async function generateMetadata({ params, searchParams }: { params: { lan
   const title = single && brandQ ? brandQ : baseTitle;
   const topBrands = Array.from(new Set(scoped.map((p) => p.brand).filter(Boolean))).slice(0, 3).join(lang === "ar" ? "، " : ", ");
   const desc = lang === "ar"
-    ? `تسوّق ${title} من ${t(site.storeName, lang)}: ${scoped.length} منتج${topBrands ? ` من ${topBrands}` : ""} — ${t(site.tagline, lang)}`
-    : `Shop ${title} at ${t(site.storeName, lang)}: ${scoped.length} products${topBrands ? ` from ${topBrands}` : ""} — ${t(site.tagline, lang)}`;
+    ? `تسوّق ${title} من ${t(site.storeName, lang)}: ${productCount(scoped.length, lang)}${topBrands ? ` من ${topBrands}` : ""} — ${t(site.tagline, lang)}`
+    : `Shop ${title} at ${t(site.storeName, lang)}: ${productCount(scoped.length, lang)}${topBrands ? ` from ${topBrands}` : ""} — ${t(site.tagline, lang)}`;
   const path = single ? `collections/${slug}?${brandQ ? "brand" : "goal"}=${encodeURIComponent(brandQ || goalQ)}` : `collections/${slug}`;
   const meta = shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, path, undefined, "website", t(site.storeName, lang));
   // قسم/ماركة بلا منتجات: صفحة «لا نتائج» برّه الفهرسة (الشرائح زي ما هي).
   return scoped.length === 0 ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
-export default async function Collection({ params }: { params: { lang: string; slug: string } }) {
+export default async function Collection({ params, searchParams }: { params: { lang: string; slug: string }; searchParams?: Record<string, string | string[] | undefined> }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
   const [cats, site, { items }] = await Promise.all([store.getCategories(), getSiteContent(), store.listProducts({})]);
@@ -56,23 +56,32 @@ export default async function Collection({ params }: { params: { lang: string; s
   const slug = params.slug.toLowerCase();
   const cat = cats.find((c) => c.slug === slug);
   if (slug !== "all" && !cat) notFound();
-  const catItems = (cat ? items.filter((p) => p.categoryId === cat.id) : items).slice(0, 30);
-  const title = cat ? t(cat.name, lang) : tr("all", lang);
+  // نفس نطاق الميتا: صفحة ماركة/هدف واحدة عنوانها وItemList بتاعها على
+  // منتجاتها هي، مش «كل المنتجات» وأول ٣٠ من الكتالوج (continue21).
+  const one = (k: string) => { const v = searchParams?.[k]; return typeof v === "string" && v ? v : ""; };
+  const brandQ = one("brand"); const goalQ = one("goal");
+  const filterKeys = Object.keys(searchParams ?? {}).filter((k) => searchParams?.[k]);
+  const single = filterKeys.length === 1 && (brandQ || goalQ);
+  const inCat = cat ? items.filter((p) => p.categoryId === cat.id) : items;
+  const scoped = single && brandQ ? inCat.filter((p) => p.brand === brandQ) : single && goalQ ? inCat.filter((p) => p.goals.includes(goalQ)) : inCat;
+  const catItems = scoped.slice(0, 30);
+  const title = single && brandQ ? brandQ : cat ? t(cat.name, lang) : tr("all", lang);
+  const crumbPath = single ? `${lang}/collections/${slug}?${brandQ ? "brand" : "goal"}=${encodeURIComponent(brandQ || goalQ)}` : `${lang}/collections/${slug}`;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([
         { name: tr("home", lang), path: lang },
-        { name: title, path: `${lang}/collections/${slug}` },
+        { name: title, path: crumbPath },
       ])).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": "ItemList",
-        itemListElement: catItems.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `/${lang}/products/${p.slug}/`, name: t(p.name, lang) })),
+        itemListElement: catItems.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/${lang}/products/${p.slug}/`, name: t(p.name, lang) })),
       }).replace(/</g, "\\u003c") }} />
       <section className="bg-brand-darker py-10 text-white">
         <div className="container-x">
-          <p className="mb-2 text-xs text-white/60"><Link href={`/${lang}`}>{tr("home", lang)}</Link> / {title}</p>
+          <p className="dd-crumb mb-2 text-xs text-white/60"><Link href={`/${lang}`} className="inline-flex min-h-11 items-center">{tr("home", lang)}</Link> / {title}</p>
           <h1 className="text-3xl font-black sm:text-4xl">{title}</h1>
-          <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto overscroll-x-contain py-1.5">
+          <div className="dd-chip-rail no-scrollbar mt-5 flex gap-2 overflow-x-auto overscroll-x-contain py-1.5">
             <Link href={`/${lang}/collections/all`} aria-current={!cat ? "page" : undefined} data-chip-active={!cat ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${!cat ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{tr("all", lang)}</Link>
             {cats.map((c) => <Link key={c.id} href={`/${lang}/collections/${c.slug}`} aria-current={cat?.id === c.id ? "page" : undefined} data-chip-active={cat?.id === c.id ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${cat?.id === c.id ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{t(c.name, lang)}</Link>)}
           </div>

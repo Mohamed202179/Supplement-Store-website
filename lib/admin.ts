@@ -9,6 +9,9 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SCHEMA = brand.data.schema;
 
 export const TOKEN_KEY = "dd_admin_token";
+// وضع «معاينة كعميل» على الموقع (AdminModeProvider): مفتاحه هنا عشان
+// الخروج يمسحه مع الجلسة وما يورّثش لدخول لاحق على نفس الجهاز.
+export const PREVIEW_MODE_KEY = "dd_admin_preview";
 
 // مهلة لكل نداء حساس: اتصال معلّق ما يعلّقش الدخول/الحفظ/الرفع للأبد.
 // المهلة مش معناها فشل مؤكد — الرسالة بتقول «غير مؤكد» ومفيش إعادة صامتة.
@@ -71,6 +74,29 @@ export function clearSession() {
   if (typeof window === "undefined") return;
   try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
   try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem(PREVIEW_MODE_KEY); } catch { /* ignore */ }
+}
+
+// خروج صريح من الأدمن: الجلسة المحلية بتتمسح فورًا، ومسودة المعاينة
+// (كوكيز /preview) بتتمسح عشان اللي يفتح المعاينة بعدها على نفس الجهاز
+// ما يشوفش مسودة المالك، والتوكن بيتلغي من السيرفر بنطاق الجلسة دي بس
+// (scope=local) فجلسات نفس الحساب على أجهزة/أنظمة تانية ما تتأثرش.
+// فشل أي خطوة شبكية ما بيوقفش الخروج المحلي.
+export function adminSignOut() {
+  const s = loadSession();
+  clearSession();
+  try {
+    void fetch("/api/preview", { method: "DELETE", signal: timeoutSignal(5000) }).catch(() => { /* الكوكي بيخلص لوحده */ });
+  } catch { /* ignore */ }
+  if (s && URL_ && KEY) {
+    try {
+      void fetch(`${URL_}/auth/v1/logout?scope=local`, {
+        method: "POST",
+        headers: { apikey: KEY, Authorization: `Bearer ${s.token}` },
+        signal: timeoutSignal(8000),
+      }).catch(() => { /* الجلسة المحلية اتمسحت خلاص */ });
+    } catch { /* ignore */ }
+  }
 }
 
 export async function adminSignIn(email: string, password: string, ar: boolean): Promise<AdminSession> {

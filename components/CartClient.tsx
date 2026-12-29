@@ -34,7 +34,6 @@ export default function CartClient() {
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
   const [checking, setChecking] = useState(false);
-  const checkingRef = useRef(false);
   const couponRef = useRef<typeof coupon>(null);
   couponRef.current = coupon;
   const subtotalRef = useRef(c.subtotal);
@@ -121,8 +120,6 @@ export default function CartClient() {
     recheckCode.current = "";
     setCouponMsg("");
     if (!code) { couponSeq.current++; setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
-    if (checkingRef.current) return; // Enter مرتين بسرعة: فحص واحد بس (continue20)
-    checkingRef.current = true;
     setChecking(true);
     const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
@@ -141,7 +138,7 @@ export default function CartClient() {
       setCoupon(null);
       if (!couponUnavailable(e)) try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
-    } finally { checkingRef.current = false; setChecking(false); }
+    } finally { setChecking(false); }
   }
   const left = settings.shipping ? leftForFreeShipping(c.subtotal, settings.shipping) : null;
   const pct = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
@@ -151,7 +148,9 @@ export default function CartClient() {
   return (
     <div className="container-x py-8">
       <h1 className="mb-6 text-3xl font-black">{tr("cart", lang)}</h1>
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+      {/* minmax(0,1fr): من غيرها عمود الشبكة بيكبر لأوسع محتوى سطر
+          (كمية + Remove + سعر) وبيعدّي شاشة الموبايل في الإنجليزي. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <ul className="divide-y rounded-xl border">
           {c.lines.map((l, i) => (
             <li key={l.variantId} className="flex gap-4 p-4">
@@ -190,13 +189,24 @@ export default function CartClient() {
           <div className="flex justify-between"><span>{tr("subtotal", lang)}</span><b>{money(c.subtotal, lang)}</b></div>
           {coupon && <div className="flex justify-between text-green-700"><span>{ar ? "خصم الكوبون" : "Coupon discount"} ({coupon.code})</span><span>−{money(coupon.discount, lang)}</span></div>}
           <div className="flex gap-2">
-            <input name="coupon" autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if ((coupon && v.trim() !== coupon.code) || (recheckCode.current && v.trim() !== recheckCode.current) || (pendingCoupon.current && v.trim() !== pendingCoupon.current)) { recheckCode.current = ""; pendingCoupon.current = ""; couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
+            <input name="coupon" maxLength={40} autoComplete="off" disabled={checking} aria-label={ar ? "كود الخصم" : "Coupon code"} className="input !py-2 flex-1 text-sm" value={couponInput} onChange={(e) => { const v = e.target.value.toUpperCase(); setCouponInput(v); if ((coupon && v.trim() !== coupon.code) || (recheckCode.current && v.trim() !== recheckCode.current) || (pendingCoupon.current && v.trim() !== pendingCoupon.current)) { recheckCode.current = ""; pendingCoupon.current = ""; couponSeq.current++; setCoupon(null); pickedCoupon.current = false; try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } setCouponMsg(ar ? "الكوبون اتلغى عشان الكود اتغير، طبّقه تاني" : "Coupon cancelled because the code changed — apply it again"); } }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} placeholder={ar ? "كود الخصم" : "Coupon code"} />
             <button type="button" onClick={() => void applyCoupon()} disabled={checking} className="btn btn-outline shrink-0 !py-2 text-sm">{checking ? "…" : ar ? "تطبيق" : "Apply"}</button>
           </div>
           {couponMsg && <p role={coupon ? "status" : "alert"} className={`text-xs font-bold ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMsg}</p>}
           <div className="flex justify-between"><span>{tr("shippingL", lang)}</span><b>{ship === null ? tr("shipAtCheckout", lang) : ship === 0 ? tr("free", lang) : money(ship, lang)}</b></div>
           <div className="flex justify-between border-t pt-3 text-lg"><b>{tr("total", lang)}</b><b>{money(Math.max(0, c.subtotal - (coupon?.discount ?? 0)) + (ship ?? 0), lang)}</b></div>
-          <Link href={`/${lang}/checkout`} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
+          {/* منتج بقى غير متاح: المتابعة للدفع بتقف هنا برسالة، بدل ما
+              العميل يملا بيانات التوصيل وبعدين يكتشف إن التأكيد مقفول. */}
+          {c.lines.some((l) => l.maxQty === 0) ? (
+            <>
+              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs font-bold text-red-700">
+                {ar ? "في منتج غير متاح في سلتك — شيله الأول عشان تقدر تكمل للدفع." : "An unavailable item is in your cart — remove it first to continue to checkout."}
+              </p>
+              <button type="button" disabled className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40">{tr("checkout", lang)}</button>
+            </>
+          ) : (
+            <Link href={`/${lang}/checkout`} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
+          )}
           <Link href={`/${lang}/collections/all`} className="btn btn-outline w-full">{tr("continue", lang)}</Link>
         </aside>
       </div>

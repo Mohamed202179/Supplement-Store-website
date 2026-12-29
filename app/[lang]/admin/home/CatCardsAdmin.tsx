@@ -1,7 +1,7 @@
 "use client";
 // كروت «تسوّق حسب القسم»: إضافة كارت جديد، تغيير الاسم والهدف والصورة، وترتيب
 // الكروت بالأسهم — والترتيب المحفوظ هو اللي بيظهر في الرئيسية.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { adminRpc, adminUploadImage } from "@/lib/admin";
 import { DD_CAT_CARDS_KEY, parseDdCatCards, serializeDdCatCards, seedCatCards, type DdCatCard } from "@/lib/ddCatCards";
 import { corruptJsonArray, CORRUPT_MSG } from "@/lib/corruptJson";
@@ -22,13 +22,15 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
   const [uploading, setUploading] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
 
   const patch = (i: number, key: keyof DdCatCard, value: string) => {
-    setMsg("");
+    setMsg(""); setErr("");
     setCards((cs) => cs.map((c, k) => (k === i ? { ...c, [key]: value } : c)));
   };
   const move = (i: number, dir: -1 | 1) => {
-    setMsg("");
+    setMsg(""); setErr("");
     setCards((cs) => {
       const j = i + dir;
       if (j < 0 || j >= cs.length) return cs;
@@ -38,11 +40,11 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
     });
   };
   const remove = (i: number) => {
-    setMsg("");
+    setMsg(""); setErr("");
     setCards((cs) => cs.filter((_, k) => k !== i));
   };
   const add = () => {
-    setMsg("");
+    setMsg(""); setErr("");
     const slug = `card-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     setCards((cs) => [...cs, { slug, name_ar: "", name_en: "", target: cats[0]?.slug ?? "/collections/all", img: "" }]);
   };
@@ -62,6 +64,7 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
     } finally { setUploading((u) => u.filter((x) => x !== slug)); }
   }
   async function save(list: DdCatCard[]): Promise<boolean> {
+    if (busy === "save") return false;
     if (corrupt) { setErr(ar ? CORRUPT_MSG.ar : CORRUPT_MSG.en); return false; }
     // كارت من غير اسم (عربي وإنجليزي) بيقع من قراءة الموقع بصمت، فمنع حفظه
     // أوضح من حفظ يختفي. والهدف الفاضي نفس الحكاية.
@@ -69,10 +72,17 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
       setErr(ar ? "في كارت من غير اسم أو من غير هدف — كمّله أو شيله قبل الحفظ." : "A card has no name or no target — complete it or remove it before saving.");
       return false;
     }
+    // لقطة الشاشة وقت الحفظ: تعديل أثناء الحفظ (كتابة/نقل/رفع صورة خلص)
+    // ما يبانش «اتحفظ» وهو لسه ما اتحفظش — نفس قاعدة باقي الشاشات.
+    const snapAtSave = JSON.stringify(cardsRef.current);
     setBusy("save"); setErr(""); setMsg("");
     try {
       await adminRpc("web_admin_settings_save", { p_values: { [DD_CAT_CARDS_KEY]: serializeDdCatCards(list) } }, token, ar);
-      setMsg(ar ? "اتحفظ الترتيب — الرئيسية بتتحدث في خلال ٣٠ ثانية." : "Saved — the home page updates within 30 seconds.");
+      if (JSON.stringify(cardsRef.current) !== snapAtSave) {
+        setErr(ar ? "اتحفظ اللي كان في الشاشة وقت ما دوست حفظ، بس فيه تعديلات اتعملت أثناء الحفظ ولسه ما اتحفظتش — دوس «حفظ الترتيب» تاني." : "What was on screen when you pressed Save was saved, but edits made during saving are not saved yet — press Save order again.");
+      } else {
+        setMsg(ar ? "اتحفظ الترتيب — الرئيسية بتتحدث في خلال ٣٠ ثانية." : "Saved — the home page updates within 30 seconds.");
+      }
       return true;
     } catch (e: any) {
       setErr(e?.message || "save failed");
@@ -81,9 +91,13 @@ export default function CatCardsAdmin({ ar, token, cats, imgs, initial }: {
   }
   async function reset() {
     if (!confirm(ar ? "ترجّع كروت الأقسام لترتيب المتجر الافتراضي؟ ترتيبك المحفوظ هيتمسح." : "Reset the category cards to the store default order? Your saved order will be cleared.")) return;
+    const snapAtReset = JSON.stringify(cardsRef.current);
     if (await save([])) {
       // المعروض محليًا بيبقى الافتراضي فورًا، فحفظ لاحق ما يعيدش نشر الترتيب القديم.
-      setCards(seedCatCards(cats).map((c) => ({ ...c, img: c.img || imgs[c.slug] || "" })));
+      // تعديل اتعمل أثناء حفظ الرجوع ما يتمسحش باستبدال الشاشة بالافتراضي.
+      if (JSON.stringify(cardsRef.current) === snapAtReset) {
+        setCards(seedCatCards(cats).map((c) => ({ ...c, img: c.img || imgs[c.slug] || "" })));
+      }
     }
   }
 

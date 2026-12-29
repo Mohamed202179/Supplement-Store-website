@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { adminRpc, isMissingFn, type AdminSession } from "@/lib/admin";
 import { useAdminPreviewValues } from "@/components/AdminPreview";
-import { defaultLinks, LINKABLE_PAGES, type LinkTargetType, type SiteLink } from "@/lib/links";
+import { defaultLinks, LINKABLE_PAGES, safeHref, type LinkTargetType, type SiteLink } from "@/lib/links";
 import { Banner, Card, ErrorLine, Field, Loading, RowTools, SavedLine, Select } from "@/components/AdminUI";
 import type { Lang } from "@/lib/types";
 
@@ -178,6 +178,24 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
 
   async function save() {
     if (loadFailed) return;
+    // تحقق قبل أي حفظ: لينك خارجي ناقص/غير آمن كان بيتحفظ ويرجع
+    // للرئيسية بصمت وقت العرض (safeHref)، ولينك قسم من غير قسم كان
+    // بيختفي من الموقع. بنوقف ونسمّي المشكلة بدل حفظ صامت غلط.
+    for (const r of [...header, ...shop, ...pages]) {
+      if (r.target_type === "url") {
+        const target = (r.target ?? "").trim();
+        if (!target || target === "https://" || target === "http://" || safeHref(target) !== target) {
+          setSaved(false);
+          setError(ar ? `لينك «${r.label_ar || r.label_en || target || "خارجي"}» مش لينك كامل وآمن — اكتبه بصيغة https://… أو مسار داخلي يبدأ بـ / قبل الحفظ.` : `The link “${r.label_en || r.label_ar || target || "external"}” is not a complete safe link — write it as https://… or an internal path starting with / before saving.`);
+          return;
+        }
+      }
+      if (r.target_type === "category" && !(r.target ?? "").trim()) {
+        setSaved(false);
+        setError(ar ? "في لينك «قسم واحد» من غير قسم مختار — اختار القسم أو غيّر نوع اللينك قبل الحفظ." : "A “one category” link has no category chosen — pick the category or change the link type before saving.");
+        return;
+      }
+    }
     const snapAtSave = JSON.stringify({ header, shop, pages });
     setBusy(true); setError(""); setSaved(false);
     // الحفظ خطوتين (هيدر ثم فوتر) ومش ذرّي: لو التانية وقعت بنقول إيه اتحفظ.

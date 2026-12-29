@@ -166,12 +166,15 @@ export default function AccountPage() {
       const s = loadCustomer();
       refreshGen.current++;
       if (!s) {
-        setSignedIn(false); setOrders(null); setOrdersUnavailable(false);
-        formDirty.current.clear();
-        setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" });
-        setEmailShown(""); setConfirmed(false); setOfferCode(""); setSaved(false);
+        setSignedIn(false);
+        clearPerson();
         return;
       }
+      // تبديل حساب في تبويب تاني: تعديلات الحساب الأول ما تتكتبش في
+      // بروفايل التاني — النموذج والبيانات المعروضة بيتصفّروا قبل التحديث.
+      formDirty.current.clear();
+      setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" });
+      setEmailShown(""); setConfirmed(false); setOfferCode(""); setSaved(false); setCopied(false);
       setSignedIn(true);
       setOrders(null);
       void refresh();
@@ -180,6 +183,18 @@ export default function AccountPage() {
     return () => window.removeEventListener("storage", onStorage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // تصفير كل بيانات الشخص من الشاشة (جهاز مشترك): الخروج من هنا أو من
+  // تبويب تاني ما يسيبش إيميل/باسورد/اسم/موبايل معروضين للي ييجي بعده.
+  function clearPerson() {
+    setOrders(null); setOrdersUnavailable(false); setProfileReady(true);
+    formDirty.current.clear();
+    setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" });
+    setEmailShown(""); setConfirmed(false); setOfferCode(""); setCopied(false);
+    setSaved(false); setNote(""); setError("");
+    setEmail(""); setPassword(""); setFullName(""); setPhone("");
+    setNewPass(""); setNewPass2(""); setConfirmEmail("");
+  }
 
   async function doLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -252,14 +267,23 @@ export default function AccountPage() {
   async function doLogout() {
     refreshGen.current++;
     await signOut();
-    setSignedIn(false); setOrders(null); formDirty.current.clear(); setForm({ full_name: "", phone: "", governorate: "", city: "", address: "" }); setEmailShown("");
-    // الخروج ما يسيبش بيانات الدخول في النموذج (جهاز مشترك): الباسورد
-    // والإيميل والحالات المؤقتة بتتصفّر مع الخروج.
-    setEmail(""); setPassword(""); setConfirmed(false); setOfferCode(""); setCopied(false); setNote(""); setError(""); setSaved(false);
+    setSignedIn(false);
+    clearPerson();
   }
 
   async function doSave(e: React.FormEvent) {
     e.preventDefault();
+    // الحفظ بيستخدم توكن الجلسة الحالية: لو الحساب اتبدل في تبويب تاني
+    // والشاشة لسه عارضة بيانات الأول، ما نكتبش بياناته في حساب التاني.
+    const ownerNow = (loadCustomer()?.email ?? "").toLowerCase();
+    if (!ownerNow || (emailShown && ownerNow !== emailShown.toLowerCase())) {
+      setError(ar ? "الحساب اتغيّر في تبويب تاني، فوقفنا الحفظ. حدّث الصفحة وشوف بيانات الحساب الحالي." : "The account changed in another tab, so saving was paused. Refresh to see the current account.");
+      return;
+    }
+    // نفس تحقق التسجيل والدفع: اسم مسافات أو موبايل ناقص ما يتحفظش في
+    // البروفايل وبعدين يفاجئ العميل برفض عند الطلب.
+    if (form.full_name.trim().length < 3) { setError(ar ? "اكتب الاسم بالكامل." : "Enter your full name."); return; }
+    if (!/^(\+?20)?0?1[0125][0-9]{8}$/.test(cleanPhone(form.phone))) { setError(ar ? "اكتب رقم موبايل مصري صحيح." : "Enter a valid Egyptian mobile number."); return; }
     const snapAtSave = JSON.stringify(form);
     setError(""); setSaved(false); setBusy(true);
     try {
@@ -347,7 +371,7 @@ export default function AccountPage() {
             </form>
           ) : (
             <form className="space-y-3" onSubmit={doSignup}>
-              <Field label={ar ? "الاسم بالكامل" : "Full name"}><input required minLength={3} name="name" autoComplete="name" className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></Field>
+              <Field label={ar ? "الاسم بالكامل" : "Full name"}><input required minLength={3} maxLength={120} name="name" autoComplete="name" className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder={ar ? "الاسم بالكامل" : "Full name"} /></Field>
               <Field label={ar ? "رقم الموبايل" : "Mobile number"}><input required name="phone" autoComplete="tel" inputMode="tel" className="input" type="tel" dir="ltr" minLength={10} value={phone} onChange={(e) => setPhone(cleanPhone(e.target.value))} placeholder={ar ? "رقم الموبايل" : "Mobile number"} /></Field>
               <Field label={ar ? "الإيميل" : "Email"}><input required name="email" autoComplete="email" className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} /></Field>
               <Field label={ar ? "الباسورد" : "Password"}><input required minLength={6} name="password" autoComplete="new-password" className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "باسورد ٦ حروف على الأقل" : "Password, 6 characters or more"} /></Field>
@@ -392,7 +416,7 @@ export default function AccountPage() {
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "الاسم بالكامل" : "Full name"}</span>
-            <input required minLength={3} name="name" autoComplete="name" className="input" value={form.full_name} onChange={(e) => editForm({ full_name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
+            <input required minLength={3} maxLength={120} name="name" autoComplete="name" className="input" value={form.full_name} onChange={(e) => editForm({ full_name: e.target.value })} placeholder={ar ? "الاسم بالكامل" : "Full name"} />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "رقم الموبايل" : "Mobile number"}</span>
@@ -407,11 +431,11 @@ export default function AccountPage() {
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "المدينة / المنطقة" : "City / area"}</span>
-            <input name="city" autoComplete="address-level2" className="input" value={form.city} onChange={(e) => editForm({ city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
+            <input name="city" maxLength={60} autoComplete="address-level2" className="input" value={form.city} onChange={(e) => editForm({ city: e.target.value })} placeholder={ar ? "المدينة / المنطقة" : "City / area"} />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-neutral-600">{ar ? "العنوان بالتفصيل" : "Street address"}</span>
-            <input name="address" autoComplete="street-address" className="input" value={form.address} onChange={(e) => editForm({ address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
+            <input name="address" maxLength={400} autoComplete="street-address" className="input" value={form.address} onChange={(e) => editForm({ address: e.target.value })} placeholder={ar ? "العنوان بالتفصيل" : "Street address"} />
           </label>
           {!profileReady && <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{ar ? "حفظ البيانات هيتفعّل بعد تحديث قاعدة البيانات. لحد ساعتها اللي تكتبه هنا مش هيتحفظ، وتقدر تطلب عادي." : "Saving turns on after the database update. Until then what you type here will not be saved, and you can still order."}</div>}
           {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}

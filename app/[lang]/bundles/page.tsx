@@ -38,7 +38,7 @@ export default async function BundlesPage({ params }: { params: { lang: string }
         { name: tr("home", lang), path: lang },
         { name: ar ? "الباكدجات" : "Bundles", path: `${lang}/bundles` },
       ])).replace(/</g, "\\u003c") }} />
-      <p className="mb-4 text-xs text-neutral-500">
+      <p className="dd-crumb mb-4 text-xs text-neutral-500">
         <Link href={`/${lang}`}>{tr("home", lang)}</Link> / {ar ? "الباكدجات" : "Bundles"}
       </p>
 

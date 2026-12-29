@@ -86,9 +86,25 @@ export function cardCandidates(url: string): string[] {
   ];
 }
 
+// صور خارجية بمقاس في الرابط (Unsplash/Pexels: باراميتر w): الهيرو الافتراضي
+// وصور أدمن من المواقع دي كانت بتنزّل w=1600 على الموبايل كمان لأن مفيش
+// srcset لها. بنولّد نفس الرابط بعروض أصغر والمتصفح يختار على قد الشاشة؛
+// باقي الباراميترات زي ما هي، وأي رابط تاني بيعدي من غير srcset.
+function externalSrcSet(url: string, widths: number[]): string | undefined {
+  let u: URL;
+  try { u = new URL(url); } catch { return undefined; }
+  if (!/^(images\.unsplash\.com|images\.pexels\.com)$/.test(u.hostname)) return undefined;
+  if (!u.searchParams.has("w")) return undefined;
+  return widths.map((w) => {
+    const c = new URL(u.toString());
+    c.searchParams.set("w", String(w));
+    return `${srcsetUrl(c.toString())} ${w}w`;
+  }).join(", ");
+}
+
 // نفس النسختين في srcset، عشان المتصفح يختار اللي يكفي الشاشة بدل ما ينزّل الأكبر.
 export function cardSrcSet(url: string): string | undefined {
-  if (!url || !url.includes(STORAGE)) return undefined;
+  if (!url || !url.includes(STORAGE)) return externalSrcSet(url, [320, 480, 640]);
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return undefined;
@@ -99,7 +115,7 @@ export function cardSrcSet(url: string): string | undefined {
 // بدل الأصل الخام (الهيرو الحالي 253KB خام، ونسختاه 38KB و95KB).
 // اللينك الخارجي أو اللي هو نسخة أصلًا بيرجع undefined وبيتعرض زي ما هو.
 export function heroSrcSet(url: string): string | undefined {
-  if (!url || !url.includes(STORAGE)) return undefined;
+  if (!url || !url.includes(STORAGE)) return externalSrcSet(url, [640, 960, 1280, 1600]);
   if (/-w(400|600|1200)\.(webp|jpg)(\?|$)/i.test(url)) return undefined;
   const m = /^(.*)\.[a-z0-9]+$/i.exec(url);
   if (!m) return undefined;

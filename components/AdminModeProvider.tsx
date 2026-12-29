@@ -4,9 +4,9 @@
 // (dd_admin_token) وجلسة العميل في localStorage بمفتاح تاني (dd_customer_session)،
 // فمفيش خلط بينهم. الملكية بتتأكد من السيرفر بدالة محمية، مش من الإيميل.
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
-import { adminRpc, loadSession, TOKEN_KEY, type AdminSession } from "@/lib/admin";
+import { adminRpc, loadSession, PREVIEW_MODE_KEY, TOKEN_KEY, type AdminSession } from "@/lib/admin";
 
-const PREVIEW_KEY = "dd_admin_preview";
+const PREVIEW_KEY = PREVIEW_MODE_KEY;
 
 type Ctx = {
   admin: boolean;        // الحساب اتأكد إنه مالك من السيرفر

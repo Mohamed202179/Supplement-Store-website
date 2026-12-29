@@ -79,7 +79,7 @@ export default function DdGoals({ lang, availableGoals }: { lang: string; availa
             <img
               src={img(c.image, 1000)}
               srcSet={[320, 480, 800, 1200].map((w) => `${img(c.image, w)} ${w}w`).join(", ")}
-              sizes="(max-width: 700px) 45vw, 552px"
+              sizes="(max-width: 700px) 45vw, (max-width: 1400px) 30vw, 400px"
               alt=""
               loading="lazy"
               decoding="async"

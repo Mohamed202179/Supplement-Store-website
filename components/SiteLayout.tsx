@@ -53,31 +53,26 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
   // الأسعار والمخزون والأنواع والصور الأساسية زي ما هي بالحرف.
   // تقليم إضافي (continue20): الحقول الفاضية/الصفرية والاسم المكرر
   // حرفيًا بين اللغتين ما بيتبعتوش؛ CatalogProvider بيعيد الافتراضيات.
-  const items = fullItems.map((p) => ({
-    ...p,
+  // حذف المفاتيح فعليًا بدل undefined: undefined بتتسلسل $undefined في
+  // RSC لكل منتج في كل صفحة (continue21). CatalogProvider بيعيد الافتراضيات.
+  const items = fullItems.map((p) => {
+    const { description, benefits, ingredients, usage, warnings, goalsText, images, variantOwn, facts, ...rest } = p as typeof p & Record<string, unknown>;
+    void description; void benefits; void ingredients; void usage; void warnings; void goalsText; void images; void variantOwn; void facts;
+    return {
+    ...rest,
     name: p.name.ar === p.name.en ? { ar: "", en: p.name.en } : p.name,
-    description: undefined,
-    benefits: undefined,
-    ingredients: undefined,
-    usage: undefined,
-    warnings: undefined,
-    goalsText: undefined,
-    images: undefined,
-    variantOwn: undefined,
     // facts بتاعة المنتج وأنواعه ما بيقراهاش المتصفح من الكتالوج (قارئها
     // الوحيد ProductFacts وبيستلم المنتج كامل من صفحة المنتج السيرفر)،
     // وvariantImages المتصفح بيحتاج أول صورة لكل نوع بس (variantCards/
     // variantPick) — الباقي كان بيتنقل في payload كل صفحة على الفاضي.
-    facts: undefined,
-    variants: p.variants.map((v) => ({ ...v, facts: undefined })),
-    variantImages: p.variantImages
-      ? Object.fromEntries(Object.entries(p.variantImages).map(([k, arr]) => [k, arr.slice(0, 1)]))
-      : undefined,
-    rating: p.rating || undefined,
-    reviews: p.reviews || undefined,
-    sold: p.sold || undefined,
-    goals: p.goals.length ? p.goals : undefined,
-  })) as unknown as Product[];
+    variants: p.variants.map((v) => { const { facts: _f, ...vr } = v as typeof v & Record<string, unknown>; void _f; return vr; }),
+    ...(p.variantImages ? { variantImages: Object.fromEntries(Object.entries(p.variantImages).map(([k, arr]) => [k, arr.slice(0, 1)])) } : {}),
+    ...(p.rating ? { rating: p.rating } : {}),
+    ...(p.reviews ? { reviews: p.reviews } : {}),
+    ...(p.sold ? { sold: p.sold } : {}),
+    ...(p.goals.length ? { goals: p.goals } : {}),
+    };
+  }) as unknown as Product[];
   // الشريط المتحرك: النص اللي المالك كتبه، وأرقامه ({free} / {flat}) بتتحسب من الإعدادات
   // وقت العرض، فمش ممكن النص يفضل على رقم قديم. لو مفيش نص مكتوب، الافتراضي من lib/i18n.
   // شريط الإعلان لكل لغة لوحدها: لغة مكتوبة ولغة فاضية ما تسيبش الشريط
@@ -121,11 +116,18 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
   ];
   // أصل تخزين الصور: اتصال مبكر عشان أول صورة (الهيرو) ما تستناش DNS+TLS.
   const storageOrigin = (() => { try { return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : ""; } catch { return ""; } })();
+  // أصل صورة الهيرو الفعلية (صورة المالك أو الافتراضية Pexels): اتصال مبكر
+  // له هو بس. Unsplash صور أهداف تحت الطية وكسولة، فdns-prefetch يكفيها —
+  // preconnect كامل لها على كل صفحة (دفع/منتج) كان اتصالًا مهدورًا.
+  const heroOrigin = (() => {
+    const img = (site.ddSlides?.[0]?.img || "").trim() || "https://images.pexels.com";
+    try { const o = new URL(img).origin; return o && o !== storageOrigin ? o : ""; } catch { return ""; }
+  })();
   const footerShop = resolveLinks(links.footer.filter((l) => l.grp !== "pages"), lang, cats, site.texts);
   const footerPages = resolveLinks(links.footer.filter((l) => l.grp === "pages"), lang, cats, site.texts);
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} data-brand={brand.slug} className={fontVars}>
-      <head>{storageOrigin ? <link rel="preconnect" href={storageOrigin} crossOrigin="anonymous" /> : null}<script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
+      <head>{storageOrigin ? <link rel="preconnect" href={storageOrigin} crossOrigin="anonymous" /> : null}{heroOrigin ? <link rel="preconnect" href={heroOrigin} crossOrigin="anonymous" /> : null}<link rel="dns-prefetch" href="https://images.unsplash.com" /><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
       <body className="font-sans">
         <a href="#main" className="skip-link">{lang === "ar" ? "تخطي للمحتوى" : "Skip to content"}</a>
         <CatalogProvider products={items} categories={cats}>

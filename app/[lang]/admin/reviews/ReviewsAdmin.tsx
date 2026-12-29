@@ -3,7 +3,7 @@
 // وبيظهر في قسم «آراء حقيقية» في الرئيسية وفي صفحة /reviews.
 // التخزين في إعدادات الموقع (مفتاح ui_reviews_json) زي صور الماركات — مفيش جدول جديد
 // ولا خطوة SQL. مفيش أي رأي بيتألف: لو القائمة فاضية القسم ما يظهرش خالص.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Star, Trash2 } from "lucide-react";
 import AdminShell from "@/components/AdminShell";
 import { useAdminPreviewValues } from "@/components/AdminPreview";
@@ -26,6 +26,8 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [form, setForm] = useState<SiteReview>({ id: "", text: "", name: "", city: "", rating: 5, product: "", verified: false, date: today() });
+  const formRef = useRef(form);
+  formRef.current = form;
 
   useEffect(() => {
     let live = true;
@@ -50,6 +52,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   }
 
   async function add() {
+    if (busy) return;
     const row: SiteReview = {
       ...form,
       id: `r${Date.now()}`,
@@ -60,16 +63,26 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
       date: form.date || today(),
     };
     if (!row.text || !row.name) { setError(ar ? "الرأي والاسم مطلوبين." : "The review text and the name are required."); return; }
+    const snapAtSave = JSON.stringify(form);
     setBusy(true); setError(""); setSaved(false);
     try {
       await save([row, ...(list ?? [])]);
-      setForm({ id: "", text: "", name: "", city: "", rating: 5, product: "", verified: false, date: today() });
+      // كتابة رأي تاني أثناء الحفظ ما تتمسحش بتصفير النموذج.
+      if (JSON.stringify(formRef.current) === snapAtSave) {
+        setForm({ id: "", text: "", name: "", city: "", rating: 5, product: "", verified: false, date: today() });
+      } else {
+        setSaved(false);
+        setError(ar ? "الرأي اتضاف، وكتابتك الجديدة أثناء الحفظ فضلت زي ما هي وما اتمسحتش." : "The review was added, and what you typed during saving was kept.");
+      }
     } catch (e: any) {
       setError(e?.message || "error");
     } finally { setBusy(false); }
   }
 
   async function remove(id: string) {
+    if (busy) return;
+    // الحذف بيتحفظ فورًا ومفيش تراجع: تأكيد زي حذف الكوبون/العرض.
+    if (!confirm(ar ? "تحذف الرأي ده؟ هيختفي من الموقع على طول." : "Delete this review? It disappears from the site straight away.")) return;
     setBusy(true); setError(""); setSaved(false);
     try { await save((list ?? []).filter((r) => r.id !== id)); }
     catch (e: any) { setError(e?.message || "error"); }

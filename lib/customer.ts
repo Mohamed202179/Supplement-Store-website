@@ -182,7 +182,7 @@ export async function signUp(email: string, password: string, fullName: string, 
   }, 15000, ar, "الاتصال طول ومش متأكدين الحساب اتعمل ولا لأ. جرّب تسجل دخول الأول، ولو ما نفعش اعمل حساب تاني.", "The connection timed out and we are not sure the account was created. Try signing in first, then sign up again if needed.");
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(authError(j, ar, ar ? "مش قادرين نعمل الحساب، جرّب تاني" : "Could not create the account"));
-  if (j?.access_token) { saveCustomer(sessionFromToken(j, email.trim())); return { needsConfirm: false }; }
+  if (j?.access_token) { const s = sessionFromToken(j, email.trim()); if ((loadCustomer()?.email ?? "").toLowerCase() !== s.email.toLowerCase()) clearPersonalDrafts(); saveCustomer(s); return { needsConfirm: false }; }
   return { needsConfirm: true };
 }
 
@@ -195,13 +195,21 @@ export async function signIn(email: string, password: string, ar: boolean): Prom
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j?.access_token) throw new Error(authError(j, ar, ar ? "مش قادرين نسجل دخول، جرّب تاني" : "Could not sign in"));
   const s = sessionFromToken(j, email.trim());
+  if ((loadCustomer()?.email ?? "").toLowerCase() !== s.email.toLowerCase()) clearPersonalDrafts();
   saveCustomer(s);
   return s;
+}
+
+// مسودة الدفع وإيميل الترحيب بيانات شخصية: ما تورّثش للي يدخل بعدها.
+function clearPersonalDrafts() {
+  try { window.sessionStorage.removeItem("dd-checkout-draft"); } catch { /* ignore */ }
+  try { window.sessionStorage.removeItem("dd-signup-email"); } catch { /* ignore */ }
 }
 
 export async function signOut(): Promise<void> {
   const s = loadCustomer();
   saveCustomer(null);
+  clearPersonalDrafts();
   // بقايا جلسة الشراء ما تورّثش للي يدخل بعدها على نفس الجهاز/التبويب:
   // كوبون الترحيب ومفتاح الطلب بيتمسحوا مع الخروج (السلة نفسها قرار منفصل).
   try { window.sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
