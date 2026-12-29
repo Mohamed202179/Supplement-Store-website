@@ -16,6 +16,7 @@ import { discountPercent } from "@/lib/deal";
 import BundleCard from "@/components/BundleCard";
 import BundleCarousel from "@/components/BundleCarousel";
 import DdBrands from "@/components/DdBrands";
+import { withExtraBrandLogos } from "@/lib/brandLogos";
 import DdStats from "@/components/DdStats";
 import DdReviews from "@/components/DdReviews";
 import DdAccordion from "@/components/DdAccordion";
@@ -124,6 +125,13 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     ? { name: t(ddSpotlightItem.name, lang), price: money(ddSpotlightItem.price, lang), href: `/${lang}/products/${ddSpotlightItem.slug}` }
     : null;
   const brands = all.brands;
+  // شريط الماركات: لوجوهات ماركات بلا منتجات ما بتظهرش (ضغطة لفلتر فاضي)،
+  // وماركات المالك طلب إضافتها بعد حفظ قايمته بتتزود مربوطة باسمها في الكتالوج.
+  const brandStrip = withExtraBrandLogos(
+    site.brandLogos.filter((src) => { const b = (site.brandLogoBrands[src] ?? "").trim(); return !b || brands.some((x) => x.toLowerCase() === b.toLowerCase()); }),
+    site.brandLogoBrands,
+    brands,
+  );
   // أسئلة الصفحة الشائعة نفسها: القسم بيقرا منها، مفيش سؤال بيتألف.
   const faqPage = await getSitePage("faq");
   // FAQ الرئيسية من نفس صفحة الأسئلة: {free}/{flat} بيتحولوا لأرقام الإعدادات
@@ -421,9 +429,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     ) : null,
     // ديلي دوز: شريط الماركات وكروت الأرقام بنسخة القالب (الباقي زي ما هو).
     brands: brand.slug === "daily_dose" ? (
-      <DdBrands key="brands" lang={lang}
-        logos={site.brandLogos.filter((src) => { const b = (site.brandLogoBrands[src] ?? "").trim(); return !b || brands.some((x) => x.toLowerCase() === b.toLowerCase()); })}
-        brands={site.brandLogoBrands} />
+      <DdBrands key="brands" lang={lang} logos={brandStrip.logos} brands={brandStrip.brands} />
     ) : (
       <section key="brands" className="mt-14 bg-brand-darker py-10 text-white">
         <div>
