@@ -10,6 +10,12 @@ export const norm = (s: string) => s.toLowerCase().normalize("NFKD")
   .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
   .replace(/ؤ/g, "و").replace(/ئ/g, "ي");
 const inStock = (p: Product) => p.variants.some((v) => v.stock > 0);
+// قرار محمد 2026-12-29: أي منتج نافد يبقى آخر حاجة في أي قائمة أو فلتر،
+// والمخزون العادي يبدأ الأول — مهما كان الفرز المختار (سعر/اسم/أحدث/أكثر
+// مبيعًا/صلة بحث). الفرز المختار بيشتغل جوه كل مجموعة زي ما هو. كارت النوع
+// في «كل المنتجات» نوعه واحد، فالنوع النافد بيروح آخر القائمة حتى لو باقي
+// أنواع منتجه متوفرة.
+const stockRank = (p: Product) => (inStock(p) ? 0 : 1);
 // نفس خريطة البحث العربي اللي في الـPOS: المنتجات أسماؤها إنجليزي، فالكلمة العربي
 // بتتحوّل لكلمات إنجليزي بتدور بيها. أي إضافة هنا تتحط في الاتنين.
 const AR_ALIASES: Record<string, string> = {
@@ -157,6 +163,7 @@ export function listFrom(products: Product[], categories: Category[], q: ListQue
     // سياسة النافد (قرار محمد 2026-12-26): المنتج النافد يفضل ظاهر عادي في
     // القوائم والبحث ومكتوب عليه «نفد المخزون» على الكارت وصفحة المنتج،
     // مش بيختفي. فلتر التوفر بيشتغل زي ما هو للي عايز يصفّي بنفسه.
+    // وترتيبه (قرار 2026-12-29): آخر القائمة دايمًا، المتوفر يبدأ الأول.
     let base = products.filter((p) => (q.category ? p.categoryId === categories.find((c) => c.slug === q.category)?.id : true));
     // البحث متعدد الكلمات: لو فيه منتجات حققت كلمتين أو أكتر، اللي حقق
     // كلمة واحدة عامة (واي بس) بيخرج بدل ما يغرق النتيجة — ولو مفيش غير
@@ -198,7 +205,8 @@ export function listFrom(products: Product[], categories: Category[], q: ListQue
       featured: (a, b) => b.sold * b.rating - a.sold * a.rating,
       relevance: (a, b) => (hits?.get(b.id) ?? 0) - (hits?.get(a.id) ?? 0) || (b.sold30 ?? 0) - (a.sold30 ?? 0) || a.name.en.localeCompare(b.name.en),
     };
-    items = [...items].sort(sorters[s] || sorters.featured);
+    const sorter = sorters[s] || sorters.featured;
+    items = [...items].sort((a, b) => stockRank(a) - stockRank(b) || sorter(a, b));
     return { items, total: items.length, all, brands, maxPrice };
 }
 
@@ -210,7 +218,8 @@ export function suggestFrom(products: Product[], categories: Category[], q: stri
   const floor = relevanceFloor(new Map(scored.map((x) => [x.p.id, x.r])), q);
   const items = scored
     .filter((x) => x.r.strong >= floor)
-    .sort((a, b) => b.r.weight - a.r.weight || (b.p.sold30 ?? 0) - (a.p.sold30 ?? 0) || a.p.name.en.localeCompare(b.p.name.en))
+    // الاقتراحات قائمة زي أي قائمة: المتوفر الأول والنافد آخر حاجة.
+    .sort((a, b) => stockRank(a.p) - stockRank(b.p) || b.r.weight - a.r.weight || (b.p.sold30 ?? 0) - (a.p.sold30 ?? 0) || a.p.name.en.localeCompare(b.p.name.en))
     .map((x) => x.p);
   // الأقسام بالكلمات والمرادفات العربية، مش الاستعلام كله كسلسلة واحدة.
   const qWords = wordsOf(q);
@@ -220,4 +229,17 @@ export function suggestFrom(products: Product[], categories: Category[], q: stri
   });
   const terms = Array.from(new Set(items.slice(0, 4).map((p) => p.name.en))).slice(0, 5);
   return { products: items.slice(0, 4), categories: cats, terms };
+}
+
+// منتجات مشابهة لصفحة المنتج: نفس القسم الأول، وبعده باقي الأقسام —
+// والنافد آخر حاجة في الكل (قرار 2026-12-29)، فمشابه متوفر من قسم تاني
+// يتقدّم على مشابه نافد من نفس القسم.
+export function relatedFrom(products: Product[], p: Product, limit = 4): Product[] {
+  const same = products.filter((x) => x.id !== p.id && x.categoryId === p.categoryId);
+  const rest = products.filter((x) => x.categoryId !== p.categoryId);
+  return [...same, ...rest]
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => stockRank(a.x) - stockRank(b.x) || a.i - b.i)
+    .slice(0, limit)
+    .map(({ x }) => x);
 }

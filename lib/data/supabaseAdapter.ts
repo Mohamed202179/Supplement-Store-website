@@ -3,7 +3,7 @@
 import type { StoreAdapter } from "./adapter";
 import type { Category, L10n, ListQuery, Product, Variant } from "../types";
 import { brand } from "../brand";
-import { listFrom, suggestFrom } from "./query";
+import { listFrom, relatedFrom, suggestFrom } from "./query";
 import { categoryNameAr, displayBrand, displaySize, productOverride } from "../displayOverrides";
 
 type Row = { variant_id: string; group_id: string | null; product_name: string; flavor: string | null; size: string | null; brand: string | null; category_id: string | null; price: number | string; stock: number | string; image_url: string | null; created_at: string };
@@ -280,7 +280,7 @@ export const supabaseAdapter: StoreAdapter = {
   async getProduct(slug) { const s = slug.toLowerCase(); return (await load(5, s)).products.find((p) => p.slug === s) ?? null; },
   async getRelated(p, limit = 4) {
     const { products } = await load();
-    return products.filter((x) => x.id !== p.id && x.categoryId === p.categoryId).concat(products.filter((x) => x.categoryId !== p.categoryId)).slice(0, limit);
+    return relatedFrom(products, p, limit);
   },
   async suggest(q) { const { categories, products } = await load(); return suggestFrom(products, categories, q); },
 };

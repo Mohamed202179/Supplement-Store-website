@@ -216,7 +216,14 @@ export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
     if (!r.ok) { logPricing("bundles read failed with status", r.status); return []; }
     const rows = (await r.json()) as SiteBundle[];
     const live = rows.filter((b) => Array.isArray(b.items) && b.items.length > 0);
-    return withCompareAt(sortBundlesByOrder(live, order), ttl);
+    // قرار محمد 2026-12-29: النافد آخر حاجة في أي قائمة — الباندل اللي
+    // مكوّن منه نافد (max_bundles صفر) بيروح آخر قائمة الباندلات وكاروسيل
+    // الرئيسية، وترتيب المالك اليدوي بيشتغل جوه كل مجموعة زي ما هو.
+    const ordered = sortBundlesByOrder(live, order)
+      .map((b, i) => ({ b, i }))
+      .sort((a, b) => (bundleAvailable(a.b) > 0 ? 0 : 1) - (bundleAvailable(b.b) > 0 ? 0 : 1) || a.i - b.i)
+      .map(({ b }) => b);
+    return withCompareAt(ordered, ttl);
   } catch (e) { logPricing("bundles request failed", e); return []; }
 }
 
