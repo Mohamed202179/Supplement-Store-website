@@ -62,6 +62,25 @@ module.exports = {
         { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         { key: "X-DNS-Prefetch-Control", value: "off" },
         { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+        // CSP: سكربتات/ستايلات الموقع بس (unsafe-inline لازم لهيدريشن Next
+        // وستايل المتغيرات)، الصور https عشان صور الأدمن الخارجية، والاتصال
+        // بالموقع وSupabase بس. مفيش eval ولا كائنات ولا فورمات خارجية.
+        { key: "Content-Security-Policy", value: [
+          "default-src 'self'",
+          "script-src 'self' 'unsafe-inline'",
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob: https:",
+          "font-src 'self' data:",
+          "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+          "media-src 'self' data: blob: https:",
+          "worker-src 'self'",
+          "manifest-src 'self'",
+          "frame-src 'self'",
+          "frame-ancestors 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+        ].join("; ") },
       ],
     }];
   },
