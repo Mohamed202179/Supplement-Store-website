@@ -1,6 +1,7 @@
 // Owner-editable site content, read on the server from the storefront views
 // (see sql/05_web_admin.sql and sql/13_web_site_editable.sql). Any field the owner
 // leaves empty falls back to the brand defaults, so the site never renders blank.
+import { cache } from "react";
 import { brand } from "./brand";
 import { DEFAULT_BRANCHES, type SiteBranch } from "./branches";
 import { defaultLinks, type SiteLink } from "./links";
@@ -189,7 +190,7 @@ function cairoWeekEnd(now: Date = new Date()): string {
   return new Date(ts).toISOString();
 }
 
-export async function getSiteContent(preview?: Record<string, string> | null): Promise<SiteContent> {
+export const getSiteContent = cache(async (preview?: Record<string, string> | null): Promise<SiteContent> => {
   const [{ rows, failed: settingsFailed }, { rows: dealRows }] = await Promise.all([
     view<Row>("storefront_settings?select=key,value"),
     // العرض الشغال دلوقتي من جدول العروض (sql/35_web_deal.sql). كاش ١٠ ثواني عشان
@@ -308,7 +309,7 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     fontFamily,
     homeSections: parseHomeSections(m.home_sections) ?? DEFAULT_HOME_SECTIONS,
   };
-}
+});
 
 export type PageSlug = EditablePageSlug;
 

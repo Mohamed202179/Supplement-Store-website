@@ -14,7 +14,7 @@ import type { Lang } from "@/lib/types";
 // صفحة الباكدجات: كل الباكدجات المنشورة على الموقع في مكان واحد.
 // الباكدج المسودة (is_active = false) مش بتظهر هنا، والـview بيرجّع المنشور بس.
 // التصميم من القالب الجديد: عنوان الصفحة، وكاروسيل الكروت اللي بيتحرك بالكارت الكامل.
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
@@ -29,7 +29,7 @@ export default async function BundlesPage({ params }: { params: { lang: string }
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
   const ar = lang === "ar";
-  const [site, bundles] = await Promise.all([getSiteContent(), loadBundles()]);
+  const [site, bundles] = await Promise.all([getSiteContent(), loadBundles(60)]);
   const tr = makeTr(site.texts);
 
   return (

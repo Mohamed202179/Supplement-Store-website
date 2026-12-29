@@ -1,5 +1,6 @@
 // Read-only catalog from the brand's POS schema through the two anon-safe views (see sql/01_storefront_read_views.sql).
 // No supabase-js: plain PostgREST over fetch, server side only. Anon key is public by design; it can only read the views.
+import { cache } from "react";
 import type { StoreAdapter } from "./adapter";
 import type { Category, L10n, ListQuery, Product, Variant } from "../types";
 import { brand } from "../brand";
@@ -102,7 +103,7 @@ const lines = (ar: string | null | undefined, en: string | null | undefined): L1
   return Array.from({ length: Math.max(left.length, right.length) }, (_, i) => ({ ar: left[i] || right[i] || "", en: right[i] || left[i] || "" }));
 };
 
-async function load(ttl = 60, contentId?: string) {
+const load = cache(async (ttl = 60, contentId?: string) => {
   const [rows, cats, prices, imgs, vimgs, content, bestRanked] = await Promise.all([
     restPaged<Row>("storefront_catalog?select=*&order=created_at.desc,variant_id.asc", ttl),
     rest<CatRow[]>("storefront_categories?select=*&order=name.asc", ttl),
@@ -271,13 +272,14 @@ async function load(ttl = 60, contentId?: string) {
     } as Product);
   });
   return { categories, products };
-}
+});
 
 export const supabaseAdapter: StoreAdapter = {
   async getCategories() { return (await load()).categories; },
   async listProducts(q: ListQuery) { const { categories, products } = await load(); return listFrom(products, categories, q); },
-  // صفحة المنتج: كاش 5 ثواني بس (بدل 60) عشان صور/أسعار الـPOS تظهر بسرعة.
-  async getProduct(slug) { const s = slug.toLowerCase(); return (await load(5, s)).products.find((p) => p.slug === s) ?? null; },
+  // صفحة المنتج: كاش 60 ثانية زي باقي الصفحات (تخفيف استهلاك 2026-12-29)؛
+  // تغييرات الـPOS تظهر خلال دقيقة بدل ثواني.
+  async getProduct(slug) { const s = slug.toLowerCase(); return (await load(60, s)).products.find((p) => p.slug === s) ?? null; },
   async getRelated(p, limit = 4) {
     const { products } = await load();
     return relatedFrom(products, p, limit);

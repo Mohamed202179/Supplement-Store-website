@@ -8,7 +8,7 @@ import { shareMeta } from "@/lib/seo";
 
 // صفحة «كل الآراء»: نفس كروت قسم «آراء حقيقية» بس كلها.
 // بتقرأ من نفس مصدر القسم (آراء المالك). فاضية = رسالة قصيرة، مفيش كروت متألفة.
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: { lang: string } }) {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";

@@ -8,13 +8,11 @@ import { brand } from "@/lib/brand";
 // عنوان تبويب مخصص للصفحة بدل عنوان الرئيسية العام، وnoindex زي ما كان.
 // اسم المتجر من إعدادات الأدمن زي باقي الصفحات، مش ثابت في الكود —
 // لو الاسم اتغير من الأدمن التاب بيتبعه.
-export async function generateMetadata({ params, searchParams }: { params: { lang: string }; searchParams?: { q?: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
   const lang: Lang = params.lang === "en" ? "en" : "ar";
   const site = await getSiteContent();
-  const qRaw = String(searchParams?.q || "").trim().slice(0, 60);
-  const q = qRaw.length > 40 ? `${qRaw.slice(0, 40)}…` : qRaw;
   const label = lang === "ar" ? "البحث" : "Search";
-  const title = `${q ? `${label}: ${q}` : label} | ${t(site.storeName, lang)}`;
+  const title = `${label} | ${t(site.storeName, lang)}`;
   return { ...shareMeta(lang, title, lang === "ar" ? "ابحث في منتجات ديلي دوز" : "Search Daily Dose products", "search", brand.logo?.lockup, "website", t(site.storeName, lang)), ...NOINDEX };
 }
 import { notFound } from "next/navigation";

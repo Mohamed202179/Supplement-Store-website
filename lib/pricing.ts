@@ -1,6 +1,7 @@
 // سعر الموقع والعروض: قراءة الباكدجات وفحص الكوبون من الدوال الآمنة في سكيما البراند نفسه
 // (brand.data.schema)، فكل براند بيقرأ من قاعدة بياناته هو.
 // مفيش حساب سعر هنا: الخصم النهائي بيتحسب في قاعدة البيانات وقت الطلب.
+import { cache } from "react";
 import { brand } from "./brand";
 import { BUNDLE_ORDER_KEY, parseBundleOrder, sortBundlesByOrder } from "./bundles";
 import { displaySize } from "./displayOverrides";
@@ -202,7 +203,7 @@ async function withCompareAt(bundles: SiteBundle[], ttl = 0): Promise<SiteBundle
   } catch (e) { logPricing("bundle compare-at request failed", e); return bundles; }
 }
 
-export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
+export const loadBundles = cache(async (ttl = 0): Promise<SiteBundle[]> => {
   if (!URL_ || !KEY) return [];
   try {
     const [r, order] = await Promise.all([
@@ -225,7 +226,7 @@ export async function loadBundles(ttl = 0): Promise<SiteBundle[]> {
       .map(({ b }) => b);
     return withCompareAt(ordered, ttl);
   } catch (e) { logPricing("bundles request failed", e); return []; }
-}
+});
 
 export async function loadBundle(id: string): Promise<SiteBundle | null> {
   if (!URL_ || !KEY || !/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -242,6 +243,9 @@ export async function loadBundle(id: string): Promise<SiteBundle | null> {
     return one ?? null;
   } catch (e) { logPricing("bundle request failed", e); return null; }
 }
+
+// ميتاداتا + صفحة الباندل بيشاركوا قراءة واحدة في نفس الرندر (تخفيف استهلاك).
+export const loadBundleCached = cache(loadBundle);
 
 // بيرجع الخصم، أو بيرمي رسالة الخطأ العربي اللي جاية من قاعدة البيانات.
 // الفحص بيعدّي على مسار السيرفر (/api/coupon) اللي فيه حد محاولات ضد

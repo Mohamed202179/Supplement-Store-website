@@ -6,7 +6,7 @@ import BundleInside from "@/components/BundleInside";
 import BundleArt from "@/components/BundleArt";
 import BundleGallery from "@/components/BundleGallery";
 import { getSiteContent } from "@/lib/site";
-import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundle } from "@/lib/pricing";
+import { bundleAvailable, bundleImages, bundlePartsValue, bundleSaving, loadBundleCached } from "@/lib/pricing";
 import { isLang, makeTr } from "@/lib/i18n";
 import { arContentUnits, arDigitsText, money, num, productCount, t } from "@/lib/format";
 import { breadcrumbLd, clip, shareMeta, SITE_URL } from "@/lib/seo";
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { lang: string; id: string } }) {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
-  const [b, site] = await Promise.all([loadBundle(params.id), getSiteContent()]);
+  const [b, site] = await Promise.all([loadBundleCached(params.id), getSiteContent()]);
   if (!b) return { title: `${lang === "ar" ? "الباندل مش موجود" : "Bundle not found"} | ${t(site.storeName, lang)}`, robots: { index: false, follow: false } };
   const name = lang === "ar" ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
   const ownDesc = lang === "ar" ? (b.description_ar || b.description_en) : (b.description_en || b.description_ar);
@@ -34,7 +34,7 @@ export default async function BundlePage({ params }: { params: { lang: string; i
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
   const ar = lang === "ar";
-  const b = await loadBundle(params.id);
+  const b = await loadBundleCached(params.id);
   if (!b) notFound();
 
   const site = await getSiteContent();

@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261229-17";
+const VERSION = "dd-20261229-18";
 const PAGES = VERSION + "-pages";
 // كاش الصور والملفات ثابت الاسم عبر النسخ: مصغّرات التخزين محتواها مربوط
 // برقم ?v= في الرابط، فمسحها مع كل نشر كان بيخلي أول زيارة بعد النشر
@@ -40,7 +40,7 @@ self.addEventListener("install", (event) => {
   // precache خفيف لصفحتي البداية: أول فتح أوفلاين من الهوم سكرين يلاقي
   // الرئيسية مكاشة. التنقل نفسه يفضل شبكة-أولًا، فلا سعر قديم أونلاين.
   event.waitUntil((async () => {
-    for (const path of ["/ar/", "/en/"]) {
+    for (const path of ["/ar/"]) {
       try {
         const fresh = await fetch(path, { cache: "no-store" });
         if (fresh && fresh.ok) await putTrimmed(PAGES, new Request(path), fresh.clone());

@@ -45,10 +45,10 @@ export default function Footer({
           </div>
         </div>
         <div><h2 className="mb-3 font-extrabold">{tr("shop", lang)}</h2><ul className={col}>
-          {shop.map((l) => <li key={l.key}><Link href={l.href}>{l.label}</Link></li>)}
+          {shop.map((l) => <li key={l.key}><Link href={l.href} prefetch={false}>{l.label}</Link></li>)}
         </ul></div>
         <div><h2 className="mb-3 font-extrabold">{brand.name[lang]}</h2><ul className={col}>
-          {pages.map((l) => <li key={l.key}><Link href={l.href}>{l.label}</Link></li>)}
+          {pages.map((l) => <li key={l.key}><Link href={l.href} prefetch={false}>{l.label}</Link></li>)}
         </ul></div>
         <div><h2 className="mb-3 font-extrabold">{tr("contact", lang)}</h2><ul className={col}>
           {brand.phone?.trim() && <li className="flex min-h-11 items-center gap-2"><Phone size={14} /><a href={`tel:${String(brand.phone).replace(/[^+0-9]/g, "")}`} dir="ltr" className="hover:underline">{brand.phone}</a></li>}

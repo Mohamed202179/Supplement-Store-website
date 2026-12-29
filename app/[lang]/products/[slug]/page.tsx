@@ -20,11 +20,10 @@ import { nameStartsWithBrand, pickVariant } from "@/lib/variantPick";
 
 export async function generateStaticParams() { const { items } = await store.listProducts({}); return ["ar", "en"].flatMap((lang) => items.map((p) => ({ lang, slug: p.slug }))); }
 export const dynamicParams = true;
-// صفحة المنتج بتتجدّد كل 5 ثواني: أي صورة أو سعر بيتغيّر من الـPOS بيظهر على
-// المتجر في ثواني من غير hard refresh (كانت 60 ثانية فاللي بيغيّر صورة يفتكرها
-// مش شغالة). القراءة نفسها fresh (getProduct) فالنسخة الجديدة بتتبني من الداتا
-// الحالية مش من كاش أقدم.
-export const revalidate = 5;
+// صفحة المنتج بتتجدّد كل 60 ثانية (تخفيف استهلاك 2026-12-29 بأمر محمد:
+// الـ5 ثواني كانت بتولّد الصفحة مع كل زيارة تقريبًا وعدّت حدود الاستضافة).
+// تغيير صورة/سعر من الـPOS يظهر خلال دقيقة.
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: { lang: string; slug: string } }): Promise<Metadata> {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
