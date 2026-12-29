@@ -155,7 +155,9 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   }
   useEffect(() => { if (!c.open) pickedCoupon.current = false; }, [c.open]);
   // الحد والنسبة من نفس الإعدادات اللي صفحة الدفع بتحسب بيها.
-  const target = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
+  // الشحن على الصافي بعد خصم الكوبون، زي حساب قاعدة البيانات (2026-12-29).
+  const net = Math.max(0, c.subtotal - (coupon?.discount ?? 0));
+  const target = settings.shipping ? freeShippingProgress(net, settings.shipping) : 0;
   useEffect(() => {
     if (!c.open) return;
     // التركيز يدخل درج السلة عند الفتح ويرجع لمكانه عند القفل.
@@ -172,8 +174,8 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   useEffect(() => { if (!c.open) { setPct(0); return; } const id = setTimeout(() => setPct(target), 250); return () => clearTimeout(id); }, [c.open, target]);
   if (!m.mounted) return null;
   // null = الإعدادات ما وصلتش: مش بنعرض شريط ولا رقم مخترع.
-  const left = settings.shipping ? leftForFreeShipping(c.subtotal, settings.shipping) : null;
-  const ship = settings.shipping ? shippingFor(c.subtotal, settings.shipping) : null;
+  const left = settings.shipping ? leftForFreeShipping(net, settings.shipping) : null;
+  const ship = settings.shipping ? shippingFor(net, settings.shipping) : null;
   const rtl = lang === "ar";
   return (
     <div className="fixed inset-0 z-[70]">

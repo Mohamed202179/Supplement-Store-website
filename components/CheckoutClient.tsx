@@ -194,7 +194,9 @@ export default function CheckoutClient() {
   }, [c.subtotal]);
 
   // null = الإعدادات ما وصلتش: بنحسب صفر للعرض بس، والسطر بيقول «يتحسب عند الدفع».
-  const shipping = useMemo(() => (settings.shipping ? shippingFor(c.subtotal, settings.shipping) : 0), [c.subtotal, settings]);
+  // الشحن على الصافي بعد خصم الكوبون، زي حساب قاعدة البيانات بالظبط
+  // (قرار المالك 2026-12-29)، فالمبلغ المعروض للتحويل هو المسجل.
+  const shipping = useMemo(() => (settings.shipping ? shippingFor(Math.max(0, c.subtotal - discount), settings.shipping) : 0), [c.subtotal, discount, settings]);
   const total = Math.max(0, c.subtotal - discount) + shipping;
   // طرق الدفع من إعدادات المالك (ui_pay_*): مفيش طريقة ثابتة في الكود.
   // وطريقة التحويل مش بتظهر كجاهزة غير لما رقم الحساب يكون متسجل في الإعدادات.

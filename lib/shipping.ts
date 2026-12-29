@@ -7,22 +7,23 @@ import type { Lang } from "./types";
 
 export interface ShippingNumbers { shippingFlat: number; freeFrom: number }
 
-// الشحن اللي بيتحسب على مجموع معين: السلة الفاضية ببلاش، والطلب اللي يوصل
-// لحد الشحن المجاني بالظبط أو يعدّيه شحنه مجاني (قرار المالك 2026-12-28:
-// «من أول 3000» يعني >= الحد، مش فوقه). نفس قاعدة حساب قاعدة البيانات.
-export function shippingFor(subtotal: number, s: ShippingNumbers): number {
-  return subtotal <= 0 || subtotal >= s.freeFrom ? 0 : s.shippingFlat;
+// الشحن بيتحسب على الصافي بعد كل الخصومات (قرار المالك 2026-12-29: توحيد
+// عرض الموقع على حساب قاعدة البيانات — الشحن المجاني من الحد على الصافي
+// بعد خصم الكوبون، وسعر الباندل نفسه بعد توفيره). السلة الفاضية ببلاش،
+// والصافي اللي يوصل للحد بالظبط أو يعدّيه شحنه مجاني (>= الحد).
+export function shippingFor(net: number, s: ShippingNumbers): number {
+  return net <= 0 || net >= s.freeFrom ? 0 : s.shippingFlat;
 }
 
 // فاضل كام عشان الشحن يبقى مجاني (صفر لو وصل).
-export function leftForFreeShipping(subtotal: number, s: ShippingNumbers): number {
-  return Math.max(0, s.freeFrom - subtotal);
+export function leftForFreeShipping(net: number, s: ShippingNumbers): number {
+  return Math.max(0, s.freeFrom - net);
 }
 
 // الشريط اللي في الدرج: نسبة الوصول للشحن المجاني.
-export function freeShippingProgress(subtotal: number, s: ShippingNumbers): number {
+export function freeShippingProgress(net: number, s: ShippingNumbers): number {
   if (s.freeFrom <= 0) return 100;
-  return Math.min(100, (subtotal / s.freeFrom) * 100);
+  return Math.min(100, (net / s.freeFrom) * 100);
 }
 
 // الرقم لو اتكتب جوه القوسين بنفسه ({3000} أو {٣٬٠٠٠} أو {٣٠٠٠})، بنعرف نرجّعه

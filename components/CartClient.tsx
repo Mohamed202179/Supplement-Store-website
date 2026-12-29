@@ -24,9 +24,6 @@ export default function CartClient() {
   const c = useCart();
   const settings = useStoreSettings();
   const { products } = useCatalog();
-  // نفس الدالة ونفس الإعدادات اللي صفحة الدفع بتحسب بيها، فالسلة والدفع ما يختلفوش.
-  // null = الإعدادات ما وصلتش، فبنقول «يتحسب عند الدفع» بدل ما نعرض رقم من عندنا.
-  const ship = settings.shipping ? shippingFor(c.subtotal, settings.shipping) : null;
   const ar = lang === "ar";
   // كوبون صفحة السلة: نفس فحص الدرج وصفحة الدفع (web_coupon_check)،
   // والكود بيتحفظ للجلسة عشان الدفع يلاقيه. تغيير السلة بيلغي الخصم المعروض.
@@ -140,8 +137,13 @@ export default function CartClient() {
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
     } finally { setChecking(false); }
   }
-  const left = settings.shipping ? leftForFreeShipping(c.subtotal, settings.shipping) : null;
-  const pct = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;
+  // الشحن على الصافي بعد خصم الكوبون، زي حساب قاعدة البيانات بالظبط
+  // (قرار المالك 2026-12-29). null = الإعدادات ما وصلتش، فبنقول
+  // «يتحسب عند الدفع» بدل ما نعرض رقم من عندنا.
+  const net = Math.max(0, c.subtotal - (coupon?.discount ?? 0));
+  const ship = settings.shipping ? shippingFor(net, settings.shipping) : null;
+  const left = settings.shipping ? leftForFreeShipping(net, settings.shipping) : null;
+  const pct = settings.shipping ? freeShippingProgress(net, settings.shipping) : 0;
   if (c.lines.length === 0) return (
     <div className="container-x flex flex-col items-center gap-4 py-24 text-neutral-500"><h1 className="text-3xl font-black text-neutral-900">{tr("cart", lang)}</h1><ShoppingBag size={56} /><p className="text-lg font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>
   );
