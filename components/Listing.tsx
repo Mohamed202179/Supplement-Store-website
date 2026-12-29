@@ -77,7 +77,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
         </div>
       ) : (
         <>
-<div ref={gridRef} className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{shown.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i < 2 /* أول صف موبايل بأولوية عالية، والباقي lazy */} prefetch={false} />)}</div>
+<div ref={gridRef} className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{shown.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i < 2 /* أول صف موبايل بأولوية عالية، والباقي lazy */} prefetch={i < 4 ? undefined : false} />)}</div>
           <div className="mt-8 grid justify-items-center gap-2">
             <p ref={statusRef} tabIndex={-1} className="text-sm text-neutral-500 outline-none" aria-live="polite">
               {lang === "ar"

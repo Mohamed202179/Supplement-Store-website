@@ -479,7 +479,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                   </div>
                   <span className="dd-deal-rule" />
                   <div className="dd-deal-foot">
-                    <Link href={`/${lang}/products/${o.slug}`} prefetch={false} className="dd-btn dd-deal-cta"
+                    <Link href={`/${lang}/products/${o.slug}`} className="dd-btn dd-deal-cta"
                       onPointerDown={() => { frozenDealSlug.current = o.slug; }}
                       onClick={(e) => {
                         const frozen = frozenDealSlug.current;

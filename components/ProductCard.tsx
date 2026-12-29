@@ -1,4 +1,4 @@
-import Link from "next/link";
+import IntentLink from "./IntentLink";
 import { Star } from "lucide-react";
 import ProductImage from "./ProductImage";
 import DdProductCard from "./DdProductCard";
@@ -9,7 +9,7 @@ import { pickVariant, variantImage } from "@/lib/variantPick";
 import type { Lang, Product } from "@/lib/types";
 
 // الكارت بيترسم من السيرفر ومن المتصفح، فبياخد نصوص المتجر كخاصية بدل ما يستخدم hook.
-export default function ProductCard({ p, lang, texts, priority = false, prefetch = false }: { p: Product; lang: Lang; texts?: TextOverrides; priority?: boolean; prefetch?: boolean }) {
+export default function ProductCard({ p, lang, texts, priority = false, prefetch }: { p: Product; lang: Lang; texts?: TextOverrides; priority?: boolean; prefetch?: boolean }) {
   // ديلي دوز: كل كروت المنتجات بقت بشكل كارت القالب الجديد (زي قسم الأكثر مبيعًا).
   // باقي البراندات على الكارت القديم زي ما هو.
   if (brand.slug === "daily_dose") return <DdProductCard p={p} lang={lang} texts={texts} priority={priority} prefetch={prefetch} />;
@@ -24,7 +24,7 @@ export default function ProductCard({ p, lang, texts, priority = false, prefetch
   const low = remaining > 0 && remaining <= 2;
   const badge = out ? tr("outOfStock", lang, texts) : low ? tr("lowStock", lang, texts) : p.badge === "sale" ? tr("sale", lang, texts) : p.badge === "new" ? tr("newB", lang, texts) : p.badge === "best" ? tr("best", lang, texts) : null;
   return (
-    <Link href={`/${lang}/products/${p.slug}${p.cardVariant ? `?v=${encodeURIComponent(p.cardVariant)}` : ""}`} prefetch={prefetch} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition lift hover:border-neutral-900">
+    <IntentLink href={`/${lang}/products/${p.slug}${p.cardVariant ? `?v=${encodeURIComponent(p.cardVariant)}` : ""}`} prefetch={prefetch} className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition lift hover:border-neutral-900">
       <div className="relative">
         <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} alt="" className="aspect-square w-full transition group-hover:scale-[1.03]" />
         {badge && <span className={`absolute top-2 start-2 rounded px-2 py-0.5 text-[11px] font-extrabold ${out ? "bg-neutral-800 text-white" : low ? "bg-amber-100 text-amber-800" : p.badge === "sale" ? "bg-red-600 text-white" : "bg-brand-accent text-black"}`}>{badge}</span>}
@@ -39,6 +39,6 @@ export default function ProductCard({ p, lang, texts, priority = false, prefetch
         </div>
         <span className={`btn mt-2 w-full py-2 text-xs ${out ? "bg-neutral-200 text-neutral-500" : "btn-primary"}`}>{out ? tr("outOfStock", lang, texts) : multi ? tr("chooseOpts", lang, texts) : tr("addToCart", lang, texts)}</span>
       </div>
-    </Link>
+    </IntentLink>
   );
 }

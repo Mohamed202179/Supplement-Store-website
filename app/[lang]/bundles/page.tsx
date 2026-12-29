@@ -63,7 +63,7 @@ export default async function BundlesPage({ params }: { params: { lang: string }
           <h2 className="sr-only">{ar ? "كل الباكدجات" : "All bundles"}</h2>
           <BundleCarousel count={bundles.length} lang={lang}>
           {bundles.map((b, idx) => (
-            <BundleCard key={b.id} b={b} lang={lang} priority={idx < 2} />
+            <BundleCard key={b.id} b={b} lang={lang} priority={idx < 2} prefetch={idx < 4 ? undefined : false} />
           ))}
           </BundleCarousel>
         </>

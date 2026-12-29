@@ -1,4 +1,4 @@
-import Link from "next/link";
+import IntentLink from "./IntentLink";
 import ProductImage from "./ProductImage";
 import { money, num, t } from "@/lib/format";
 import { tr, type TextOverrides } from "@/lib/i18n";
@@ -10,7 +10,10 @@ import type { Lang, Product } from "@/lib/types";
 // بظل ناعم، براند + اسم + سعر + سطر تفاصيل رمادي + زرار بنفسجي مستدير بأيقونة سلة.
 // من غير نجوم تقييم ولا شارة على الصورة ولا «من» قبل السعر — زي القالب بالظبط.
 // الكارت ده مستخدم في قسم الأكثر مبيعًا بس، وباقي كروت الموقع زي ما هي.
-export default function DdProductCard({ p, lang, texts, priority = false, prefetch = false }: { p: Product; lang: Lang; texts?: TextOverrides; priority?: boolean; prefetch?: boolean }) {
+// فتح المنتج كان تقيل عشان مفيش تجهيز قبل الضغطة (شكوى محمد
+// 2026-12-29). أول كروت ظاهرة بتتجهز تلقائيًا، وباقي الكروت عند أول
+// نية (لمسة/مرور/تركيز) — شوف IntentLink.
+export default function DdProductCard({ p, lang, texts, priority = false, prefetch }: { p: Product; lang: Lang; texts?: TextOverrides; priority?: boolean; prefetch?: boolean }) {
   const out = !p.variants.some((v) => v.stock > 0);
   // الكارت بيتكلم عن نوع واحد بس: أرخص نوع متاح. صورته واسمه وسعره كلهم منه،
   // عشان ما يحصلش إن الكارت يعرض سعر نوع واسم نوع تاني.
@@ -51,7 +54,7 @@ export default function DdProductCard({ p, lang, texts, priority = false, prefet
   } : null;
   return (
     <article className="dd-pc">
-      <Link href={href} prefetch={prefetch} className="dd-pc-media" aria-hidden="true" tabIndex={-1}>
+      <IntentLink href={href} prefetch={prefetch} className="dd-pc-media" ariaHidden tabIndex={-1}>
         {out
           ? <span className="dd-pc-badge is-out">{tr("outOfStock", lang, texts)}</span>
           : off > 0 && <span className="dd-pc-badge">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}
@@ -59,10 +62,10 @@ export default function DdProductCard({ p, lang, texts, priority = false, prefet
         <span className="dd-pc-visual">
           <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} alt="" className="dd-pc-img" />
         </span>
-      </Link>
+      </IntentLink>
       <div className="dd-pc-body">
         {p.brand && !nameStartsWithBrand(t(p.name, lang), p.brand) ? <small className="dd-pc-brand">{p.brand}</small> : <small className="dd-pc-brand" aria-hidden="true" />}
-        <h3 className="dd-pc-title"><Link href={href} prefetch={prefetch}>{t(p.name, lang)}</Link></h3>
+        <h3 className="dd-pc-title"><IntentLink href={href} prefetch={prefetch}>{t(p.name, lang)}</IntentLink></h3>
         {(out || low || off > 0) && <span className="sr-only">{out ? tr("outOfStock", lang, texts) : [off > 0 ? (lang === "ar" ? `خصم ${num(off, lang)}٪` : `${off}% off`) : "", low ? tr("lowStock", lang, texts) : ""].filter(Boolean).join(" — ")}</span>}
         <div className="dd-pc-price">
           <strong>{money(shownPrice, lang)}</strong>
@@ -78,6 +81,7 @@ export default function DdProductCard({ p, lang, texts, priority = false, prefet
           outLabel={out ? tr("outOfStock", lang, texts) : null}
           addedLabel={tr("addedToCart", lang, texts)}
           atCapLabel={lang === "ar" ? "أقصى كمية في السلة" : "Max in cart"}
+          prefetch={prefetch}
         />
       </div>
     </article>

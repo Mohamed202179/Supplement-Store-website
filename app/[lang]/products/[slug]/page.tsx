@@ -42,9 +42,12 @@ export async function generateMetadata({ params }: { params: { lang: string; slu
 export default async function ProductPage({ params }: { params: { lang: string; slug: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
+  // إعدادات الموقع بتتقرا بالتوازي مع المنتج بدل انتظارها بعده — كل
+  // رحلة شبكة بتتشال من طريق فتح الصفحة بتفرق على موبايل العميل.
+  const sitePromise = getSiteContent();
   const p0 = await store.getProduct(params.slug);
   if (!p0) notFound();
-  const [cats, rel, site] = await Promise.all([store.getCategories(), store.getRelated(p0, 4), getSiteContent()]);
+  const [cats, rel, site] = await Promise.all([store.getCategories(), store.getRelated(p0, 4), sitePromise]);
   // سعر المنتج (والسعر المشطوب) جاي من كتالوج الموقع اللي بيتحسب من جدول العروض
   // (storefront_prices)، فصفحة المنتج والسلة والطلب والبانر بيقروا نفس الرقم.
   const p = p0;
@@ -78,6 +81,22 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   // سطر الماركة فوق العنوان: الماركة لو مكتوبة والاسم مش بيبدأ بها (وإلا
   // بتتكرر حرفيًا فوق العنوان)، وإلا اسم القسم — من غير اختراع ماركة.
   const eyebrow = (p.brand && !nameStartsWithBrand(t(p.name, lang), p.brand) ? p.brand : "") || (cat ? t(cat.name, lang) : "");
+  // نسخة المتصفح من المنتج لمكوّنات الشراء والجاليري بس: النصوص الطويلة
+  // (وصف/فوائد/مكونات/استخدام/تحذيرات/أهداف) اترندرت من السيرفر فوق
+  // خلاص، وبعتها تاني في payload الصفحة بيبطّأ فتحها على الموبايل.
+  // الأنواع والأسعار والمخزون والصور والحقائق زي ما هي بالحرف.
+  const pClient = {
+    ...p,
+    description: { ar: "", en: "" },
+    benefits: [],
+    ingredients: undefined,
+    usage: undefined,
+    warnings: undefined,
+    goals: [],
+    goalsText: undefined,
+    images: undefined,
+    variantOwn: undefined,
+  };
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -115,11 +134,11 @@ export default async function ProductPage({ params }: { params: { lang: string; 
         { name: t(p.name, lang), path: `${lang}/products/${p.slug}` },
       ])).replace(/</g, "\\u003c") }} />
       <p className="dd-crumb mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
-      <VariantPick p={p}>
+      <VariantPick p={pClient}>
       <div className="grid gap-8 md:grid-cols-2">
-        {gallery || hasVariantImages ? <ProductGallery p={p} images={fallback} variantImages={variantImages} lang={lang} /> : (
+        {gallery || hasVariantImages ? <ProductGallery p={pClient} images={fallback} variantImages={variantImages} lang={lang} /> : (
           <div className="grid gap-3">
-            <ProductImage p={p} size="hero" priority className="aspect-square w-full rounded-2xl" />
+            <ProductImage p={pClient} size="hero" priority className="aspect-square w-full rounded-2xl" />
           </div>
         )}
         <div className="space-y-5">
@@ -134,10 +153,10 @@ export default async function ProductPage({ params }: { params: { lang: string; 
               بيانات المنتج وPOS زي ما هي. */}
           {p.categoryId === "accessories" || cat?.slug === "accessories" ? (
             <TextProvider texts={{ ...site.texts, flavor: { ar: "النوع", en: "Type" } }}>
-              <AddToCart p={p} lang={lang} />
+              <AddToCart p={pClient} lang={lang} />
             </TextProvider>
           ) : (
-            <AddToCart p={p} lang={lang} />
+            <AddToCart p={pClient} lang={lang} />
           )}
           <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
             <div className="rounded-lg bg-neutral-50 p-3"><ShieldCheck className="mx-auto mb-1 text-brand-600" />{tr("trust1", lang)}</div>
@@ -152,7 +171,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
           <section className="rv"><h2 className="h-section mb-4 !text-xl">{tr("benefits", lang)}</h2>
             <ul className="space-y-2">{benefits.map((b, i) => <li key={i} className="flex items-start gap-2"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-600" />{b}</li>)}</ul></section>
         )}
-        <ProductFacts p={p} lang={lang} category={cat ? t(cat.name, lang) : ""} labels={{ title: tr("facts", lang), size: tr("size", lang), servings: tr("factServings", lang),
+        <ProductFacts p={pClient} lang={lang} category={cat ? t(cat.name, lang) : ""} labels={{ title: tr("facts", lang), size: tr("size", lang), servings: tr("factServings", lang),
           serving: tr("factServing", lang), protein: tr("factProtein", lang), brand: tr("factBrand", lang),
           category: tr("factCategory", lang) }} />
       </div>

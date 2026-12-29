@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { money, moneyExact, num } from "@/lib/format";
@@ -15,7 +15,7 @@ import VariantImg from "@/components/VariantImg";
 // صورة المنتجات اللي جواه، شارة الخصم بالنسبة، اسم الباكدج، صف لكل منتج بسعره،
 // والإجمالي جنب السعر القديم المشطوب، وزرار سلة دايرة على الشمال.
 // الضغط على الصورة أو الاسم يفتح صفحة الباكدج، وزرار السلة بيضيفه من غير ما يفتح حاجة.
-export default function BundleCard({ b, lang, priority = false }: { b: SiteBundle; lang: Lang; priority?: boolean }) {
+export default function BundleCard({ b, lang, priority = false, prefetch }: { b: SiteBundle; lang: Lang; priority?: boolean; prefetch?: boolean }) {
   const cart = useCart();
   const ar = lang === "ar";
   const name = ar ? (b.name_ar || b.name_en) : (b.name_en || b.name_ar);
@@ -60,7 +60,7 @@ export default function BundleCard({ b, lang, priority = false }: { b: SiteBundl
 
   return (
     <article className="dd-bc">
-      <Link href={href} prefetch={false} className={`dd-bc-visual${art ? " has-art" : ""}`} aria-hidden="true" tabIndex={-1}>
+      <IntentLink href={href} prefetch={prefetch} className={`dd-bc-visual${art ? " has-art" : ""}`} ariaHidden tabIndex={-1}>
         {saving > 0 && pct > 0 && (
           <span className="dd-bc-badge">{ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>
         )}
@@ -70,10 +70,10 @@ export default function BundleCard({ b, lang, priority = false }: { b: SiteBundl
           <BundleArt items={b.items} priority={priority} />
         )}
         {out && <span className="dd-bc-out">{ar ? "نفد المخزون" : "Sold out"}</span>}
-      </Link>
+      </IntentLink>
 
       <div className="dd-bc-body">
-        <h3 className="dd-bc-title"><Link href={href} prefetch={false}>{name}</Link></h3>
+        <h3 className="dd-bc-title"><IntentLink href={href} prefetch={prefetch}>{name}</IntentLink></h3>
         {(out || (saving > 0 && pct > 0)) && <span className="sr-only">{out ? (ar ? "نفد المخزون" : "Sold out") : ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>}
         <ul className="dd-bc-items">
           {b.items.map((it, idx) => {

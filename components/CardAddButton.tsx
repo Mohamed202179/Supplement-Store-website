@@ -6,7 +6,7 @@
 //   العميل ما يلاقيش نكهة أو حجم أو سعر غير اللي اختاره في السلة.
 // - كله نافد: «نفد المخزون» من غير ضغطة.
 // كارت النوع الواحد في «كل المنتجات» نوعه واحد أصلًا، فبيضيف نوعه هو.
-import Link from "next/link";
+import IntentLink from "./IntentLink";
 import { useEffect, useRef, useState } from "react";
 import { useCart, type CartLine } from "./CartProvider";
 import { flyToCart } from "@/lib/fly";
@@ -20,7 +20,7 @@ const CartIco = (
 );
 
 export default function CardAddButton({
-  href, line, addLabel, chooseLabel, outLabel, addedLabel, atCapLabel, name,
+  href, line, addLabel, chooseLabel, outLabel, addedLabel, atCapLabel, name, prefetch,
 }: {
   href: string;
   // اسم المنتج لاسم الزرار عند قارئ الشاشة: عشرات أزرار «أضف للسلة»
@@ -33,6 +33,7 @@ export default function CardAddButton({
   outLabel: string | null;
   addedLabel: string;
   atCapLabel: string;
+  prefetch?: boolean;
 }) {
   const cart = useCart();
   const [added, setAdded] = useState(false);
@@ -49,10 +50,10 @@ export default function CardAddButton({
   }
   if (!line) {
     return (
-      <Link href={href} prefetch={false} className="dd-pc-btn" aria-label={name ? `${chooseLabel}: ${name}` : undefined}>
+      <IntentLink href={href} prefetch={prefetch} className="dd-pc-btn" ariaLabel={name ? `${chooseLabel}: ${name}` : undefined}>
         {CartIco}
         {chooseLabel}
-      </Link>
+      </IntentLink>
     );
   }
   // السطر عند السقف أصلًا: ما نقولش «اتضاف» والكمية ما زادتش.
