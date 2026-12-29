@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import IntentLink from "./IntentLink";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, ShoppingBag, Search, User, Globe } from "lucide-react";
 import SearchBox from "./SearchBox";
@@ -142,7 +142,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
           >
             {menu ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <Link href={`/${lang}`} className="dd-logo" aria-label={t(brand.name, lang)}>
+          <IntentLink prefetch={false} href={`/${lang}`} className="dd-logo" ariaLabel={t(brand.name, lang)}>
             {brand.header
               ? <img src={brand.header.mark} alt="" width={40} height={26} decoding="async" className="dd-logo-mark" />
               : brand.logo
@@ -151,15 +151,15 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
             {brand.header
               ? <span className="dd-logo-name">{brand.header.word}</span>
               : !(brand.logo && brand.logoHasName) && <span className="dd-logo-name">{t(brand.name, lang)}</span>}
-          </Link>
+          </IntentLink>
           <nav className="dd-nav" aria-label={lang === "ar" ? "التنقل الرئيسي" : "Main navigation"}>
             {nav.slice(0, 7).map((n) => (
-              <Link key={n.key} href={n.href} className={samePath(n.href) ? "active" : ""} aria-current={samePath(n.href) ? "page" : undefined}>{n.label}</Link>
+              <IntentLink prefetch={false} key={n.key} href={n.href} className={samePath(n.href) ? "active" : ""} ariaCurrent={samePath(n.href) ? "page" : undefined}>{n.label}</IntentLink>
             ))}
           </nav>
           <div className="dd-actions">
             {/* تبديل اللغة على الديسكتوب: القائمة مخفية هناك، فاللغة كانت في الفوتر بس */}
-            <Link href={switchHref} className="dd-lang dd-lang-desktop" onClick={(e) => { e.preventDefault(); void switchLang((h) => router.push(h), path, other, window.location.search.replace(/^\?/, "")); }} aria-label={other === "en" ? "Switch to English" : "التبديل للعربية"}><Globe size={15} /><span>{other === "en" ? "English" : "العربية"}</span></Link>
+            <IntentLink prefetch={false} href={switchHref} className="dd-lang dd-lang-desktop" onClick={(e) => { e.preventDefault(); void switchLang((h) => router.push(h), path, other, window.location.search.replace(/^\?/, "")); }} ariaLabel={other === "en" ? "Switch to English" : "التبديل للعربية"}><Globe size={15} /><span>{other === "en" ? "English" : "العربية"}</span></IntentLink>
             <button
               ref={searchBtnRef}
               className="dd-icon"
@@ -170,7 +170,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
             >
               {s ? <X size={19} /> : <Search size={19} />}
             </button>
-            <Link href={`/${lang}/account`} className="dd-icon" aria-label={accountLabel} title={accountLabel}><User size={19} /></Link>
+            <IntentLink prefetch={false} href={`/${lang}/account`} className="dd-icon" ariaLabel={accountLabel} title={accountLabel}><User size={19} /></IntentLink>
             <button className="dd-icon dd-cart" data-cart-icon aria-label={cart.count > 0 ? (lang === "ar" ? `فتح السلة، عدد المنتجات ${num(cart.count, lang)}` : `Open cart, ${cart.count} items`) : tr("cart", lang)} onClick={() => { const p = window.location.pathname; if (/^\/(ar|en)\/checkout\/?$/.test(p)) window.location.assign(`/${lang}/cart`); else if (/^\/(ar|en)\/cart\/?$/.test(p)) window.scrollTo({ top: 0, behavior: "smooth" }); else cart.setOpen(true); }}>
               <ShoppingBag size={20} />
               {cart.count > 0 && <span className="dd-cart-badge" aria-hidden="true">{num(cart.count, lang)}</span>}
@@ -186,18 +186,18 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
             <div className="dd-menu-top">
               <button type="button" className="dd-menu-close" aria-label={lang === "ar" ? "إغلاق القائمة" : "Close menu"} onClick={() => closeMenu(true)}><X size={19} /></button>
               {/* تبديل اللغة: بيل هادي — كرة أرضية + اسم اللغة اللي هتروح لها */}
-              <Link
+              <IntentLink prefetch={false}
                 href={switchHref}
                 className="dd-lang-v1"
                 onClick={(e) => { e.preventDefault(); setMenu(false); void switchLang((h) => router.push(h), path, other, window.location.search.replace(/^\?/, "")); }}
-                aria-label={other === "en" ? "Switch to English" : "التبديل للعربية"}
+                ariaLabel={other === "en" ? "Switch to English" : "التبديل للعربية"}
               >
                 <Globe size={17} />
                 <span>{other === "en" ? "English" : "العربية"}</span>
-              </Link>
+              </IntentLink>
             </div>
             {nav.map((n) => (
-              <Link key={n.key} href={n.href} className={samePath(n.href) ? "active" : ""} aria-current={samePath(n.href) ? "page" : undefined} onClick={() => setMenu(false)}>{n.label}</Link>
+              <IntentLink prefetch={false} key={n.key} href={n.href} className={samePath(n.href) ? "active" : ""} ariaCurrent={samePath(n.href) ? "page" : undefined} onClick={() => setMenu(false)}>{n.label}</IntentLink>
             ))}
             <button className="dd-menu-cart" onClick={() => { setMenu(false); cart.setOpen(true); }}>
               {tr("cart", lang)}{cart.count > 0 ? ` (${num(cart.count, lang)})` : ""}

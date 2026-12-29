@@ -132,7 +132,7 @@ export default async function ProductPage({ params }: { params: { lang: string; 
         ...(cat ? [{ name: t(cat.name, lang), path: `${lang}/collections/${cat.slug}` }] : []),
         { name: t(p.name, lang), path: `${lang}/products/${p.slug}` },
       ])).replace(/</g, "\\u003c") }} />
-      <p className="dd-crumb mb-4 text-xs text-neutral-500"><Link href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
+      <p className="dd-crumb mb-4 text-xs text-neutral-500"><Link prefetch={false} href={`/${lang}`}>{tr("home", lang)}</Link>{cat && <> / <Link prefetch={false} href={`/${lang}/collections/${cat.slug}`}>{t(cat.name, lang)}</Link></>} / {t(p.name, lang)}</p>
       <VariantPick p={pClient}>
       <div className="grid gap-8 md:grid-cols-2">
         {gallery || hasVariantImages ? <ProductGallery p={pClient} images={fallback} variantImages={variantImages} lang={lang} /> : (

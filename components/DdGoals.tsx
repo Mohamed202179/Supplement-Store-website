@@ -1,4 +1,4 @@
-import Link from "next/link";
+import IntentLink from "./IntentLink";
 
 // قسم «حسب هدفك» — نسخة طبق الأصل من القالب الجديد (بانر + ٦ كروت).
 // الصور من نفس مصدر القالب (Unsplash) عشان الشكل يبقى واحد.
@@ -74,7 +74,7 @@ export default function DdGoals({ lang, availableGoals }: { lang: string; availa
 
       <div className="dd-goal-grid" id="dd-goals">
         {cards.map((c) => (
-          <Link key={c.label} href={`/${lang}/collections/all?goal=${c.key}`} className="dd-goal-card">
+          <IntentLink prefetch={false} key={c.label} href={`/${lang}/collections/all?goal=${c.key}`} className="dd-goal-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={img(c.image, 1000)}
@@ -90,7 +90,7 @@ export default function DdGoals({ lang, availableGoals }: { lang: string; availa
             <strong>{ar ? c.label : c.labelEn}</strong>
             <span className="dd-goal-text">{ar ? c.text : c.textEn}</span>
             <span className="dd-goal-arrow" aria-hidden="true">{ar ? "←" : "→"}</span>
-          </Link>
+          </IntentLink>
         ))}
       </div>
     </section>

@@ -2,7 +2,7 @@
 // الشريط العايم الشفاف تحت على الموبايل — الأيقونات والمقاسات منقولة حرفيًا من القالب.
 // بيظهر تحت 860px بس.
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import IntentLink from "./IntentLink";
 import { usePathname } from "next/navigation";
 import { useCart } from "./CartProvider";
 import { waLink } from "@/lib/whatsapp";
@@ -63,7 +63,7 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
           </svg>
         </span>
       </button>
-      <Link className={`dd-dock-item${inStore ? " active" : ""}`} href={`/${lang}/collections/all`} aria-current={inStore ? "page" : undefined} aria-label={ar ? "المتجر والأقسام" : "Shop and categories"} title={ar ? "المتجر والأقسام" : "Shop and categories"}>
+      <IntentLink prefetch={false} className={`dd-dock-item${inStore ? " active" : ""}`} href={`/${lang}/collections/all`} ariaCurrent={inStore ? "page" : undefined} ariaLabel={ar ? "المتجر والأقسام" : "Shop and categories"} title={ar ? "المتجر والأقسام" : "Shop and categories"}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6.7 4.6h10.6a1.8 1.8 0 0 1 1.7 1.3l1.1 4.1H3.9L5 5.9a1.8 1.8 0 0 1 1.7-1.3Z" />
@@ -71,7 +71,7 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
             <path d="M10 20v-3.8a2 2 0 0 1 4 0V20" />
           </svg>
         </span>
-      </Link>
+      </IntentLink>
       {hasFilter && (
         <button type="button" className="dd-dock-item" aria-haspopup="dialog" aria-label={ar ? "فتح الفلاتر" : "Open filters"} title={ar ? "فتح الفلاتر" : "Open filters"} onClick={() => window.dispatchEvent(new Event("dd:filter"))}>
           <span className="dd-dock-icon">

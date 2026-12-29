@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import IntentLink from "@/components/IntentLink";
 import { ArrowLeft, ArrowRight, Banknote, ShieldCheck, Truck, RotateCcw, MessageCircle } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import CategoryTile from "@/components/CategoryTile";
@@ -326,18 +327,18 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
             <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">{t(site.heroTitle, lang)}</h1>
             <p className="mt-4 max-w-md text-white/75">{t(site.heroText, lang)}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href={`/${lang}/collections/all`} className="btn btn-accent">{tr("shop", lang)} <Arrow size={18} /></Link>
-              <Link href={heroCta.href} className="btn border border-white/40 text-white hover:bg-white/10">{heroCta.label}</Link>
+              <IntentLink prefetch={false} href={`/${lang}/collections/all`} className="btn btn-accent">{tr("shop", lang)} <Arrow size={18} /></IntentLink>
+              <IntentLink prefetch={false} href={heroCta.href} className="btn border border-white/40 text-white hover:bg-white/10">{heroCta.label}</IntentLink>
             </div>
           </div>
           <HeroShowcase>
             {[0, 2, 4].map((o) => (
               <div key={o} className="grid grid-cols-2 gap-3">
                 {best.items.slice(o, o + 2).map((p, i) => (
-                  <Link key={p.id} href={`/${lang}/products/${p.slug}`} className={`group block overflow-hidden rounded-2xl bg-white text-neutral-900 shadow-xl ${i === 1 ? "mt-8 float-b" : "float-a"}`}>
+                  <IntentLink prefetch={false} key={p.id} href={`/${lang}/products/${p.slug}`} className={`group block overflow-hidden rounded-2xl bg-white text-neutral-900 shadow-xl ${i === 1 ? "mt-8 float-b" : "float-a"}`}>
                     <div className="aspect-[4/5] bg-neutral-100"><ProductCardImage p={p} priority={o === 0 && i === 0} /></div>
                     <p className="line-clamp-1 p-3 text-sm font-bold">{t(p.name, lang)}</p>
-                  </Link>
+                  </IntentLink>
                 ))}
               </div>
             ))}
@@ -414,7 +415,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       <section key="goals" className="container-x mt-14">
         <h2 className="h-section rv mb-5">{tr("shopByGoal", lang)}</h2>
         <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-5">
-          {Object.entries(G).map(([k, v]) => <Link key={k} href={`/${lang}/collections/all?goal=${k}`} className="lift rounded-xl border-2 border-neutral-200 p-5 text-center font-extrabold transition hover:border-brand-600 hover:bg-brand-50">{v[lang]}</Link>)}
+          {Object.entries(G).map(([k, v]) => <Link prefetch={false} key={k} href={`/${lang}/collections/all?goal=${k}`} className="lift rounded-xl border-2 border-neutral-200 p-5 text-center font-extrabold transition hover:border-brand-600 hover:bg-brand-50">{v[lang]}</Link>)}
         </div>
       </section>
     ),
@@ -425,21 +426,21 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         <section key="bundles" className="container-x mt-14">
           <div className="dd-hb-head">
             <h2 className="dd-hb-title">{tr("bundlesTitle", lang)}</h2>
-            <Link href={`/${lang}/bundles`} className="dd-hb-link">
+            <Link prefetch={false} href={`/${lang}/bundles`} className="dd-hb-link">
               {tr("viewAll", lang).replace(/[←→]/g, "").trim()}<span aria-hidden="true">{lang === "ar" ? "←" : "→"}</span>
             </Link>
           </div>
           <BundleCarousel count={bundles.length} lang={lang}>
-            {bundles.map((b, i) => <BundleCard key={b.id} b={b} lang={lang} prefetch={i < 3 ? undefined : false} />)}
+            {bundles.map((b, i) => <BundleCard key={b.id} b={b} lang={lang} prefetch={false} />)}
           </BundleCarousel>
         </section>
       ) : (
         <section key="bundles" className="container-x mt-14">
           <div className="mb-5 flex items-end justify-between gap-3">
             <h2 className="h-section rv">{tr("bundlesTitle", lang)}</h2>
-            <Link href={`/${lang}/bundles`} className="rv inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-brand-600 hover:underline">{tr("viewAll", lang).replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link>
+            <Link prefetch={false} href={`/${lang}/bundles`} className="rv inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-brand-600 hover:underline">{tr("viewAll", lang).replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link>
           </div>
-          <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b, i) => <BundleCard key={b.id} b={b} lang={lang} prefetch={i < 3 ? undefined : false} />)}</div>
+          <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">{bundles.map((b, i) => <BundleCard key={b.id} b={b} lang={lang} prefetch={false} />)}</div>
         </section>
       )
     ) : null,
@@ -452,7 +453,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
       <section key="brands" className="mt-14 bg-brand-darker py-10 text-white">
         <div>
           <p className="rv mb-5 text-center text-sm font-bold text-white/60">{tr("brandL", lang)}</p>
-          <div className="marquee"><div className="marquee-track" style={{ animationDuration: "26s" }}>{[0, 1, 2, 3].map((k) => <div key={k} aria-hidden={k > 0} className="dd-brands flex shrink-0 items-center gap-10 pe-10 text-2xl font-black text-white/80">{brands.map((b) => <Link key={b} href={`/${lang}/collections/all?brand=${encodeURIComponent(b)}`} className="whitespace-nowrap transition hover:text-brand-accent">{b}</Link>)}</div>)}</div></div>
+          <div className="marquee"><div className="marquee-track" style={{ animationDuration: "26s" }}>{[0, 1, 2, 3].map((k) => <div key={k} aria-hidden={k > 0} className="dd-brands flex shrink-0 items-center gap-10 pe-10 text-2xl font-black text-white/80">{brands.map((b) => <Link prefetch={false} key={b} href={`/${lang}/collections/all?brand=${encodeURIComponent(b)}`} className="whitespace-nowrap transition hover:text-brand-accent">{b}</Link>)}</div>)}</div></div>
         </div>
       </section>
     ),
@@ -480,7 +481,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         <div className="dd-rev-in">
           <div className="dd-rev-head">
             <div><h2>{lang === "ar" ? "لماذا نحن" : "Why us"}</h2></div>
-            <Link className="dd-rev-link" href={`/${lang}/about`}>{lang === "ar" ? "اعرفنا أكتر" : "About us"} <Arrow size={16} aria-hidden="true" /></Link>
+            <Link prefetch={false} className="dd-rev-link" href={`/${lang}/about`}>{lang === "ar" ? "اعرفنا أكتر" : "About us"} <Arrow size={16} aria-hidden="true" /></Link>
           </div>
           <DdAccordion
             lang={lang}
@@ -500,7 +501,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
         <div className="dd-rev-in">
           <div className="dd-rev-head">
             <div><h2>{lang === "ar" ? "أسئلة بتتكرر" : "Common questions"}</h2></div>
-            <Link className="dd-rev-link" href={`/${lang}/faq`}>{lang === "ar" ? "كل الأسئلة" : "All questions"} <Arrow size={16} aria-hidden="true" /></Link>
+            <Link prefetch={false} className="dd-rev-link" href={`/${lang}/faq`}>{lang === "ar" ? "كل الأسئلة" : "All questions"} <Arrow size={16} aria-hidden="true" /></Link>
           </div>
           <DdAccordion lang={lang} items={faqItems.map((f) => ({ q: f.q, a: f.a }))} />
         </div>
@@ -538,14 +539,14 @@ function ProductCardImage({ p, priority = false }: { p: Product; priority?: bool
 function Rail({ title, viewAll, href, lang, texts, items, dd = false }: { title: string; viewAll: string; href: string; lang: Lang; texts: TextOverrides; items: Product[]; dd?: boolean }) {
   return (
     <section className="container-x mt-14">
-      <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link href={href} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-600 underline">{viewAll.replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link></div>
+      <div className="rv mb-5 flex items-end justify-between"><h2 className="h-section">{title}</h2><Link prefetch={false} href={href} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-600 underline">{viewAll.replace(/[←→]/g, "").trim()}<span aria-hidden="true"> {lang === "ar" ? "←" : "→"}</span></Link></div>
       {dd ? (
         // ديلي دوز: صف واحد بيسحب أفقيًا زي صفوف القالب (سكرول + سناب، من غير شريط تمرير).
         // نفس الكارت ونفس العنوان ولينك «عرض الكل» — الفرق إن مفيش صف تاني تحت.
         // من غير .stagger هنا: الأطفال اللي برة الشاشة أفقيًا مش هياخدوا .in فيفضلوا مخفيين.
-        <div className="dd-pc-row" role="region" aria-label={title}>{items.map((p, i) => <DdProductCard key={p.id} p={p} lang={lang} texts={texts} prefetch={i < 4 ? undefined : false} />)}</div>
+        <div className="dd-pc-row" role="region" aria-label={title}>{items.map((p, i) => <DdProductCard key={p.id} p={p} lang={lang} texts={texts} prefetch={false} />)}</div>
       ) : (
-        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">{items.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} prefetch={i < 4 ? undefined : false} />)}</div>
+        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">{items.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} prefetch={false} />)}</div>
       )}
     </section>
   );

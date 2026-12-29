@@ -14,14 +14,20 @@ export default function MotionGuards() {
           for (const e of entries) e.target.classList.toggle("dd-offscreen-paused", !e.isIntersecting);
         }, { threshold: 0.01 })
       : null;
-    const scan = () => {
+    const SEL = ".dd-announce-track,.marquee-track,.dd-bm-track,.dd-cat-ring,.dd-deal-dot";
+    const watch = (el: Element) => { if (!seen.has(el)) { seen.add(el); io?.observe(el); } };
+    const scan = (rootNode: ParentNode) => { rootNode.querySelectorAll(SEL).forEach(watch); };
+    scan(document);
+    // فحص العقد المضافة بس (تخفيف 2026-12-30): مسح الصفحة كلها مع كل
+    // تغيير DOM (سلة/بحث/كاروسيل) كان شغل متكرر على خيط الموبايل.
+    const mo = new MutationObserver((records) => {
       if (!io) return;
-      document.querySelectorAll(".dd-announce-track,.marquee-track,.dd-bm-track,.dd-cat-ring,.dd-deal-dot").forEach((el) => {
-        if (!seen.has(el)) { seen.add(el); io.observe(el); }
+      for (const r of records) r.addedNodes.forEach((n) => {
+        if (!(n instanceof Element)) return;
+        if (n.matches(SEL)) watch(n);
+        scan(n);
       });
-    };
-    scan();
-    const mo = new MutationObserver(scan);
+    });
     mo.observe(document.body, { childList: true, subtree: true });
     const onFocusIn = (e: FocusEvent) => {
       const t = e.target as HTMLElement | null;

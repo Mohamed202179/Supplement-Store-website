@@ -233,13 +233,13 @@ export async function loadBundle(id: string): Promise<SiteBundle | null> {
   try {
     const r = await fetch(`${URL_}/rest/v1/storefront_bundles?id=eq.${id.toLowerCase()}&select=*`, {
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Accept-Profile": schema },
-      cache: "no-store",
+      next: { revalidate: 60 },
       signal: timeoutSignal(8000),
     });
     if (!r.ok) { logPricing("bundle read failed with status", r.status); return null; }
     const rows = (await r.json()) as SiteBundle[];
     if (!Array.isArray(rows) || rows.length === 0) return null;
-    const [one] = await withCompareAt(rows, 0);
+    const [one] = await withCompareAt(rows, 60);
     return one ?? null;
   } catch (e) { logPricing("bundle request failed", e); return null; }
 }

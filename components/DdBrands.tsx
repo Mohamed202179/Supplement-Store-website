@@ -6,7 +6,7 @@
 // ويفضل واقف مكان ما سابه، وبعدها اللف بيكمل لوحده.
 // لو اللوجو مربوط بماركة من الأدمن، الضغط عليه بيفتح منتجات الماركة دي.
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import IntentLink from "./IntentLink";
 import { balancedBrandLogo, balancedBrandLogoSize, DEFAULT_BRAND_LOGOS } from "@/lib/brandLogos";
 
 type Props = { lang: "ar" | "en"; logos?: string[]; brands?: Record<string, string> };
@@ -84,9 +84,9 @@ export default function DdBrands({ lang, logos, brands }: Props) {
     return (
       <span key={`${src}-${i}`} className="dd-bl">
         {brand ? (
-          <Link href={`/${lang}/collections/all?brand=${encodeURIComponent(brand)}`} aria-label={ar ? `منتجات ${brand}` : `${brand} products`} className="dd-bl-link" draggable={false} tabIndex={dup ? -1 : undefined} onDragStart={(e) => e.preventDefault()}>
+          <IntentLink prefetch={false} href={`/${lang}/collections/all?brand=${encodeURIComponent(brand)}`} ariaLabel={ar ? `منتجات ${brand}` : `${brand} products`} className="dd-bl-link" draggable={false} tabIndex={dup ? -1 : undefined} onDragStart={(e) => e.preventDefault()}>
             {art}
-          </Link>
+          </IntentLink>
         ) : art}
       </span>
     );

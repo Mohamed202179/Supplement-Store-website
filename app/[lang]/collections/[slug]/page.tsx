@@ -87,11 +87,11 @@ export default async function Collection({ params, searchParams }: { params: { l
       }).replace(/</g, "\\u003c") }} />
       <section className="bg-brand-darker py-10 text-white">
         <div className="container-x">
-          <p className="dd-crumb mb-2 text-xs text-white/60"><Link href={`/${lang}`} className="inline-flex min-h-11 items-center">{tr("home", lang)}</Link> / {title}</p>
+          <p className="dd-crumb mb-2 text-xs text-white/60"><Link prefetch={false} href={`/${lang}`} className="inline-flex min-h-11 items-center">{tr("home", lang)}</Link> / {title}</p>
           <h1 className="text-3xl font-black sm:text-4xl">{title}</h1>
           <div className="dd-chip-rail no-scrollbar mt-5 flex gap-2 overflow-x-auto overscroll-x-contain py-1.5">
-            <Link href={`/${lang}/collections/all`} aria-current={!cat ? "page" : undefined} data-chip-active={!cat ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${!cat ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{tr("all", lang)}</Link>
-            {cats.map((c) => <Link key={c.id} href={`/${lang}/collections/${c.slug}`} aria-current={cat?.id === c.id ? "page" : undefined} data-chip-active={cat?.id === c.id ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${cat?.id === c.id ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{t(c.name, lang)}</Link>)}
+            <Link prefetch={false} href={`/${lang}/collections/all`} aria-current={!cat ? "page" : undefined} data-chip-active={!cat ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${!cat ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{tr("all", lang)}</Link>
+            {cats.map((c) => <Link prefetch={false} key={c.id} href={`/${lang}/collections/${c.slug}`} aria-current={cat?.id === c.id ? "page" : undefined} data-chip-active={cat?.id === c.id ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${cat?.id === c.id ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{t(c.name, lang)}</Link>)}
           </div>
         </div>
       </section>

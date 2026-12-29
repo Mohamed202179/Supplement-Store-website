@@ -4,6 +4,7 @@ module.exports = {
   reactStrictMode: true,
   trailingSlash: true,
   poweredByHeader: false,
+  experimental: { optimizePackageImports: ["lucide-react"] },
   images: { unoptimized: true },
   async redirects() {
     // مسارات متوقعة لأي متجر (/shop وأقسام/منتجات من غير slug) كانت بتقع 404؛

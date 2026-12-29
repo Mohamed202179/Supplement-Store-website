@@ -12,7 +12,7 @@ import { useRef } from "react";
 //   العميل عدّى عليها في السكرول على حساب باقته وسرعة القائمة نفسها.
 // Next بيخصم تكرار نفس الرابط، فالصورة والعنوان والزرار تجهيز واحد.
 export default function IntentLink({
-  href, prefetch, className, ariaHidden, tabIndex, ariaLabel, children,
+  href, prefetch, className, ariaHidden, tabIndex, ariaLabel, ariaCurrent, title, draggable, onClick, onDragStart, children,
 }: {
   href: string;
   prefetch?: boolean;
@@ -20,6 +20,11 @@ export default function IntentLink({
   ariaHidden?: boolean;
   tabIndex?: number;
   ariaLabel?: string;
+  ariaCurrent?: "page" | undefined;
+  title?: string;
+  draggable?: boolean;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
+  onDragStart?: React.DragEventHandler<HTMLAnchorElement>;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -37,6 +42,11 @@ export default function IntentLink({
       aria-hidden={ariaHidden || undefined}
       tabIndex={tabIndex}
       aria-label={ariaLabel}
+      aria-current={ariaCurrent}
+      title={title}
+      draggable={draggable}
+      onClick={onClick}
+      onDragStart={onDragStart}
       onPointerEnter={warm}
       onTouchStart={warm}
       onFocus={warm}

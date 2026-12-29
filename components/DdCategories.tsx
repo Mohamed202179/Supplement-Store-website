@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import IntentLink from "./IntentLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { productCount, arDisplayText } from "@/lib/format";
 import { cardCandidates } from "@/lib/images";
@@ -366,10 +366,10 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
     <section className="dd-cats">
       <div className="dd-cats-head">
         <h2>{title}</h2>
-        <Link href={linkHref} className="dd-cats-link">
+        <IntentLink prefetch={false} href={linkHref} className="dd-cats-link">
           {/* أي سهم محفوظ في نص الأدمن بيتمسح والسهم الصح بيترسم حسب اللغة */}
           {linkLabel.replace(/[←→]/g, "").trim()} <span aria-hidden="true">{ar ? "←" : "→"}</span>
-        </Link>
+        </IntentLink>
       </div>
       <div
         className="dd-cat-rail"
@@ -385,7 +385,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
         onBlur={resumeSoon}
       >
         {cards.map((c) => (
-          <Link key={c.href} href={c.href} className="dd-cat-card">
+          <IntentLink prefetch={false} key={c.href} href={c.href} className="dd-cat-card">
             <span className="dd-cat-stage" aria-hidden="true">
               <span className="dd-cat-ring" />
               {c.orbit && c.orbit.length >= 3 ? (
@@ -419,7 +419,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
                 </svg>
               </span>
             </span>
-          </Link>
+          </IntentLink>
         ))}
       </div>
       <div className="dd-cat-progress" aria-hidden="true">

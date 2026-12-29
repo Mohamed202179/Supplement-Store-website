@@ -14,8 +14,10 @@ import { shareImage } from "@/lib/images";
 import type { Lang } from "@/lib/types";
 
 // صفحة باندل واحدة: الصور، اللي جواه، السعر القديم مشطوب، والتوفير.
-// بتقرا مباشرة من غير كاش، فأي تغيير من شاشة الإدارة بيبان على طول.
-export const dynamic = "force-dynamic";
+// ISR ٦٠ ثانية زي صفحة المنتج وقائمة الباكدجات (تخفيف 2026-12-30):
+// كانت force-dynamic فكل زيارة رندر سيرفر كامل. تعديل الأدمن يبان
+// خلال دقيقة، والطلب نفسه بيتحقق من السعر والمخزون الحقيقيين وقت الإرسال.
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: { lang: string; id: string } }) {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
@@ -80,8 +82,8 @@ export default async function BundlePage({ params }: { params: { lang: string; i
         { name, path: `${lang}/bundles/${b.id}` },
       ])).replace(/</g, "\\u003c") }} />
       <p className="dd-crumb mb-4 text-xs text-neutral-500">
-        <Link href={`/${lang}`}>{tr("home", lang)}</Link> /{" "}
-        <Link href={`/${lang}/bundles`}>{ar ? "الباكدجات" : "Bundles"}</Link> / {name}
+        <Link prefetch={false} href={`/${lang}`}>{tr("home", lang)}</Link> /{" "}
+        <Link prefetch={false} href={`/${lang}/bundles`}>{ar ? "الباكدجات" : "Bundles"}</Link> / {name}
       </p>
 
       <div className="grid gap-6 md:grid-cols-2 md:gap-8">
@@ -147,7 +149,7 @@ export default async function BundlePage({ params }: { params: { lang: string; i
       </section>
 
       <div className="mt-8">
-        <Link href={`/${lang}/bundles`} className="btn btn-outline">
+        <Link prefetch={false} href={`/${lang}/bundles`} className="btn btn-outline">
           {ar ? "كل الباكدجات" : "All bundles"} <Arrow size={16} />
         </Link>
       </div>

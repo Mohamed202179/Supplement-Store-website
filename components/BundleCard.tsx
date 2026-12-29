@@ -65,7 +65,7 @@ export default function BundleCard({ b, lang, priority = false, prefetch }: { b:
           <span className="dd-bc-badge">{ar ? `وفّر ${num(pct, lang)}٪` : `Save ${pct}%`}</span>
         )}
         {art ? (
-          <VariantImg src={art} size="card" sizes="(min-width: 768px) 480px, 100vw" alt="" priority={priority} eager className="dd-bc-art" />
+          <VariantImg src={art} size="card" sizes="(min-width: 768px) 480px, 100vw" alt="" priority={priority} eager={priority} className="dd-bc-art" />
         ) : (
           <BundleArt items={b.items} priority={priority} />
         )}
