@@ -268,7 +268,10 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     brandLogos: parseBrandLogos(m[BRAND_LOGOS_KEY] ?? m.brand_logos),
     brandLogoBrands: parseBrandLogoBrands(m[BRAND_LOGO_BRANDS_KEY]),
     pay: parsePayFlags(m),
-    guestCheckout: (m.guest_checkout ?? "").trim().toLowerCase() !== "off",
+    // غياب المفتاح من view الإعدادات كان بيقرأ «زوار مسموح» رغم قرار المالك
+    // بقفلهم، فالزائر يملأ الدفع ويفشل في الآخر. الغياب = مقفول، والفتح
+    // الصريح بس هو اللي يفتح (مراجعة شراء/حساب 2026-12-29).
+    guestCheckout: (m.guest_checkout ?? "").trim().toLowerCase() === "on",
     // معاينة محلية من غير قاعدة: view بيرجع failed=false فمفيش تغيير سلوك.
     settingsFailed: preview ? false : settingsFailed,
     reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),

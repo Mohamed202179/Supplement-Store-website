@@ -21,7 +21,7 @@ export interface StoreSettings {
   offer: { code: string; percent: number };
 }
 
-const EMPTY: StoreSettings = { shipping: null, instapay: "", vodafoneCash: "", whatsapp: "", pay: { cod: false, instapay: false, vodafoneCash: false }, guestCheckout: true, offer: { code: "", percent: 0 } };
+const EMPTY: StoreSettings = { shipping: null, instapay: "", vodafoneCash: "", whatsapp: "", pay: { cod: false, instapay: false, vodafoneCash: false }, guestCheckout: false, offer: { code: "", percent: 0 } };
 const C = createContext<StoreSettings>(EMPTY);
 
 export function SettingsProvider({ value, children }: { value: StoreSettings; children: React.ReactNode }) {

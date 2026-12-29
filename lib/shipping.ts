@@ -12,7 +12,9 @@ export interface ShippingNumbers { shippingFlat: number; freeFrom: number }
 // بعد خصم الكوبون، وسعر الباندل نفسه بعد توفيره). السلة الفاضية ببلاش،
 // والصافي اللي يوصل للحد بالظبط أو يعدّيه شحنه مجاني (>= الحد).
 export function shippingFor(net: number, s: ShippingNumbers): number {
-  return net <= 0 || net >= s.freeFrom ? 0 : s.shippingFlat;
+  // الصافي صفر بكوبون بيغطي المجموع: القاعدة بتحسب الشحن الثابت، فالعرض
+  // زيها بالحرف. السلة الفاضية شاشاتها منفصلة ومش بتعرض سطر شحن.
+  return net >= s.freeFrom ? 0 : s.shippingFlat;
 }
 
 // فاضل كام عشان الشحن يبقى مجاني (صفر لو وصل).

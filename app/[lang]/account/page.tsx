@@ -67,6 +67,9 @@ export default function AccountPage() {
   const formRef = useRef(form);
   formRef.current = form;
   const [confirmEmail, setConfirmEmail] = useState("");
+  // جاي من بوابة الدفع: بعد الدخول/التأكيد نعرض رجوع مباشر لإتمام الطلب
+  // بدل ما العميل يدور على السلة بنفسه (السلة والمسودة محفوظين).
+  const [nextCheckout, setNextCheckout] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [newPass, setNewPass] = useState("");
   const [newPass2, setNewPass2] = useState("");
@@ -85,15 +88,17 @@ export default function AccountPage() {
       let qEmail = (q.get("email") || "").trim();
       if (!qEmail) { try { qEmail = (sessionStorage.getItem("dd-signup-email") || "").trim(); sessionStorage.removeItem("dd-signup-email"); } catch { /* ignore */ } }
       if (q.get("signup") || qEmail) setTab("signup");
+      if (q.get("next") === "checkout") setNextCheckout(true);
       if (qEmail) setEmail(qEmail);
       // إيميل في الرابط (روابط قديمة) بيتمسح من العنوان بعد القراءة.
       if (q.has("email")) { q.delete("email"); window.history.replaceState(null, "", `${window.location.pathname}${q.toString() ? `?${q.toString()}` : ""}`); }
       const s = await validSession();
       setSignedIn(Boolean(s));
       setReady(true);
-      if (h?.type === "error") setError(ar ? "الرابط ده انتهى أو مش صالح، اطلب رسالة تأكيد جديدة." : "That link has expired or is not valid. Request a new confirmation email.");
+      if (h?.type === "error") setError(ar ? "الرابط ده انتهى أو مش صالح، اطلب رسالة جديدة من تحت." : "That link has expired or is not valid. Request a new email below.");
       else if (h) setNote(ar ? "تم تأكيد إيميلك، أهلاً بيك." : "Your email is confirmed, welcome.");
-      else if (q.get("confirmed")) setNote(ar ? "تم تأكيد إيميلك، سجّل دخول." : "Your email is confirmed, sign in.");
+      else if (q.get("confirmed") && s) setNote(ar ? "تم تأكيد إيميلك، أهلاً بيك." : "Your email is confirmed, welcome.");
+      else if (q.get("confirmed")) setNote(ar ? "لو أكّدت إيميلك من الرسالة، سجّل دخول من هنا." : "If you confirmed your email from the message, sign in here.");
       else if (q.get("reset")) setNote(ar ? "الرابط مش صالح، اطلب رابط جديد من نسيت الباسورد." : "That link is not valid, request a new one.");
       if (s) void refresh();
     })();
@@ -348,8 +353,8 @@ export default function AccountPage() {
               <p className="mb-1 font-bold">{ar ? "فاضل خطوة: أكّد إيميلك" : "One step left: confirm your email"}</p>
               <p className="mb-2">
                 {ar
-                  ? `بعتنالك رسالة على ${confirmEmail}. افتحها ودوس على رابط التأكيد، وبعدها سجّل دخول من هنا. لو مش لاقيها بص في الـ Spam أو الـ Promotions.`
-                  : `We sent a message to ${confirmEmail}. Open it and click the confirm link, then sign in here. Check spam or promotions if you cannot find it.`}
+                  ? `لو الإيميل ده جديد، بعتنالك رسالة تأكيد على ${confirmEmail}. افتحها ودوس على رابط التأكيد، وبعدها سجّل دخول من هنا. لو مش لاقيها بص في الـ Spam أو الـ Promotions. ولو الإيميل متسجل قبل كده، سجّل دخول على طول أو استخدم «نسيت الباسورد».`
+                  : `If this email is new, we sent a confirmation message to ${confirmEmail}. Open it and click the confirm link, then sign in here. Check spam or promotions if you cannot find it. If the email is already registered, just sign in or use “Forgot password”.`}
               </p>
               <button type="button" className="btn btn-outline min-h-11 !px-3 !py-1.5 text-xs" disabled={busy}
                 onClick={async () => { setBusy(true); try { await resendConfirmation(confirmEmail, ar, lang); setNote(ar ? "بعتناها تاني." : "Sent again."); } catch (err: any) { setError(String(err?.message || "")); } finally { setBusy(false); } }}>
@@ -365,6 +370,12 @@ export default function AccountPage() {
               <Field label={ar ? "الإيميل" : "Email"}><input required name="email" autoComplete="email" className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={ar ? "الإيميل" : "Email"} /></Field>
               <Field label={ar ? "الباسورد" : "Password"}><input required name="password" autoComplete="current-password" className="input" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? "الباسورد" : "Password"} /></Field>
               {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5" />{error}</div>}
+              {(error.includes("تأكد إيميلك") || error.includes("Confirm your email")) && (
+                <button type="button" className="btn btn-outline min-h-11 w-full" disabled={busy || !email.trim()}
+                  onClick={async () => { setBusy(true); try { await resendConfirmation(email, ar, lang); setError(""); setNote(ar ? "بعتنالك رسالة تأكيد جديدة، بص في إيميلك والـ Spam." : "We sent a new confirmation email — check your inbox and spam."); } catch (err: any) { setError(String(err?.message || "")); } finally { setBusy(false); } }}>
+                  {ar ? "ابعت رسالة التأكيد تاني" : "Resend the confirmation email"}
+                </button>
+              )}
               {note && <div role="status" className="rounded-lg border-2 border-green-300 bg-green-50 p-3 text-sm text-green-800">{note}</div>}
               <button className="btn btn-primary w-full" disabled={busy}>{busy ? "…" : (ar ? "دخول" : "Sign in")}</button>
               <button type="button" disabled={busy} className="min-h-11 w-full text-sm text-brand-600 underline disabled:opacity-50" onClick={doForgot}>{ar ? "نسيت الباسورد؟" : "Forgot password?"}</button>
@@ -394,6 +405,13 @@ export default function AccountPage() {
         <h1 className="text-3xl font-black">{ar ? "حسابي" : "My account"}</h1>
         <button className="btn btn-outline" onClick={doLogout}><LogOut size={16} /> {ar ? "خروج" : "Sign out"}</button>
       </div>
+
+      {nextCheckout && (
+        <div className="mb-6 rounded-xl border-2 border-brand-600 bg-brand-50 p-4 text-center">
+          <p className="mb-2 font-bold">{ar ? "أنت داخل دلوقتي، وسلتك زي ما هي." : "You are signed in, and your cart is unchanged."}</p>
+          <Link href={`/${lang}/checkout`} className="btn btn-primary">{ar ? "كمّل إتمام الطلب" : "Continue to checkout"}</Link>
+        </div>
+      )}
 
       {/* كود عرض الترحيب: بيظهر بعد ما الإيميل يتأكد بس، ويفضل هنا في الحساب بعد كده. */}
       {confirmed && offerCode ? (

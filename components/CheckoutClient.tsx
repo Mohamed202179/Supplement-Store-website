@@ -278,7 +278,7 @@ export default function CheckoutClient() {
               {ar ? " وابعت صورة التحويل على واتساب عشان نأكد الطلب." : " and send the receipt on WhatsApp to confirm."}
             </div>
           )}
-          {wa && <a href={wa} target="_blank" rel="noopener" className="btn btn-primary dd-wa-btn mb-3 inline-flex">{ar ? "ابعت التحويل على واتساب" : "Send receipt on WhatsApp"}</a>}
+          {wa && <a href={wa} target="_blank" rel="noopener" className="btn btn-primary dd-wa-btn mb-3 inline-flex">{placed.state === "awaiting_transfer" ? (ar ? "ابعت التحويل على واتساب" : "Send receipt on WhatsApp") : (ar ? "كلّمنا على واتساب" : "Message us on WhatsApp")}</a>}
           <div><Link href={`/${lang}`} className="btn btn-outline">{ar ? "كمّل التسوق" : "Continue shopping"}</Link></div>
         </div>
       </div>
@@ -294,7 +294,7 @@ export default function CheckoutClient() {
           <p className="mb-4 text-sm text-neutral-700">
             {ar ? "الطلب من الموقع محتاج حساب دلوقتي. سجّل دخول أو اعمل حساب، وسلتك هتفضل زي ما هي." : "Orders need an account right now. Sign in or create one, and your cart stays as it is."}
           </p>
-          <Link href={`/${lang}/account`} className="btn btn-primary">{ar ? "دخول أو حساب جديد" : "Sign in or create account"}</Link>
+          <Link href={`/${lang}/account?next=checkout`} className="btn btn-primary">{ar ? "دخول أو حساب جديد" : "Sign in or create account"}</Link>
         </div>
       </div>
     );
@@ -578,7 +578,7 @@ export default function CheckoutClient() {
               {error && <div role="alert" className="flex items-start gap-2 rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5 shrink-0" />{error}</div>}
               {sessionChoice && (
                 <div className="flex flex-wrap gap-3">
-                  <Link href={`/${lang}/account`} className="btn btn-primary">{ar ? "سجّل دخول تاني" : "Sign in again"}</Link>
+                  <Link href={`/${lang}/account?next=checkout`} className="btn btn-primary">{ar ? "سجّل دخول تاني" : "Sign in again"}</Link>
                   {settings.guestCheckout && (
                     <button type="button" className="btn btn-outline" disabled={sending} onClick={() => { void submit(true); }}>
                       {ar ? "كمّل كزائر" : "Continue as guest"}

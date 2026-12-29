@@ -31,6 +31,14 @@ module.exports = {
       { source: "/collections/:slug", destination: "/ar/collections/:slug/", permanent: false },
       { source: "/products/:slug", destination: "/ar/products/:slug/", permanent: false },
       { source: "/bundles/:id", destination: "/ar/bundles/:id/", permanent: false },
+      // مسارات دخول/تسجيل متوقعة: الدخول والتسجيل جوه صفحة الحساب،
+      // فالرابط المكتوب أو القديم يوصلها بدل 404.
+      { source: "/login", destination: "/ar/account/", permanent: false },
+      { source: "/register", destination: "/ar/account/?signup=1", permanent: false },
+      { source: "/signup", destination: "/ar/account/?signup=1", permanent: false },
+      { source: "/:lang(ar|en)/login", destination: "/:lang/account/", permanent: false },
+      { source: "/:lang(ar|en)/register", destination: "/:lang/account/?signup=1", permanent: false },
+      { source: "/:lang(ar|en)/signup", destination: "/:lang/account/?signup=1", permanent: false },
     ];
   },
   async headers() {

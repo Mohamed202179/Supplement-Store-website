@@ -43,7 +43,9 @@ async function timedFetch(url: string, init: RequestInit, ms: number, ar: boolea
     if (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")) {
       throw new Error(ar ? uncertainAr : uncertainEn);
     }
-    throw e;
+    // فشل شبكة خام (Failed to fetch) ما يتعرضش للعميل بلغة المتصفح.
+    console.error("[dd-customer] auth request failed:", e instanceof Error ? e.message : "unknown");
+    throw new Error(ar ? "مش قادرين نوصل للسيرفر، اتأكد من النت وجرّب تاني" : "Cannot reach the server — check your connection and try again");
   }
 }
 
@@ -114,6 +116,13 @@ export async function takeHashSession(): Promise<HashSessionResult | null> {
     if (claimed && claimed !== ownerEmail.toLowerCase()) {
       console.error("[dd-customer] auth link email does not match token owner; not saved");
       return { type: "error", email: "", error: "unverified_link", errorCode: "unverified_link" };
+    }
+    // جلسة حساب مختلف من رابط تأكيد/استعادة: مسودة وكوبون ومفتاح طلب
+    // الشخص اللي قبله ما تورّثش للحساب الجديد.
+    if ((loadCustomer()?.email ?? "").toLowerCase() !== ownerEmail.toLowerCase()) {
+      clearPersonalDrafts();
+      try { window.sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+      try { window.sessionStorage.removeItem("dd-order-key"); } catch { /* ignore */ }
     }
     saveCustomer({
       access_token: at,
@@ -204,6 +213,9 @@ export async function signIn(email: string, password: string, ar: boolean): Prom
 function clearPersonalDrafts() {
   try { window.sessionStorage.removeItem("dd-checkout-draft"); } catch { /* ignore */ }
   try { window.sessionStorage.removeItem("dd-signup-email"); } catch { /* ignore */ }
+  // كوبون ومفتاح طلب الحساب اللي قبله ما يتلقطوش في طلب الحساب الجديد.
+  try { window.sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
+  try { window.sessionStorage.removeItem("dd-order-key"); } catch { /* ignore */ }
 }
 
 export async function signOut(): Promise<void> {
