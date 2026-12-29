@@ -141,7 +141,8 @@ export default function CartClient() {
   // (قرار المالك 2026-12-29). null = الإعدادات ما وصلتش، فبنقول
   // «يتحسب عند الدفع» بدل ما نعرض رقم من عندنا.
   const net = Math.max(0, c.subtotal - (coupon?.discount ?? 0));
-  const ship = settings.shipping ? shippingFor(net, settings.shipping) : null;
+  const buyable = c.lines.some((l) => l.maxQty !== 0);
+  const ship = settings.shipping ? (buyable ? shippingFor(net, settings.shipping) : 0) : null;
   const left = settings.shipping ? leftForFreeShipping(net, settings.shipping) : null;
   const pct = settings.shipping ? freeShippingProgress(net, settings.shipping) : 0;
   if (c.lines.length === 0) return (

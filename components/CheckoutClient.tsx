@@ -420,6 +420,9 @@ export default function CheckoutClient() {
           setError(ar ? "مش متأكدين إن الطلب وصل ولا لأ. ما تكررش الطلب قبل ما تتأكد مننا أو من «طلباتي»." : "We could not confirm whether your order went through. Please do not place it again before checking with us or in “My orders”.");
           return;
         }
+        // جلسة ميتة عند السيرفر: زرار «سجّل دخول تاني» يظهر زي فشل
+        // الفحص المحلي، بدل رسالة بس والعميل يدور بنفسه.
+        if (r.status === 401) setSessionChoice(true);
         setError(localizeStoreError(j?.error, lang, "order"));
         return;
       }

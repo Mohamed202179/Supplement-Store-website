@@ -87,8 +87,8 @@ export async function POST(req: NextRequest) {
   // نص قاعدة البيانات الخام ما بيعديش للعميل. عرض بس، الحساب زي ما هو.
   // (محلية جوه الطلب نفسه، مش متغير عام يتلخبط بين طلبين متوازيين.)
   let reqLang: Lang = "ar";
-  const fail = (message: string, status = 400) =>
-    NextResponse.json({ ok: false, error: localizeStoreError(message, reqLang, "order") }, { status, headers: { "Cache-Control": "no-store" } });
+  const fail = (message: string, status = 400, extra?: Record<string, string>) =>
+    NextResponse.json({ ok: false, error: localizeStoreError(message, reqLang, "order") }, { status, headers: { "Cache-Control": "no-store", ...extra } });
   if (!URL_ || !KEY) return fail("إعدادات المتجر غير مكتملة على السيرفر", 500);
   // طلب الشراء من نفس الموقع بس: Origin غريب = رفض (حماية CSRF للمتصفح).
   const origin = req.headers.get("origin");
@@ -99,6 +99,14 @@ export async function POST(req: NextRequest) {
 
   // الطلب بيقبل زائر: لو مفيش توكن عميل، النداء بيتعمل بمفتاح الموقع العام
   // (نفس اللي المتصفح بيستخدمه)، وقاعدة البيانات هي اللي بتحمي السعر والمخزون.
+  // قراءة بالبث بحد فعلي: Content-Length ممكن يغيب أو يكذب مع chunked،
+  // فالحد بيُفرض أثناء القراءة مش بعد تحميل الجسم كله (continue11).
+  const parsed = await readJsonLimitedResult(req, MAX_BODY_BYTES);
+  if (!parsed.ok) return fail("طلب غير صالح", parsed.tooLarge ? 413 : 400);
+  const body: any = parsed.value;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return fail("طلب غير صالح");
+  reqLang = body?.lang === "en" ? "en" : "ar";
+
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
   const hasToken = token.split(".").length === 3 && token !== KEY;
   const auth = hasToken ? token : KEY;
@@ -120,13 +128,6 @@ export async function POST(req: NextRequest) {
     } catch { signedIn = true; }
   }
 
-  // قراءة بالبث بحد فعلي: Content-Length ممكن يغيب أو يكذب مع chunked،
-  // فالحد بيُفرض أثناء القراءة مش بعد تحميل الجسم كله (continue11).
-  const parsed = await readJsonLimitedResult(req, MAX_BODY_BYTES);
-  if (!parsed.ok) return fail("طلب غير صالح", parsed.tooLarge ? 413 : 400);
-  const body: any = parsed.value;
-  if (!body || typeof body !== "object" || Array.isArray(body)) return fail("طلب غير صالح");
-  reqLang = body?.lang === "en" ? "en" : "ar";
 
   const key = typeof body?.idempotency_key === "string" ? body.idempotency_key.trim() : "";
   if (key.length < 8 || key.length > 128) return fail("مفتاح الطلب غير صحيح");
@@ -151,7 +152,8 @@ export async function POST(req: NextRequest) {
   const now = Date.now();
   const attempts = (orderAttempts.get(ip) ?? []).filter((ts) => now - ts < ORDER_WINDOW_MS);
   if (attempts.length >= ORDER_MAX_ATTEMPTS) {
-    return fail("محاولات كتير، استنى شوية وجرّب تاني", 429);
+    const retry = Math.max(1, Math.ceil((attempts[0] + ORDER_WINDOW_MS - now) / 1000));
+    return fail("محاولات كتير، استنى شوية وجرّب تاني", 429, { "Retry-After": String(retry) });
   }
   attempts.push(now);
   orderAttempts.set(ip, attempts);
@@ -159,6 +161,12 @@ export async function POST(req: NextRequest) {
     for (const [k, v] of orderAttempts) {
       if (v.every((ts) => now - ts >= ORDER_WINDOW_MS)) orderAttempts.delete(k);
       if (orderAttempts.size <= 5000) break;
+    }
+    // سقف صلب: مداخل نشطة فوق الحد ما تكبّرش الذاكرة بلا نهاية.
+    while (orderAttempts.size > 20000) {
+      const oldest = orderAttempts.keys().next().value;
+      if (oldest === undefined || oldest === ip) break;
+      orderAttempts.delete(oldest);
     }
   }
 

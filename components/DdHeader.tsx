@@ -37,7 +37,12 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
   const menuOpener = useRef<HTMLElement | null>(null);
   const closeMenu = (refocus: boolean) => {
     setMenu(false);
-    if (refocus) (menuOpener.current ?? menuBtnRef.current)?.focus({ preventScroll: true });
+    // التركيز بعد إزالة inert عن الخلفية (تنضيف التأثير): تركيز عنصر
+    // جوّه شجرة inert بيترفض وبيقع على body، فبنستنى إطارين.
+    if (refocus) {
+      const target = menuOpener.current ?? menuBtnRef.current;
+      requestAnimationFrame(() => requestAnimationFrame(() => target?.focus({ preventScroll: true })));
+    }
   };
   const toggleMenu = (opener?: HTMLElement | null) => {
     if (menu) closeMenu(true);
@@ -98,7 +103,8 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
     const onMq = () => {
       if (!mq.matches) return;
       setMenu(false);
-      headerRef.current?.querySelector<HTMLElement>(".dd-nav a[href]")?.focus({ preventScroll: true });
+      requestAnimationFrame(() => requestAnimationFrame(() =>
+        headerRef.current?.querySelector<HTMLElement>(".dd-nav a[href]")?.focus({ preventScroll: true })));
     };
     mq.addEventListener("change", onMq);
     return () => {

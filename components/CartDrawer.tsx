@@ -178,7 +178,9 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   if (!m.mounted) return null;
   // null = الإعدادات ما وصلتش: مش بنعرض شريط ولا رقم مخترع.
   const left = settings.shipping ? leftForFreeShipping(net, settings.shipping) : null;
-  const ship = settings.shipping ? shippingFor(net, settings.shipping) : null;
+  // سلة كل سطورها «غير متاح»: مفيش حاجة هتتشري، فالشحن صفر مش الثابت.
+  const buyable = c.lines.some((l) => l.maxQty !== 0);
+  const ship = settings.shipping ? (buyable ? shippingFor(net, settings.shipping) : 0) : null;
   const rtl = lang === "ar";
   return (
     <div className="fixed inset-0 z-[70]">
