@@ -216,7 +216,8 @@ export async function signOut(): Promise<void> {
   try { window.sessionStorage.removeItem("dd-order-key"); } catch { /* ignore */ }
   if (!s) return;
   try {
-    await fetch(`${URL_}/auth/v1/logout`, { method: "POST", headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}` }, signal: timeoutSignal(8000) });
+    await fetch(`${URL_}/auth/v1/logout?scope=local`, // scope=local: خروج العميل من الجهاز ده بس، جلساته على أجهزة تانية ما تقعش (زي الأدمن)
+         { method: "POST", headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}` }, signal: timeoutSignal(8000) });
   } catch (e) { console.error("[dd-customer] signOut request failed:", e instanceof Error ? e.message : "unknown"); }
 }
 
@@ -465,24 +466,3 @@ export async function resendConfirmation(email: string, ar: boolean, lang = "ar"
   }
 }
 
-export async function checkoutMode(): Promise<"guest" | "account"> {
-  if (!URL_ || !KEY) return "guest";
-  try {
-    const r = await fetch(`${URL_}/rest/v1/rpc/web_checkout_mode`, {
-      method: "POST",
-      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "Accept-Profile": SCHEMA, "Content-Profile": SCHEMA },
-      body: "{}",
-      cache: "no-store",
-      signal: timeoutSignal(8000),
-    });
-    if (!r.ok) {
-      console.error("[dd-customer] checkoutMode read failed with status", r.status, "; defaulting to guest");
-      return "guest";
-    }
-    const v = await r.json();
-    return v === "account" ? "account" : "guest";
-  } catch (e) {
-    console.error("[dd-customer] checkoutMode request failed; defaulting to guest:", e instanceof Error ? e.message : "unknown");
-    return "guest";
-  }
-}

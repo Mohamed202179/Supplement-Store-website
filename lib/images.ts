@@ -38,12 +38,12 @@ export type VariantFormat = "webp" | "jpg";
 // النسخة المعروضة WebP شفافة بنفس الشكل والألوان جوه غلاف SVG نصي،
 // والمسار المحفوظ في الأدمن ما بيتلمسش — التحويل طبقة عرض بس.
 export function localCardWebp(url: string): string | null {
-  // new-arrivals.webp بترجع 404 على الحي (ملف ثنائي ما بيترفعش)، لكن
-  // نسخة SVG النصية موجودة حيًا وأخف بكتير من PNG الـ752KB.
-  if ((url || "").toLowerCase() === "/dd-cards/new-arrivals.png") return "/dd-cards/new-arrivals.svg";
+  // ملفات .webp الثنائية عمرها ما دخلت الريبو (الرفع الثنائي ما بيعدّيش)،
+  // فطلبها كان 404 وبعده رجوع لـPNG تقيل (لحد 752KB). نسخة SVG النصية
+  // موجودة لكل كارت (WebP مضمّن، 48–78KB) وهي نفس الصورة المعتمدة،
+  // والـPNG بيبقى fallback لو الـSVG فشل.
   const m = /^\/dd-cards\/([a-z0-9-]+)\.png$/i.exec(url || "");
-  // ملف WebP مباشرة (موجود جنب الـPNG): أخف من SVG ملفوف base64.
-  return m ? `/dd-cards/${m[1]}.webp` : null;
+  return m ? `/dd-cards/${m[1]}.svg` : null;
 }
 
 export function variantCandidates(url: string, size: ImgSize): string[] {

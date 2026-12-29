@@ -49,7 +49,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     store.listProducts({ sort: "best-selling" }),
     store.listProducts({ sort: "created-descending" }),
     store.listProducts({}),
-    // 60 ثانية كاش: الرئيسية تفضل ISR على الحافة، والباكدجات الجديدة تظهر في دقيقة.
+    // ٥ ثواني كاش: الباكدجات الجديدة/المعدّلة تظهر على الرئيسية بسرعة.
     loadBundles(5),
     getCategoryImages(),
   ]);
@@ -486,7 +486,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
             lang={lang}
             items={[
               { q: lang === "ar" ? "منتجات أصلية" : "Authentic products", a: lang === "ar" ? "كل منتج عندنا من موزع معتمد." : "Everything comes from an authorized distributor.", icon: <ShieldIco size={24} strokeWidth={1.8} /> },
-              { q: lang === "ar" ? "توصيل لكل المحافظات" : "Delivery nationwide", a: site.shippingFlat > 0 && site.freeFrom > 0 ? (lang === "ar" ? `الشحن ${money(site.shippingFlat, lang)}، ومجاني للطلبات من ${money(site.freeFrom, lang)}.` : `Shipping ${money(site.shippingFlat, lang)}, free from ${money(site.freeFrom, lang)}.`) : (lang === "ar" ? "بنوصّل لكل المحافظات." : "We deliver nationwide."), icon: <TruckIco size={24} strokeWidth={1.8} /> },
+              { q: lang === "ar" ? "توصيل لكل المحافظات" : "Delivery nationwide", a: site.shippingFlat > 0 && site.freeFrom > 0 ? (lang === "ar" ? `الشحن ${money(site.shippingFlat, lang)}، ومجاني للطلبات من ${money(site.freeFrom, lang)} بعد الخصومات.` : `Shipping ${money(site.shippingFlat, lang)}, free from ${money(site.freeFrom, lang)} after discounts.`) : (lang === "ar" ? "بنوصّل لكل المحافظات." : "We deliver nationwide."), icon: <TruckIco size={24} strokeWidth={1.8} /> },
               { q: lang === "ar" ? "استرجاع سهل" : "Easy returns", a: lang === "ar" ? "استرجاع خلال ١٤ يوم للمنتج المقفول وبحالته الأصلية." : "Returns within 14 days for a sealed product in its original condition.", icon: <RotateIco size={24} strokeWidth={1.8} /> },
               { q: lang === "ar" ? "استشارة على واتساب" : "Advice on WhatsApp", a: lang === "ar" ? "قولنا هدفك وميزانيتك على واتساب، ونرشحلك اللي ينفعك." : "Tell us your goal and budget on WhatsApp and we recommend what fits.", icon: <ChatIco size={24} strokeWidth={1.8} />, tone: "wa" as const },
             ]}

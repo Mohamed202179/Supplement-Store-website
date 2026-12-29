@@ -11,13 +11,43 @@ export const dynamic = "force-dynamic";
 const MAX_IDS = 50;
 const MAX_BODY_BYTES = 32 * 1024;
 
-const fail = (status: number) =>
+const fail = (status: number, extra?: Record<string, string>) =>
   NextResponse.json(
     { ok: false, prices: {}, bundles: {}, stock: {} },
-    { status, headers: { "Cache-Control": "no-store" } },
+    { status, headers: { "Cache-Control": "no-store", ...extra } },
   );
 
+// حد محاولات سخي لكل IP (نفس نمط الكوبون/الطلبات): السلة الشرعية بتنده
+// عند التحميل وكل فتح درج، فالحد واسع — المقصود إغراق رخيص بيضرب ٣
+// استعلامات Supabase كل مرة ويزاحم طلبات العملاء، مش عميل بيتصفح.
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS = 60;
+const attempts: Map<string, number[]> =
+  (globalThis as any).__ddCartPricesRateLimit ?? ((globalThis as any).__ddCartPricesRateLimit = new Map());
+
 export async function POST(req: Request) {
+  // من نفس الموقع بس زي باقي المسارات: Origin غريب = رفض.
+  const origin = req.headers.get("origin");
+  if (origin) {
+    try { if (new URL(origin).host !== req.headers.get("host")) return fail(403); }
+    catch { return fail(403); }
+  }
+  const ip = req.headers.get("x-real-ip")?.trim()
+    || (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  const now = Date.now();
+  const bucket = (attempts.get(ip) ?? []).filter((ts) => now - ts < WINDOW_MS);
+  if (bucket.length >= MAX_ATTEMPTS) {
+    const retryAfter = Math.max(1, Math.ceil((Math.min(...bucket) + WINDOW_MS - now) / 1000));
+    return fail(429, { "Retry-After": String(retryAfter) });
+  }
+  bucket.push(now);
+  attempts.set(ip, bucket);
+  if (attempts.size > 5000) {
+    for (const [k, v] of attempts) {
+      if (v.every((ts) => now - ts >= WINDOW_MS)) attempts.delete(k);
+      if (attempts.size <= 5000) break;
+    }
+  }
   // حد بايتات فعلي بالبث، مش Content-Length المعلن بس.
   const body = (await readJsonLimited(req, MAX_BODY_BYTES)) as { ids?: unknown; bundleIds?: unknown } | null;
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400);

@@ -73,6 +73,9 @@ export interface SiteContent {
   pay: PayFlags;
   // الشراء للزوار: نفس قاعدة web_checkout_mode (المفتاح مش موجود = زوار مسموح).
   guestCheckout: boolean;
+  // قراءة الإعدادات فشلت والقيم دي افتراضيات: اللي بيفرض سياسة (طلبات)
+  // ما يرفضش على افتراضي، ويسيب الحسم لفحص قاعدة البيانات نفسه.
+  settingsFailed: boolean;
   // آراء العملاء اللي المالك بيضيفها من الأدمن. فاضية = القسم ما يظهرش.
   reviews: SiteReview[];
   // عرض الترحيب: كود الخصم ونسبته. من غير كود شغال، النافذة ما بتفتحش.
@@ -186,7 +189,7 @@ function cairoWeekEnd(now: Date = new Date()): string {
 }
 
 export async function getSiteContent(preview?: Record<string, string> | null): Promise<SiteContent> {
-  const [{ rows }, { rows: dealRows }] = await Promise.all([
+  const [{ rows, failed: settingsFailed }, { rows: dealRows }] = await Promise.all([
     view<Row>("storefront_settings?select=key,value"),
     // العرض الشغال دلوقتي من جدول العروض (sql/35_web_deal.sql). كاش ١٠ ثواني عشان
     // الشريحة تقلب على العرض اللي بعده قريب من الصفر، من غير ما الصفحة كلها تبقى ديناميك.
@@ -266,6 +269,8 @@ export async function getSiteContent(preview?: Record<string, string> | null): P
     brandLogoBrands: parseBrandLogoBrands(m[BRAND_LOGO_BRANDS_KEY]),
     pay: parsePayFlags(m),
     guestCheckout: (m.guest_checkout ?? "").trim().toLowerCase() !== "off",
+    // معاينة محلية من غير قاعدة: view بيرجع failed=false فمفيش تغيير سلوك.
+    settingsFailed: preview ? false : settingsFailed,
     reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),
     offer: parseOffer(m),
     ddSlides: parseDdSlides(m[DD_SLIDES_KEY]),

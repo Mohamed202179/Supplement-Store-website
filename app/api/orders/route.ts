@@ -100,8 +100,25 @@ export async function POST(req: NextRequest) {
   // الطلب بيقبل زائر: لو مفيش توكن عميل، النداء بيتعمل بمفتاح الموقع العام
   // (نفس اللي المتصفح بيستخدمه)، وقاعدة البيانات هي اللي بتحمي السعر والمخزون.
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
-  const auth = token.split(".").length === 3 ? token : KEY;
-  const signedIn = auth !== KEY;
+  const hasToken = token.split(".").length === 3 && token !== KEY;
+  const auth = hasToken ? token : KEY;
+  // «مسجل» مش توكن شكله JWT بس: توكن مزيّف/منتهي كان بيعدّي فحص الزوار
+  // المسبق وبعدين الطلب يقع برسالة عامة. بنتحقق عند Supabase Auth زي
+  // /api/offer؛ غير الصالح بيترفض برسالة تسجيل دخول واضحة. فشل شبكي في
+  // التحقق نفسه ما بيقفلش الطلب: بيكمل وقاعدة البيانات هي الحَكَم.
+  let signedIn = false;
+  if (hasToken) {
+    try {
+      const r = await fetch(`${URL_}/auth/v1/user`, {
+        headers: { apikey: KEY, Authorization: `Bearer ${token}` },
+        cache: "no-store",
+        signal: timeoutSignal(8000),
+      });
+      if (r.ok) signedIn = true;
+      else if (r.status === 401 || r.status === 403) return fail("جلستك انتهت، سجّل دخولك تاني عشان تكمل الطلب", 401);
+      else signedIn = true; // خدمة التوكن مش متاحة: ما نعاقبش العميل، القاعدة تحسم
+    } catch { signedIn = true; }
+  }
 
   // قراءة بالبث بحد فعلي: Content-Length ممكن يغيب أو يكذب مع chunked،
   // فالحد بيُفرض أثناء القراءة مش بعد تحميل الجسم كله (continue11).
@@ -151,11 +168,16 @@ export async function POST(req: NextRequest) {
   // الطلب بيكمل لفحص قاعدة البيانات نفسه.
   try {
     const site = await getSiteContent();
+    // فشل قراءة الإعدادات: القيم افتراضيات (دفع مقفول/زوار مفتوحين)،
+    // فالفحص المسبق بيتلغي والحسم لفحص قاعدة البيانات (التريجر) زي ما
+    // التعليق فوق ناوي — بدل رفض كل الطلبات على فشل قراءة عابر.
+    if (!site.settingsFailed) {
     if (!signedIn && !site.guestCheckout) return fail("سجّل دخولك عشان تكمل الطلب", 401);
     const payOn = method === "cod" ? site.pay.cod
       : method === "instapay" ? site.pay.instapay && Boolean(site.instapay.trim())
       : site.pay.vodafoneCash && Boolean(site.vodafoneCash.trim());
     if (!payOn) return fail("طريقة الدفع دي مش متاحة دلوقتي");
+    }
   } catch { /* فحص قاعدة البيانات هو الحَكَم الأخير */ }
 
   const rawCustomer = body?.customer;

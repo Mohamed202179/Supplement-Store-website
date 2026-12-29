@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { adminUploadImage, isMissingFn } from "@/lib/admin";
 import { ErrorLine, RowTools, SavedLine } from "@/components/AdminUI";
+import VariantImg from "@/components/VariantImg";
 
 export type Img = { image_url: string; position: number; is_main: boolean };
 
@@ -127,7 +128,7 @@ export function ImageList({ ar, list, empty, sqlFile, onChange, upload, loadFail
       {items.map((im, i) => (
         <div key={`${im.image_url}-${i}`} className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={im.image_url} alt="" className="h-14 w-14 shrink-0 rounded bg-neutral-100 object-contain" />
+          <VariantImg src={im.image_url} alt="" sizes="56px" className="h-14 w-14 shrink-0 rounded bg-neutral-100 object-contain" />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold">
               {im.is_main ? (ar ? "الصورة الأساسية" : "Main photo") : (ar ? `صورة ${i + 1}` : `Photo ${i + 1}`)}

@@ -10,6 +10,7 @@ import AdminShell from "@/components/AdminShell";
 import { useAdminPreviewValues } from "@/components/AdminPreview";
 import { adminRpc, adminUploadImage, type AdminSession } from "@/lib/admin";
 import { Card, ErrorLine, Loading, SavedLine } from "@/components/AdminUI";
+import VariantImg from "@/components/VariantImg";
 import { DEFAULT_BRAND_LOGOS, parseBrandLogos } from "@/lib/brandLogos";
 import { brand } from "@/lib/brand";
 import { corruptJsonArray, corruptJsonObject, CORRUPT_MSG } from "@/lib/corruptJson";
@@ -212,7 +213,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
               <div key={`${url}-${i}`} className="rounded-lg border border-neutral-200 p-2">
                 <span className="grid h-16 place-items-center overflow-hidden rounded-md bg-neutral-50 px-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="max-h-full max-w-full object-contain" />
+                  <VariantImg src={url} alt="" sizes="160px" className="max-h-full max-w-full object-contain" />
                 </span>
                 <div className="mt-2 flex gap-1">
                   <label className={`btn btn-outline flex-1 cursor-pointer py-1 text-xs ${working ? "opacity-50" : ""}`}>

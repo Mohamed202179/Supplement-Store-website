@@ -32,17 +32,6 @@ export default function AdminOrders() {
   filterRef.current = filter;
 
   useEffect(() => { setSession(loadSession()); }, []);
-  // خروج/تبديل حساب في تبويب تاني: الطلبات المعروضة بتتمسح فورًا.
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== "dd_admin_token" && e.key !== null) return;
-      loadSeq.current++; setOrders([]); setQ(""); setFilter(""); setError("");
-      setSession(loadSession());
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
   // مزامنة الجلسة بين التبويبات: خروج أو تبديل حساب في تبويب تاني ما
   // يسيبش طلبات الحساب السابق معروضة هنا ولا أزرار حالتها شغالة بتوكنه.
   // تجديد توكن لنفس الحساب ما بيغيّرش حاجة (adminRpc بيجدّد عند 401).

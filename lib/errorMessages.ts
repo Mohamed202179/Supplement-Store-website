@@ -49,6 +49,10 @@ const KNOWN_EN: Record<string, string> = {
   "اكتب العنوان بالتفصيل": "Please enter your full address",
   "اختار طريقة الدفع": "Choose a payment method",
   "طريقة دفع غير صحيحة": "Choose a payment method",
+  "سجّل دخولك عشان تكمل الطلب": "Please sign in to complete your order",
+  "جلستك انتهت، سجّل دخولك تاني عشان تكمل الطلب": "Your session expired — please sign in again to complete your order",
+  "طريقة الدفع دي مش متاحة دلوقتي": "This payment method is not available right now",
+  "محاولات كتير، استنى شوية وجرّب تاني": "Too many attempts — wait a bit and try again",
 };
 
 // أنماط فيها رقم/اسم لازم يتحفظ زي ما هو جوه الترجمة.

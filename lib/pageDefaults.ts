@@ -11,14 +11,14 @@ export const PAGE_DEFAULTS: Partial<Record<EditablePageSlug, { title: L10n; body
       // أرقام الشحن بتتحسب من إعدادات المتجر: {flat} = سعر الشحن، {free} = حد الشحن المجاني.
       ar: [
         "## الشحن",
-        "رسوم الشحن {flat} ج.م، ومجاني للطلبات من {free} ج.م.",
+        "رسوم الشحن {flat} ج.م، ومجاني للطلبات من {free} ج.م بعد الخصومات.",
         "## الاسترجاع",
         "استرجاع خلال ١٤ يوم للمنتجات المقفولة وبحالتها الأصلية.",
         "الأرقام والسياسات هنا مؤقتة وتتعدل حسب سياسة كل براند.",
       ].join("\n\n"),
       en: [
         "## Shipping",
-        "Shipping is LE {flat}, free from LE {free}.",
+        "Shipping is LE {flat}, free from LE {free} after discounts.",
         "## Returns",
         "14-day returns for sealed products in original condition.",
         "Numbers and policies here are placeholders to be set per brand.",

@@ -155,7 +155,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             <div className="flex flex-wrap gap-2">
               {flavorKeys.map((k) => {
                 const flavorOut = !flavorAvailable(k);
-                return <button key={k || "__none"} aria-pressed={flavorKey(v) === k} aria-label={flavorOut ? `${flavorLabelOf(k)} — ${ar ? "نفدت" : "out of stock"}` : undefined} onClick={() => pickFlavor(k)} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${flavorOut ? "text-neutral-500 line-through" : ""}`}>{flavorLabelOf(k)}</button>;
+                return <button key={k || "__none"} aria-pressed={flavorKey(v) === k} aria-label={flavorOut ? `${flavorLabelOf(k)} — ${ar ? "نفدت" : "out of stock"}` : undefined} onClick={() => pickFlavor(k)} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${flavorKey(v) === k ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${flavorOut ? "text-neutral-600 line-through" : ""}`}>{flavorLabelOf(k)}</button>;
               })}
             </div>
           </div>
@@ -169,7 +169,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             {sizes.length > 1 && (
               <div className="flex flex-wrap gap-2">{sizes.map((s) => {
                 const sizeOut = !p.variants.some((x) => s.raws.includes(x.size) && x.stock > 0);
-                return <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} aria-label={sizeOut ? `${localizeSizeLabel(s.label, lang)} — ${ar ? "نفد" : "out of stock"}` : undefined} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${sizeOut ? "text-neutral-500 line-through" : ""}`}>{localizeSizeLabel(s.label, lang)}</button>;
+                return <button key={s.key} onClick={() => pickSize(s)} dir="ltr" aria-pressed={currentSize?.key === s.key} aria-label={sizeOut ? `${localizeSizeLabel(s.label, lang)} — ${ar ? "نفد" : "out of stock"}` : undefined} className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition duration-200 active:scale-90 ${currentSize?.key === s.key ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600" : "border-neutral-300"} ${sizeOut ? "text-neutral-600 line-through" : ""}`}>{localizeSizeLabel(s.label, lang)}</button>;
               })}</div>
             )}
           </div>
@@ -210,7 +210,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
         <div aria-hidden={!stuck} className={`dd-buybar fixed inset-x-0 bottom-0 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,.1)] transition duration-500 ease-out md:hidden ${stuck ? "translate-y-0" : "pointer-events-none translate-y-[calc(100%+140px)]"}`}>
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{t(p.name, lang)}</p><p className="text-sm font-black">{money(v?.price ?? p.price, lang)}{sizeLabel && <span className="font-semibold text-neutral-500" dir="ltr"> · {sizeLabel}</span>}</p></div>
-            <button tabIndex={stuck ? 0 : -1} disabled={out || atCap} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300">{out ? tr("outOfStock", lang) : atCap ? (ar ? "أقصى كمية في السلة" : "Max in cart") : tr("addToCart", lang)}</button>
+            <button tabIndex={stuck ? 0 : -1} disabled={out || atCap} onClick={(e) => add(e)} className="btn btn-primary shrink-0 disabled:bg-neutral-300 disabled:text-neutral-600 disabled:opacity-100">{out ? tr("outOfStock", lang) : atCap ? (ar ? "أقصى كمية في السلة" : "Max in cart") : tr("addToCart", lang)}</button>
           </div>
         </div>,
         document.body

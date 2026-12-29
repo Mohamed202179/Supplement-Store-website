@@ -10,6 +10,7 @@ import AdminShell from "@/components/AdminShell";
 import { adminRpc, adminUploadImage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { Banner, ErrorLine } from "@/components/AdminUI";
 import { ImageList, MAX_IMAGES, type Img } from "@/components/AdminImageList";
+import VariantImg from "@/components/VariantImg";
 import type { Lang } from "@/lib/types";
 import { BUNDLE_ORDER_KEY, parseBundleOrder, sortBundlesByOrder } from "@/lib/bundles";
 import { corruptJsonArray, CORRUPT_MSG } from "@/lib/corruptJson";
@@ -342,7 +343,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                   <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border bg-neutral-50">
                     {img ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={img} alt="" className="h-full w-full object-contain" />
+                      <VariantImg src={img} alt="" sizes="44px" className="h-full w-full object-contain" />
                     ) : (
                       <span className="flex h-full w-full items-center justify-center text-sm font-black text-neutral-300">{i.name.slice(0, 1)}</span>
                     )}
@@ -428,7 +429,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border bg-neutral-50">
                   {img ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={img} alt="" className="h-full w-full object-cover" />
+                    <VariantImg src={img} alt="" sizes="48px" className="h-full w-full object-cover" />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center text-sm font-black text-neutral-300">{(b.name_ar || b.name_en).slice(0, 1)}</span>
                   )}

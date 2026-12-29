@@ -75,9 +75,9 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
         const ae = document.activeElement as HTMLElement | null;
         if (s && ae?.getAttribute("aria-expanded") !== "true") { setS(false); searchBtnRef.current?.focus({ preventScroll: true }); }
       }
-      // القائمة مفتوحة وسكرول الصفحة مقفول: Tab يفضل جوه الهيدر
-      // (زرار القفل + روابط القائمة) بدل ما يهرب للصفحة اللي وراها.
-      if (menu) trapTab(headerRef)(e);
+      // القائمة مودال فعلي: Tab محبوس جوه القائمة نفسها (فيها زرار قفل)،
+      // مش الهيدر كله — اللوجو والبحث والحساب برّه الحوار.
+      if (menu) trapTab(menuRef)(e);
     };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
@@ -86,7 +86,26 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
     if (!menu) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
+    // الخلفية inert أثناء فتح القائمة: الصفحة والدوك وشريط الإعلان برّه
+    // شجرة الإتاحة ومش قابلين للضغط، زي درج السلة والفلاتر بالظبط.
+    const bg = Array.from(document.querySelectorAll<HTMLElement>(
+      "main, footer, .dd-dock, .wa-pulse, .dd-announce, .dd-header-in",
+    ));
+    for (const el of bg) el.inert = true;
+    // تدوير/تكبير لعرض الديسكتوب والقائمة مفتوحة: بتقفل ويرجع التركيز
+    // لأول رابط تنقل ظاهر، بدل قائمة عالقة وسكرول مقفول وتركيز على body.
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onMq = () => {
+      if (!mq.matches) return;
+      setMenu(false);
+      headerRef.current?.querySelector<HTMLElement>(".dd-nav a[href]")?.focus({ preventScroll: true });
+    };
+    mq.addEventListener("change", onMq);
+    return () => {
+      document.body.style.overflow = prev;
+      for (const el of bg) el.inert = false;
+      mq.removeEventListener("change", onMq);
+    };
   }, [menu]);
 
   const other: Lang = lang === "ar" ? "en" : "ar";
@@ -105,7 +124,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
           ))}
         </div>
       </div>
-      <header ref={headerRef} className={scrolled ? "dd-header is-scrolled" : "dd-header"}>
+      <header ref={headerRef} className={`dd-header${scrolled ? " is-scrolled" : ""}${menu ? " is-menu-open" : ""}`}>
         <div className="dd-header-in">
           <button
             ref={menuBtnRef}
@@ -117,7 +136,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
           >
             {menu ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <Link href={`/${lang}`} className="dd-logo">
+          <Link href={`/${lang}`} className="dd-logo" aria-label={t(brand.name, lang)}>
             {brand.header
               ? <img src={brand.header.mark} alt="" width={40} height={26} decoding="async" className="dd-logo-mark" />
               : brand.logo
@@ -159,6 +178,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
           <nav ref={menuRef} className="dd-menu" id="dd-menu" role="dialog" aria-modal="true" aria-label={lang === "ar" ? "قائمة الموقع" : "Site menu"}>
             {/* تبديل اللغة: أيقونة في أول القائمة، بنفس مقاس وشكل أيقونات الهيدر */}
             <div className="dd-menu-top">
+              <button type="button" className="dd-menu-close" aria-label={lang === "ar" ? "إغلاق القائمة" : "Close menu"} onClick={() => closeMenu(true)}><X size={19} /></button>
               {/* تبديل اللغة: بيل هادي — كرة أرضية + اسم اللغة اللي هتروح لها */}
               <Link
                 href={switchHref}

@@ -9,6 +9,7 @@ import AdminShell from "@/components/AdminShell";
 import { adminRpc, adminUploadImage, isMissingFn, type AdminSession } from "@/lib/admin";
 import { Banner, ErrorLine, RowTools, SavedLine } from "@/components/AdminUI";
 import { ImageList, MAX_IMAGES, type Img } from "@/components/AdminImageList";
+import VariantImg from "@/components/VariantImg";
 import type { Lang } from "@/lib/types";
 
 type Variant = { id: string; label: string; flavor: string; size: string; price: number; stock: number; active: boolean };
@@ -422,7 +423,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
           {open.image_url.trim() !== "" && (
             <div className="rounded-lg bg-neutral-100 p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={open.image_url} alt={open.name} className="h-24 w-24 rounded object-contain" />
+              <VariantImg src={open.image_url} alt={open.name} sizes="96px" className="h-24 w-24 rounded object-contain" />
             </div>
           )}
 
@@ -550,7 +551,7 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
             <li key={p.kind + p.id}>
               <button className="flex w-full items-center gap-3 p-3 text-start hover:bg-neutral-50" onClick={() => { setOpen(p); setSaved(false); setError(""); setDisc({}); setDmode({}); setPriceText({}); }}>
                 <span className="h-10 w-10 shrink-0 rounded bg-neutral-100">
-                  {p.image_url ? (/* eslint-disable-next-line @next/next/no-img-element */ <img src={p.image_url} alt="" className="h-10 w-10 rounded object-contain" />) : null}
+                  {p.image_url ? <VariantImg src={p.image_url} alt="" sizes="40px" className="h-10 w-10 rounded object-contain" /> : null}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold">{p.name}</span>

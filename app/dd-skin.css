@@ -99,7 +99,22 @@
 
 .dd-search-panel { padding: 10px 4px 2px; }
 
-/* قائمة الموقع المنسدلة (موبايل) */
+/* قائمة الموقع المنسدلة (موبايل) — مودال فعلي: خلفية بتغطي الشاشة
+   (والدوك تحتها لأن الهيدر بيترفع فوقه وقت الفتح)، والضغط برّه بيقفل. */
+.dd-header.is-menu-open { z-index: 60; }
+.dd-menu-backdrop {
+  position: fixed; inset: 0; z-index: 48;
+  background: rgba(9, 8, 32, .45); border: 0; padding: 0; cursor: pointer;
+  animation: ddmenu-fade .2s ease both;
+}
+@keyframes ddmenu-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dd-menu-backdrop { animation: none; } }
+.dd-menu-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin-inline-start: auto; flex: none;
+  border: 1px solid rgba(9, 8, 32, .12); border-radius: 999px;
+  background: #fff; color: var(--brand-darker); cursor: pointer;
+}
 .dd-menu {
   position: absolute; inset-inline: 10px; top: calc(100% - 2px); z-index: 50;
   display: grid; gap: 2px; padding: 10px;
@@ -1131,4 +1146,11 @@ a.dd-pc-btn { text-decoration: none; }
     font-size: 13px; line-height: 1.4;
   }
   .dd-deal-sub { display: none; }
+}
+
+/* شاشات 320–340 (أو زوم كبير على موبايل صغير): اسم اللوجو المكتوب كان
+   بيعدي تحت أيقونة البحث. العلامة بس بتفضل، والاسم في aria-label الرابط. */
+@media (max-width: 359px) {
+  .dd-logo-name { display: none; }
+  .dd-logo { gap: 0; }
 }
