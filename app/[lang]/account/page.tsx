@@ -82,9 +82,12 @@ export default function AccountPage() {
       const q = new URLSearchParams(window.location.search);
       // جاي من نافذة عرض الترحيب: بنفتح تبويب «حساب جديد» وبنملا الإيميل اللي كتبه
       // هو بس، والباقي بيفضل فاضي عشان يكمّل بياناته بنفسه.
-      const qEmail = (q.get("email") || "").trim();
+      let qEmail = (q.get("email") || "").trim();
+      if (!qEmail) { try { qEmail = (sessionStorage.getItem("dd-signup-email") || "").trim(); sessionStorage.removeItem("dd-signup-email"); } catch { /* ignore */ } }
       if (q.get("signup") || qEmail) setTab("signup");
       if (qEmail) setEmail(qEmail);
+      // إيميل في الرابط (روابط قديمة) بيتمسح من العنوان بعد القراءة.
+      if (q.has("email")) { q.delete("email"); window.history.replaceState(null, "", `${window.location.pathname}${q.toString() ? `?${q.toString()}` : ""}`); }
       const s = await validSession();
       setSignedIn(Boolean(s));
       setReady(true);

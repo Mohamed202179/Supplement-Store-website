@@ -1116,3 +1116,12 @@ a.dd-pc-btn { text-decoration: none; }
   }
   .dd-deal-sub { display: none; }
 }
+
+/* continue20: خلفية قائمة الموبايل — القائمة معلنة modal فالضغط برّاها
+   يقفلها بدل ما يعدي لمحتوى الصفحة أو الدوك اللي تحتها. */
+.dd-menu-backdrop { position: fixed; inset: 0; z-index: 54; background: rgba(9,8,32,.45); border: 0; padding: 0; cursor: pointer; }
+.dd-menu { z-index: 56; }
+/* شارة نفد/أقصى كمية فوق رابط الكارت: الضغط يعدي للكارت بدل منطقة ميتة */
+.dd-pc-btn.is-out { pointer-events: none; }
+/* سطر النكهة/الحجم على الكارت يلتف بدل ما يتقص على الموبايل */
+.dd-pc-seg { white-space: normal; }

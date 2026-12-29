@@ -30,7 +30,7 @@ import { SettingsProvider } from "@/components/SettingsProvider";
 import AdminBar from "@/components/AdminBar";
 import { tr } from "@/lib/i18n";
 import { fillShippingNumbers, fixFreeShippingWording } from "@/lib/shipping";
-import type { Lang } from "@/lib/types";
+import type { Lang, Product } from "@/lib/types";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap" });
 const poppins = Poppins({ subsets: ["latin"], weight: ["800"], variable: "--font-poppins", display: "swap", preload: false });
@@ -51,10 +51,13 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
   // (وصف/فوائد/مكونات/استخدام/تحذيرات) والجاليري المكرر ما بيتبعتوش في
   // كل صفحة — صفحة المنتج بتجيب المحتوى الكامل من السيرفر زي ما هي.
   // الأسعار والمخزون والأنواع والصور الأساسية زي ما هي بالحرف.
+  // تقليم إضافي (continue20): الحقول الفاضية/الصفرية والاسم المكرر
+  // حرفيًا بين اللغتين ما بيتبعتوش؛ CatalogProvider بيعيد الافتراضيات.
   const items = fullItems.map((p) => ({
     ...p,
-    description: { ar: "", en: "" },
-    benefits: [],
+    name: p.name.ar === p.name.en ? { ar: "", en: p.name.en } : p.name,
+    description: undefined,
+    benefits: undefined,
     ingredients: undefined,
     usage: undefined,
     warnings: undefined,
@@ -65,12 +68,16 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
     // الوحيد ProductFacts وبيستلم المنتج كامل من صفحة المنتج السيرفر)،
     // وvariantImages المتصفح بيحتاج أول صورة لكل نوع بس (variantCards/
     // variantPick) — الباقي كان بيتنقل في payload كل صفحة على الفاضي.
-    facts: { servings: "", serving: "" },
+    facts: undefined,
     variants: p.variants.map((v) => ({ ...v, facts: undefined })),
     variantImages: p.variantImages
       ? Object.fromEntries(Object.entries(p.variantImages).map(([k, arr]) => [k, arr.slice(0, 1)]))
       : undefined,
-  }));
+    rating: p.rating || undefined,
+    reviews: p.reviews || undefined,
+    sold: p.sold || undefined,
+    goals: p.goals.length ? p.goals : undefined,
+  })) as unknown as Product[];
   // الشريط المتحرك: النص اللي المالك كتبه، وأرقامه ({free} / {flat}) بتتحسب من الإعدادات
   // وقت العرض، فمش ممكن النص يفضل على رقم قديم. لو مفيش نص مكتوب، الافتراضي من lib/i18n.
   // شريط الإعلان لكل لغة لوحدها: لغة مكتوبة ولغة فاضية ما تسيبش الشريط
@@ -104,9 +111,13 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
     : (SITE_FONTS.find((f) => f.id === site.fontFamily)?.cssVar ?? "--font-cairo");
   const cssVars = brandCssVars() + (colorVars ? `:root{${colorVars}}` : "") + `:root{--font-app:var(${fontVar});}`;
   // لينك الباكدجات في الهيدر بيظهر لما يكون فيه باكدجات منشورة بس (مفيش صف في web_links).
+  // الباكدجات تاني رابط مش آخر واحد: الهيدر بيعرض أول ٧، فكونها آخر
+  // القائمة كان بيخليها أول رابط يختفي بصمت على الديسكتوب (continue20).
+  const headerLinks = resolveLinks(links.header, lang, cats, site.texts);
   const headerNav = [
-    ...resolveLinks(links.header, lang, cats, site.texts),
+    ...headerLinks.slice(0, 1),
     ...(await hasBundles() ? [{ key: "bundles", href: `/${lang}/bundles`, label: lang === "ar" ? "الباكدجات" : "Bundles" }] : []),
+    ...headerLinks.slice(1),
   ];
   // أصل تخزين الصور: اتصال مبكر عشان أول صورة (الهيرو) ما تستناش DNS+TLS.
   const storageOrigin = (() => { try { return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : ""; } catch { return ""; } })();
@@ -114,7 +125,7 @@ export default async function SiteLayout({ lang, draft, preview = false, childre
   const footerPages = resolveLinks(links.footer.filter((l) => l.grp === "pages"), lang, cats, site.texts);
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} data-brand={brand.slug} className={fontVars}>
-      <head>{storageOrigin ? <link rel="preconnect" href={storageOrigin} crossOrigin="anonymous" /> : null}<link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" /><script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
+      <head>{storageOrigin ? <link rel="preconnect" href={storageOrigin} crossOrigin="anonymous" /> : null}<script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} /><style dangerouslySetInnerHTML={{ __html: cssVars }} /></head>
       <body className="font-sans">
         <a href="#main" className="skip-link">{lang === "ar" ? "تخطي للمحتوى" : "Skip to content"}</a>
         <CatalogProvider products={items} categories={cats}>

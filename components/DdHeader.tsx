@@ -146,7 +146,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
               {s ? <X size={19} /> : <Search size={19} />}
             </button>
             <Link href={`/${lang}/account`} className="dd-icon" aria-label={accountLabel} title={accountLabel}><User size={19} /></Link>
-            <button className="dd-icon dd-cart" data-cart-icon aria-label={cart.count > 0 ? (lang === "ar" ? `فتح السلة، عدد المنتجات ${num(cart.count, lang)}` : `Open cart, ${cart.count} items`) : tr("cart", lang)} onClick={() => cart.setOpen(true)}>
+            <button className="dd-icon dd-cart" data-cart-icon aria-label={cart.count > 0 ? (lang === "ar" ? `فتح السلة، عدد المنتجات ${num(cart.count, lang)}` : `Open cart, ${cart.count} items`) : tr("cart", lang)} onClick={() => { const p = window.location.pathname; if (/^\/(ar|en)\/checkout\/?$/.test(p)) window.location.assign(`/${lang}/cart`); else if (/^\/(ar|en)\/cart\/?$/.test(p)) window.scrollTo({ top: 0, behavior: "smooth" }); else cart.setOpen(true); }}>
               <ShoppingBag size={20} />
               {cart.count > 0 && <span className="dd-cart-badge" aria-hidden="true">{num(cart.count, lang)}</span>}
             </button>
@@ -154,6 +154,8 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
         </div>
         {s && <div className="dd-search-panel" id="dd-search"><SearchBox lang={lang} autoFocus /></div>}
         {menu && (
+          <>
+          <button type="button" aria-hidden="true" tabIndex={-1} className="dd-menu-backdrop" onClick={() => { setMenu(false); menuBtnRef.current?.focus({ preventScroll: true }); }} />
           <nav ref={menuRef} className="dd-menu" id="dd-menu" role="dialog" aria-modal="true" aria-label={lang === "ar" ? "قائمة الموقع" : "Site menu"}>
             {/* تبديل اللغة: أيقونة في أول القائمة، بنفس مقاس وشكل أيقونات الهيدر */}
             <div className="dd-menu-top">
@@ -175,6 +177,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
               {tr("cart", lang)}{cart.count > 0 ? ` (${num(cart.count, lang)})` : ""}
             </button>
           </nav>
+          </>
         )}
       </header>
     </>

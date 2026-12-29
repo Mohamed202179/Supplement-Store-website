@@ -91,7 +91,7 @@ export default function DdDock({ lang, whatsapp }: { lang: Lang; whatsapp: strin
         </span>
       </a>
       )}
-      <button type="button" className="dd-dock-item" aria-label={cartLabel} title={cartLabel} onClick={() => cart.setOpen(true)}>
+      <button type="button" className="dd-dock-item" aria-label={cartLabel} title={cartLabel} onClick={() => { if (/^\/(ar|en)\/checkout\/?$/.test(path)) window.location.assign(`/${lang}/cart`); else if (/^\/(ar|en)\/cart\/?$/.test(path)) window.scrollTo({ top: 0, behavior: "smooth" }); else cart.setOpen(true); }}>
         <span className="dd-dock-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 4h2.1l2.3 11.1a1.9 1.9 0 0 0 1.9 1.5h8a1.9 1.9 0 0 0 1.9-1.5L20.7 7.5H6.2" />

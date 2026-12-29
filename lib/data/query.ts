@@ -10,6 +10,13 @@ export const norm = (s: string) => s.toLowerCase().normalize("NFKD")
   .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
   .replace(/ؤ/g, "و").replace(/ئ/g, "ي");
 const inStock = (p: Product) => p.variants.some((v) => v.stock > 0);
+// سعر العرض اللي العميل شايفه على الكارت: أرخص نوع متوفر، ولو كله نافد
+// أرخص نوع عمومًا. فلتر/فرز السعر واقتراح البحث كانوا بيستخدموا p.price
+// (أرخص نوع حتى لو نافد) فالعميل يحدد حد أقصى ويلاقي كارت أغلى (continue20).
+export const displayPrice = (p: Product) => {
+  const avail = p.variants.filter((v) => v.stock > 0);
+  return avail.length ? Math.min(...avail.map((v) => v.price)) : p.price;
+};
 // قرار محمد 2026-12-29: أي منتج نافد يبقى آخر حاجة في أي قائمة أو فلتر،
 // والمخزون العادي يبدأ الأول — مهما كان الفرز المختار (سعر/اسم/أحدث/أكثر
 // مبيعًا/صلة بحث). الفرز المختار بيشتغل جوه كل مجموعة زي ما هو. كارت النوع
@@ -50,6 +57,13 @@ const AR_ALIASES: Record<string, string> = {
   اوميجا: "omega",
   زنك: "zinc",
   مالتيفيتامين: "multivitamin",
+  كولاجين: "collagen",
+  اشواجاندا: "ashwagandha",
+  مغنيسيوم: "magnesium",
+  تخسيس: "fat burner lipo",
+  ارجنين: "arginine",
+  سيترولين: "citrulline",
+  "بي سي ايه": "bcaa",
 };
 // صلة البحث (فحص 2026-12-27: «Muscle Add Whey» رجّع ١٩ واي عام من غير
 // منتج Muscle Add في القائمة): الكلمة بتتوزن بمكانها — العلامة والاسم
@@ -185,20 +199,20 @@ export function listFrom(products: Product[], categories: Category[], q: ListQue
     }
     const all = base.length;
     const brands = Array.from(new Set(base.map((p) => p.brand).filter(Boolean))).sort();
-    const maxPrice = Math.max(0, ...base.map((p) => p.price));
+    const maxPrice = Math.max(0, ...base.map(displayPrice));
     let items = base.filter((p) => {
       if (q.inStock && !q.outOfStock && !inStock(p)) return false;
       if (q.outOfStock && !q.inStock && inStock(p)) return false;
-      if (q.min != null && p.price < q.min) return false;
-      if (q.max != null && p.price > q.max) return false;
+      if (q.min != null && displayPrice(p) < q.min) return false;
+      if (q.max != null && displayPrice(p) > q.max) return false;
       if (q.brands?.length && !q.brands.includes(p.brand)) return false;
       if (q.goals?.length && !q.goals.some((g) => p.goals.includes(g))) return false;
       return true;
     });
     const s = q.sort || (q.q ? "relevance" : "featured");
     const sorters: Record<string, (a: Product, b: Product) => number> = {
-      "price-ascending": (a, b) => a.price - b.price,
-      "price-descending": (a, b) => b.price - a.price,
+      "price-ascending": (a, b) => displayPrice(a) - displayPrice(b),
+      "price-descending": (a, b) => displayPrice(b) - displayPrice(a),
       "title-ascending": (a, b) => a.name.en.localeCompare(b.name.en),
       "created-descending": (a, b) => b.createdAt.localeCompare(a.createdAt),
       "best-selling": (a, b) => (b.sold30 ?? 0) - (a.sold30 ?? 0),

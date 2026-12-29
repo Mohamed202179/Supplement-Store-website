@@ -15,7 +15,9 @@ export async function generateMetadata({ params }: { params: { lang: string } })
   const site = await getSiteContent();
   const title = lang === "ar" ? "آراء العملاء" : "Customer reviews";
   const desc = lang === "ar" ? `آراء حقيقية من عملاء ${t(site.storeName, lang)} اللي اشتروا من المتجر.` : `Real reviews from ${t(site.storeName, lang)} customers who bought from the store.`;
-  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, "reviews", undefined, "website", t(site.storeName, lang));
+  const meta = shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, "reviews", undefined, "website", t(site.storeName, lang));
+  // آراء فاضية: برّه الفهرسة لحد ما تتملي (نفس قاعدة الـsitemap).
+  return site.reviews.length ? meta : { ...meta, robots: { index: false, follow: true } };
 }
 
 export default async function ReviewsPage({ params }: { params: { lang: string } }) {

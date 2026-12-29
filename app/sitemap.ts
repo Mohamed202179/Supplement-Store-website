@@ -25,6 +25,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const all = [
     ...entry("", 1, "daily"),
     ...entry("/collections/all", 0.9, "daily"),
+    // صفحات ماركة عندها ٣ منتجات فأكثر: مربوطة من شريط اللوجوهات
+    // وليها عنوان/canonical ذاتي من continue20.
+    ...Array.from(new Set(items.map((p) => p.brand).filter(Boolean)))
+      .filter((b) => items.filter((p) => p.brand === b).length >= 3)
+      .flatMap((b) => entry(`/collections/all?brand=${encodeURIComponent(b)}`, 0.6, "weekly")),
     ...filledCats.flatMap((c) => entry(`/collections/${c.slug}`, 0.8, "daily")),
     ...items.flatMap((p) => entry(`/products/${p.slug}`, 0.8, "daily")),
     ...(bundles.length ? entry("/bundles", 0.7, "daily") : []),

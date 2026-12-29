@@ -34,6 +34,7 @@ export default function CartClient() {
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
   const [checking, setChecking] = useState(false);
+  const checkingRef = useRef(false);
   const couponRef = useRef<typeof coupon>(null);
   couponRef.current = coupon;
   const subtotalRef = useRef(c.subtotal);
@@ -120,6 +121,8 @@ export default function CartClient() {
     recheckCode.current = "";
     setCouponMsg("");
     if (!code) { couponSeq.current++; setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
+    if (checkingRef.current) return; // Enter مرتين بسرعة: فحص واحد بس (continue20)
+    checkingRef.current = true;
     setChecking(true);
     const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
@@ -138,7 +141,7 @@ export default function CartClient() {
       setCoupon(null);
       if (!couponUnavailable(e)) try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
-    } finally { setChecking(false); }
+    } finally { checkingRef.current = false; setChecking(false); }
   }
   const left = settings.shipping ? leftForFreeShipping(c.subtotal, settings.shipping) : null;
   const pct = settings.shipping ? freeShippingProgress(c.subtotal, settings.shipping) : 0;

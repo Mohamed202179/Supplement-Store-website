@@ -31,7 +31,11 @@ export async function generateMetadata({ params }: { params: { lang: string; slu
   const [p, site] = await Promise.all([store.getProduct(params.slug), getSiteContent()]);
   if (!p) return { title: `${lang === "ar" ? "المنتج مش موجود" : "Product not found"} | ${t(site.storeName, lang)}`, robots: { index: false, follow: false } };
   const name = t(p.name, lang);
-  const desc = clip(arDigitsText(arContentUnits(t(p.description, lang), lang), lang) || `${name}${p.brand ? ` — ${p.brand}` : ""} | ${t(site.storeName, lang)}`);
+  // محتوى ناقص: وصف مركّب من بيانات ظاهرة أصلًا (ماركة/حجم/حصص) بدل
+  // صيغة فاضية، من غير أي ادعاء جديد (continue20).
+  const factBits = [p.brand, p.facts?.servings ? (lang === "ar" ? `${p.facts.servings} حصة` : `${p.facts.servings} servings`) : "", p.variants[0]?.size].filter(Boolean).join(lang === "ar" ? "، " : ", ");
+  const fallback = lang === "ar" ? `${name}${factBits ? ` — ${factBits}` : ""} من ${t(site.storeName, lang)}، ${t(site.tagline, lang)}` : `${name}${factBits ? ` — ${factBits}` : ""} at ${t(site.storeName, lang)}, ${t(site.tagline, lang)}`;
+  const desc = clip(arDigitsText(arContentUnits(t(p.description, lang), lang), lang) || fallback);
   return shareMeta(lang, `${name} | ${t(site.storeName, lang)}`, desc, `products/${p.slug}`, p.image || p.images?.[0], "product", t(site.storeName, lang));
 }
 

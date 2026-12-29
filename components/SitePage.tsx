@@ -85,12 +85,18 @@ export default async function SitePage({
   const [page, site] = await Promise.all([getSitePage(slug, readPreviewDraft()), getSiteContent(readPreviewDraft())]);
   const title = page?.title[lang]?.trim() || PAGE_LABEL[slug][lang];
   // نفس فكرة الشريط المتحرك: {free} و{flat} بيتحولوا لأرقام إعدادات المتجر قبل الرسم.
-  const blocks = parseBody(arDigitsText(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(fillShippingNumbers(page?.body[lang] ?? "", site, lang), lang), lang), lang), lang));
+  // ترجمة ناقصة بلغة والمحتوى موجود بالتانية: نعرض المتاح مع تنبيه
+  // بدل «الصفحة دي لسه فاضية» والمعلومة موجودة أصلًا (continue20).
+  const other: Lang = lang === "ar" ? "en" : "ar";
+  const rawBody = page?.body[lang]?.trim() ? page.body[lang] : (page?.body[other] ?? "");
+  const fellBack = !page?.body[lang]?.trim() && !!page?.body[other]?.trim();
+  const blocks = parseBody(arDigitsText(fixFreeShippingWording(fixExpiryClaimWording(fixPaymentWording(fillShippingNumbers(rawBody, site, lang), lang), lang), lang), lang));
   return (
     <>
       <PageHero title={title} sub={t(site.tagline, lang)} />
       <div className="container-x pb-12 pt-6">
         <div className="max-w-3xl space-y-4 leading-8 text-neutral-700">
+          {fellBack && blocks.length > 0 ? <p className="text-sm text-neutral-500">{lang === "ar" ? "المحتوى ده متاح بالإنجليزية حاليًا." : "This content is currently available in Arabic."}</p> : null}
           {blocks.length === 0
             ? <p className="text-neutral-500">{lang === "ar" ? "الصفحة دي لسه فاضية." : "This page is empty."}</p>
             : accordion ? <Accordion blocks={blocks} /> : <Blocks blocks={blocks} />}

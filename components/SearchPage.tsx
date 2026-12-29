@@ -28,7 +28,7 @@ export default function SearchPage({ lang }: { lang: Lang }) {
   }).total;
   return (
     <div className="container-x py-8">
-      <h1 className="mb-6 text-3xl font-black">{q.trim() ? `${num(n, lang)} ${tr("results", lang)} "${q.length > 40 ? `${q.slice(0, 40)}…` : q}"` : (lang === "ar" ? "كل المنتجات" : "All products")}</h1>
+      <h1 className="mb-6 text-3xl font-black">{q.trim() ? `${num(n, lang)} ${lang === "ar" ? (n === 1 ? "نتيجة بحث عن" : n === 2 ? "نتيجتا بحث عن" : n <= 10 ? "نتائج بحث عن" : "نتيجة بحث عن") : n === 1 ? "result found for" : "results found for"} "${q.length > 40 ? `${q.slice(0, 40)}…` : q}"` : (lang === "ar" ? "كل المنتجات" : "All products")}</h1>
       <Listing lang={lang} />
     </div>
   );

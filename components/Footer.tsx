@@ -55,7 +55,7 @@ export default function Footer({
           {brand.email?.trim() && <li className="flex min-h-11 items-center gap-2"><Mail size={14} /><a href={`mailto:${brand.email.trim()}`} className="hover:underline">{brand.email}</a></li>}
           {t(brand.hours, lang).trim() && <li>{arDigits(t(brand.hours, lang), lang)}</li>}
         </ul>
-        <h2 className="mb-2 mt-5 font-extrabold">{tr("region", lang)}</h2>
+        <h2 className="mb-2 mt-5 font-extrabold">{tr("language", lang)}</h2>
         <LangSwitch lang={lang} /></div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">{`© ${arDigits(String(new Date().getFullYear()), lang)} ${t(brand.name, lang)}. ${t(note ?? { ar: "", en: "" }, lang) || tr("rights", lang)}.`}</div>

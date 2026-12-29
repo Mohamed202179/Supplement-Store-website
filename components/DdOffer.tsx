@@ -10,6 +10,7 @@ import { num } from "@/lib/format";
 import { createPortal } from "react-dom";
 import VariantImg from "./VariantImg";
 import { trapTab } from "./useFocusTrap";
+import { loadCustomer } from "@/lib/customer";
 
 const SEEN = "dd-offer-seen";
 
@@ -29,6 +30,8 @@ export default function DdOffer({ lang, percent, image }: { lang: "ar" | "en"; p
     let seen = false;
     try { seen = !!localStorage.getItem(SEEN); } catch { seen = true; }
     if (seen) return;
+    // عميل مسجل أصلًا ما تطلعلوش «سجّل دلوقتي» (continue20).
+    try { if (loadCustomer()) { localStorage.setItem(SEEN, "1"); return; } } catch { /* ignore */ }
     // ما تفتحش فوق تفاعل جارٍ (درج/قائمة/بحث/كتابة في خانة): بتتأجل
     // وتتعاد المحاولة كل ثانية لحد ما الصفحة تفضى. نفس النافذة والمحتوى.
     let t = 0;
@@ -83,7 +86,10 @@ export default function DdOffer({ lang, percent, image }: { lang: "ar" | "en"; p
     const v = email.trim();
     if (!v) return;
     close();
-    window.location.assign(`/${lang}/account?signup=1&email=${encodeURIComponent(v)}`);
+    // الإيميل في sessionStorage مش الـURL: ما يفضلش في شريط العنوان
+    // وسجل المتصفح ولوج السيرفر (continue20).
+    try { sessionStorage.setItem("dd-signup-email", v); } catch { /* ignore */ }
+    window.location.assign(`/${lang}/account?signup=1`);
   }
 
   if (!open) return null;

@@ -18,10 +18,11 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
-  const site = await getSiteContent();
+  const [site, bundles] = await Promise.all([getSiteContent(), loadBundles(3600)]);
   const title = lang === "ar" ? "الباكدجات" : "Bundles";
   const desc = lang === "ar" ? "باكدجات مكملات جاهزة لهدفك: منتجات مع بعض بسعر واحد، وبتوصل زي أي طلب." : "Ready-made supplement bundles for your goal: products together at one price, delivered like any order.";
-  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, "bundles", undefined, "website", t(site.storeName, lang));
+  const meta = shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, "bundles", undefined, "website", t(site.storeName, lang));
+  return bundles.length ? meta : { ...meta, robots: { index: false, follow: true } };
 }
 
 export default async function BundlesPage({ params }: { params: { lang: string } }) {

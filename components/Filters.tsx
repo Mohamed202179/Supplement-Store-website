@@ -91,6 +91,17 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   // بحث صفر نتائج من الأصل (all=0): الفلاتر منحلّة (سعر ٠–٠ وماركة فاضية)
   // فبتتخفى هي والترتيب؛ صفر بعد فلترة (all>0) اللوحة تفضل قابلة للتعديل.
   const degenerate = all === 0;
+  // بحث صفر نتائج: لوحة الفلاتر degenerate فزر الفلتر في الدوك كان
+  // ظاهر وميت — بيختفي لحد ما ترجع نتائج (continue20).
+  useEffect(() => {
+    if (degenerate) {
+      delete document.documentElement.dataset.ddFilter;
+      window.dispatchEvent(new Event("dd:filter-unavailable"));
+    } else {
+      document.documentElement.dataset.ddFilter = "1";
+      window.dispatchEvent(new Event("dd:filter-available"));
+    }
+  }, [degenerate]);
   const panel = (
     <div className="space-y-6 text-sm">
       <div>

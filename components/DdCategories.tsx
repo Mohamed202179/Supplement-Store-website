@@ -111,7 +111,7 @@ function OrbitImage({ src, swapDelay, fallback }: { src: string; swapDelay: stri
     <VariantImg
       src={current}
       size="card"
-      sizes="240px"
+      sizes="120px"
       eager
       className="dd-orbit-img"
       onFinalError={() => { if (current !== fallback) setCurrent(fallback); }}

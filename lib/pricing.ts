@@ -123,7 +123,7 @@ export function bundleSaving(b: SiteBundle): number {
 export function bundleAvailable(b: SiteBundle): number {
   if (b.max_bundles === null || b.max_bundles === undefined) return Number.POSITIVE_INFINITY;
   const n = Number(b.max_bundles);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  return Number.isFinite(n) && n > 0 ? Math.min(10, Math.floor(n)) : 0; // سقف العرض: العدد الدقيق ما يخرجش للعميل (continue20)
 }
 
 // ttl بالثواني: 0 = من غير كاش (صفحات الباكدج، عشان السعر والمخزون قبل الشراء).

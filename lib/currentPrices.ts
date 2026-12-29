@@ -130,13 +130,13 @@ export async function currentVariantStock(ids: string[]): Promise<Record<string,
     const out: Record<string, number> = {};
     for (const x of rows) {
       const v = Number(x.stock);
-      if (Number.isFinite(v)) out[x.variant_id] = Math.max(0, Math.floor(v));
+      if (Number.isFinite(v)) out[x.variant_id] = Math.min(20, Math.max(0, Math.floor(v))); // سقف سلة العميل، المخزون الدقيق ما يخرجش (continue20)
     }
     return out;
   }
   const list = await store.listProducts({});
   const all: Record<string, number> = {};
-  for (const p of list.items) for (const v of p.variants) all[v.id] = Math.max(0, Math.floor(v.stock));
+  for (const p of list.items) for (const v of p.variants) all[v.id] = Math.min(20, Math.max(0, Math.floor(v.stock)));
   const out: Record<string, number> = {};
   for (const id of uniq) if (all[id] != null) out[id] = all[id];
   return out;

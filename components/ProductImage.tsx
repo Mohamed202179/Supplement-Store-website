@@ -83,7 +83,7 @@ export default function ProductImage({ p, className = "", size, priority = false
       {/* الهيكل بيفضل ظاهر لحد ما الصورة تتحمّل فعلًا — كان بيختفي بعد
           نص ثانية بتوقيت ثابت فالصورة البطيئة تسيب مربع أبيض فاضي. */}
       {!loaded && !failed && <span className="img-skel" aria-hidden />}
-      {src && !failed ? <img ref={imgRef} src={src} alt={alt} {...(srcSet ? { srcSet, sizes: sizesProp ?? (size === "hero" ? "(min-width: 1024px) 600px, 100vw" : "(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw") } : {})}
+      {src && !failed ? <img ref={imgRef} src={src} alt={alt} {...(src.includes(".supabase.co/storage/") ? { crossOrigin: "anonymous" as const } : {})} {...(srcSet ? { srcSet, sizes: sizesProp ?? (size === "hero" ? "(min-width: 1024px) 600px, 100vw" : "(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw") } : {})}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         {...(priority ? ({ fetchpriority: "high" } as Record<string, string>) : {})}

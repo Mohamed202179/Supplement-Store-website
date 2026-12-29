@@ -7,6 +7,7 @@ import { useCatalog } from "./CatalogProvider";
 import ProductImage from "./ProductImage";
 import { money, num, t } from "@/lib/format";
 import { useTr } from "./TextProvider";
+import { displayPrice } from "@/lib/data/query";
 import type { Category, Lang, Product } from "@/lib/types";
 
 type Res = { products: Product[]; categories: Category[]; terms: string[] };
@@ -75,7 +76,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
                 {res.products.map((p, pi) => (
                   <li key={p.id} id={`${panelId}-p${pi}`} role="option" aria-selected={active === pi}><Link onClick={() => setOpen(false)} onMouseEnter={() => setActive(pi)} href={`/${lang}/products/${p.slug}/`} className={`flex min-h-11 items-center gap-3 rounded-lg p-1.5 hover:bg-neutral-50 ${active === pi ? "bg-neutral-100" : ""}`}>
                     <ProductImage p={p} size="card" sizes="48px" className="h-12 w-12 shrink-0 rounded [&>span:not(.img-skel)]:hidden" />
-                    <span className="flex-1 text-sm font-semibold">{t(p.name, lang)}</span><span className="text-sm font-bold">{money(p.price, lang)}</span>
+                    <span className="flex-1 text-sm font-semibold">{t(p.name, lang)}</span><span className="text-sm font-bold">{money(displayPrice(p), lang)}</span>
                   </Link></li>
                 ))}
                 {res.products.length === 0 && <li className="text-sm text-neutral-500">{tr("noResults", lang)}</li>}

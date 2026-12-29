@@ -42,6 +42,21 @@ export default function CheckoutClient() {
   // الحقول ما تتعلّمش غلط قبل ما العميل يحاول يكمل أصلًا.
   const [tried, setTried] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", governorate: "", city: "", address: "", notes: "" });
+  // مسودة النموذج في sessionStorage (تبويب فقط): reload أو تبديل لغة من
+  // الفوتر ما يضيّعش الاسم/الموبايل/العنوان اللي العميل كتبه (continue20).
+  // مرجع التحويل برّه المسودة احتياطًا، والمسودة بتتمسح عند نجاح الطلب.
+  const draftLoaded = useRef(false);
+  useEffect(() => {
+    try {
+      const d = JSON.parse(sessionStorage.getItem("dd-checkout-draft") || "null");
+      if (d && typeof d === "object") setForm((f) => ({ ...f, ...Object.fromEntries(Object.entries(d).filter(([k, v]) => k in f && typeof v === "string")) }));
+    } catch { /* ignore */ }
+    draftLoaded.current = true;
+  }, []);
+  useEffect(() => {
+    if (!draftLoaded.current) return;
+    try { sessionStorage.setItem("dd-checkout-draft", JSON.stringify(form)); } catch { /* ignore */ }
+  }, [form]);
   // صلاحية الحقول الفعلية (نفس قيود النموذج): aria-invalid بعد المحاولة
   // بيتحقق منها مش من الفراغ بس — اسم حرفين أو موبايل ناقص غلط فعليًا.
   const phoneOk = /^(\+?20)?0?1[0125][0-9]{8}$/.test(form.phone);
@@ -69,6 +84,7 @@ export default function CheckoutClient() {
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
   const [checking, setChecking] = useState(false);
+  const checkingRef = useRef(false);
   // نفس الإعدادات اللي صفحة السلة ودرج السلة بيقروا منها (SettingsProvider).
   const settings = useStoreSettings();
   const step2Ref = useRef<HTMLDivElement>(null);
@@ -197,6 +213,8 @@ export default function CheckoutClient() {
     const code = couponInput.trim();
     setCouponMsg("");
     if (!code) { couponSeq.current++; setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
+    if (checkingRef.current) return; // Enter مرتين بسرعة: فحص واحد بس (continue20)
+    checkingRef.current = true;
     setChecking(true);
     const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
@@ -215,7 +233,7 @@ export default function CheckoutClient() {
       setCoupon(null);
       if (!couponUnavailable(e)) try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
-    } finally { setChecking(false); }
+    } finally { checkingRef.current = false; setChecking(false); }
   }
 
   if (editMode) {
@@ -405,6 +423,7 @@ export default function CheckoutClient() {
       setPlacedUnlinked(Boolean(session) && j.linked === false);
       // الطلب اتأكد: مفتاح المحاولة وكوبونها ما يتلقطوش في طلب جديد.
       try { sessionStorage.removeItem("dd-order-key"); } catch { /* ignore */ }
+      try { sessionStorage.removeItem("dd-checkout-draft"); } catch { /* ignore */ }
       try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       c.clearSent(sentLines);
     } catch (e) {

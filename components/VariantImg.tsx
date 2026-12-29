@@ -82,6 +82,7 @@ export default function VariantImg({
     <img
       ref={imgRef}
       src={src}
+      {...(src.includes(".supabase.co/storage/") ? { crossOrigin: "anonymous" as const } : {})}
       {...(srcSet ? { srcSet, sizes: sizes ?? (size === "card" ? "(min-width: 768px) 300px, 50vw" : "100vw") } : {})}
       alt={alt}
       className={[className, loaded ? "is-loaded" : "", failed ? "is-failed" : ""].filter(Boolean).join(" ") || undefined}

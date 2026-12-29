@@ -18,28 +18,45 @@ import type { Lang } from "@/lib/types";
 // لسه مكاشة من مصدرها، فده رندر بس مش قراءة قاعدة جديدة كل زيارة.
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { lang: string; slug: string } }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: { lang: string; slug: string }; searchParams?: Record<string, string | string[] | undefined> }): Promise<Metadata> {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
-  const [cats, site] = await Promise.all([store.getCategories(), getSiteContent()]);
+  const [cats, site, { items }] = await Promise.all([store.getCategories(), getSiteContent(), store.listProducts({})]);
   const tr = makeTr(site.texts);
   const slug = params.slug.toLowerCase();
   const cat = cats.find((c) => c.slug === slug);
   if (slug !== "all" && !cat) {
     return { title: `${lang === "ar" ? "القسم مش موجود" : "Collection not found"} | ${t(site.storeName, lang)}`, robots: { index: false, follow: false } };
   }
-  const title = cat ? t(cat.name, lang) : tr("all", lang);
-  const desc = lang === "ar" ? `تسوّق ${title} من ${t(site.storeName, lang)} — ${t(site.tagline, lang)}` : `Shop ${title} at ${t(site.storeName, lang)} — ${t(site.tagline, lang)}`;
-  return shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, `collections/${slug}`, undefined, "website", t(site.storeName, lang));
+  // صفحة ماركة/هدف واحدة مربوطة من الرئيسية (شريط اللوجوهات/كروت
+  // الأهداف) تستاهل عنوان وcanonical ذاتي بدل نسخة مكررة من «كل
+  // المنتجات» جوجل بيتجاهلها؛ أي تركيبة فلاتر تانية canonical للأساس.
+  const one = (k: string) => { const v = searchParams?.[k]; return typeof v === "string" && v ? v : ""; };
+  const brandQ = one("brand"); const goalQ = one("goal");
+  const filterKeys = Object.keys(searchParams ?? {}).filter((k) => searchParams?.[k]);
+  const single = filterKeys.length === 1 && (brandQ || goalQ);
+  const inCat = cat ? items.filter((p) => p.categoryId === cat.id) : items;
+  const scoped = brandQ ? inCat.filter((p) => p.brand === brandQ) : goalQ ? inCat.filter((p) => p.goals.includes(goalQ)) : inCat;
+  const baseTitle = cat ? t(cat.name, lang) : tr("all", lang);
+  const title = single && brandQ ? brandQ : baseTitle;
+  const topBrands = Array.from(new Set(scoped.map((p) => p.brand).filter(Boolean))).slice(0, 3).join(lang === "ar" ? "، " : ", ");
+  const desc = lang === "ar"
+    ? `تسوّق ${title} من ${t(site.storeName, lang)}: ${scoped.length} منتج${topBrands ? ` من ${topBrands}` : ""} — ${t(site.tagline, lang)}`
+    : `Shop ${title} at ${t(site.storeName, lang)}: ${scoped.length} products${topBrands ? ` from ${topBrands}` : ""} — ${t(site.tagline, lang)}`;
+  const path = single ? `collections/${slug}?${brandQ ? "brand" : "goal"}=${encodeURIComponent(brandQ || goalQ)}` : `collections/${slug}`;
+  const meta = shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, path, undefined, "website", t(site.storeName, lang));
+  // قسم/ماركة بلا منتجات: صفحة «لا نتائج» برّه الفهرسة (الشرائح زي ما هي).
+  return scoped.length === 0 ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
 export default async function Collection({ params }: { params: { lang: string; slug: string } }) {
   if (!isLang(params.lang)) notFound();
   const lang = params.lang;
-  const [cats, site] = await Promise.all([store.getCategories(), getSiteContent()]);
+  const [cats, site, { items }] = await Promise.all([store.getCategories(), getSiteContent(), store.listProducts({})]);
   const tr = makeTr(site.texts);
   const slug = params.slug.toLowerCase();
   const cat = cats.find((c) => c.slug === slug);
   if (slug !== "all" && !cat) notFound();
+  const catItems = (cat ? items.filter((p) => p.categoryId === cat.id) : items).slice(0, 30);
   const title = cat ? t(cat.name, lang) : tr("all", lang);
   return (
     <>
@@ -47,6 +64,10 @@ export default async function Collection({ params }: { params: { lang: string; s
         { name: tr("home", lang), path: lang },
         { name: title, path: `${lang}/collections/${slug}` },
       ])).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org", "@type": "ItemList",
+        itemListElement: catItems.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `/${lang}/products/${p.slug}/`, name: t(p.name, lang) })),
+      }).replace(/</g, "\\u003c") }} />
       <section className="bg-brand-darker py-10 text-white">
         <div className="container-x">
           <p className="mb-2 text-xs text-white/60"><Link href={`/${lang}`}>{tr("home", lang)}</Link> / {title}</p>

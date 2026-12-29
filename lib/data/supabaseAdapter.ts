@@ -194,7 +194,7 @@ async function load(ttl = 60, contentId?: string) {
     const variants: Variant[] = rs.map((r) => ({
       id: r.variant_id, facts: factsOf.get(r.variant_id), flavor: r.flavor ? { ar: r.flavor, en: r.flavor } : null,
       // مقاس العرض على الموقع بس (بنود تنظيف معتمدة) — قيمة الـPOS ما بتتعدلش.
-      size: displaySize(key, textOr(r.size)), price: numOr(priceOf.get(r.variant_id)?.site_price ?? r.price), stock: numOr(r.stock),
+      size: displaySize(key, textOr(r.size)), price: numOr(priceOf.get(r.variant_id)?.site_price ?? r.price), stock: Math.min(20, numOr(r.stock)) /* سقف العرض: المخزون الدقيق ما يتبعتش في payload كل صفحة (continue20) */,
       // عرض النوع نفسه: الشريحة بتبني الكارت من النوع اللي عليه العرض، مش من الأرخص.
       ...(priceOf.get(r.variant_id)?.on_offer
         ? { onOffer: true, compareAt: numOr(priceOf.get(r.variant_id)?.base_price ?? r.price) }

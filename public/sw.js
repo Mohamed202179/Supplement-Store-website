@@ -5,7 +5,7 @@
 // فيها بصمة بتتخزن كاش عادي لأن محتواها ما بيتغيرش.
 // نسخة جديدة من الملف ده بتشيل الكاش القديم فورًا وبتاخد السيطرة على كل الصفحات
 // المفتوحة (skipWaiting + clientsClaim)، فمفيش حاجة مستنية المستخدم يقفل التطبيق.
-const VERSION = "dd-20261229-6";
+const VERSION = "dd-20261229-7";
 const PAGES = VERSION + "-pages";
 // كاش الصور والملفات ثابت الاسم عبر النسخ: مصغّرات التخزين محتواها مربوط
 // برقم ?v= في الرابط، فمسحها مع كل نشر كان بيخلي أول زيارة بعد النشر
@@ -59,6 +59,17 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+function offlinePage(url) {
+  const en = url.pathname.indexOf("/en/") === 0 || url.pathname === "/en";
+  const title = en ? "No connection right now" : "مفيش نت دلوقتي";
+  const text = en
+    ? "Check your connection and try again. Pages you opened before still work offline."
+    : "اتأكد من النت وحاول تاني. الصفحات اللي فتحتها قبل كده بتشتغل من غير نت.";
+  const btn = en ? "Try again" : "حاول تاني";
+  const html = "<!doctype html><html lang=\"" + (en ? "en" : "ar") + "\" dir=\"" + (en ? "ltr" : "rtl") + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + title + "</title><style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#090820;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}h1{font-size:24px;margin:0 0 10px}p{margin:0 0 22px;color:#cfd2ff;line-height:1.7}button{background:#7E8CFF;color:#000;border:0;border-radius:999px;padding:12px 28px;font-size:16px;font-weight:700;cursor:pointer}</style></head><body><main><h1>" + title + "</h1><p>" + text + "</p><button onclick=\"location.reload()\">" + btn + "</button></main></body></html>";
+  return new Response(html, { status: 503, statusText: "offline", headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -81,7 +92,13 @@ self.addEventListener("fetch", (event) => {
     // مسودة معاينة الأدمن ما تتكاشش أبدًا (ممكن تبقى متاحة أوفلاين على جهاز مشترك).
     if (url.pathname.startsWith("/preview/")) return;
     // البحث كمان بره كاش الصفحات: مصطلحات بحث العميل ما تتخزنش على جهاز مشترك.
-    if (/^\/(ar|en)\/(admin|account|checkout|cart|search)(\/|$)/.test(url.pathname)) return;
+    if (/^\/(ar|en)\/(admin|account|checkout|cart|search)(\/|$)/.test(url.pathname)) {
+      // المستثناة من الكاش للخصوصية كانت بتقع أوفلاين على صفحة خطأ
+      // المتصفح: شبكة-أولًا من غير أي كاش، وعند الفشل صفحة الأوفلاين
+      // الودودة نفسها (continue20).
+      event.respondWith(fetch(req, { cache: "no-store" }).catch(() => offlinePage(url)));
+      return;
+    }
     // مفتاح كاش الصفحة المسار بس من غير query: تركيبات فلاتر الأقسام
     // (?brand=&sort=) و?v= النوع HTML بتاعها واحد والقائمة بتقرأ
     // الباراميترات من الرابط في المتصفح، فكل تركيبة مدخل لوحدها كانت
@@ -138,13 +155,16 @@ self.addEventListener("fetch", (event) => {
       const cachedDate = Date.parse(cached.headers.get("date") || "");
       const stale = !Number.isFinite(cachedDate) || Date.now() - cachedDate > 24 * 60 * 60 * 1000;
       if (localImg && stale) {
-        event.waitUntil(fetch(req).then((fresh) => {
+        event.waitUntil((isVariantImg ? fetch(req.url, { mode: "cors" }) : fetch(req)).then((fresh) => {
           if (fresh && fresh.ok) return putTrimmed(cacheName, req, fresh.clone());
         }).catch(() => {}));
       }
       return cached;
     }
-    const fresh = await fetch(req);
+    // طلب صورة التخزين من غير crossOrigin بييجي no-cors ورده opaque
+    // (ok=false) فشرط كتابة الكاش عمره ما اتحقق والكاش كان ميتًا:
+    // بنطلبها CORS صراحة (التخزين بيرد Access-Control-Allow-Origin).
+    const fresh = isVariantImg ? await fetch(req.url, { mode: "cors" }) : await fetch(req);
     if (fresh && fresh.ok) {
       event.waitUntil(putTrimmed(cacheName, req, fresh.clone()).catch(() => {}));
     }

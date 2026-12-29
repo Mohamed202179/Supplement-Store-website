@@ -58,6 +58,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
   const shown = items.slice(0, visible);
   const hasMore = visible < items.length;
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   return (
     <Filters lang={lang} brands={r.brands} maxPrice={r.maxPrice} total={total} all={all} availableGoals={Array.from(new Set(products.flatMap((p) => p.goals)))}>
       {items.length === 0 ? (
@@ -76,7 +77,7 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
         </div>
       ) : (
         <>
-          <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{shown.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i < 2 /* أول صف موبايل بأولوية عالية، والباقي lazy */} prefetch={false} />)}</div>
+<div ref={gridRef} className="stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{shown.map((p, i) => <ProductCard key={p.id} p={p} lang={lang} texts={texts} priority={i < 2 /* أول صف موبايل بأولوية عالية، والباقي lazy */} prefetch={false} />)}</div>
           <div className="mt-8 grid justify-items-center gap-2">
             <p ref={statusRef} tabIndex={-1} className="text-sm text-neutral-500 outline-none" aria-live="polite">
               {lang === "ar"
@@ -86,7 +87,14 @@ export default function Listing({ lang, category, flatVariants = false }: { lang
             {hasMore && (
               <button type="button" className="btn btn-primary min-w-52" onClick={() => {
                 const next = visible + PAGE_SIZE;
+                const firstNew = visible;
                 setVisible(next);
+                // تركيز الكيبورد يروح لأول كارت جديد بدل ما يفضل تحت
+                // الكروت الجديدة وTab يتجاوزها (continue20).
+                requestAnimationFrame(() => {
+                  const cards = gridRef.current?.querySelectorAll("a[href]");
+                  (cards?.[firstNew] as HTMLElement | undefined)?.focus({ preventScroll: false });
+                });
                 try { sessionStorage.setItem(visibleKey, String(next)); } catch { /* ignore */ }
                 // آخر دفعة: الزرار بيختفي، فالتركيز بيروح لسطر العدد بدل body.
                 if (next >= items.length) setTimeout(() => statusRef.current?.focus(), 0);

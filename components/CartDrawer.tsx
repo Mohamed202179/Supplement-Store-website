@@ -41,6 +41,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
   const [checking, setChecking] = useState(false);
+  const checkingRef = useRef(false);
   const couponRef = useRef<typeof coupon>(null);
   couponRef.current = coupon;
   const subtotalRef = useRef(c.subtotal);
@@ -86,6 +87,9 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   useEffect(() => {
     // تغيّر المجموع: الكوبون بيتعاد فحصه على المجموع الجديد بدل مسح صامت،
     // وعند الرفض رسالة واضحة وتصفير علم الالتقاط.
+    // الدرج مقفول: ما نعيدش فحص الكوبون في الخلفية مع كل تغير مجموع،
+    // checkout بيفحصه بنفسه والكود محفوظ في الجلسة (continue20).
+    if (!c.open) return;
     const applied = couponRef.current ?? (recheckCode.current ? { code: recheckCode.current } : null);
     if (!applied) return;
     recheckCode.current = applied.code;
@@ -119,7 +123,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
         setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [c.subtotal]);
+  }, [c.subtotal, c.open]);
   async function applyCoupon() {
     const code = couponInput.trim();
     // التطبيق اليدوي (حتى الفارغ/المرفوض) يلغي إعادة فحص قديمة معلّقة:
@@ -127,6 +131,8 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     recheckCode.current = "";
     setCouponMsg("");
     if (!code) { couponSeq.current++; setCoupon(null); try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ } return; }
+    if (checkingRef.current) return; // Enter مرتين بسرعة: فحص واحد بس (continue20)
+    checkingRef.current = true;
     setChecking(true);
     const seq = ++couponSeq.current;
     const subtotalAtStart = c.subtotal;
@@ -145,7 +151,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
       setCoupon(null);
       if (!couponUnavailable(e)) try { sessionStorage.removeItem("dd-coupon"); } catch { /* ignore */ }
       setCouponMsg(localizeStoreError(e?.message, lang, "coupon"));
-    } finally { setChecking(false); }
+    } finally { checkingRef.current = false; setChecking(false); }
   }
   useEffect(() => { if (!c.open) pickedCoupon.current = false; }, [c.open]);
   // الحد والنسبة من نفس الإعدادات اللي صفحة الدفع بتحسب بيها.
