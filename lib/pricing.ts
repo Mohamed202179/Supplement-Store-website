@@ -123,7 +123,7 @@ export function bundleSaving(b: SiteBundle): number {
 export function bundleAvailable(b: SiteBundle): number {
   if (b.max_bundles === null || b.max_bundles === undefined) return Number.POSITIVE_INFINITY;
   const n = Number(b.max_bundles);
-  return Number.isFinite(n) && n > 0 ? Math.min(10, Math.floor(n)) : 0; // سقف العرض: العدد الدقيق ما يخرجش للعميل (continue20)
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
 // ttl بالثواني: 0 = من غير كاش (صفحات الباكدج، عشان السعر والمخزون قبل الشراء).
@@ -244,29 +244,27 @@ export async function loadBundle(id: string): Promise<SiteBundle | null> {
 }
 
 // بيرجع الخصم، أو بيرمي رسالة الخطأ العربي اللي جاية من قاعدة البيانات.
+// الفحص بيعدّي على مسار السيرفر (/api/coupon) اللي فيه حد محاولات ضد
+// تخمين الكوبونات، مش نداء مباشر من المتصفح لدالة قاعدة البيانات.
 export async function checkCoupon(code: string, subtotal: number): Promise<{ code: string; discount: number }> {
-  if (!URL_ || !KEY) throw new CouponCheckError("unavailable", "إعدادات المتجر غير مكتملة");
   let r: Response;
   try {
-    r = await fetch(`${URL_}/rest/v1/rpc/web_coupon_check`, {
+    r = await fetch("/api/coupon/", {
       method: "POST",
-      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "Accept-Profile": schema, "Content-Profile": schema },
-      body: JSON.stringify({ p_code: code.trim().toUpperCase(), p_subtotal: subtotal }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code.trim().toUpperCase(), subtotal }),
       signal: timeoutSignal(10000),
     });
   } catch {
     throw new CouponCheckError("unavailable", "مش قادرين نتحقق من الكوبون دلوقتي، جرّب تاني");
   }
   const j: any = await r.json().catch(() => null);
-  if (!r.ok || !j) {
-    // رفض صريح من الدالة (400 برسالة) غير عطل خادم/رد مشوّه.
-    if (r.status === 400 && typeof j?.message === "string" && j.message) {
-      throw new CouponCheckError("rejected", j.message);
+  if (!r.ok || !j?.ok) {
+    if (j?.kind === "rejected" && typeof j?.error === "string" && j.error) {
+      throw new CouponCheckError("rejected", j.error);
     }
-    throw new CouponCheckError("unavailable", "مش قادرين نتحقق من الكوبون دلوقتي، جرّب تاني");
+    throw new CouponCheckError("unavailable", typeof j?.error === "string" && j.error ? j.error : "مش قادرين نتحقق من الكوبون دلوقتي، جرّب تاني");
   }
-  // رد شاذ (خصم سالب/NaN/أكبر من المجموع) ما يتعرضش خصمًا غريبًا على
-  // العميل؛ بيترفض كخطأ كوبون عادي والسيرفر بيحسب النهائي عند الطلب.
   const discount = Number(j.discount ?? 0);
   if (!Number.isFinite(discount) || discount < 0 || discount > Math.max(0, subtotal)) {
     throw new CouponCheckError("rejected", "الكوبون غير صحيح");

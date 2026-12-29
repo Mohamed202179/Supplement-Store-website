@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSiteContent } from "@/lib/site";
-import { probeCoupon } from "@/lib/pricing";
+import { checkCouponOnServer } from "@/lib/couponServer";
 
 // كود عرض الترحيب ما بيتبعتش في payload الصفحات خالص: بيظهر هنا بس لعميل
 // مسجل وإيميله مؤكد فعلًا (نفس شرط صفحة الحساب)، وبيتأكد إنه كوبون شغال
@@ -57,7 +57,8 @@ export async function POST(req: NextRequest) {
     // فحص صلاحية بس من غير حد ١٠٠٠ المصطنع: كوبون حدّه الأدنى أكبر من
     // ١٠٠٠ كان بيختفي رغم إنه شغال، ونسبة المبلغ الثابت كانت بتتحسب
     // من ١٠٠٠. النسبة بترجع من إعدادات المالك كما هي.
-    const c = await probeCoupon(code);
+    const c = await checkCouponOnServer(code, 1000000);
+    if (!c.ok) throw new Error(c.error);
     return NextResponse.json(
       { ok: true, code: c.code, percent },
       { headers: { "Cache-Control": "no-store" } },
