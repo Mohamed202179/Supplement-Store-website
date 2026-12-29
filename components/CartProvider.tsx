@@ -108,8 +108,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // على سعر وقت الإضافة — نفس الرقم اللي صفحة المنتج والطلب بيحسبوا بيه.
   const idsKey = lines.filter((l) => !l.bundleId).map((l) => l.variantId).sort().join(",");
   // الباندلز كمان: سعرها ومخزونها بيتحدّثوا من نفس مصدر صفحة الباندل، بدل
-  // ما يتجمّدوا وقت الإضافة. باندل اختفى من المصدر بيفضل زي ما هو لحد قرار
-  // المالك في إزالته — هنا تحديث سعر/سقف بس، مفيش حذف صامت.
+  // ما يتجمّدوا وقت الإضافة. باندل/منتج اختفى من الكتالوج بيتعلم «غير
+  // متاح» في السلة من غير حذف صامت — حذفه قرار العميل.
   const bundleIdsKey = lines.filter((l) => l.bundleId).map((l) => l.bundleId as string).sort().join(",");
   const wasOpen = useRef(false);
   const repriceFor = useRef("");
@@ -139,6 +139,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const prices = d.prices ?? {};
         const bundles = d.bundles ?? {};
         const stock = d.stock ?? {};
+        // رد ناجح كامل (ok:true) وسطر مطلوب مش موجود فيه = المنتج/الباندل
+        // اتحذف من الكتالوج: يتعلم «غير متاح» (maxQty صفر) من غير حذف،
+        // بدل ما العميل يكتشف الرفض عند تأكيد الطلب. ok:false أو سطر
+        // دخل السلة أثناء الطلب ما يتعلمش — غيابه مش دليل حذف.
+        const complete = d.ok === true;
+        const requestedIds = new Set(idsKey ? idsKey.split(",") : []);
+        const requestedBundleIds = new Set(bundleIdsKey ? bundleIdsKey.split(",") : []);
         // applyLines عشان linesRef يفضل على أحدث حالة فورًا.
         const prev = linesRef.current;
         {
@@ -146,7 +153,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
           const next = prev.map((l) => {
             if (l.bundleId) {
               const b = bundles[l.bundleId];
-              if (!b || !Number.isFinite(b.price) || b.price < 0) return l;
+              if (!b || !Number.isFinite(b.price) || b.price < 0) {
+                if (complete && requestedBundleIds.has(l.bundleId) && l.maxQty !== 0) { changed = true; return { ...l, maxQty: 0 }; }
+                return l;
+              }
               const maxQty = Number.isInteger(b.max) && (b.max as number) >= 0 ? Math.min(b.max as number, BUNDLE_QTY_CAP) : (l.maxQty !== undefined ? Math.min(l.maxQty, BUNDLE_QTY_CAP) : undefined);
               // صفر = غير متاح: السطر بيفضل بكمّيته ومتعلّم «غير متاح»،
               // من غير حذف صامت (قرار الحذف للمالك).
@@ -154,6 +164,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
               if (b.price === l.price && maxQty === l.maxQty && qty === l.qty) return l;
               changed = true;
               return { ...l, price: b.price, qty, ...(maxQty !== undefined ? { maxQty } : {}) };
+            }
+            // غايب من الأسعار والمخزون معًا في رد كامل = اتحذف من
+            // الكتالوج. غيابه من مصدر واحد بس (سعر بلا مخزون أو العكس)
+            // ما يعلّموش غير متاح — بيكمل بالبيانات اللي وصلت.
+            if (complete && requestedIds.has(l.variantId) && !(l.variantId in prices) && !(l.variantId in stock)) {
+              if (l.maxQty === 0) return l;
+              changed = true;
+              return { ...l, maxQty: 0 };
             }
             const v = prices[l.variantId];
             const price = Number.isFinite(v) && v >= 0 ? v : l.price;
@@ -176,7 +194,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const v = useMemo<Ctx>(() => ({
     lines, open, setOpen: setOpenGuarded,
     count: lines.reduce((s, l) => s + l.qty, 0),
-    subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
+    // الإجمالي (ومنه الشحن وشريط الشحن المجاني وفحص الكوبون) من غير
+    // سطور «غير متاح»: إتمام الطلب مقفول بيها أصلًا، فحسابها كان بيوري
+    // العميل أرقام مش هي اللي هيدفعها بعد ما يشيلها، وشريط الشحن ممكن
+    // يقول «مجاني» بفضل منتج مش هيتشري. السطر نفسه بيفضل ظاهر بتحذيره.
+    subtotal: lines.reduce((s, l) => (l.maxQty === 0 ? s : s + l.qty * l.price), 0),
     add: (l, qty = 1, openDelay = 0) => {
       const ar = !/^\/en(\/|$)/.test(path ?? "");
       // سعر مشوّه (NaN/سالب/ضخم) ما يدخلش السلة: كان بيحوّل المجموع NaN

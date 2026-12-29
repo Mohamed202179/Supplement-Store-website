@@ -108,7 +108,8 @@ html.js .rv.in, html.js .stagger > *.in { opacity: 1; translate: 0 0; }
 .check-pop { animation: checkpop .45s var(--ease); }
 /* shipping bar */
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-.ship-fill { position: relative; overflow: hidden; transition: width .9s var(--ease); }
+@keyframes shipgrow { from { width: 0; } to { width: var(--ship-pct, 0%); } }
+.ship-fill { position: relative; overflow: hidden; transition: width .9s var(--ease); animation: shipgrow .9s var(--ease); }
 .ship-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shimmer 1.6s linear infinite; }
 /* images: skeleton + fade in */
 @keyframes skel { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }

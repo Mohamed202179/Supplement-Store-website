@@ -63,15 +63,22 @@
 .dd-nav a:hover::after, .dd-nav a.active::after { transform: scaleX(1); }
 
 .dd-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+/* هدف لمس 44×44 فعليًا، والشكل المرئي زي ما هو: اللوحة المرئية 38
+   مرسومة بـ::before جوه العنصر، والهامش السالب بيخلي بصمة التخطيط
+   38 زي ما كانت فالهيدر ما يتزاحمش ولا شكله يتغير. */
 .dd-icon {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
-  width: 38px; height: 38px; border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07);
-  color: #fff; transition: background .2s ease, border-color .2s ease, transform .15s ease;
+  width: 44px; height: 44px; margin: -3px; border-radius: 10px;
+  border: 0; background: transparent;
+  color: #fff; transition: transform .15s ease;
 }
-.dd-icon:hover { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); }
-/* مساحة لمس 44 من غير تكبير الشكل المرئي أو تزاحم الهيدر. */
-.dd-icon::after { content: ""; position: absolute; inset: -3px; }
+.dd-icon::before {
+  content: ""; position: absolute; inset: 3px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07);
+  transition: background .2s ease, border-color .2s ease;
+}
+.dd-icon:hover::before { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); }
+.dd-icon svg { position: relative; z-index: 1; }
 .dd-icon:active { transform: scale(.94); }
 .dd-lang {
   display: inline-flex; align-items: center; justify-content: center;
@@ -83,7 +90,7 @@
 .dd-lang-desktop { display: none; gap: 6px; align-items: center; color: #fff; font-size: 13px; font-weight: 700; }
 @media (min-width: 1024px) { .dd-lang-desktop { display: inline-flex; } }
 .dd-cart-badge {
-  position: absolute; inset-inline-end: -5px; top: -5px;
+  position: absolute; inset-inline-end: -2px; top: -2px; z-index: 2;
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
   background: var(--brand-accent); color: #0b0a1f;
   font-size: 11px; font-weight: 900;
@@ -129,6 +136,10 @@
   position: relative; flex: 0 0 100%; isolation: isolate; overflow: hidden;
   display: flex; align-items: center;
   min-height: clamp(340px, 42vw, 500px);
+  /* خلفية كحلية احتياطية بهوية الموقع: لو صورة الهيرو فشلت تحمل عند
+     العميل الشريحة ما تبقاش بيضاء فاضية والزرار عائم لوحده. شرائح
+     العرض/الاستشارة ليها خلفياتها بعد كده في الملف وبتكسب. */
+  background: #090820;
 }
 /* البانر أقصر (مستطيل أقرب): ٣٤٠px على الموبايل بدل ٣٨٠، و42vw على الديسكتوب
    بدل 46vw. الصورة بتتقص من فوق وتحت بشكل متساوي تقريبًا (object-position 42%)
@@ -280,8 +291,10 @@ a.dd-pick-tile:active { transform: scale(.98); }
   .dd-header { padding: 6px 8px 8px; }
   .dd-header-in { gap: 8px; padding: 7px 10px; border-radius: 12px; }
   .dd-logo-name { font-size: 15px; }
-  .dd-icon { width: 34px; height: 34px; border-radius: 9px; }
-  .dd-icon::after { inset: -5px; }
+  /* موبايل: اللوحة المرئية 34 جوه هدف لمس 44، والبصمة 34 بالهامش السالب. */
+  .dd-icon { margin: -5px; border-radius: 9px; }
+  .dd-icon::before { inset: 5px; border-radius: 9px; }
+  .dd-cart-badge { inset-inline-end: 0; top: 0; }
   /* فراغ الهيدر ← البانر: ١٨px → ١٢px (طلب المالك). */
   .dd-hero { padding: 4px 8px 0; }
   .dd-hero-viewport { border-radius: 18px; }
@@ -1100,7 +1113,9 @@ a.dd-pc-btn { text-decoration: none; }
   /* الزرار أبعد عن الخط اللي فوقه شوية. */
   .dd-deal-foot { margin-top: 9px; }
   .dd-deal-head { gap: 6px; }
-  .dd-deal-ribbon { top: 12px; inset-inline-end: -46px; font-size: 11.5px; padding: 5px 48px; }
+  /* الشريط لجوه أكتر على الموبايل: كان بيبدأ بره الشاشة (left=-32)
+     وجزء من «خصم ٪» مقصوص عند الحافة في العربي. */
+  .dd-deal-ribbon { top: 14px; inset-inline-end: -34px; font-size: 11.5px; padding: 5px 40px; }
   .dd-deal-pill { font-size: 13px; }
   .dd-cd-u { min-width: 36px; padding: 3px 3px 2px; border-radius: 8px; }
   .dd-cd-n { font-size: 15px; }

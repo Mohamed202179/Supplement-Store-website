@@ -8,6 +8,7 @@ import { store } from "@/lib/data";
 import { isLang, makeTr } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
 import { productCount, t } from "@/lib/format";
+import { variantCards } from "@/lib/variantCards";
 import type { Metadata } from "next";
 import { breadcrumbLd, shareMeta, SITE_URL } from "@/lib/seo";
 import type { Lang } from "@/lib/types";
@@ -39,9 +40,14 @@ export async function generateMetadata({ params, searchParams }: { params: { lan
   const baseTitle = cat ? t(cat.name, lang) : tr("all", lang);
   const title = single && brandQ ? brandQ : baseTitle;
   const topBrands = Array.from(new Set(scoped.map((p) => p.brand).filter(Boolean))).slice(0, 3).join(lang === "ar" ? "، " : ", ");
+  // العدد على نفس أساس الكروت المعروضة: «كل المنتجات» بتعرض كارت لكل
+  // نوع (١٧٠ كارت) فوصف SEO ما يقولش عدد المجموعات (١٠٦) — رقم جوجل
+  // والمشاركة يطابق اللي العميل شايفه في الصفحة وعدّادها. صفحات
+  // الأقسام مجمعة فعددها زي ما هو.
+  const shownCount = slug === "all" ? variantCards(scoped).length : scoped.length;
   const desc = lang === "ar"
-    ? `تسوّق ${title} من ${t(site.storeName, lang)}: ${productCount(scoped.length, lang)}${topBrands ? ` من ${topBrands}` : ""} — ${t(site.tagline, lang)}`
-    : `Shop ${title} at ${t(site.storeName, lang)}: ${productCount(scoped.length, lang)}${topBrands ? ` from ${topBrands}` : ""} — ${t(site.tagline, lang)}`;
+    ? `تسوّق ${title} من ${t(site.storeName, lang)}: ${productCount(shownCount, lang)}${topBrands ? ` من ${topBrands}` : ""} — ${t(site.tagline, lang)}`
+    : `Shop ${title} at ${t(site.storeName, lang)}: ${productCount(shownCount, lang)}${topBrands ? ` from ${topBrands}` : ""} — ${t(site.tagline, lang)}`;
   const path = single ? `collections/${slug}?${brandQ ? "brand" : "goal"}=${encodeURIComponent(brandQ || goalQ)}` : `collections/${slug}`;
   const meta = shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, path, undefined, "website", t(site.storeName, lang));
   // قسم/ماركة بلا منتجات: صفحة «لا نتائج» برّه الفهرسة (الشرائح زي ما هي).

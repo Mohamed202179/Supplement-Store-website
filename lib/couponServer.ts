@@ -59,3 +59,17 @@ export async function checkCouponOnServer(code: string, subtotal: number): Promi
   }
   return { ok: true, code: String(j.code ?? code), discount };
 }
+
+// فحص كوبون الترحيب من مكوّن سيرفر (الرئيسية): بينادي دالة قاعدة
+// البيانات مباشرة من هنا، مش عبر fetch لرابط نسبي /api/coupon/ —
+// الرابط النسبي على السيرفر بيرمي TypeError فالفحص كان بيقع دايمًا
+// والبوب أب ما بيظهرش أبدًا (فحص 2026-12-29). الملف ده سيرفر بس
+// (المفتاح السري ما يدخلش حزمة المتصفح) فممنوع استيراده من أي مكوّن
+// عميل؛ العميل بيعدّي على /api/coupon/ زي ما هو.
+// الفحص لصلاحية الكود بس بمجموع كبير فوق أي حد أدنى معقول، والنسبة
+// المعروضة بتفضل من إعدادات المالك — الخصم الحقيقي بيتحسب عند الطلب.
+export async function probeWelcomeCouponOnServer(code: string): Promise<{ code: string }> {
+  const c = await checkCouponOnServer(code, 1000000);
+  if (!c.ok) throw new Error(c.error);
+  return { code: c.code };
+}

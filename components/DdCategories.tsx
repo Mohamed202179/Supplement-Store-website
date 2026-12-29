@@ -111,7 +111,7 @@ function OrbitImage({ src, swapDelay, fallback }: { src: string; swapDelay: stri
     <VariantImg
       src={current}
       size="card"
-      sizes="120px"
+      sizes="240px"
       eager
       className="dd-orbit-img"
       onFinalError={() => { if (current !== fallback) setCurrent(fallback); }}
@@ -399,7 +399,7 @@ export default function DdCategories({ lang, title, linkHref, linkLabel, cards }
               ) : c.img ? (
                 <CategoryFit src={c.img} alt={c.label} />
               ) : (
-                <span className="dd-cat-letter">{c.label.trim().charAt(0)}</span>
+                <span className="dd-cat-letter" aria-hidden="true">{c.label.trim().charAt(0)}</span>
               )}
               <span className="dd-cat-ground" />
             </span>

@@ -87,6 +87,37 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   const dealHold = dealHoldSrc.hover || dealHoldSrc.focus || dealHoldSrc.touch;
   const setDealHold = (src: "hover" | "focus" | "touch", v: boolean) =>
     setDealHoldSrc((s) => (s[src] === v ? s : { ...s, [src]: v }));
+  // علم ضغط فوري (ref مش state): state الإيقاف بيطبق بعد إعادة الرندر،
+  // فدقّة تبديل ممكن تعدّي بين لمسة العميل والضغطة فيتبدل المعروض تحت
+  // صباعه ويوصل لمنتج غير اللي شافه (اتكرر حيًا مرتين). المؤقّت بيقرا
+  // العلم ده لحظة التبديل نفسه. التحرير بعد رفع الصباع بمهلة قصيرة
+  // تغطي وصول الـclick، ولو الرفع حصل بره الكارت شبكة أمان النافذة
+  // بتحرره فالدوران ما يلزقش واقف.
+  const dealPointerRef = useRef(false);
+  const dealPointerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressDeal = () => {
+    if (dealPointerTimer.current) clearTimeout(dealPointerTimer.current);
+    dealPointerRef.current = true;
+  };
+  const releaseDeal = () => {
+    if (dealPointerTimer.current) clearTimeout(dealPointerTimer.current);
+    dealPointerTimer.current = setTimeout(() => { dealPointerRef.current = false; }, 350);
+  };
+  useEffect(() => {
+    const release = () => { if (dealPointerRef.current) releaseDeal(); };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("touchend", release);
+    window.addEventListener("touchcancel", release);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("touchend", release);
+      window.removeEventListener("touchcancel", release);
+      if (dealPointerTimer.current) clearTimeout(dealPointerTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // شريحة عرض واحدة بس، جواها بيتبدّل المنتج والسعر والنسبة والعدّاد كل ثانيتين.
   const dealSlides: HeroOffer[] = live.length ? [live[swapIdx % live.length]] : [];
   const slides = 1 + dealSlides.length + 1;
@@ -109,9 +140,11 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     // الخروج من شريحة العرض بيصفّر المنتج والإيقاف معًا: لمسة موبايل ممكن
     // تولّد mouseenter وهمي من غير mouseleave، فالإيقاف كان ممكن يلزق
     // والتبديل يقف للأبد في الزيارة الجاية للشريحة.
-    if (!onDealSlide) { setSwapIdx(0); setDealHoldSrc({ hover: false, focus: false, touch: false }); return; }
+    if (!onDealSlide) { setSwapIdx(0); setDealHoldSrc({ hover: false, focus: false, touch: false }); dealPointerRef.current = false; return; }
     if (live.length < 2 || dealHold) return;
     const t = setInterval(() => {
+      // صباع/ماوس ضاغط على الكارت دلوقتي: المعروض ما يتبدلش تحت الضغطة.
+      if (dealPointerRef.current) return;
       // مؤشر ثابت أصلًا فوق مكان الشريحة ما بيولّدش mouseenter لما
       // الشريحة توصل تحته، فبنقرا hover/focus الفعلي لحظة التبديل.
       const el = dealRef.current;
@@ -455,9 +488,11 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
               onMouseEnter={() => setDealHold("hover", true)} onMouseLeave={() => setDealHold("hover", false)}
               onFocus={() => setDealHold("focus", true)}
               onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDealHold("focus", false); }}
-              onPointerDown={(e) => { if (e.pointerType !== "mouse") setDealHold("touch", true); }}
-              onPointerUp={(e) => { if (e.pointerType !== "mouse") setDealHold("touch", false); }}
-              onPointerCancel={() => setDealHold("touch", false)}>
+              onPointerDown={(e) => { pressDeal(); if (e.pointerType !== "mouse") setDealHold("touch", true); }}
+              onTouchStart={() => { pressDeal(); setDealHold("touch", true); }}
+              onPointerUp={(e) => { releaseDeal(); if (e.pointerType !== "mouse") setDealHold("touch", false); }}
+              onTouchEnd={() => { releaseDeal(); setDealHold("touch", false); }}
+              onPointerCancel={() => { releaseDeal(); setDealHold("touch", false); }}>
               <div className="dd-deal-card">
                 {/* الشريط المايل في الركن: النسبة محسوبة من السعرين، مش مكتوبة. */}
                 <span className="dd-deal-ribbon">
@@ -480,7 +515,9 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                   <span className="dd-deal-rule" />
                   <div className="dd-deal-foot">
                     <Link href={`/${lang}/products/${o.slug}`} className="dd-btn dd-deal-cta"
-                      onPointerDown={() => { frozenDealSlug.current = o.slug; }}
+                      onPointerDown={() => { pressDeal(); frozenDealSlug.current = o.slug; }}
+                      onTouchStart={() => { pressDeal(); frozenDealSlug.current = o.slug; }}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") frozenDealSlug.current = o.slug; }}
                       onClick={(e) => {
                         const frozen = frozenDealSlug.current;
                         frozenDealSlug.current = null;

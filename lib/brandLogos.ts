@@ -25,6 +25,8 @@ export const DEFAULT_BRAND_LOGOS: string[] = [
   "/brand-logos/allmax-nutrition.png",
   "/brand-logos/optimum-nutrition.png",
   "/brand-logos/farah-secrets.png",
+  // MuscleTech: المالك طلب إضافته 2026-12-29 شفاف زي الباقي؛ ملفه المتوازن
+  // SVG شفاف على طول (مفيش PNG أصلية)، وربطه بمنتجاته في HomeView.
   "/brand-logos/muscletech.svg",
 ];
 
@@ -121,40 +123,10 @@ const BALANCED_SIZE: Record<string, number> = {
   "/brand-logos/allmax-nutrition.svg": 1421,
   "/brand-logos/optimum-nutrition.svg": 1382,
   "/brand-logos/farah-secrets.svg": 983,
-  "/brand-logos/muscletech.svg": 868,
+  "/brand-logos/muscletech.svg": 820,
 };
 
 export function balancedBrandLogoSize(balanced: string | null): { width: number; height: number } | null {
   const w = balanced ? BALANCED_SIZE[balanced] : undefined;
   return w ? { width: w, height: 480 } : null;
-}
-
-// ماركات المالك طلب يضيفها للشريط بعد ما حفظ قايمته في الأدمن: بتتزود في
-// آخر الشريط مربوطة باسم الماركة في الكتالوج، فالضغط عليها بيفتح منتجاتها
-// زي الباقيين. القايمة المحفوظة نفسها ما بتتلمسش، ولو المالك ضاف الماركة
-// من الأدمن بنفسه الإضافة دي بتقف لوحدها (مفيش تكرار). ماركة مالهاش
-// منتجات في الكتالوج ما بتظهرش، وشريط محفوظ فاضي (المالك شاله) بيضل فاضي.
-const EXTRA_BRAND_LOGOS: { brand: string; src: string }[] = [
-  { brand: "MuscleTech", src: "/brand-logos/muscletech.svg" },
-];
-
-export function withExtraBrandLogos(
-  logos: string[],
-  brandMap: Record<string, string>,
-  catalogBrands: string[],
-): { logos: string[]; brands: Record<string, string> } {
-  if (!logos.length) return { logos, brands: brandMap };
-  let outLogos = logos;
-  let outBrands = brandMap;
-  for (const extra of EXTRA_BRAND_LOGOS) {
-    const exact = catalogBrands.find((b) => b.trim().toLowerCase() === extra.brand.toLowerCase());
-    if (!exact) continue; // مفيش منتجات للماركة = مفيش لوجو يودي لفلتر فاضي
-    const bound = Object.entries(outBrands).some(
-      ([src, b]) => outLogos.includes(src) && b.trim().toLowerCase() === extra.brand.toLowerCase(),
-    );
-    if (bound) continue; // المالك ربطها بنفسه من الأدمن خلاص
-    if (!outLogos.includes(extra.src)) outLogos = [...outLogos, extra.src];
-    outBrands = { ...outBrands, [extra.src]: exact };
-  }
-  return { logos: outLogos, brands: outBrands };
 }

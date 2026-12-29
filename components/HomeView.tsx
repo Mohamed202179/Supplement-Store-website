@@ -28,7 +28,7 @@ import { fixExpiryClaimWording } from "@/lib/claimWording";
 import { fillShippingNumbers, fixFreeShippingWording } from "@/lib/shipping";
 import { getSitePage } from "@/lib/site";
 import { parseQa } from "@/lib/qa";
-import { probeCoupon } from "@/lib/pricing";
+import { probeWelcomeCouponOnServer } from "@/lib/couponServer";
 import { ShieldCheck as ShieldIco, Truck as TruckIco, RotateCcw as RotateIco, MessageCircle as ChatIco } from "lucide-react";
 import EditChip from "@/components/EditChip";
 import { brand } from "@/lib/brand";
@@ -99,6 +99,10 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     if (!(p.variants ?? []).some((v) => v.stock > 0)) return [];
     const basePrice = p.compareAt ?? 0;
     const shown = pickVariant(p)?.price ?? p.price;
+    // المشطوب p.compareAt بتاع أرخص نوع عمومًا؛ لو الأرخص نافد والمعروض
+    // أغلى منه، النسبة هتتقارن بسعر نوع تاني فتطلع خصم مش حقيقي — الشريحة
+    // بتتخطى المنتج ده بدل نسبة مخترعة (فحص 2026-12-29).
+    if (shown !== p.price) return [];
     const percent = discountPercent(basePrice, shown);
     if (percent <= 0) return [];
     return [{
@@ -114,9 +118,13 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     || (a.endsAt ? Date.parse(a.endsAt) : Number.POSITIVE_INFINITY) - (b.endsAt ? Date.parse(b.endsAt) : Number.POSITIVE_INFINITY)
     || a.slug.localeCompare(b.slug));
   // أكبر خصم حقيقي في الكتالوج لشريحة «عرض الأسبوع»: مفيش خصم = الشريحة ما تظهرش.
+  // بيتحسب من الأنواع المتوفرة اللي عليها عرض بس، وبمشطوب كل نوع وسعره هو —
+  // قبل كده كان مشطوب أرخص نوع عمومًا (حتى لو نافد) بيتقارن بسعر النوع
+  // المعروض، فالنسبة ممكن تبقى أكبر/أصغر من أي خصم متوفر فعلًا.
   const ddDealMax = (() => {
-    const ds = all.items
-      .map((p) => { const shown = pickVariant(p)?.price ?? p.price; return p.compareAt && p.compareAt > shown ? Math.round((1 - shown / p.compareAt) * 100) : 0; })
+    const ds = all.items.flatMap((p) => (p.variants ?? [])
+      .filter((v) => v.onOffer && v.stock > 0 && Number(v.compareAt) > Number(v.price))
+      .map((v) => discountPercent(Number(v.compareAt), v.price)))
       .filter((d) => d > 0);
     return ds.length ? Math.max(...ds) : null;
   })();
@@ -126,6 +134,20 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     ? { name: t(ddSpotlightItem.name, lang), price: money(pickVariant(ddSpotlightItem)?.price ?? ddSpotlightItem.price, lang), href: `/${lang}/products/${ddSpotlightItem.slug}` }
     : null;
   const brands = all.brands;
+  // MuscleTech (طلب المالك 2026-12-29): لوجو شفاف متوازن بيتلحق بشريط
+  // الماركات ومربوط باسم البراند في الكتالوج، فالضغط عليه يفتح منتجاته زي
+  // باقي البراندات. قايمة الأدمن المحفوظة وترتيبها ما بيتلمسوش؛ لو المالك
+  // ضاف MuscleTech بنفسه من الأدمن ما بيتكررش، ولو مفيش منتجات للبراند أو
+  // الشريط محفوظ فاضي قصدًا ما بيظهرش.
+  const MT_LOGO = "/brand-logos/muscletech.svg";
+  const mtBrand = brands.find((b) => b.trim().toLowerCase().replace(/\s+/g, "") === "muscletech");
+  const mtMapped = Object.values(site.brandLogoBrands).some((b) => b.trim().toLowerCase().replace(/\s+/g, "") === "muscletech");
+  const stripLogos = mtBrand && site.brandLogos.length && !mtMapped && !site.brandLogos.includes(MT_LOGO)
+    ? [...site.brandLogos, MT_LOGO]
+    : site.brandLogos;
+  const stripBrands = mtBrand && site.brandLogos.length && !mtMapped
+    ? { ...site.brandLogoBrands, [MT_LOGO]: mtBrand }
+    : site.brandLogoBrands;
   // أسئلة الصفحة الشائعة نفسها: القسم بيقرا منها، مفيش سؤال بيتألف.
   const faqPage = await getSitePage("faq");
   // FAQ الرئيسية من نفس صفحة الأسئلة: {free}/{flat} بيتحولوا لأرقام الإعدادات
@@ -142,7 +164,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
   let offer = { code: site.offer.code, percent: site.offer.percent };
   if (offer.code) {
     try {
-      const c = await probeCoupon(offer.code);
+      const c = await probeWelcomeCouponOnServer(offer.code);
       offer = { code: c.code, percent: site.offer.percent };
     } catch (e) {
       console.error("[dd-offer] welcome coupon probe failed; hiding popup:", e instanceof Error ? e.message : "unknown");
@@ -424,8 +446,8 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     // ديلي دوز: شريط الماركات وكروت الأرقام بنسخة القالب (الباقي زي ما هو).
     brands: brand.slug === "daily_dose" ? (
       <DdBrands key="brands" lang={lang}
-        logos={site.brandLogos.filter((src) => { const b = (site.brandLogoBrands[src] ?? "").trim(); return !b || brands.some((x) => x.toLowerCase() === b.toLowerCase()); })}
-        brands={site.brandLogoBrands} />
+        logos={stripLogos.filter((src) => { const b = (stripBrands[src] ?? "").trim(); return !b || brands.some((x) => x.toLowerCase() === b.toLowerCase()); })}
+        brands={stripBrands} />
     ) : (
       <section key="brands" className="mt-14 bg-brand-darker py-10 text-white">
         <div>

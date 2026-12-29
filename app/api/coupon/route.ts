@@ -31,7 +31,22 @@ function bucketFor(ip: string, now: number): Bucket {
         if (v.attempts.every((t) => now - t >= WINDOW_MS)) store.delete(k);
         if (store.size < MAX_ENTRIES) break;
       }
-      if (store.size >= MAX_ENTRIES) store.delete(store.keys().next().value as string);
+      // لسه مليان: ما نطردش مدخل نشط محظور/قريب من الحظر — مهاجم يولّد
+      // IPs كتير كان يقدر يطرد عدّاده هو ويصفّره. الضحية أقدم مدخل مش
+      // محظور (فشله أقل من الحد)، ولو الكل محظور بنسمح بتجاوز مؤقت
+      // لحد سقف صلب أربعة أضعاف عشان الذاكرة ما تكبرش بلا حد.
+      if (store.size >= MAX_ENTRIES) {
+        let victim: string | null = null;
+        let victimLast = Number.POSITIVE_INFINITY;
+        for (const [k, v] of store) {
+          const fails = v.failures.filter((t) => now - t < WINDOW_MS).length;
+          if (fails >= MAX_FAILURES) continue;
+          const last = v.attempts.length ? Math.max(...v.attempts) : 0;
+          if (last < victimLast) { victim = k; victimLast = last; }
+        }
+        if (victim !== null) store.delete(victim);
+        else if (store.size >= MAX_ENTRIES * 4) store.delete(store.keys().next().value as string);
+      }
     }
     b = { failures: [], attempts: [] };
     store.set(ip, b);
@@ -42,8 +57,8 @@ function bucketFor(ip: string, now: number): Bucket {
 }
 
 export async function POST(req: NextRequest) {
-  const fail = (kind: "rejected" | "unavailable", error: string, status: number) =>
-    NextResponse.json({ ok: false, kind, error }, { status, headers: { "Cache-Control": "no-store" } });
+  const fail = (kind: "rejected" | "unavailable", error: string, status: number, extraHeaders?: Record<string, string>) =>
+    NextResponse.json({ ok: false, kind, error }, { status, headers: { "Cache-Control": "no-store", ...extraHeaders } });
   const origin = req.headers.get("origin");
   if (origin) {
     try { if (new URL(origin).host !== req.headers.get("host")) return fail("rejected", "طلب غير صالح", 403); }
@@ -58,16 +73,38 @@ export async function POST(req: NextRequest) {
   if (!code || code.length > 40) return fail("rejected", "الكوبون غير صحيح", 400);
   if (!Number.isFinite(subtotal) || subtotal < 0 || subtotal > 1000000) return fail("rejected", "طلب غير صالح", 400);
 
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim()
-    || req.headers.get("x-real-ip")?.trim() || "unknown";
+  // x-real-ip الأول: المنصة (Vercel) بتحطه بنفسها من الاتصال، بينما أول
+  // قيمة في x-forwarded-for ممكن العميل يزوّرها لو المنصة بتضيف IP
+  // العميل آخر السلسلة — كل تخمينة بـIP وهمي جديد كانت هتعدّي الحد.
+  // غياب x-real-ip (محلي/وكيل تاني) بيرجع لأول x-forwarded-for زي ما كان.
+  const ip = req.headers.get("x-real-ip")?.trim()
+    || (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim()
+    || "unknown";
   const now = Date.now();
   const bucket = bucketFor(ip, now);
   if (bucket.failures.length >= MAX_FAILURES || bucket.attempts.length >= MAX_ATTEMPTS) {
     // نوع unavailable عشان كوبون محفوظ صحيح ما يتمسحش بسبب الحظر
-    // المؤقت؛ العميل بيستنى وبيجرّب تاني.
-    return fail("unavailable", "محاولات كتير على الكوبون، استنى شوية وجرّب تاني", 429);
+    // المؤقت؛ العميل بيستنى وبيجرّب تاني. Retry-After بوقت خروج أقدم
+    // محاولة/فشل من النافذة.
+    const oldest = Math.min(
+      bucket.failures.length >= MAX_FAILURES ? Math.min(...bucket.failures) : Number.POSITIVE_INFINITY,
+      bucket.attempts.length >= MAX_ATTEMPTS ? Math.min(...bucket.attempts) : Number.POSITIVE_INFINITY,
+    );
+    const retryAfter = Number.isFinite(oldest)
+      ? Math.max(1, Math.ceil((oldest + WINDOW_MS - now) / 1000))
+      : Math.ceil(WINDOW_MS / 1000);
+    return fail("unavailable", "محاولات كتير على الكوبون، استنى شوية وجرّب تاني", 429, { "Retry-After": String(retryAfter) });
   }
   bucket.attempts.push(now);
+  // حجز فشل متوقع قبل الـawait: طلبات متوازية كتير كانت بتعدّي فحص الحد
+  // كلها قبل ما أي فشل يتسجل، فالحد الفعلي في دفعة واحدة كان سقف
+  // المحاولات مش ٨ فشل. الحجز بيتحرر لو النتيجة نجاح/عطل، وبيفضل
+  // محسوب لو الرفض صريح. الأرقام نفسها (٨/٦٠/١٥ دقيقة) قرار المالك.
+  bucket.failures.push(now);
+  const releaseReservation = () => {
+    const i = bucket.failures.indexOf(now);
+    if (i >= 0) bucket.failures.splice(i, 1);
+  };
 
   const result = await checkCouponOnServer(code, subtotal);
   if (result.ok) {
@@ -77,6 +114,7 @@ export async function POST(req: NextRequest) {
       { headers: { "Cache-Control": "no-store" } },
     );
   }
+  releaseReservation();
   if (result.kind === "rejected") bucket.failures.push(now);
   return fail(result.kind, result.error, result.kind === "rejected" ? 400 : 502);
 }

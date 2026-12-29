@@ -22,6 +22,7 @@ const KNOWN_EN: Record<string, string> = {
   "الكوبون لسه مفتحش": "This coupon is not active yet",
   "الكوبون انتهى": "This coupon has expired",
   "الكوبون خلص": "This coupon has reached its usage limit",
+  "محاولات كتير على الكوبون، استنى شوية وجرّب تاني": "Too many coupon attempts — wait a bit and try again",
   // إعدادات/اتصال
   "إعدادات المتجر غير مكتملة": "The store is not fully set up yet — please try again later",
   "إعدادات المتجر غير مكتملة على السيرفر": "The store is not fully set up yet — please try again later",

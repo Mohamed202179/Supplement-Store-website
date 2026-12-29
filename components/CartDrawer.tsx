@@ -32,7 +32,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   const m = useExit(c.open, 300);
   const closeRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
-  const [pct, setPct] = useState(0);
+
   const ar = lang === "ar";
   // كوبون الدرج: نفس فحص صفحة الدفع (web_coupon_check)، والكود بيتحفظ
   // للجلسة عشان صفحة الدفع تلاقيه مطبق. الخصم المعروض هنا تقديري بنفس
@@ -157,7 +157,11 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   // الحد والنسبة من نفس الإعدادات اللي صفحة الدفع بتحسب بيها.
   // الشحن على الصافي بعد خصم الكوبون، زي حساب قاعدة البيانات (2026-12-29).
   const net = Math.max(0, c.subtotal - (coupon?.discount ?? 0));
-  const target = settings.shipping ? freeShippingProgress(net, settings.shipping) : 0;
+  // النسبة مباشرة زي صفحة السلة: قبل كده كانت state بتتظبط بعد ٢٥٠ms
+  // وانتقال .9s، فالشريط كان بيبان صفر لحظة فتح الدرج رغم إن صفحة
+  // السلة وارّية النسبة الصح لنفس السلة. حركة النمو عند الفتح من CSS
+  // (.ship-fill) والقيمة/aria صح من أول لحظة.
+  const pct = settings.shipping ? freeShippingProgress(net, settings.shipping) : 0;
   useEffect(() => {
     if (!c.open) return;
     // التركيز يدخل درج السلة عند الفتح ويرجع لمكانه عند القفل.
@@ -171,7 +175,6 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
     return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", f); prevFocus?.focus?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c.open]);
-  useEffect(() => { if (!c.open) { setPct(0); return; } const id = setTimeout(() => setPct(target), 250); return () => clearTimeout(id); }, [c.open, target]);
   if (!m.mounted) return null;
   // null = الإعدادات ما وصلتش: مش بنعرض شريط ولا رقم مخترع.
   const left = settings.shipping ? leftForFreeShipping(net, settings.shipping) : null;
@@ -195,7 +198,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
             {left !== null && (
               <div className="border-b bg-brand-50 px-4 py-3 text-sm">
                 <p className="font-semibold">{left > 0 ? `${tr("freeShipLeft", lang)} ${money(left, lang)} ${tr("freeShipTail", lang)}` : "🎉 " + tr("free", lang) + " " + tr("shippingL", lang)}</p>
-                <div role="progressbar" aria-label={ar ? "التقدم نحو الشحن المجاني" : "Progress to free shipping"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="mt-2 h-1.5 overflow-hidden rounded bg-white"><div className="ship-fill h-full rounded bg-brand-600" style={{ width: `${pct}%` }} /></div>
+                <div role="progressbar" aria-label={ar ? "التقدم نحو الشحن المجاني" : "Progress to free shipping"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="mt-2 h-1.5 overflow-hidden rounded bg-white"><div className="ship-fill h-full rounded bg-brand-600" style={{ width: `${pct}%`, ["--ship-pct" as string]: `${pct}%` }} /></div>
               </div>
             )}
             <ul className="flex-1 divide-y overflow-y-auto px-4">
