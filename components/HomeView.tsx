@@ -50,7 +50,7 @@ export async function HomeView({ lang, preview }: { lang: string; preview?: Reco
     store.listProducts({ sort: "created-descending" }),
     store.listProducts({}),
     // ٥ ثواني كاش: الباكدجات الجديدة/المعدّلة تظهر على الرئيسية بسرعة.
-    loadBundles(5),
+    loadBundles(60),
     getCategoryImages(),
   ]);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;

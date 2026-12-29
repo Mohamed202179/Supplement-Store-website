@@ -43,7 +43,6 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [mode, setMode] = useState<"guest" | "account" | null>(null);
-  const [modeBusy, setModeBusy] = useState(false);
 
   const loadedRef = useRef<Values | null>(null);
   useEffect(() => {
@@ -61,14 +60,6 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
   function set(key: string, value: string) {
     setSaved(false);
     setValues((v) => ({ ...(v || {}), [key]: value }));
-  }
-
-  async function setModeTo(guest: boolean) {
-    setModeBusy(true); setError("");
-    try {
-      const m = await adminRpc<string>("web_admin_set_checkout_mode", { p_guest_allowed: guest }, session.token, ar);
-      setMode(m === "account" ? "account" : "guest");
-    } catch (e: any) { setError(e?.message || "error"); } finally { setModeBusy(false); }
   }
 
   async function save(e: React.FormEvent) {
@@ -180,14 +171,14 @@ function Screen({ lang, session }: { lang: Lang; session: AdminSession }) {
         <div className="rounded-xl border p-4">
           <p className="text-sm font-bold">{ar ? "الشراء من الموقع" : "Buying on the site"}</p>
           <p className="mt-1 text-xs text-neutral-500">
-            {ar ? "حساب إجباري: العميل لازم يعمل حساب ويسجل دخول قبل ما يطلب. زوار مسموح: أي حد يطلب من غير حساب."
-                : "Account required: a customer must register and sign in before ordering. Guests allowed: anyone can order without an account."}
+            {ar ? "الزوار مقفولين بقرارك عشان الطلبات الوهمية: العميل لازم يعمل حساب ويسجل دخول قبل ما يطلب، والزرار ده معطّل ومش بيغيّر حاجة."
+                : "Guests are closed by your decision to prevent fake orders: a customer must register and sign in before ordering. This toggle is disabled and changes nothing."}
           </p>
           <div className="mt-3 flex gap-2">
-            <button type="button" disabled={modeBusy} onClick={() => setModeTo(false)}
-              className={`btn ${mode === "account" ? "btn-primary" : "btn-outline"}`}>{ar ? "حساب إجباري" : "Account required"}</button>
-            <button type="button" disabled={modeBusy} onClick={() => setModeTo(true)}
-              className={`btn ${mode === "guest" ? "btn-primary" : "btn-outline"}`}>{ar ? "زوار مسموح" : "Guests allowed"}</button>
+            <button type="button" disabled aria-pressed="true"
+              className="btn btn-primary opacity-70">{ar ? "حساب إجباري" : "Account required"}</button>
+            <button type="button" disabled aria-pressed="false"
+              className="btn btn-outline opacity-50">{ar ? "زوار مسموح" : "Guests allowed"}</button>
           </div>
         </div>
       )}

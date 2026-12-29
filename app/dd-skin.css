@@ -849,7 +849,7 @@ html[dir="ltr"] .dd-goal-banner::after {
 .dd-pc-price strong { font-size: 21.12px; font-weight: 800; line-height: 1.45; color: rgb(25, 23, 94); }
 .dd-pc-price del { font-size: 14px; color: rgb(90, 91, 120); }
 .dd-pc-meta { font-size: 14.08px; line-height: 1.75; margin-bottom: 5px; color: rgb(74, 75, 106); overflow-wrap: anywhere; unicode-bidi: plaintext; }
-.dd-pc-meta .dd-pc-seg { white-space: nowrap; }
+.dd-pc-meta .dd-pc-seg { white-space: normal; overflow-wrap: anywhere; }
 .dd-pc-rating { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; white-space: nowrap; }
 .dd-pc-star { fill: #f59e0b; color: #f59e0b; }
 .dd-pc-btn {

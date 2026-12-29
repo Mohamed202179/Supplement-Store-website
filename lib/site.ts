@@ -29,7 +29,7 @@ type Row = { key: string; value: string };
 // نتيجة القراءة بتميّز «فشل القراءة» عن «لا إعدادات»: الفشل بيتلوّج بوسم
 // واضح ومهلة محددة، بدل ما يتحول لافتراضيات مضللة بصمت. السياسات نفسها
 // (شحن/دفع/زوار) ما بتتغيرش هنا — الافتراضيات زي ما هي عند الفشل.
-async function view<T>(path: string, ttl = 30): Promise<{ rows: T[]; failed: boolean }> {
+async function view<T>(path: string, ttl = 60): Promise<{ rows: T[]; failed: boolean }> {
   if (!URL_ || !KEY) return { rows: [], failed: false };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
@@ -195,7 +195,7 @@ export const getSiteContent = cache(async (preview?: Record<string, string> | nu
     view<Row>("storefront_settings?select=key,value"),
     // العرض الشغال دلوقتي من جدول العروض (sql/35_web_deal.sql). كاش ١٠ ثواني عشان
     // الشريحة تقلب على العرض اللي بعده قريب من الصفر، من غير ما الصفحة كلها تبقى ديناميك.
-    view<{ product_id: string; ends_at: string | null }>("storefront_deal?select=product_id,ends_at&order=ends_at.asc.nullslast&limit=30", 10),
+    view<{ product_id: string; ends_at: string | null }>("storefront_deal?select=product_id,ends_at&order=ends_at.asc.nullslast&limit=30", 60),
   ]);
   // كل عرض بيخلص آخر الأسبوع (السبت ٠٠:٠٠ بتوقيت القاهرة). sql/37 بيثبّت التاريخ ده
   // في القاعدة نفسها (فالخصم والسعر بيقفوا معاه)؛ الحساب هنا ضمان إن الشريحة

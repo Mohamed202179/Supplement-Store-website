@@ -38,7 +38,7 @@ const AR_UNITS: Record<string, string> = {
   g: "جم", kg: "كجم", mg: "مجم", ml: "مل", l: "لتر",
   servings: "حصة", serving: "حصة", caps: "كبسولة", cap: "كبسولة",
   capsules: "كبسولة", capsule: "كبسولة", tabs: "قرص", tab: "قرص",
-  tablets: "قرص", tablet: "قرص", drops: "نقطة", drop: "نقطة",
+  tablets: "قرص", tablet: "قرص", drops: "قطرة", drop: "قطرة",
   sachets: "كيس", sachet: "كيس", sticks: "ستيك", stick: "ستيك",
   scoops: "سكوب", scoop: "سكوب",
 };
@@ -46,14 +46,14 @@ const arNum = (s: string) => s.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[N
 const EN_UNITS: Record<string, string> = {
   "جم": "g", "كجم": "kg", "مجم": "mg", "مل": "ml", "لتر": "l",
   "حصة": "servings", "حصص": "servings", "كبسولة": "caps", "قرص": "tabs",
-  "نقطة": "drops", "كيس": "sachets",
+  "نقطة": "drops", "قطرة": "drops", "كيس": "sachets",
 };
 export function localizeSizeLabel(size: string, lang: Lang): string {
   const s = normalizeSizeLabel(size ?? "");
   if (!s) return s;
   if (lang !== "ar") {
     // حجم محفوظ بالعربي («300 جم») بيطلع بوحدة إنجليزية في الإنجليزي.
-    return s.replace(/([\d.,]+)\s*(جم|كجم|مجم|مل|لتر|حصة|حصص|كبسولة|قرص|نقطة|كيس)/g,
+    return s.replace(/([\d.,]+)\s*(جم|كجم|مجم|مل|لتر|حصة|حصص|كبسولة|قرص|نقطة|قطرة|كيس)/g,
       (all, n: string, u: string) => `${n} ${EN_UNITS[u] ?? u}`);
   }
   const m = s.match(/^([\d.,]+)\s+([A-Za-z]+)$/);

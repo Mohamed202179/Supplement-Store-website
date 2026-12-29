@@ -38,7 +38,9 @@ export async function generateMetadata({ params, searchParams }: { params: { lan
   const inCat = cat ? items.filter((p) => p.categoryId === cat.id) : items;
   const scoped = brandQ ? inCat.filter((p) => p.brand === brandQ) : goalQ ? inCat.filter((p) => p.goals.includes(goalQ)) : inCat;
   const baseTitle = cat ? t(cat.name, lang) : tr("all", lang);
-  const title = single && brandQ ? brandQ : baseTitle;
+  // عنوان الماركة يفضل ثابت مع الفرز/أي فلتر إضافي (فحص 2026-12-30):
+  // كان بيرجع «كل المنتجات» أول ما يضاف sort، رغم إن المعروض ماركة واحدة.
+  const title = brandQ ? brandQ : baseTitle;
   const topBrands = Array.from(new Set(scoped.map((p) => p.brand).filter(Boolean))).slice(0, 3).join(lang === "ar" ? "، " : ", ");
   // العدد على نفس أساس الكروت المعروضة: «كل المنتجات» بتعرض كارت لكل
   // نوع (١٧٠ كارت) فوصف SEO ما يقولش عدد المجموعات (١٠٦) — رقم جوجل
@@ -69,9 +71,9 @@ export default async function Collection({ params, searchParams }: { params: { l
   const filterKeys = Object.keys(searchParams ?? {}).filter((k) => searchParams?.[k]);
   const single = filterKeys.length === 1 && (brandQ || goalQ);
   const inCat = cat ? items.filter((p) => p.categoryId === cat.id) : items;
-  const scoped = single && brandQ ? inCat.filter((p) => p.brand === brandQ) : single && goalQ ? inCat.filter((p) => p.goals.includes(goalQ)) : inCat;
+  const scoped = brandQ ? inCat.filter((p) => p.brand === brandQ) : goalQ ? inCat.filter((p) => p.goals.includes(goalQ)) : inCat;
   const catItems = scoped.slice(0, 30);
-  const title = single && brandQ ? brandQ : cat ? t(cat.name, lang) : tr("all", lang);
+  const title = brandQ ? brandQ : cat ? t(cat.name, lang) : tr("all", lang);
   const crumbPath = single ? `${lang}/collections/${slug}?${brandQ ? "brand" : "goal"}=${encodeURIComponent(brandQ || goalQ)}` : `${lang}/collections/${slug}`;
   return (
     <>

@@ -26,6 +26,9 @@ type ProductOverride = {
   // (replace) بس — أي مقاس تاني ييجي من الـPOS بعد كده بيعدي زي ما هو.
   size?: string;
   sizeReplaces?: string;
+  // خريطة مقاسات عرض لمنتج بأنواع متعددة: المفتاح المقاس الخام من
+  // الـPOS من غير مسافات وبحروف صغيرة، والقيمة مقاس العرض.
+  sizeMap?: Record<string, string>;
 };
 
 const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
@@ -43,6 +46,12 @@ const PRODUCT_OVERRIDES: Record<string, ProductOverride> = {
   "d19516a5-92fd-4dd5-98f4-f4729879432b": { name: "Opti-Men" },
   // 9) FARAH SECRETS Creatine — مقاس «300» بلا وحدة.
   "ece7a75d-64da-4153-97d1-b5dd1687185f": { size: "300 g", sizeReplaces: "300" },
+  // Creatine Skeleton New — المقاسات الرسمية 300g/500g، والوحدة mg في
+  // الـPOS غلط (فحص 2026-12-30). عرض الموقع بس، POS/سعر/مخزون زي ما هما.
+  "4681eac7-ba90-4996-aee9-4a54815455ad": { sizeMap: { "300mg": "300 g", "500mg": "500 g" } },
+  // Quamtrax — الاسم في الـPOS هو الماركة بس؛ وجه العبوة في صورة المتجر
+  // PURE CREATINE 300G، فاسم العرض بيقول المنتج (فحص 2026-12-30).
+  "199e30d7-d361-424d-8c39-123d22322cb0": { name: "Quamtrax Pure Creatine" },
   // بند 10 (Furiux mass: 3kg/3 kg) وبند 11 (صيغة الوحدة بالكتالوج)
   // متنفذين أصلًا في عرض الموقع بـ normalizeSizeLabel في lib/variantPick.ts
   // (اتنشروا في دفعة الكود bab68da): مسافة واحدة ووحدة صغيرة وgm→g وkilo→kg،
@@ -57,6 +66,10 @@ export function productOverride(productId: string): ProductOverride | undefined 
 // (تطبيع الصيغة نفسه بيحصل وقت العرض بـ normalizeSizeLabel).
 export function displaySize(productId: string, rawSize: string): string {
   const o = PRODUCT_OVERRIDES[productId];
+  if (o?.sizeMap) {
+    const mapped = o.sizeMap[rawSize.trim().toLowerCase().replace(/\s+/g, "")];
+    if (mapped) return mapped;
+  }
   if (!o?.size) return rawSize;
   const raw = rawSize.trim();
   if (!raw) return o.size;

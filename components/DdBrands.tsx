@@ -38,6 +38,32 @@ export default function DdBrands({ lang, logos, brands }: Props) {
     if (dragEl.current) dragEl.current.style.transform = `translateX(${px}px)`;
   };
   const draggingRef = useRef(false);
+  // شبكة أمان (فحص 2026-12-30): سحبة ماوس ناقصة على الديسكتوب — الرفع
+  // بره الشريط قبل الالتقاط — كانت بتسيب dragging شغالة واللف واقف
+  // نهائيًا لحد إعادة تحميل الصفحة. نهاية السحب بتتسمع على النافذة
+  // كلها، وفيه سقف زمني بيحرر الوقفة لو النهاية ضاعت خالص.
+  useEffect(() => {
+    if (!dragging) return;
+    const end = () => {
+      if (!draggingRef.current) return;
+      draggingRef.current = false;
+      setDragging(false);
+      releaseHold();
+      const w = start.current.width;
+      if (w > 0) applyDx(dxRef.current % w);
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    window.addEventListener("blur", end);
+    const cap = setTimeout(end, 10000);
+    return () => {
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("blur", end);
+      clearTimeout(cap);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragging]);
   if (!list.length) return null;
 
   const brandOf = (src: string) => (brands?.[src] ?? "").trim();
