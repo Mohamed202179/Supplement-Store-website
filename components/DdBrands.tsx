@@ -78,13 +78,13 @@ export default function DdBrands({ lang, logos, brands }: Props) {
     const art = (
       <span className={`dd-bl-plate${balanced ? " is-balanced" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={balanced ?? src} alt={brand || ""} loading="lazy" decoding="async" draggable={false} {...(dims ?? {})} {...({ fetchpriority: "low" } as Record<string, string>)} />
+        <img src={balanced ?? src} alt={brand || decodeURIComponent((src.split("/").pop() ?? "").replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ")).trim()} loading="lazy" decoding="async" draggable={false} {...(dims ?? {})} {...({ fetchpriority: "low" } as Record<string, string>)} />
       </span>
     );
     return (
       <span key={`${src}-${i}`} className="dd-bl">
         {brand ? (
-          <IntentLink prefetch={false} href={`/${lang}/collections/all?brand=${encodeURIComponent(brand)}`} ariaLabel={ar ? `منتجات ${brand}` : `${brand} products`} className="dd-bl-link" draggable={false} tabIndex={dup ? -1 : undefined} onDragStart={(e) => e.preventDefault()}>
+          <IntentLink prefetch={false} warmOnHover={false} href={`/${lang}/collections/all?brand=${encodeURIComponent(brand)}`} ariaLabel={ar ? `منتجات ${brand}` : `${brand} products`} className="dd-bl-link" draggable={false} tabIndex={dup ? -1 : undefined} onDragStart={(e) => e.preventDefault()}>
             {art}
           </IntentLink>
         ) : art}

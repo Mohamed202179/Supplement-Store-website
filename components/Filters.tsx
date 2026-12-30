@@ -41,9 +41,13 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
   const sort = VALID_SORTS.includes(sortParam) && (sortParam !== "relevance" || sp.get("q")) ? sortParam : (sp.get("q") ? "relevance" : "featured");
   const rawMax = Number(sp.get("max"));
   const max = sp.get("max") && Number.isFinite(rawMax) ? Math.min(maxPrice, Math.max(0, rawMax)) : maxPrice;
+  const rawMinParam = Number(sp.get("min"));
+  const min = sp.get("min") && Number.isFinite(rawMinParam) ? Math.min(maxPrice, Math.max(0, rawMinParam)) : 0;
   // السلايدر بيتحرك محليًا والرابط بيتحدث عند ما العميل يسيبه، مش مع كل خطوة
   const [slider, setSlider] = useState<number | null>(null);
   const shownMax = slider ?? max;
+  const [minSlider, setMinSlider] = useState<number | null>(null);
+  const shownMin = Math.min(minSlider ?? min, shownMax);
   const lastCommit = useRef<{ v: number; at: number } | null>(null);
   const commitValue = (v: number) => {
     setSlider(null);
@@ -52,12 +56,19 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
     lastCommit.current = { v, at: now };
     push((p) => v >= maxPrice ? p.delete("max") : p.set("max", String(v)));
   };
+  const commitMin = (v: number) => {
+    setMinSlider(null);
+    push((p) => v <= 0 ? p.delete("min") : p.set("min", String(Math.min(v, shownMax))));
+  };
+  const minTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commitMinSlider = () => { if (minTimer.current) { clearTimeout(minTimer.current); minTimer.current = null; } if (minSlider === null) return; commitMin(minSlider); };
+  const commitMinSoon = () => { if (minSlider === null) return; const v = minSlider; if (minTimer.current) clearTimeout(minTimer.current); minTimer.current = setTimeout(() => { minTimer.current = null; commitMin(v); }, 600); };
   const sliderTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const commitSlider = () => { if (sliderTimer.current) { clearTimeout(sliderTimer.current); sliderTimer.current = null; } if (slider === null) return; commitValue(slider); };
   // الكيبورد: كل خطوة سهم كانت بتدفع رابط جديد في تاريخ المتصفح. بنستنى
   // العميل يقف لحظة (أو يسيب السلايدر) وبعدين نلتزم مرة واحدة.
   const commitSliderSoon = () => { if (slider === null) return; const v = slider; if (sliderTimer.current) clearTimeout(sliderTimer.current); sliderTimer.current = setTimeout(() => { sliderTimer.current = null; commitValue(v); }, 600); };
-  useEffect(() => () => { if (sliderTimer.current) clearTimeout(sliderTimer.current); }, []);
+  useEffect(() => () => { if (sliderTimer.current) clearTimeout(sliderTimer.current); if (minTimer.current) clearTimeout(minTimer.current); }, []);
   useEffect(() => {
     if (!open) return;
     // التركيز يدخل الدرج عند الفتح ويرجع لزرار الفلاتر عند القفل،
@@ -115,8 +126,11 @@ export default function Filters({ lang, brands, maxPrice, total, all, availableG
       </div>
       <div>
         <h2 className="mb-2 text-sm font-extrabold">{tr("price", lang)}</h2>
-        <input type="range" dir="ltr" min={0} max={maxPrice} step={50} value={shownMax} aria-label={lang === "ar" ? "أقصى سعر" : "Maximum price"} aria-valuetext={money(shownMax, lang)} className="w-full accent-[var(--brand-600)]" onChange={(e) => setSlider(Number(e.target.value))} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSliderSoon} onBlur={commitSlider} />
-        <div dir="ltr" className="flex justify-between gap-2 px-1 text-xs leading-5 text-neutral-500"><bdi dir={lang === "ar" ? "rtl" : "ltr"} className="shrink-0 whitespace-nowrap">{money(0, lang)}</bdi><bdi dir={lang === "ar" ? "rtl" : "ltr"} className="shrink-0 whitespace-nowrap">{money(shownMax, lang)}</bdi></div>
+        <label className="mb-1 block text-xs font-bold text-neutral-500">{lang === "ar" ? "من" : "From"}</label>
+        <input type="range" dir="ltr" min={0} max={maxPrice} step={50} value={shownMin} aria-label={lang === "ar" ? "أقل سعر" : "Minimum price"} aria-valuetext={money(shownMin, lang)} className="w-full accent-[var(--brand-600)]" onChange={(e) => setMinSlider(Math.min(Number(e.target.value), shownMax))} onPointerUp={commitMinSlider} onPointerCancel={commitMinSlider} onKeyUp={commitMinSoon} onBlur={commitMinSlider} />
+        <label className="mb-1 mt-2 block text-xs font-bold text-neutral-500">{lang === "ar" ? "لحد" : "Up to"}</label>
+        <input type="range" dir="ltr" min={0} max={maxPrice} step={50} value={shownMax} aria-label={lang === "ar" ? "أقصى سعر" : "Maximum price"} aria-valuetext={money(shownMax, lang)} className="w-full accent-[var(--brand-600)]" onChange={(e) => setSlider(Math.max(Number(e.target.value), shownMin))} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSliderSoon} onBlur={commitSlider} />
+        <div dir="ltr" className="flex justify-between gap-2 px-1 text-xs leading-5 text-neutral-500"><bdi dir={lang === "ar" ? "rtl" : "ltr"} className="shrink-0 whitespace-nowrap">{money(shownMin, lang)}</bdi><bdi dir={lang === "ar" ? "rtl" : "ltr"} className="shrink-0 whitespace-nowrap">{money(shownMax, lang)}</bdi></div>
       </div>
       <div>
         <h2 className="mb-2 text-sm font-extrabold">{tr("brandL", lang)}</h2>

@@ -476,8 +476,8 @@ export default function AccountPage() {
                     <b>#{o.invoice_number != null ? num(o.invoice_number, lang) : "—"}</b>
                     <b>{money(o.total, lang)}</b>
                   </div>
-                  <p className="text-xs text-neutral-500">{Number.isNaN(Date.parse(o.created_at)) ? "" : `${new Date(o.created_at).toLocaleDateString(ar ? "ar-EG" : "en-GB")} · `}{STATE_LABEL[o.state as keyof typeof STATE_LABEL]?.[lang] ?? o.state}</p>
-                  <p className="text-xs text-neutral-500">{PAYMENT_LABEL[o.payment_method as PaymentMethod]?.[lang] ?? o.payment_method}</p>
+                  <p className="text-xs text-neutral-500">{Number.isNaN(Date.parse(o.created_at)) ? "" : `${new Date(o.created_at).toLocaleDateString(ar ? "ar-EG" : "en-GB")} · `}{STATE_LABEL[o.state as keyof typeof STATE_LABEL]?.[lang] ?? (ar ? "قيد المتابعة" : "In progress")}</p>
+                  <p className="text-xs text-neutral-500">{PAYMENT_LABEL[o.payment_method as PaymentMethod]?.[lang] ?? (ar ? "طريقة دفع مسجلة" : "Recorded payment method")}</p>
                   {o.items?.length ? <p className="mt-1 text-xs text-neutral-600">{o.items.map((i) => `${i.name} × ${num(i.qty, lang)}`).join(" · ")}</p> : null}
                 </li>
               ))}

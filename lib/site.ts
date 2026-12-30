@@ -273,7 +273,7 @@ export const getSiteContent = cache(async (preview?: Record<string, string> | nu
     // غياب المفتاح من view الإعدادات كان بيقرأ «زوار مسموح» رغم قرار المالك
     // بقفلهم، فالزائر يملأ الدفع ويفشل في الآخر. الغياب = مقفول، والفتح
     // الصريح بس هو اللي يفتح (مراجعة شراء/حساب 2026-12-29).
-    guestCheckout: (m.guest_checkout ?? "").trim().toLowerCase() === "on",
+    guestCheckout: false, // قرار محمد: الزوار مقفولين — مش مربوطة بعلم قاعدة البيانات عشان ملحوظة الأدمن تفضل صادقة دايمًا
     // معاينة محلية من غير قاعدة: view بيرجع failed=false فمفيش تغيير سلوك.
     settingsFailed: preview ? false : settingsFailed,
     reviews: parseReviews(m[REVIEWS_KEY] ?? m.reviews),

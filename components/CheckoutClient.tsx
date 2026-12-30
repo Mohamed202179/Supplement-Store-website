@@ -285,6 +285,21 @@ export default function CheckoutClient() {
     );
   }
 
+  // سلة فاضية بتتقال الأول حتى للزائر، مش بوابة دخول على سلة فاضية.
+  if (c.lines.length === 0) return <div className="container-x py-24 text-center"><h1 className="mb-4 text-3xl font-black">{tr("checkout", lang)}</h1><p className="mb-4 font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>;
+
+  // لحد ما فحص الجلسة يخلص ما نعرضش نموذج الدفع: الزائر كان بيشوف
+  // «بتطلب كزائر» ويلحق يكتب وبعدين البوابة تبدّل الشاشة وتضيع كتابته
+  // (فحص 2026-12-30). حالة محايدة قصيرة بدل الوميض.
+  if (!authChecked && !settings.guestCheckout) {
+    return (
+      <div className="container-x py-24 text-center" role="status" aria-busy="true">
+        <h1 className="mb-4 text-3xl font-black">{tr("checkout", lang)}</h1>
+        <p className="font-bold text-neutral-500">{ar ? "جاري التحقق من حسابك…" : "Checking your account…"}</p>
+      </div>
+    );
+  }
+
   // لو المالك رجّع الوضع لحساب إجباري، الزائر بيشوف نفس الشاشة القديمة.
   if (authChecked && !signedIn && !settings.guestCheckout) {
     return (
@@ -299,8 +314,6 @@ export default function CheckoutClient() {
       </div>
     );
   }
-
-  if (c.lines.length === 0) return <div className="container-x py-24 text-center"><h1 className="mb-4 text-3xl font-black">{tr("checkout", lang)}</h1><p className="mb-4 font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>;
 
   const steps = [ar ? "بيانات التوصيل" : "Delivery details", ar ? "الدفع" : "Payment"];
 

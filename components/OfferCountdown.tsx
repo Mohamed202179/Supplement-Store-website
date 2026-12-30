@@ -35,7 +35,7 @@ export default function OfferCountdown({ endsAt, lang, className }: { endsAt: st
       if (ms <= 0 && !done.current) {
         done.current = true;
         router.refresh();
-        retries.current = [5000, 15000, 40000].map((d) => window.setTimeout(() => router.refresh(), d));
+        retries.current = [5000, 15000, 40000].map((d) => window.setTimeout(() => { if (!document.hidden) router.refresh(); }, d));
       }
     };
     tick();

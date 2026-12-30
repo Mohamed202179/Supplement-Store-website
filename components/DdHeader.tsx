@@ -153,7 +153,7 @@ export default function DdHeader({ lang, brand, nav }: { lang: Lang; brand: Stor
               : !(brand.logo && brand.logoHasName) && <span className="dd-logo-name">{t(brand.name, lang)}</span>}
           </IntentLink>
           <nav className="dd-nav" aria-label={lang === "ar" ? "التنقل الرئيسي" : "Main navigation"}>
-            {nav.slice(0, 7).map((n) => (
+            {nav.map((n) => (
               <IntentLink prefetch={false} key={n.key} href={n.href} className={samePath(n.href) ? "active" : ""} ariaCurrent={samePath(n.href) ? "page" : undefined}>{n.label}</IntentLink>
             ))}
           </nav>

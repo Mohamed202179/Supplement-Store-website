@@ -5,7 +5,7 @@ import Listing from "@/components/Listing";
 import ListingSkeleton from "@/components/ListingSkeleton";
 import ActiveChipScroll from "@/components/ActiveChipScroll";
 import { store } from "@/lib/data";
-import { isLang, makeTr } from "@/lib/i18n";
+import { goals, isLang, makeTr } from "@/lib/i18n";
 import { getSiteContent } from "@/lib/site";
 import { productCount, t } from "@/lib/format";
 import { variantCards } from "@/lib/variantCards";
@@ -40,7 +40,7 @@ export async function generateMetadata({ params, searchParams }: { params: { lan
   const baseTitle = cat ? t(cat.name, lang) : tr("all", lang);
   // عنوان الماركة يفضل ثابت مع الفرز/أي فلتر إضافي (فحص 2026-12-30):
   // كان بيرجع «كل المنتجات» أول ما يضاف sort، رغم إن المعروض ماركة واحدة.
-  const title = brandQ ? brandQ : baseTitle;
+  const title = brandQ ? brandQ : goalQ ? (goals[goalQ]?.[lang] ?? baseTitle) : baseTitle;
   const topBrands = Array.from(new Set(scoped.map((p) => p.brand).filter(Boolean))).slice(0, 3).join(lang === "ar" ? "، " : ", ");
   // العدد على نفس أساس الكروت المعروضة: «كل المنتجات» بتعرض كارت لكل
   // نوع (١٧٠ كارت) فوصف SEO ما يقولش عدد المجموعات (١٠٦) — رقم جوجل
@@ -73,7 +73,7 @@ export default async function Collection({ params, searchParams }: { params: { l
   const inCat = cat ? items.filter((p) => p.categoryId === cat.id) : items;
   const scoped = brandQ ? inCat.filter((p) => p.brand === brandQ) : goalQ ? inCat.filter((p) => p.goals.includes(goalQ)) : inCat;
   const catItems = scoped.slice(0, 30);
-  const title = brandQ ? brandQ : cat ? t(cat.name, lang) : tr("all", lang);
+  const title = brandQ ? brandQ : goalQ ? (goals[goalQ]?.[lang] ?? (cat ? t(cat.name, lang) : tr("all", lang))) : cat ? t(cat.name, lang) : tr("all", lang);
   const crumbPath = single ? `${lang}/collections/${slug}?${brandQ ? "brand" : "goal"}=${encodeURIComponent(brandQ || goalQ)}` : `${lang}/collections/${slug}`;
   return (
     <>
@@ -90,7 +90,7 @@ export default async function Collection({ params, searchParams }: { params: { l
           <p className="dd-crumb mb-2 text-xs text-white/60"><Link prefetch={false} href={`/${lang}`} className="inline-flex min-h-11 items-center">{tr("home", lang)}</Link> / {title}</p>
           <h1 className="text-3xl font-black sm:text-4xl">{title}</h1>
           <div className="dd-chip-rail no-scrollbar mt-5 flex gap-2 overflow-x-auto overscroll-x-contain py-1.5">
-            <Link prefetch={false} href={`/${lang}/collections/all`} aria-current={!cat ? "page" : undefined} data-chip-active={!cat ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${!cat ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{tr("all", lang)}</Link>
+            <Link prefetch={false} href={`/${lang}/collections/all`} aria-current={!cat && !brandQ && !goalQ ? "page" : undefined} data-chip-active={!cat && !brandQ && !goalQ ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${!cat && !brandQ && !goalQ ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{tr("all", lang)}</Link>
             {cats.map((c) => <Link prefetch={false} key={c.id} href={`/${lang}/collections/${c.slug}`} aria-current={cat?.id === c.id ? "page" : undefined} data-chip-active={cat?.id === c.id ? "1" : undefined} className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold ${cat?.id === c.id ? "border-brand-accent bg-brand-accent text-black" : "border-white/30"}`}>{t(c.name, lang)}</Link>)}
           </div>
         </div>

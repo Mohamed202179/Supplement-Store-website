@@ -183,9 +183,9 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
   const ship = settings.shipping ? (buyable ? shippingFor(net, settings.shipping) : 0) : null;
   const rtl = lang === "ar";
   return (
-    <div className="fixed inset-0 z-[70]">
+    <div className="fixed inset-0 z-[70] overflow-hidden">
       <div className={`absolute inset-0 bg-black/50 ${m.closing ? "fade-out" : "fade-in"}`} onClick={() => c.setOpen(false)} />
-      <aside ref={(el) => { drawerRef.current = el; if (el) (el as HTMLElement & { inert: boolean }).inert = m.closing; }} role="dialog" aria-modal="true" aria-hidden={m.closing || undefined} aria-label={tr("cart", lang)} className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-100%" : "100%" }}>
+      <aside ref={(el) => { drawerRef.current = el; if (el) (el as HTMLElement & { inert: boolean }).inert = m.closing; }} role="dialog" aria-modal="true" aria-hidden={m.closing || undefined} aria-label={tr("cart", lang)} className={`${m.closing ? "drawer-out" : "drawer"} absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-white shadow-2xl`} style={{ ["--from" as string]: rtl ? "-105%" : "105%" }}>
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="text-lg font-extrabold">{tr("cart", lang)} ({num(c.count, lang)})</h2>
           <button ref={closeRef} aria-label={lang === "ar" ? "إغلاق السلة" : "Close cart"} className="flex min-h-11 min-w-11 items-center justify-center p-2" onClick={() => c.setOpen(false)}><X /></button>

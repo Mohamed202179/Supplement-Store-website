@@ -19,7 +19,7 @@ const D = {
   products: { ar: "منتج", en: "products" }, of: { ar: "من", en: "of" },
   s_featured: { ar: "المميزة", en: "Featured" }, s_best: { ar: "الأكثر مبيعًا", en: "Best selling" },
   s_pa: { ar: "السعر: من الأقل للأعلى", en: "Price, low to high" }, s_pd: { ar: "السعر: من الأعلى للأقل", en: "Price, high to low" },
-  s_az: { ar: "أبجديًا (أ - ي)", en: "Alphabetically, A-Z" }, s_new: { ar: "الأحدث", en: "Newest" },
+  s_az: { ar: "أبجديًا (A-Z)", en: "Alphabetically, A-Z" }, s_new: { ar: "الأحدث", en: "Newest" },
   results: { ar: "نتيجة بحث عن", en: "results found for" }, noResults: { ar: "مفيش نتائج مطابقة", en: "No matching products" },
   suggestions: { ar: "اقتراحات", en: "Suggestions" }, collections: { ar: "الأقسام", en: "Collections" },
   searchFor: { ar: "ابحث عن", en: "Search for" },

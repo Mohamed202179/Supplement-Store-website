@@ -12,10 +12,14 @@ import { useRef } from "react";
 //   العميل عدّى عليها في السكرول على حساب باقته وسرعة القائمة نفسها.
 // Next بيخصم تكرار نفس الرابط، فالصورة والعنوان والزرار تجهيز واحد.
 export default function IntentLink({
-  href, prefetch, className, ariaHidden, tabIndex, ariaLabel, ariaCurrent, title, draggable, onClick, onDragStart, onPointerDown, onTouchStart, onKeyDown, children,
+  href, prefetch, warmOnHover = true, className, ariaHidden, tabIndex, ariaLabel, ariaCurrent, title, draggable, onClick, onDragStart, onPointerDown, onTouchStart, onKeyDown, children,
 }: {
   href: string;
   prefetch?: boolean;
+  // شريط متحرك (الماركات): اللوجوهات بتعدي تحت مؤشر واقف فكل مرور
+  // كان بيجهّز صفحة أقسام كاملة من السيرفر (فحص 2026-12-30). هناك
+  // التجهيز عند الدوس/اللمس/التركيز بس.
+  warmOnHover?: boolean;
   className?: string;
   ariaHidden?: boolean;
   tabIndex?: number;
@@ -50,8 +54,8 @@ export default function IntentLink({
       draggable={draggable}
       onClick={onClick}
       onDragStart={onDragStart}
-      onPointerEnter={warm}
-      onPointerDown={onPointerDown}
+      onPointerEnter={warmOnHover ? warm : undefined}
+      onPointerDown={(e) => { warm(); onPointerDown?.(e); }}
       onTouchStart={(e) => { warm(); onTouchStart?.(e); }}
       onKeyDown={onKeyDown}
       onFocus={warm}

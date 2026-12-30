@@ -144,7 +144,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
             return (
               <>
                 <span className="dd-price-old text-lg text-neutral-500 line-through">{money(was, lang)}</span>
-                <span className="dd-save-chip">−{num(Math.round((1 - now / was) * 100), lang)}{lang === "ar" ? "٪" : "%"}</span>
+                <span className="dd-save-chip" dir="ltr">−{num(Math.round((1 - now / was) * 100), lang)}{lang === "ar" ? "٪" : "%"}</span>
               </>
             );
           })()}
@@ -187,7 +187,7 @@ export default function AddToCart({ p, lang }: { p: Product; lang: Lang }) {
                 <span key={qty} aria-hidden="true" className="badge-pop w-8 text-center font-bold">{num(qty, lang)}</span><span aria-live="polite" className="sr-only">{ar ? `الكمية ${num(qty, lang)}` : `Quantity ${qty}`}</span>
                 <button className="min-h-11 min-w-11 p-3 disabled:opacity-40" disabled={out || qty >= maxSelectable} aria-label={ar ? "زيادة الكمية" : "Increase quantity"} onClick={() => setQty(Math.min(maxSelectable, qty + 1))}><Plus size={16} /></button>
               </div>
-              <button disabled={out || atCap} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span>✓<span className="sr-only">{ar ? "اتضاف للسلة" : "Added to cart"}</span></> : out ? tr("outOfStock", lang) : atCap ? (ar ? "أقصى كمية في السلة" : "Max in cart") : tr("addToCart", lang)}</button>
+              <button disabled={out || atCap} onClick={(e) => add(e)} className="btn btn-primary flex-1 disabled:bg-neutral-300 disabled:text-neutral-500">{added ? <><span className="check-pop inline-flex"><Check size={18} /></span><span className="sr-only">{ar ? "اتضاف للسلة" : "Added to cart"}</span></> : out ? tr("outOfStock", lang) : atCap ? (ar ? "أقصى كمية في السلة" : "Max in cart") : tr("addToCart", lang)}</button>
             </>
           )}
         </div>

@@ -57,7 +57,7 @@ export default function DdProductCard({ p, lang, texts, priority = false, prefet
       <IntentLink href={href} prefetch={prefetch} className="dd-pc-media" ariaHidden tabIndex={-1}>
         {out
           ? <span className="dd-pc-badge is-out">{tr("outOfStock", lang, texts)}</span>
-          : off > 0 && <span className="dd-pc-badge">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}
+          : off > 0 && <span className="dd-pc-badge" dir="ltr">−{num(off, lang)}{lang === "ar" ? "٪" : "%"}</span>}
         {low && <span className="dd-pc-badge is-low">{tr("lowStock", lang, texts)}</span>}
         <span className="dd-pc-visual">
           <ProductImage p={{ ...p, image: variantImage(p, chosen) }} size="card" priority={priority} alt="" className="dd-pc-img" />

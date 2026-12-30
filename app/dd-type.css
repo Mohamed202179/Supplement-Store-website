@@ -12,6 +12,12 @@
 [data-brand="daily_dose"] .dd-logo-name { font-size: 18.4px; font-weight: 800; line-height: 1.2; letter-spacing: 0; }
 [data-brand="daily_dose"] .dd-nav { font-size: 16px; }
 [data-brand="daily_dose"] .dd-nav a { font-size: 16px; font-weight: 700; line-height: 1.3; }
+/* كل روابط الهيدر باينة على الديسكتوب (كانت بتتقص بعد السابع فتواصل
+   والأسئلة يختفوا): الخط والمسافات بيصغروا تحت 1440 بدل الحذف. */
+@media (max-width: 1439px) {
+  [data-brand="daily_dose"] .dd-nav { gap: 11px; }
+  [data-brand="daily_dose"] .dd-nav a { font-size: 13.5px; }
+}
 [data-brand="daily_dose"] .dd-announce { font-size: 13.6px; font-weight: 600; line-height: 23.12px; }
 [data-brand="daily_dose"] .dd-lang { font-size: 11.52px; font-weight: 800; }
 [data-brand="daily_dose"] .dd-menu a,

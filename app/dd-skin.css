@@ -835,7 +835,7 @@ html[dir="ltr"] .dd-goal-banner::after {
   position: absolute; top: 12px; inset-inline-start: 12px; z-index: 2;
   max-width: calc(100% - 24px); white-space: nowrap;
   padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1.5;
-  background: rgb(213, 216, 253); color: rgb(25, 23, 94);
+  background: rgb(213, 216, 253); color: rgb(25, 23, 94); unicode-bidi: isolate;
 }
 .dd-pc-badge.is-out { background: rgba(20, 18, 58, .85); color: #fff; }
 /* «كمية محدودة» في الركن المقابل لشارة الخصم، بلون تنبيه هادي. */
