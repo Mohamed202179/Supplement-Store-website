@@ -68,8 +68,15 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
   useEffect(() => {
     // فحص انتهاء العروض بس — العدّاد نفسه مكون منفصل بيعد كل ثانية،
     // فمفيش داعي نعيد رندر الهيرو كله كل ثانية طول ما الصفحة مفتوحة.
-    const t = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(t);
+    // والتبويب المخفي ما يفحصش أصلًا: المؤقّت بيقف، وأول ما الصفحة
+    // ترجع بنفحص فورًا فالعرض المنتهي يخرج من الدوران في نفس اللحظة.
+    let t: ReturnType<typeof setInterval> | null = null;
+    const start = () => { if (t === null && !document.hidden) t = setInterval(() => setNow(Date.now()), 30000); };
+    const stop = () => { if (t !== null) { clearInterval(t); t = null; } };
+    const onVisibility = () => { if (document.hidden) stop(); else { setNow(Date.now()); start(); } };
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { stop(); document.removeEventListener("visibilitychange", onVisibility); };
   }, []);
   const live = offers.filter((o) => !o.endsAt || Date.parse(o.endsAt) > now);
   const [swapIdx, setSwapIdx] = useState(0);
@@ -142,16 +149,26 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     // والتبديل يقف للأبد في الزيارة الجاية للشريحة.
     if (!onDealSlide) { setSwapIdx(0); setDealHoldSrc({ hover: false, focus: false, touch: false }); dealPointerRef.current = false; return; }
     if (live.length < 2 || dealHold) return;
-    const t = setInterval(() => {
-      // صباع/ماوس ضاغط على الكارت دلوقتي: المعروض ما يتبدلش تحت الضغطة.
-      if (dealPointerRef.current) return;
-      // مؤشر ثابت أصلًا فوق مكان الشريحة ما بيولّدش mouseenter لما
-      // الشريحة توصل تحته، فبنقرا hover/focus الفعلي لحظة التبديل.
-      const el = dealRef.current;
-      if (el && (el.matches(":hover") || el.contains(document.activeElement))) return;
-      setSwapIdx((n) => (n + 1) % live.length);
-    }, 2000);
-    return () => clearInterval(t);
+    // التبديل بيقف خالص والتبويب مخفي، وبيكمل من نفس المنتج أول ما
+    // الصفحة ترجع — المعروض ما يتغيرش والعميل مش شايفه.
+    let t: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (t !== null || document.hidden) return;
+      t = setInterval(() => {
+        // صباع/ماوس ضاغط على الكارت دلوقتي: المعروض ما يتبدلش تحت الضغطة.
+        if (dealPointerRef.current) return;
+        // مؤشر ثابت أصلًا فوق مكان الشريحة ما بيولّدش mouseenter لما
+        // الشريحة توصل تحته، فبنقرا hover/focus الفعلي لحظة التبديل.
+        const el = dealRef.current;
+        if (el && (el.matches(":hover") || el.contains(document.activeElement))) return;
+        setSwapIdx((n) => (n + 1) % live.length);
+      }, 2000);
+    };
+    const stop = () => { if (t !== null) { clearInterval(t); t = null; } };
+    const onVisibility = () => { if (document.hidden) stop(); else start(); };
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { stop(); document.removeEventListener("visibilitychange", onVisibility); };
   }, [onDealSlide, live.length, dealHold]);
   // انتهاء عرض قبل المعروض كان بيزيح الفهرس فيقفز المعروض لمنتج تاني
   // من غير ما دوره ييجي. بنثبّت على نفس slug لو لسه عايش.
@@ -306,16 +323,29 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
     // 2026-12-26: البانرات لازم تتحرك على الموبايل؛ جهاز مفعّل
     // «تقليل الحركة/إزالة الرسوم المتحركة» كان بيجمّدها تمامًا).
     if (!deadlineRef.current) deadlineRef.current = Date.now() + holdFor(iRef.current);
-    const id = setInterval(() => {
-      if (paused) return;
-      if (document.hidden) { deadlineRef.current = Math.max(deadlineRef.current, Date.now() + 1500); return; }
-      if (Date.now() >= deadlineRef.current) {
-        const next = iRef.current >= slides ? 0 : iRef.current + 1;
-        deadlineRef.current = Date.now() + holdFor(next);
-        setI(next);
-      }
-    }, 250);
-    return () => clearInterval(id);
+    // المؤقّت نفسه بيقف والتبويب مخفي بدل ما يصحى ٤ مرات في الثانية
+    // على الفاضي. عند الرجوع المعاد بيتمد ١٫٥ ثانية على الأقل زي ما
+    // كان بيحصل، فالشريحة ما تقلبش في وش العميل أول ما يرجع.
+    let id: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (id !== null || document.hidden) return;
+      id = setInterval(() => {
+        if (paused) return;
+        if (Date.now() >= deadlineRef.current) {
+          const next = iRef.current >= slides ? 0 : iRef.current + 1;
+          deadlineRef.current = Date.now() + holdFor(next);
+          setI(next);
+        }
+      }, 250);
+    };
+    const stop = () => { if (id !== null) { clearInterval(id); id = null; } };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else { deadlineRef.current = Math.max(deadlineRef.current, Date.now() + 1500); start(); }
+    };
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { stop(); document.removeEventListener("visibilitychange", onVisibility); };
   }, [paused, slides]);
 
   const waHref = whatsapp ? `https://wa.me/${String(whatsapp).replace(/\D/g, "")}` : "";

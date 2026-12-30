@@ -39,8 +39,17 @@ export default function OfferCountdown({ endsAt, lang, className }: { endsAt: st
       }
     };
     tick();
-    const id = setInterval(tick, 1000);
-    return () => { clearInterval(id); retries.current.forEach((t) => clearTimeout(t)); retries.current = []; };
+    // التبويب المخفي ما يعدّش كل ثانية على الفاضي: المؤقّت بيقف خالص
+    // طول ما الصفحة مش باينة، وأول ما ترجع بنحسب فورًا من ساعة
+    // المتصفح فالرقم يبقى صح في نفس اللحظة (ولو العرض خلص وهي مخفية،
+    // tick الرجوع هو اللي بيطلب تحديث الصفحة).
+    let id: ReturnType<typeof setInterval> | null = null;
+    const start = () => { if (id === null && !document.hidden) id = setInterval(tick, 1000); };
+    const stop = () => { if (id !== null) { clearInterval(id); id = null; } };
+    const onVisibility = () => { if (document.hidden) stop(); else { tick(); start(); } };
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { stop(); document.removeEventListener("visibilitychange", onVisibility); retries.current.forEach((t) => clearTimeout(t)); retries.current = []; };
   }, [end, router]);
 
   const endText = useMemo(() => Number.isFinite(end) ? new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
