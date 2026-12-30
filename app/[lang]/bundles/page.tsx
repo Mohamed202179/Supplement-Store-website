@@ -18,7 +18,7 @@ export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
   const lang: Lang = isLang(params.lang) ? params.lang : "ar";
-  const [site, bundles] = await Promise.all([getSiteContent(), loadBundles(3600)]);
+  const [site, bundles] = await Promise.all([getSiteContent(), loadBundles(60)]);
   const title = lang === "ar" ? "الباكدجات" : "Bundles";
   const desc = lang === "ar" ? "باكدجات مكملات جاهزة لهدفك: منتجات مع بعض بسعر واحد، وبتوصل زي أي طلب." : "Ready-made supplement bundles for your goal: products together at one price, delivered like any order.";
   const meta = shareMeta(lang, `${title} | ${t(site.storeName, lang)}`, desc, "bundles", undefined, "website", t(site.storeName, lang));
@@ -39,7 +39,7 @@ export default async function BundlesPage({ params }: { params: { lang: string }
         { name: ar ? "الباكدجات" : "Bundles", path: `${lang}/bundles` },
       ])).replace(/</g, "\\u003c") }} />
       <p className="dd-crumb mb-4 text-xs text-neutral-500">
-        <Link href={`/${lang}`}>{tr("home", lang)}</Link> / {ar ? "الباكدجات" : "Bundles"}
+        <Link prefetch={false} href={`/${lang}`}>{tr("home", lang)}</Link> / {ar ? "الباكدجات" : "Bundles"}
       </p>
 
       <div className="dd-bhead">

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import IntentLink from "./IntentLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { money, num } from "@/lib/format";
@@ -478,7 +478,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
             {/* الزراير بره جسم النص عشان تفضل في آخر الكارت هي والنص في مكانه. */}
             {/* زرار واحد بس: «كل المنتجات» اتشال لأنه كان بيروح نفس صفحة «تسوق». */}
             <div className="dd-ctas">
-              <Link href={href0} className="dd-btn">{btn0}</Link>
+              <IntentLink prefetch={false} href={href0} className="dd-btn">{btn0}</IntentLink>
             </div>
           </article>
 
@@ -499,7 +499,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                   {ar ? `خصم ${num(o.percent, lang)}٪` : `${o.percent}% off`}
                 </span>
                 {o.image ? (
-                  <div className="dd-deal-shot"><VariantImg src={o.image} size="card" eager sizes="33vw" alt={ar ? o.name.ar : o.name.en} /></div>
+                  <div className="dd-deal-shot">{/* أول عرض بس eager، الباقي lazy ما يزاحمش صورة الهيرو */}<VariantImg src={o.image} size="card" eager={k === 0} sizes="33vw" alt={ar ? o.name.ar : o.name.en} /></div>
                 ) : null}
                 <div className="dd-deal-body">
                   {/* الشارة نص من غير مستطيل، والعدّاد تحتها على طول: أربع خانات بنقطتين. */}
@@ -514,7 +514,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                   </div>
                   <span className="dd-deal-rule" />
                   <div className="dd-deal-foot">
-                    <Link href={`/${lang}/products/${o.slug}`} className="dd-btn dd-deal-cta"
+                    <IntentLink prefetch={false} href={`/${lang}/products/${o.slug}`} className="dd-btn dd-deal-cta"
                       onPointerDown={() => { pressDeal(); frozenDealSlug.current = o.slug; }}
                       onTouchStart={() => { pressDeal(); frozenDealSlug.current = o.slug; }}
                       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") frozenDealSlug.current = o.slug; }}
@@ -522,7 +522,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
                         const frozen = frozenDealSlug.current;
                         frozenDealSlug.current = null;
                         if (frozen && frozen !== o.slug) { e.preventDefault(); router.push(`/${lang}/products/${frozen}`); }
-                      }}>{btn1}</Link>
+                      }}>{btn1}</IntentLink>
                     <span className="dd-deal-sub">{tr("trust2", lang)}</span>
                   </div>
                 </div>
@@ -564,7 +564,7 @@ export default function DdHero({ lang, title, text, shopHref, dealMaxDiscount, d
               <VariantImg key={desktopImgFailed ? "m" : "d"} src={img0} size="hero" sizes="100vw" className="dd-slide-img" onFinalError={() => setDesktopImgFailed(true)} />
             </picture>
             <div className="dd-ctas">
-              <Link href={href0} className="dd-btn" tabIndex={-1}>{btn0}</Link>
+              <IntentLink prefetch={false} href={href0} className="dd-btn" tabIndex={-1}>{btn0}</IntentLink>
             </div>
           </article>
         </div>

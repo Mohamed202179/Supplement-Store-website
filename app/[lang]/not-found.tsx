@@ -17,8 +17,8 @@ export default function NotFound() {
         {ar ? "الرابط ده مش موجود أو اتنقل. جرّب من الصفحة الرئيسية أو شوف كل المنتجات." : "This link doesn't exist or has moved. Try the home page or browse all products."}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href={`/${lang}/`} className="btn btn-primary">{ar ? "الرئيسية" : "Home"}</Link>
-        <Link href={`/${lang}/collections/all/`} className="btn btn-outline">{ar ? "كل المنتجات" : "All products"}</Link>
+        <Link prefetch={false} href={`/${lang}/`} className="btn btn-primary">{ar ? "الرئيسية" : "Home"}</Link>
+        <Link prefetch={false} href={`/${lang}/collections/all/`} className="btn btn-outline">{ar ? "كل المنتجات" : "All products"}</Link>
       </div>
     </div>
   );

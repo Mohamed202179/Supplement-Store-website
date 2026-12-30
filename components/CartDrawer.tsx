@@ -212,7 +212,7 @@ export default function CartDrawer({ lang }: { lang: Lang }) {
                     <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.nameAr || l.name, en: l.nameEn || l.name }, brand: l.brand, image: imageOf(l) }} size="card" sizes="80px" priority={i === 0} className="h-20 w-20 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
                   )}
                   <div className="min-w-0 flex-1 text-sm">
-                    <Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{cartLineName(l, lang)}</Link>
+                    <Link prefetch={false} href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} onClick={() => c.setOpen(false)} className="font-bold hover:underline">{cartLineName(l, lang)}</Link>
                     <p className="text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></p>
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center rounded-lg border">

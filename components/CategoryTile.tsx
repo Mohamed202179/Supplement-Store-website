@@ -15,7 +15,7 @@ export default function CategoryTile({ href, img, label, lang, tint }: { href: s
   const src = candidates[Math.min(attempt, candidates.length - 1)];
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   return (
-    <Link href={href} className="lift group relative flex aspect-[4/3] items-end overflow-hidden rounded-xl p-4 text-white"
+    <Link prefetch={false} href={href} className="lift group relative flex aspect-[4/3] items-end overflow-hidden rounded-xl p-4 text-white"
       style={src ? undefined : { background: `linear-gradient(135deg, ${tint}, #111)` }}>
       {src ? (
         <>

@@ -12,7 +12,7 @@ import { useRef } from "react";
 //   العميل عدّى عليها في السكرول على حساب باقته وسرعة القائمة نفسها.
 // Next بيخصم تكرار نفس الرابط، فالصورة والعنوان والزرار تجهيز واحد.
 export default function IntentLink({
-  href, prefetch, className, ariaHidden, tabIndex, ariaLabel, ariaCurrent, title, draggable, onClick, onDragStart, children,
+  href, prefetch, className, ariaHidden, tabIndex, ariaLabel, ariaCurrent, title, draggable, onClick, onDragStart, onPointerDown, onTouchStart, onKeyDown, children,
 }: {
   href: string;
   prefetch?: boolean;
@@ -25,6 +25,9 @@ export default function IntentLink({
   draggable?: boolean;
   onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   onDragStart?: React.DragEventHandler<HTMLAnchorElement>;
+  onPointerDown?: React.PointerEventHandler<HTMLAnchorElement>;
+  onTouchStart?: React.TouchEventHandler<HTMLAnchorElement>;
+  onKeyDown?: React.KeyboardEventHandler<HTMLAnchorElement>;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -48,7 +51,9 @@ export default function IntentLink({
       onClick={onClick}
       onDragStart={onDragStart}
       onPointerEnter={warm}
-      onTouchStart={warm}
+      onPointerDown={onPointerDown}
+      onTouchStart={(e) => { warm(); onTouchStart?.(e); }}
+      onKeyDown={onKeyDown}
       onFocus={warm}
     >
       {children}

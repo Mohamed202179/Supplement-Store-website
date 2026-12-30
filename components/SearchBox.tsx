@@ -67,14 +67,14 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
             {res.terms.length > 0 && (
             <div>
               <p className="mb-2 text-xs font-extrabold uppercase text-neutral-500">{tr("suggestions", lang)}</p>
-              <ul className="space-y-1 text-sm">{res.terms.map((s) => <li key={s}><Link onClick={() => setOpen(false)} href={`/${lang}/search/?q=${encodeURIComponent(s)}`} className="flex min-h-11 items-center hover:underline">{s}</Link></li>)}</ul>
+              <ul className="space-y-1 text-sm">{res.terms.map((s) => <li key={s}><Link prefetch={false} onClick={() => setOpen(false)} href={`/${lang}/search/?q=${encodeURIComponent(s)}`} className="flex min-h-11 items-center hover:underline">{s}</Link></li>)}</ul>
             </div>
             )}
             <div>
               <p className="mb-2 text-xs font-extrabold uppercase text-neutral-500">{tr("products", lang)}</p>
               <ul id={panelId} role="listbox" aria-label={tr("products", lang)} className="space-y-2">
                 {res.products.map((p, pi) => (
-                  <li key={p.id} id={`${panelId}-p${pi}`} role="option" aria-selected={active === pi}><Link onClick={() => setOpen(false)} onMouseEnter={() => setActive(pi)} href={`/${lang}/products/${p.slug}/`} className={`flex min-h-11 items-center gap-3 rounded-lg p-1.5 hover:bg-neutral-50 ${active === pi ? "bg-neutral-100" : ""}`}>
+                  <li key={p.id} id={`${panelId}-p${pi}`} role="option" aria-selected={active === pi}><Link prefetch={false} onClick={() => setOpen(false)} onMouseEnter={() => setActive(pi)} href={`/${lang}/products/${p.slug}/`} className={`flex min-h-11 items-center gap-3 rounded-lg p-1.5 hover:bg-neutral-50 ${active === pi ? "bg-neutral-100" : ""}`}>
                     <ProductImage p={p} size="card" sizes="48px" className="h-12 w-12 shrink-0 rounded [&>span:not(.img-skel)]:hidden" />
                     <span className="flex-1 text-sm font-semibold">{t(p.name, lang)}</span>{/* نفس سعر الكارت/صفحة المنتج: أرخص نوع متاح، مش أرخص نوع نافد. */}
                     <span className="text-sm font-bold">{money(pickVariant(p)?.price ?? p.price, lang)}</span>
@@ -86,7 +86,7 @@ export default function SearchBox({ lang, autoFocus = false }: { lang: Lang; aut
             {res.categories.length > 0 && (
             <div>
               <p className="mb-2 text-xs font-extrabold uppercase text-neutral-500">{tr("collections", lang)}</p>
-              <ul className="space-y-1 text-sm">{res.categories.map((c) => <li key={c.id}><Link onClick={() => setOpen(false)} href={`/${lang}/collections/${c.slug}/`} className="flex min-h-11 items-center hover:underline">{t(c.name, lang)}</Link></li>)}</ul>
+              <ul className="space-y-1 text-sm">{res.categories.map((c) => <li key={c.id}><Link prefetch={false} onClick={() => setOpen(false)} href={`/${lang}/collections/${c.slug}/`} className="flex min-h-11 items-center hover:underline">{t(c.name, lang)}</Link></li>)}</ul>
             </div>
             )}
           </div>

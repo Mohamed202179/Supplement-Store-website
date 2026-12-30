@@ -84,18 +84,10 @@ export default async function ProductPage({ params }: { params: { lang: string; 
   // (وصف/فوائد/مكونات/استخدام/تحذيرات/أهداف) اترندرت من السيرفر فوق
   // خلاص، وبعتها تاني في payload الصفحة بيبطّأ فتحها على الموبايل.
   // الأنواع والأسعار والمخزون والصور والحقائق زي ما هي بالحرف.
-  const pClient = {
-    ...p,
-    description: { ar: "", en: "" },
-    benefits: [],
-    ingredients: undefined,
-    usage: undefined,
-    warnings: undefined,
-    goals: [],
-    goalsText: undefined,
-    images: undefined,
-    variantOwn: undefined,
-  };
+  // حذف المفاتيح فعليًا بدل undefined: undefined بتتسلسل $undefined في RSC.
+  const { ingredients: _i, usage: _u, warnings: _w, goalsText: _g, images: _im, variantOwn: _vo, ...pRest } = p as typeof p & { variantOwn?: unknown };
+  void _i; void _u; void _w; void _g; void _im; void _vo;
+  const pClient = { ...pRest, description: { ar: "", en: "" }, benefits: [], goals: [] };
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",

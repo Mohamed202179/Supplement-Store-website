@@ -146,7 +146,7 @@ export default function CartClient() {
   const left = settings.shipping ? leftForFreeShipping(net, settings.shipping) : null;
   const pct = settings.shipping ? freeShippingProgress(net, settings.shipping) : 0;
   if (c.lines.length === 0) return (
-    <div className="container-x flex flex-col items-center gap-4 py-24 text-neutral-500"><h1 className="text-3xl font-black text-neutral-900">{tr("cart", lang)}</h1><ShoppingBag size={56} /><p className="text-lg font-bold">{tr("emptyCart", lang)}</p><Link href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>
+    <div className="container-x flex flex-col items-center gap-4 py-24 text-neutral-500"><h1 className="text-3xl font-black text-neutral-900">{tr("cart", lang)}</h1><ShoppingBag size={56} /><p className="text-lg font-bold">{tr("emptyCart", lang)}</p><Link prefetch={false} href={`/${lang}/collections/all`} className="btn btn-primary">{tr("continue", lang)}</Link></div>
   );
   return (
     <div className="container-x py-8">
@@ -163,7 +163,7 @@ export default function CartClient() {
                 <ProductImage p={{ categoryId: l.categoryId, name: { ar: l.nameAr || l.name, en: l.nameEn || l.name }, brand: l.brand, image: cartLineImage(l, products) }} size="card" sizes="96px" priority={i === 0} className="h-24 w-24 shrink-0 rounded-lg [&>span:not(.img-skel)]:hidden" />
               )}
               <div className="flex min-w-0 flex-1 flex-col justify-between">
-                <div><Link href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} className="font-bold hover:underline">{cartLineName(l, lang)}</Link><p className="text-sm text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></p></div>
+                <div><Link prefetch={false} href={l.bundleId ? `/${lang}/bundles/${l.bundleId}` : `/${lang}/products/${l.slug}`} className="font-bold hover:underline">{cartLineName(l, lang)}</Link><p className="text-sm text-neutral-500"><bdi>{cartVariantLabel(l, products, lang)}</bdi></p></div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center rounded-lg border">
                     <button className="flex min-h-11 min-w-11 items-center justify-center p-2" aria-label={lang === "ar" ? `تقليل كمية ${cartLineName(l, lang)}` : `Decrease quantity of ${cartLineName(l, lang)}`} onClick={() => c.setQty(l.variantId, l.qty - 1)}><Minus size={14} /></button>
@@ -210,7 +210,7 @@ export default function CartClient() {
           ) : (
             <Link href={`/${lang}/checkout`} className="btn btn-primary w-full">{tr("checkout", lang)}</Link>
           )}
-          <Link href={`/${lang}/collections/all`} className="btn btn-outline w-full">{tr("continue", lang)}</Link>
+          <Link prefetch={false} href={`/${lang}/collections/all`} className="btn btn-outline w-full">{tr("continue", lang)}</Link>
         </aside>
       </div>
     </div>

@@ -14,7 +14,7 @@ export default function DdReviews({ lang, reviews }: { lang: Lang; reviews: Site
       <div className="dd-rev-in">
         <div className="dd-rev-head">
           <div><h2>{ar ? "آراء حقيقية" : "Real reviews"}</h2></div>
-          <Link className="dd-rev-link" href={`/${lang}/reviews`}>{ar ? "كل الآراء" : "All reviews"} <span aria-hidden="true">{Arrow}</span></Link>
+          <Link prefetch={false} className="dd-rev-link" href={`/${lang}/reviews`}>{ar ? "كل الآراء" : "All reviews"} <span aria-hidden="true">{Arrow}</span></Link>
         </div>
         {reviews.length === 0 ? (
           // مفيش آراء: القسم بيفضل ظاهر بعنوانه ولينكه، وبسطر واحد مكان الكروت.
@@ -43,7 +43,7 @@ export default function DdReviews({ lang, reviews }: { lang: Lang; reviews: Site
         </div>
         )}
         <div className="dd-rev-more">
-          <Link className="dd-rev-btn" href={`/${lang}/reviews`}>{ar ? "المزيد من آراء العملاء" : "More customer reviews"}</Link>
+          <Link prefetch={false} className="dd-rev-btn" href={`/${lang}/reviews`}>{ar ? "المزيد من آراء العملاء" : "More customer reviews"}</Link>
         </div>
       </div>
     </section>

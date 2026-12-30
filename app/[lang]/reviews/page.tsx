@@ -34,12 +34,12 @@ export default async function ReviewsPage({ params }: { params: { lang: string }
             <h1 className="h-section">{ar ? "آراء العملاء" : "Customer reviews"}</h1>
             <p className="dd-rev-sub">{ar ? "آراء حقيقية من عملاء اشتروا من ديلي دوز." : "Real words from customers who bought from Daily Dose."}</p>
           </div>
-          <Link className="dd-rev-link" href={`/${lang}`}>{ar ? "الرئيسية" : "Home"} <span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
+          <Link prefetch={false} className="dd-rev-link" href={`/${lang}`}>{ar ? "الرئيسية" : "Home"} <span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
         </div>
         {reviews.length === 0 ? (
           <div className="dd-rev-empty">
             <p>{ar ? "أول آراء العملاء هتظهر هنا أول ما تتسجل." : "Customer reviews will appear here as soon as they come in."}</p>
-            <Link className="btn btn-primary" href={`/${lang}/collections/all`}>{ar ? "اتفرج على المنتجات" : "Browse the products"}</Link>
+            <Link prefetch={false} className="btn btn-primary" href={`/${lang}/collections/all`}>{ar ? "اتفرج على المنتجات" : "Browse the products"}</Link>
           </div>
         ) : (
           <div className="dd-rev-grid">

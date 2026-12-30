@@ -103,8 +103,11 @@ const lines = (ar: string | null | undefined, en: string | null | undefined): L1
   return Array.from({ length: Math.max(left.length, right.length) }, (_, i) => ({ ar: left[i] || right[i] || "", en: right[i] || left[i] || "" }));
 };
 
-const load = cache(async (ttl = 60, contentId?: string) => {
-  const [rows, cats, prices, imgs, vimgs, content, bestRanked] = await Promise.all([
+// بناء الكتالوج مرة واحدة في الرندر: محتوى منتج واحد وحقائق أنواعه
+// بييجوا لوحدهم في getProduct، فصفحة المنتج ما تبنيش الـ170 منتج مرتين
+// (layout بـload() وصفحة بـload(60, slug) كانوا مفتاحي cache مختلفين).
+const load = cache(async (ttl = 60) => {
+  const [rows, cats, prices, imgs, vimgs, bestRanked] = await Promise.all([
     restPaged<Row>("storefront_catalog?select=*&order=created_at.desc,variant_id.asc", ttl),
     rest<CatRow[]>("storefront_categories?select=*&order=name.asc", ttl),
     // سعر الموقع بعد العروض. لو العرض متشال، الصف بيرجع نفس سعر القايمة.
@@ -113,8 +116,6 @@ const load = cache(async (ttl = 60, contentId?: string) => {
     restPaged<ImgRow>("storefront_product_images?select=product_id,image_url,position,is_main&order=product_id.asc,position.asc,image_url.asc", ttl).catch(loggedEmpty("storefront_product_images")),
     // صور كل نوع على حدة. لو الجدول لسه فاضي أو الـ view مش موجود، بنكمل بصور المنتج.
     restPaged<VImgRow>("storefront_variant_images?select=variant_id,image_url,position,is_main&order=variant_id.asc,position.asc,image_url.asc", ttl).catch(loggedEmpty("storefront_variant_images")),
-    // محتوى المنتجات. لو ملف الـ SQL لسه ما اتشغّلش، الصفحة بتكمل من غير محتوى.
-    contentId ? rest<ContentRow[]>(`storefront_product_content?select=*&product_id=eq.${encodeURIComponent(contentId)}&limit=1`, ttl).catch(loggedEmpty("storefront_product_content")) : [],
     // الأكثر مبيعًا آخر ٣٠ يوم — ترتيب بس من غير أرقام (sql/34). لو الـview لسه
     // ما اتعملش على البراند، القراءة بترجع فاضي وبنحسب الترتيب تحت من الأرقام.
     restPaged<BestRankRow>("storefront_bestsellers_rank?select=product_id,rank&order=product_id.asc", ttl).catch(loggedEmpty("storefront_bestsellers_rank")),
@@ -165,12 +166,6 @@ const load = cache(async (ttl = 60, contentId?: string) => {
     }
     return Number.isFinite(bestRk) ? 1_000_000 - bestRk : 0;
   };
-  const selectedIds = contentId ? rows.filter(r => (r.group_id ?? r.variant_id) === contentId).map(r => r.variant_id) : [];
-  const variantFacts = selectedIds.length ? await rest<{ variant_id: string; servings: string; serving_size: string }[]>(
-    `storefront_product_variant_facts?select=variant_id,servings,serving_size&variant_id=in.(${selectedIds.map(encodeURIComponent).join(",")})`, ttl
-  ).catch(loggedEmpty("storefront_product_variant_facts")) : [];
-  const factsOf = new Map(variantFacts.map(f => [f.variant_id, { servings: clean(f.servings), serving: clean(f.serving_size) }]));
-  const contentOf = new Map(content.map((c) => [c.product_id, c]));
   const priceOf = new Map(prices.map((x) => [x.product_id, x]));
   // الأساسية الأول، وبعدها ترتيب المالك. الصور المكرّرة بتتشال.
   const imagesOf = new Map<string, string[]>();
@@ -193,7 +188,7 @@ const load = cache(async (ttl = 60, contentId?: string) => {
   groups.forEach((rs, key) => {
     const first = rs[0];
     const variants: Variant[] = rs.map((r) => ({
-      id: r.variant_id, facts: factsOf.get(r.variant_id), flavor: r.flavor ? { ar: r.flavor, en: r.flavor } : null,
+      id: r.variant_id, flavor: r.flavor ? { ar: r.flavor, en: r.flavor } : null,
       // مقاس العرض على الموقع بس (بنود تنظيف معتمدة) — قيمة الـPOS ما بتتعدلش.
       size: displaySize(key, textOr(r.size)), price: numOr(priceOf.get(r.variant_id)?.site_price ?? r.price), stock: Math.min(20, numOr(r.stock)) /* سقف العرض: المخزون الدقيق ما يتبعتش في payload كل صفحة (continue20) */,
       // عرض النوع نفسه: الشريحة بتبني الكارت من النوع اللي عليه العرض، مش من الأرخص.
@@ -240,8 +235,6 @@ const load = cache(async (ttl = 60, contentId?: string) => {
       if ((multiVariant || own.length > 0) && list.length) variantImages[r.variant_id] = list;
     }
     const compareAt = onOffer ? numOr(cheapestPrice?.base_price ?? cheapestRow.price) : undefined;
-    // محتوى المنتج (المجموعة) — واحد لكل الأنواع.
-    const c = contentOf.get(key);
     // اسم وماركة العرض على الموقع بس (بنود تنظيف معتمدة من محمد) —
     // اسم وماركة الـPOS زي ما هما، ومفيش كتابة راجعة لأي جدول.
     const override = productOverride(key);
@@ -254,13 +247,10 @@ const load = cache(async (ttl = 60, contentId?: string) => {
       rating: 0, reviews: 0, goals: [],
       // المحتوى اللي المالك كتبه من الـPOS. منتج من غير محتوى بيفضل زي دلوقتي:
       // وصف فاضي، مفيش فوائد، ومعلومات المنتج فيها الماركة بس.
-      description: l10n(c?.description_ar, c?.description_en),
-      benefits: lines(c?.benefits_ar, c?.benefits_en),
+      // المحتوى الطويل بيتملى في getProduct لمنتج الصفحة بس.
+      description: l10n(null, null),
+      benefits: [],
       facts: { servings: "", serving: "" },
-      ...(clean(c?.ingredients_ar) || clean(c?.ingredients_en) ? { ingredients: l10n(c?.ingredients_ar, c?.ingredients_en) } : {}),
-      ...(clean(c?.usage_ar) || clean(c?.usage_en) ? { usage: l10n(c?.usage_ar, c?.usage_en) } : {}),
-      ...(clean(c?.warnings_ar) || clean(c?.warnings_en) ? { warnings: l10n(c?.warnings_ar, c?.warnings_en) } : {}),
-      ...(lines(c?.goals_ar, c?.goals_en).length ? { goalsText: lines(c?.goals_ar, c?.goals_en) } : {}),
       variants, createdAt: textOr(first.created_at), sold: 0,
       // درجة ترتيب الأكثر مبيعًا (أعلى = أشهر). منتج بلا مبيعات = صفر.
       sold30: rankScore(rs),
@@ -279,7 +269,32 @@ export const supabaseAdapter: StoreAdapter = {
   async listProducts(q: ListQuery) { const { categories, products } = await load(); return listFrom(products, categories, q); },
   // صفحة المنتج: كاش 60 ثانية زي باقي الصفحات (تخفيف استهلاك 2026-12-29)؛
   // تغييرات الـPOS تظهر خلال دقيقة بدل ثواني.
-  async getProduct(slug) { const s = slug.toLowerCase(); return (await load(60, s)).products.find((p) => p.slug === s) ?? null; },
+  async getProduct(slug) {
+    const s = slug.toLowerCase();
+    const base = (await load()).products.find((p) => p.slug === s);
+    if (!base) return null;
+    // محتوى المنتج ده بس + حقائق أنواعه، من غير إعادة بناء الكتالوج.
+    // لو ملفات الـSQL لسه ما اتشغّلتش، الصفحة بتكمل من غير محتوى زي الأول.
+    const ids = base.variants.map((v) => v.id);
+    const [content, variantFacts] = await Promise.all([
+      rest<ContentRow[]>(`storefront_product_content?select=*&product_id=eq.${encodeURIComponent(s)}&limit=1`, 60).catch(loggedEmpty("storefront_product_content")),
+      ids.length ? rest<{ variant_id: string; servings: string; serving_size: string }[]>(
+        `storefront_product_variant_facts?select=variant_id,servings,serving_size&variant_id=in.(${ids.map(encodeURIComponent).join(",")})`, 60
+      ).catch(loggedEmpty("storefront_product_variant_facts")) : [],
+    ]);
+    const c = content[0];
+    const factsOf = new Map(variantFacts.map((f) => [f.variant_id, { servings: clean(f.servings), serving: clean(f.serving_size) }]));
+    return {
+      ...base,
+      description: l10n(c?.description_ar, c?.description_en),
+      benefits: lines(c?.benefits_ar, c?.benefits_en),
+      ...(clean(c?.ingredients_ar) || clean(c?.ingredients_en) ? { ingredients: l10n(c?.ingredients_ar, c?.ingredients_en) } : {}),
+      ...(clean(c?.usage_ar) || clean(c?.usage_en) ? { usage: l10n(c?.usage_ar, c?.usage_en) } : {}),
+      ...(clean(c?.warnings_ar) || clean(c?.warnings_en) ? { warnings: l10n(c?.warnings_ar, c?.warnings_en) } : {}),
+      ...(lines(c?.goals_ar, c?.goals_en).length ? { goalsText: lines(c?.goals_ar, c?.goals_en) } : {}),
+      variants: base.variants.map((v) => ({ ...v, facts: factsOf.get(v.id) })),
+    } as Product;
+  },
   async getRelated(p, limit = 4) {
     const { products } = await load();
     return relatedFrom(products, p, limit);
